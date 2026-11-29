@@ -125,6 +125,10 @@ export const PageApp = Schema.Struct({
   title: AppTitle,
   description: AppDescription,
   revision: PositiveInt,
+  /** Optional pinned revision; when set, opening the app serves this stable revision. */
+  pinnedRevision: Schema.optional(Schema.NullOr(PositiveInt)),
+  /** Stable identifier when seeded as a built-in removable starter app. */
+  starterId: Schema.optional(Schema.NullOr(Schema.String.check(Schema.isMaxLength(64)))),
   capabilities: PageAppCapabilities,
   favorite: Schema.Boolean,
   thumbnail: Schema.NullOr(AppThumbnail),
@@ -231,6 +235,27 @@ export type PageAppsListInput = typeof PageAppsListInput.Type;
 export const PageAppsListResult = Schema.Struct({ apps: Schema.Array(PageApp) });
 export type PageAppsListResult = typeof PageAppsListResult.Type;
 
+export const PageAppPublicationSummary = Schema.Struct({
+  appId: PageAppId,
+  slug: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+  url: Schema.NullOr(Schema.String.check(Schema.isMaxLength(2_048))),
+  visibility: Schema.Literals(["public", "unlisted", "org"]),
+  liveRevision: PositiveInt,
+  publishedAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type PageAppPublicationSummary = typeof PageAppPublicationSummary.Type;
+
+export const PageAppsListPublishedInput = Schema.Struct({
+  scopeSpaceId: Schema.optional(Schema.NullOr(SpaceId)),
+});
+export type PageAppsListPublishedInput = typeof PageAppsListPublishedInput.Type;
+
+export const PageAppsListPublishedResult = Schema.Struct({
+  publications: Schema.Array(PageAppPublicationSummary),
+});
+export type PageAppsListPublishedResult = typeof PageAppsListPublishedResult.Type;
+
 export const PageAppsReadInput = Schema.Struct({
   appId: PageAppId,
   revision: Schema.optional(PositiveInt),
@@ -300,10 +325,29 @@ export const PageAppsMutateInput = Schema.Union([
     ...AppMutationFields,
     revision: PositiveInt,
   }),
+  Schema.Struct({
+    op: Schema.Literal("pin-version"),
+    ...AppMutationFields,
+    revision: Schema.NullOr(PositiveInt),
+  }),
 ]);
 export type PageAppsMutateInput = typeof PageAppsMutateInput.Type;
 export const PageAppsMutateResult = Schema.Struct({ app: PageApp });
 export type PageAppsMutateResult = typeof PageAppsMutateResult.Type;
+
+export const PageAppsGenerateCoverInput = Schema.Struct({
+  appId: PageAppId,
+  prompt: Schema.optional(Schema.String.check(Schema.isMaxLength(1_000))),
+});
+export type PageAppsGenerateCoverInput = typeof PageAppsGenerateCoverInput.Type;
+
+export const PageAppsGenerateCoverResult = Schema.Struct({
+  app: PageApp,
+  imageDataUrl: Schema.String,
+  modelId: Schema.String,
+  prompt: Schema.String,
+});
+export type PageAppsGenerateCoverResult = typeof PageAppsGenerateCoverResult.Type;
 
 export const PageAppFrameMode = Schema.Literals(["full", "embed", "guest"]);
 export type PageAppFrameMode = typeof PageAppFrameMode.Type;

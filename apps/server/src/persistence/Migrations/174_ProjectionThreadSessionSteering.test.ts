@@ -45,7 +45,7 @@ it.effect(
       yield* runMigrations({ toMigrationInclusive: 173 });
       yield* insertSession(sql, "thread-existing");
 
-      const executed = yield* runMigrations();
+      const executed = yield* runMigrations({ toMigrationInclusive: 174 });
       assert.deepStrictEqual(
         executed.map(([id, name]) => [id, name]),
         [[174, "ProjectionThreadSessionSteering"]],
@@ -103,12 +103,12 @@ it.effect("is declared additive, so the floor release opens a database migrated 
     assert.deepStrictEqual(decodeMigrationReaderFloor(marker?.user_version), {
       kind: "floor",
       floor: MIGRATION_READER_FLOOR,
-      writtenAt: 174,
+      writtenAt: 175,
     });
 
     assert.deepStrictEqual(yield* runMigrationsAsFloorRelease(), []);
     assert.deepStrictEqual(yield* runMigrations(), []);
     const inspection = yield* inspectCurrentMigrationLineage;
-    assert.deepStrictEqual(inspection.classification, { kind: "moss-prefix", highWaterMark: 174 });
+    assert.deepStrictEqual(inspection.classification, { kind: "moss-prefix", highWaterMark: 175 });
   }).pipe(Effect.provide(NodeSqliteClient.layerMemory())),
 );
