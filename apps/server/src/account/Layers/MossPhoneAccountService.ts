@@ -514,6 +514,7 @@ export const makeMossPhoneAccountService = Effect.fn(function* (
       entries: gatewayEntries,
       gatewayBaseUrl,
       accessToken,
+      timeoutMs: 3_000,
     });
   let managedBinding: MossManagedBinding | null = null;
   let modelGatewayStatus: MossGatewayModelCatalogStatus | undefined;

@@ -495,11 +495,7 @@ import {
 } from "./chat/MessagesTimeline.logic";
 import { ProjectPicker } from "./chat/ProjectPicker";
 import { ProviderHealthBanner } from "./chat/ProviderHealthBanner";
-import { MossGatewayUnreachableBanner } from "./chat/MossGatewayUnreachableBanner";
-import {
-  useMossAccountGatewayState,
-  useMossGatewayUnreachable,
-} from "./auth/useMossGatewayUnreachable";
+import { useMossAccountGatewayState } from "./auth/useMossGatewayUnreachable";
 import { ComposerSendBlockedNotice } from "./chat/ComposerSendBlockedNotice";
 import type { SendBlockedAvailability } from "./chat/chatSendTypes";
 import {
@@ -6011,7 +6007,6 @@ export default function ChatView({
       appliedContextWindowSelection,
     ],
   );
-  const mossGatewayUnreachable = useMossGatewayUnreachable();
   const observedClaudeContextBudget = useMemo(
     () => deriveObservedClaudeContextBudget(threadActivities),
     [threadActivities],
@@ -6119,7 +6114,6 @@ export default function ChatView({
       loadingModelProviders={loadingModelProviders}
       onRefreshModels={refreshModels}
       discoveryErrorsByProvider={discoveryErrorsByProvider}
-      mossGatewayUnreachable={mossGatewayUnreachable}
       mossCliModelAuthEnabled={settings.mossCliModelAuthEnabled}
       mossCliModelAuthDisabledProviders={settings.mossCliModelAuthDisabledProviders}
       defaultModelByProviderInstance={defaultModelByProviderInstance}
@@ -8521,7 +8515,6 @@ export default function ChatView({
           }
           onDismiss={dismissActiveProviderHealthBanner}
         />
-        <MossGatewayUnreachableBanner instanceId={selectedProviderInstanceId} />
         <RateLimitBanner
           rateLimitStatus={usageLimitStop === null ? visibleActiveRateLimitStatusForRender : null}
           onDismiss={dismissActiveRateLimitBanner}

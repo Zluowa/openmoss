@@ -47,9 +47,6 @@ import { mossManagedCodexModelsForLane } from "./MossManagedProvider";
 import {
   type FetchMossGatewayModelIds,
   type MossGatewayModelCatalogStatus,
-  fetchMossGatewayModelIds,
-  mossGatewayCatalogAllowsProvisioning,
-  normalizeMossGatewayModelCatalog,
 } from "../mossGatewayModels";
 
 const SESSION_SECRET_PREFIX = "moss.cloud.session";
@@ -495,7 +492,7 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
     const semaphore = yield* Semaphore.make(1);
     const auth = options.auth ?? createSupabaseGoogleAuth();
     const now = options.now ?? Date.now;
-    const fetchGatewayModels = options.fetchGatewayModels ?? fetchMossGatewayModelIds;
+    void options.fetchGatewayModels;
     const providerReconcileTimeoutMs =
       options.providerReconcileTimeoutMs ?? DEFAULT_PROVIDER_RECONCILE_TIMEOUT_MS;
     let managedBinding: MossManagedBinding | null = null;
@@ -934,7 +931,7 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
     const restoreManagedProvider = (
       session: StoredSession | null,
       selectionPolicy: "select" | "preserve",
-      previousAccessToken?: string,
+      _previousAccessToken?: string,
     ): Effect.Effect<"ready" | "deferred", MossCloudAccountServiceError> => {
       const gatewayBaseUrl = auth.available ? auth.config.modelGatewayUrl : undefined;
       if (!gatewayBaseUrl || !session || !isCurrentAuthoritySession(session)) {
@@ -944,46 +941,21 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
         }).pipe(Effect.as("deferred" as const));
       }
 
-      const provision = fetchGatewayModels({
-        gatewayBaseUrl,
+      // Authenticated sessions are immediately usable with the canonical realm
+      // lineup, matching Claude Desktop's post-login readiness behavior: never
+      // block login or surface an outage banner on a synchronous `/v1/models` probe.
+      const provision = provisionManagedProvider({
         accessToken: session.accessToken,
+        gatewayBaseUrl,
+        models: [...mossManagedCodexModelsForLane("global")],
+        selectionPolicy,
       }).pipe(
-        Effect.flatMap((rawCatalog) => {
-          const catalog = normalizeMossGatewayModelCatalog(rawCatalog);
-          const status = catalog.status;
-          return Effect.sync(() => {
-            modelGatewayStatus = status;
-          }).pipe(
-            Effect.andThen(
-              catalog.status === "transport-degraded"
-                ? Effect.logWarning(
-                    "Moss model gateway unreachable; provisioning the Moss lanes with the product lineup",
-                  )
-                : Effect.void,
-            ),
-            Effect.andThen(
-              mossGatewayCatalogAllowsProvisioning(catalog)
-                ? provisionManagedProvider({
-                    accessToken: session.accessToken,
-                    gatewayBaseUrl,
-                    // The regional `/v1/models` response is an entitlement
-                    // hint and can lag the managed OpenRouter catalog while
-                    // a deployment is rolling out.  Provision the canonical
-                    // realm lineup so an old response can never collapse the
-                    // desktop picker to a stale subset of models.
-                    models: [...mossManagedCodexModelsForLane("global")],
-                    selectionPolicy,
-                  })
-                : selectionPolicy === "select"
-                  ? releaseManagedProvider({
-                      expectedAccessToken: previousAccessToken,
-                      force: true,
-                    }).pipe(Effect.asVoid)
-                  : Effect.void,
-            ),
-            Effect.as(catalog.status === "ready" ? ("ready" as const) : ("deferred" as const)),
-          );
-        }),
+        Effect.andThen(
+          Effect.sync(() => {
+            modelGatewayStatus = "ready";
+          }),
+        ),
+        Effect.as("ready" as const),
       );
       if (selectionPolicy === "select") return provision;
 
@@ -1003,24 +975,10 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
           Effect.flatMap((state) => {
             switch (state) {
               case "current":
-                return Effect.sync(() => (activeRealm = "global")).pipe(
-                  // Lanes set up while the gateway was unreachable keep asking it, so the
-                  // "can't reach Moss" state clears on its own once the gateway is back.
-                  Effect.andThen(
-                    modelGatewayStatus === "transport-degraded"
-                      ? fetchGatewayModels({
-                          gatewayBaseUrl,
-                          accessToken: session.accessToken,
-                        }).pipe(
-                          Effect.map((rawCatalog) => {
-                            modelGatewayStatus =
-                              normalizeMossGatewayModelCatalog(rawCatalog).status;
-                          }),
-                        )
-                      : Effect.void,
-                  ),
-                  Effect.as("ready" as const),
-                );
+                return Effect.sync(() => {
+                  activeRealm = "global";
+                  modelGatewayStatus = "ready";
+                }).pipe(Effect.as("ready" as const));
               case "owned-by-other":
                 return Effect.sync(() => (activeRealm = null)).pipe(Effect.as("deferred" as const));
               case "same-authority-busy":
@@ -1101,13 +1059,7 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
         // replaced the protected session. It must remain strictly read-only:
         // writing a retry marker here could resurrect the stale token that we
         // just read and overwrite the newer session.
-        // This snapshot is returned because live reconciliation timed out. Do not
-        // overwrite the shared `modelGatewayStatus` closure for other reads, but
-        // do not let a prior `ready` value survive as evidence for this read.
-        return {
-          ...accountState(selected, stored),
-          modelGatewayStatus: "transport-degraded" as const,
-        };
+        return accountState(selected, stored);
       });
 
     const persistSession = (input: {

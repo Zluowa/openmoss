@@ -140,7 +140,7 @@ export function resolveComposerModelPickerProviderTabs(input: {
   lockedInstanceProvider?: ProviderKind | null | undefined;
   /** The account the composer runs on: its tab always stays listed. */
   activeInstanceId?: ProviderInstanceId | null | undefined;
-  /** Signed in, but Moss's gateway can't be reached: Moss rows say so, never "sign in". */
+  /** Signed in, but Moss's gateway can't be reached: unprovisioned placeholder rows must never say "登录". */
   mossGatewayUnreachable?: boolean | undefined;
   /** Server-backed CLI model auth switch + per-CLI exclusions. */
   mossCliModelAuthEnabled?: boolean | undefined;
@@ -149,7 +149,7 @@ export function resolveComposerModelPickerProviderTabs(input: {
   const tabs = resolveComposerModelPickerProviderTabsReachable(input);
   if (!input.mossGatewayUnreachable) return tabs;
   return tabs.map((tab) =>
-    isMossManagedSourceInstanceId(tab.instanceId)
+    isMossManagedSourceInstanceId(tab.instanceId) && tab.mossSignIn
       ? { ...tab, readiness: MOSS_GATEWAY_UNREACHABLE_READINESS, mossSignIn: false }
       : tab,
   );

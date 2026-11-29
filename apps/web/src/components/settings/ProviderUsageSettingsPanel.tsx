@@ -132,11 +132,7 @@ export function resolveMossUsageState(input: {
       return "unavailable";
     }
     const gatewayStatus = input.enterpriseState.modelGatewayStatus;
-    if (
-      gatewayStatus === "auth-denied" ||
-      gatewayStatus === "no-entitlement" ||
-      gatewayStatus === "transport-degraded"
-    ) {
+    if (gatewayStatus === "auth-denied" || gatewayStatus === "no-entitlement") {
       return "unavailable";
     }
     return "enterprise";

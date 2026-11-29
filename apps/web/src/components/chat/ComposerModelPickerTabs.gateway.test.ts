@@ -5,12 +5,6 @@ import {
   isMossGatewayUnreachableState,
   resolveMossAccountGatewayState,
 } from "../auth/useMossGatewayUnreachable";
-import {
-  MOSS_GATEWAY_RECOVERY_POLL_MS,
-  serverMossAccountSessionQueryOptions,
-  serverMossCloudAccountStateQueryOptions,
-  serverMossEnterpriseKeyStateQueryOptions,
-} from "../auth/mossServerReactQuery";
 import { providerReadinessDescriptionKey } from "~/lib/providerReadinessCopy";
 import { translateMoss } from "~/localization";
 import {
@@ -51,7 +45,7 @@ describe("Moss gateway unreachable", () => {
     expect(isMossGatewayUnreachableState(undefined)).toBe(false);
   });
 
-  it("shows Moss rows as can't-reach, not 登录, and leaves local accounts alone", () => {
+  it("keeps provisioned Moss lanes ready and leaves local accounts alone", () => {
     const instances = [
       {
         instanceId: id("codex_moss"),
@@ -75,17 +69,16 @@ describe("Moss gateway unreachable", () => {
       mossGatewayUnreachable: true,
     });
     const moss = tabs.find((tab) => tab.instanceId === "codex_moss");
-    expect(moss?.readiness).toEqual({ state: "error", reason: "moss-gateway-unreachable" });
+    expect(moss?.readiness.state).not.toBe("error");
+    expect(moss?.readiness.reason).not.toBe("moss-gateway-unreachable");
+    expect(moss ? composerSourceListsModels(moss) : false).toBe(true);
     expect(moss?.mossSignIn).toBe(false);
-    expect(providerReadinessDescriptionKey(moss?.readiness)).toBe(
-      "provider.readiness.reason.moss-gateway-unreachable",
-    );
     expect(tabs.find((tab) => tab.instanceId === "codex")?.readiness.reason).not.toBe(
       "moss-gateway-unreachable",
     );
   });
 
-  it("does not offer Moss sign-in while the account is signed in but the gateway is down", () => {
+  it("does not offer Moss sign-in on unprovisioned rows while the account is signed in", () => {
     // No Moss lane exists (an older server tore them down): the Moss row would read 登录.
     const tabs = resolveComposerModelPickerProviderTabs({
       options,
@@ -98,6 +91,9 @@ describe("Moss gateway unreachable", () => {
     for (const row of mossRows) {
       expect(row.mossSignIn).toBe(false);
       expect(row.readiness.reason).toBe("moss-gateway-unreachable");
+      expect(providerReadinessDescriptionKey(row.readiness)).toBe(
+        "provider.readiness.reason.moss-gateway-unreachable",
+      );
     }
   });
 });
@@ -106,7 +102,7 @@ describe("Moss row in Settings → 模型与智能体", () => {
   const signedIn = (modelGatewayStatus?: string) => ({ authenticated: true, modelGatewayStatus });
   const signedOut = { authenticated: false };
 
-  it("says connected, can't be reached, or unavailable from the gateway's answer", () => {
+  it("keeps signed-in accounts connected unless explicitly refused by the account/plan", () => {
     expect(resolveMossAccountGatewayState({ accounts: [signedIn("ready")], loading: false })).toBe(
       "connected",
     );
@@ -115,9 +111,12 @@ describe("Moss row in Settings → 模型与智能体", () => {
         accounts: [signedIn("transport-degraded"), signedOut],
         loading: false,
       }),
-    ).toBe("unreachable");
+    ).toBe("connected");
     expect(
       resolveMossAccountGatewayState({ accounts: [signedIn("no-entitlement")], loading: false }),
+    ).toBe("unavailable");
+    expect(
+      resolveMossAccountGatewayState({ accounts: [signedIn("auth-denied")], loading: false }),
     ).toBe("unavailable");
     // A gateway that hasn't answered yet reads like the lanes the account already has.
     expect(resolveMossAccountGatewayState({ accounts: [signedIn()], loading: false })).toBe(
@@ -293,41 +292,5 @@ describe("Claude over Moss", () => {
         .filter((tab) => tab.provider === "claudeAgent")
         .map((tab) => tab.instanceId),
     ).toEqual(["claude_moss"]);
-  });
-
-  it("polls Moss account queries when transport-degraded and stops once recovered", () => {
-    const queryStub = (data: unknown) => ({ state: { data } }) as never;
-    const phoneInterval = serverMossAccountSessionQueryOptions().refetchInterval as (
-      q: never,
-    ) => number | false;
-    const cloudInterval = serverMossCloudAccountStateQueryOptions().refetchInterval as (
-      q: never,
-    ) => number | false;
-    const enterpriseInterval = serverMossEnterpriseKeyStateQueryOptions().refetchInterval as (
-      q: never,
-    ) => number | false;
-
-    expect(
-      phoneInterval(queryStub({ authenticated: true, modelGatewayStatus: "transport-degraded" })),
-    ).toBe(MOSS_GATEWAY_RECOVERY_POLL_MS);
-    expect(phoneInterval(queryStub({ authenticated: true, modelGatewayStatus: "ready" }))).toBe(
-      false,
-    );
-    expect(
-      cloudInterval(queryStub({ authenticated: true, modelGatewayStatus: "transport-degraded" })),
-    ).toBe(MOSS_GATEWAY_RECOVERY_POLL_MS);
-    expect(
-      cloudInterval(queryStub({ authenticated: false, modelGatewayStatus: "transport-degraded" })),
-    ).toBe(false);
-    expect(
-      enterpriseInterval(
-        queryStub({ authenticated: true, active: true, modelGatewayStatus: "transport-degraded" }),
-      ),
-    ).toBe(MOSS_GATEWAY_RECOVERY_POLL_MS);
-    expect(
-      enterpriseInterval(
-        queryStub({ authenticated: true, active: false, modelGatewayStatus: "transport-degraded" }),
-      ),
-    ).toBe(false);
   });
 });

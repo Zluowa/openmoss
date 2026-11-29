@@ -204,6 +204,20 @@ describe("ProviderUsageSettingsPanel presentation", () => {
           configured: true,
           authenticated: true,
           active: true,
+          modelGatewayStatus: "transport-degraded",
+        },
+        pending: false,
+        failed: false,
+      }),
+    ).toBe("enterprise");
+    expect(
+      resolveMossUsageState({
+        accountState: { configured: true, authenticated: false, modelGatewayConfigured: false },
+        phoneState: { configured: true, authenticated: false },
+        enterpriseState: {
+          configured: true,
+          authenticated: true,
+          active: true,
           modelGatewayStatus: "auth-denied",
         },
         pending: false,

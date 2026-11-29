@@ -218,14 +218,19 @@ export const fetchMossGatewayCatalogViaEntries = (input: {
   readonly entries: MossServiceEntryRouter | null;
   readonly gatewayBaseUrl: string;
   readonly accessToken: string;
+  readonly timeoutMs?: number | undefined;
 }): Effect.Effect<{
   readonly catalog: MossGatewayModelCatalog;
   readonly gatewayBaseUrl: string;
 }> =>
   Effect.gen(function* () {
-    const { entries, accessToken } = input;
+    const { entries, accessToken, timeoutMs } = input;
     const ask = (gatewayBaseUrl: string) =>
-      input.fetchGatewayModels({ gatewayBaseUrl, accessToken });
+      input.fetchGatewayModels({
+        gatewayBaseUrl,
+        accessToken,
+        ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+      });
     const first = yield* ask(input.gatewayBaseUrl);
     if (!entries || !isMossGatewayCatalogConnectionFailure(first)) {
       return {

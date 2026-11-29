@@ -60,10 +60,17 @@ describe("MossAccountSettingsSection", () => {
     await expect.element(page.getByRole("button", { name: "登录 Moss" })).not.toBeInTheDocument();
   });
 
-  it("says 暂时连不上 while the gateway can't be reached, with no sign-in button", async () => {
+  it("stays 已连接 even when a transient gateway check reports transport-degraded", async () => {
     await renderRow({ authenticated: true, modelGatewayStatus: "transport-degraded" });
-    await expect.element(page.getByText("暂时连不上", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("Moss 服务暂时连不上，稍后会自动恢复。")).toBeVisible();
+    await expect.element(page.getByText("已连接", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Moss 账号已可直接使用。")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "登录 Moss" })).not.toBeInTheDocument();
+  });
+
+  it("says 暂不可用 when the account has no entitlement", async () => {
+    await renderRow({ authenticated: true, modelGatewayStatus: "no-entitlement" });
+    await expect.element(page.getByText("暂不可用", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("账号已登录，但 Moss 模型目前暂时不可用。")).toBeVisible();
     await expect.element(page.getByRole("button", { name: "登录 Moss" })).not.toBeInTheDocument();
   });
 

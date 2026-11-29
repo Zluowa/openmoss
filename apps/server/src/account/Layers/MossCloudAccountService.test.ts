@@ -749,15 +749,15 @@ describe("MossCloudAccountService", () => {
     },
   );
 
-  it("keeps a Google session when catalog access is denied and does not provision a static fallback", async () => {
+  it("provisions the Google canonical lineup immediately without blocking on /v1/models", async () => {
     const now = 1_800_000_000_000;
     const client = makeGoogleClient({
       createAuthorizeUrl: async ({ flowId, pkce }) =>
         `https://moss-test.supabase.co/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(`moss://auth/callback?flow_id=${flowId}`)}&code_challenge=${pkce.codeChallenge}&code_challenge_method=s256`,
       exchangeCode: async () =>
         googleSession({
-          accessToken: "google-access-denied",
-          refreshToken: "google-refresh-denied",
+          accessToken: "google-access-ready",
+          refreshToken: "google-refresh-ready",
           expiresAt: now + 3_600_000,
         }),
       getUser: async () => googleUser,
@@ -765,9 +765,7 @@ describe("MossCloudAccountService", () => {
     const auth = availableGoogleAuth(client);
     const secrets = makeSecretStore();
     const managed = makeManagedProvider();
-    const fetchGatewayModels = vi.fn(() =>
-      Effect.succeed({ status: "auth-denied", models: [] } as const),
-    );
+    const fetchGatewayModels = vi.fn(() => Effect.never);
 
     const state = await Effect.gen(function* () {
       const service = yield* makeMossCloudAccountService({
@@ -777,13 +775,20 @@ describe("MossCloudAccountService", () => {
       });
       const started = yield* service.startGoogleOAuth();
       return yield* service.exchangeGoogleOAuthCode({
-        code: "denied-code",
+        code: "ready-code",
         flowId: started.flowId,
       });
     }).pipe(Effect.provide(makeLayer(secrets.service, managed.service)), Effect.runPromise);
 
-    expect(state).toMatchObject({ authenticated: true, modelGatewayStatus: "auth-denied" });
-    expect(managed.provision).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ authenticated: true, modelGatewayStatus: "ready" });
+    expect(fetchGatewayModels).not.toHaveBeenCalled();
+    expect(managed.provision).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authority: "supabase-google",
+        accessToken: "google-access-ready",
+        models: [...mossManagedCodexModelsForLane("global")],
+      }),
+    );
     expect([...secrets.values.keys()].some((key) => key.startsWith("moss.cloud.session."))).toBe(
       true,
     );
@@ -1207,7 +1212,7 @@ describe("MossCloudAccountService", () => {
     }).pipe(Effect.provide(makeLayer(secrets.service, managed.service)), Effect.runPromise);
   });
 
-  it("fences the previous provider when selecting an account with denied catalog access", async () => {
+  it("provisions the canonical lineup immediately when selecting a saved account without waiting on /v1/models", async () => {
     const now = 1_800_000_000_000;
     const secondUser = { ...user, id: "account-2", email: "other@example.com" };
     const signin = vi
@@ -1223,11 +1228,7 @@ describe("MossCloudAccountService", () => {
         }),
         user: secondUser,
       });
-    const fetchGatewayModels = vi
-      .fn()
-      .mockReturnValueOnce(Effect.succeed({ status: "ready", models: ["gpt-5.5"] } as const))
-      .mockReturnValueOnce(Effect.succeed({ status: "ready", models: ["gpt-5.5"] } as const))
-      .mockReturnValueOnce(Effect.succeed({ status: "auth-denied", models: [] } as const));
+    const fetchGatewayModels = vi.fn(() => Effect.never);
     const secrets = makeSecretStore();
     const managed = makeManagedProvider();
 
@@ -1239,12 +1240,15 @@ describe("MossCloudAccountService", () => {
       });
       yield* service.signIn({ email: "person@example.com", password: "password-123" });
       yield* service.signIn({ email: "other@example.com", password: "password-123" });
-      managed.disable.mockClear();
+      managed.provision.mockClear();
       const state = yield* service.selectAccount({ accountId: "account-1" });
-      expect(state).toMatchObject({ authenticated: true, modelGatewayStatus: "auth-denied" });
-      expect(managed.disable).toHaveBeenCalled();
-      expect(managed.provision).not.toHaveBeenLastCalledWith(
-        expect.objectContaining({ accessToken: "access-a" }),
+      expect(state).toMatchObject({ authenticated: true, modelGatewayStatus: "ready" });
+      expect(fetchGatewayModels).not.toHaveBeenCalled();
+      expect(managed.provision).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          accessToken: "access-a",
+          models: [...mossManagedCodexModelsForLane("global")],
+        }),
       );
     }).pipe(Effect.provide(makeLayer(secrets.service, managed.service)), Effect.runPromise);
   });
@@ -2532,6 +2536,7 @@ describe("MossCloudAccountService", () => {
 
       expect(Date.now() - startedAt).toBeLessThan(900);
       expect(state.authenticated).toBe(true);
+      expect(state.modelGatewayStatus).not.toBe("transport-degraded");
       expect(JSON.parse(decoder.decode(secrets.values.get(secretName!)))).toMatchObject({
         accessToken: "access-provider-timeout",
       });

@@ -116,7 +116,6 @@
     "src/components/chat/MessagesTimeline.worktreeSetup.browser.tsx": 1.1,
     "src/components/chat/MessageTrail.browser.tsx": 1.6,
     "src/components/chat/MossControlPlanePanel.browser.tsx": 0.9,
-    "src/components/chat/MossGatewayUnreachableBanner.browser.tsx": 0,
     "src/components/chat/mossNormalizedTimeline.browser.tsx": 0.4,
     "src/components/chat/MossQuotaExhaustedSurface.browser.tsx": 0.2,
     "src/components/chat/MultiAgentActionDisclosure.browser.tsx": 0,

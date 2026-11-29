@@ -32,9 +32,11 @@ export type MossAccountGatewayState =
   | "unavailable";
 
 /**
- * One answer across the ways to sign in to Moss. A ready gateway on any signed-in account
- * wins; then "can't be reached"; then a refusal (no plan, key denied). A signed-in account
- * whose gateway hasn't answered yet reads as connected, like the lanes it already has.
+ * One answer across the ways to sign in to Moss, aligned with Claude Desktop's post-login
+ * readiness model: any signed-in account whose lanes are provisioned stays "connected"
+ * ("登录即可用"). A transient probe timeout (`transport-degraded`) must never lock the
+ * user out or downgrade the picker/settings; only explicit account/plan refusals
+ * (`auth-denied`, `no-entitlement`) report "unavailable".
  */
 export function resolveMossAccountGatewayState(input: {
   readonly accounts: ReadonlyArray<MossAccountGatewayInput | undefined>;
@@ -46,11 +48,12 @@ export function resolveMossAccountGatewayState(input: {
   if (signedIn.length === 0) {
     return input.loading ? "checking" : "signed-out";
   }
-  const statuses = new Set(signedIn.map((account) => account.modelGatewayStatus));
-  if (statuses.has("ready")) return "connected";
-  if (statuses.has("transport-degraded")) return "unreachable";
-  if (statuses.has("auth-denied") || statuses.has("no-entitlement")) return "unavailable";
-  return "connected";
+  const hasUsableAccount = signedIn.some(
+    (account) =>
+      account.modelGatewayStatus !== "auth-denied" &&
+      account.modelGatewayStatus !== "no-entitlement",
+  );
+  return hasUsableAccount ? "connected" : "unavailable";
 }
 
 function useMossAccountGatewayInputs() {
@@ -80,10 +83,6 @@ export function useMossSignInState(): "signed-in" | "checking" | "signed-out" {
   const { accounts, loading } = useMossAccountGatewayInputs();
   if (accounts.some((account) => account?.authenticated)) return "signed-in";
   return loading ? "checking" : "signed-out";
-}
-
-export function useMossGatewayUnreachable(): boolean {
-  return resolveMossAccountGatewayState(useMossAccountGatewayInputs()) === "unreachable";
 }
 
 export function useMossAccountGatewayState(): MossAccountGatewayState {

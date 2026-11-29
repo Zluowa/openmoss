@@ -1239,6 +1239,7 @@ describe("MossPhoneAccountService", () => {
     expect(fetchGatewayModels).toHaveBeenCalledWith({
       gatewayBaseUrl: "https://moss.example.cn/functions/v1/moss-model-gateway",
       accessToken: "moss-access-token",
+      timeoutMs: 3_000,
     });
     // The gateway response is only a readiness signal. Basic accounts retain
     // the full model catalog and are limited by quota/credit admission.
