@@ -14,6 +14,7 @@ import {
   removeOsArtifacts,
   resolvePageAppShortcutDirectories,
   sanitizePageAppInstallName,
+  setDesktopShortcutArtifact,
   stripWorkingDirFromLnkBuffer,
   verifyLnkArgumentsUtf16Le,
 } from "./osInstall";
@@ -201,5 +202,170 @@ describe("osInstall", () => {
     );
     removeOsArtifacts({ shortcutPaths: macResult.shortcutPaths, bundlePath: macResult.bundlePath });
     expect(FS.existsSync(macResult.bundlePath!)).toBe(false);
+  });
+
+  it("writes macOS upgrade-safe open -n -b launcher with proper escaping, toggles Windows desktop shortcuts, and fails closed on Linux", () => {
+    const override = createTempDir();
+    const installId = "fedcba9876543210fedcba9876543210";
+    const env = {
+      [PAGE_APP_SHORTCUT_DIR_ENV]: override,
+      MOSS_DISABLE_SHORTCUT_ICON_SYNC: "1",
+    };
+
+    const macDesktop = installOsArtifacts({
+      installId,
+      name: "静读",
+      description: "静读",
+      executablePath: "/Applications/Moss.app/Contents/MacOS/Moss",
+      hostBundleId: "com.moss.desktop",
+      iconPath: Path.join(override, "reader.png"),
+      png256: Buffer.from("png"),
+      places: ["applications", "desktop"],
+      platform: "darwin",
+      env,
+    });
+    expect(macDesktop.shortcutPaths).toHaveLength(2);
+    const plist = FS.readFileSync(
+      Path.join(macDesktop.bundlePath!, "Contents", "Info.plist"),
+      "utf8",
+    );
+    expect(plist).toContain("<key>LSUIElement</key>");
+    expect(plist).toContain(`<string>com.moss.pageapp.${installId}</string>`);
+    expect(plist).toContain(`<string>${installId}</string>`);
+    const launcher = FS.readFileSync(
+      Path.join(macDesktop.bundlePath!, "Contents", "MacOS", "launcher"),
+      "utf8",
+    );
+    expect(launcher).toContain(
+      `/usr/bin/open -n -b 'com.moss.desktop' --args '--moss-app=${installId}' "$@"`,
+    );
+    expect(launcher).toContain(
+      `exec '/Applications/Moss.app/Contents/MacOS/Moss' '--moss-app=${installId}' "$@"`,
+    );
+
+    // Escapes shell single quotes and XML special characters in stored installId values.
+    const unsafeInstallId = "bad'id&<1>";
+    const escapedMac = installOsArtifacts({
+      installId: unsafeInstallId,
+      name: "转义校验",
+      description: "转义校验",
+      executablePath: "/Applications/Moss.app/Contents/MacOS/Moss",
+      hostBundleId: "com.moss.desktop",
+      iconPath: Path.join(override, "escaped.png"),
+      png256: Buffer.from("png"),
+      places: ["applications"],
+      platform: "darwin",
+      env,
+    });
+    const escapedPlist = FS.readFileSync(
+      Path.join(escapedMac.bundlePath!, "Contents", "Info.plist"),
+      "utf8",
+    );
+    expect(escapedPlist).toContain("<string>com.moss.pageapp.bad&apos;id&amp;&lt;1&gt;</string>");
+    const escapedLauncher = FS.readFileSync(
+      Path.join(escapedMac.bundlePath!, "Contents", "MacOS", "launcher"),
+      "utf8",
+    );
+    expect(escapedLauncher).toContain(
+      `/usr/bin/open -n -b 'com.moss.desktop' --args '--moss-app=bad'"'"'id&<1>' "$@"`,
+    );
+    expect(escapedLauncher).toContain(
+      `exec '/Applications/Moss.app/Contents/MacOS/Moss' '--moss-app=bad'"'"'id&<1>' "$@"`,
+    );
+
+    const entry: InstalledDesktopPageApp = {
+      installId,
+      appId: "reader" as InstalledDesktopPageApp["appId"],
+      name: "静读",
+      revision: 1,
+      places: ["start-menu"],
+      shortcutPaths: [],
+      installedAt: "2026-11-26T00:00:00.000Z",
+    };
+    const enabled = setDesktopShortcutArtifact({
+      entry,
+      enabled: true,
+      executablePath: Path.join(override, "Moss.exe"),
+      platform: "win32",
+      env,
+      ops: {
+        writeWindowsShortcut: (lnkPath, opts) => {
+          FS.writeFileSync(lnkPath, buildSyntheticShllink({ argumentsText: opts.args }));
+          return true;
+        },
+      },
+    });
+    expect(enabled.desktopShortcutEnabled).toBe(true);
+    expect(enabled.places).toContain("desktop");
+    expect(enabled.shortcutPaths).toHaveLength(1);
+    expect(FS.existsSync(enabled.shortcutPaths[0]!)).toBe(true);
+
+    const disabled = setDesktopShortcutArtifact({
+      entry: { ...entry, places: enabled.places, shortcutPaths: enabled.shortcutPaths },
+      enabled: false,
+      executablePath: Path.join(override, "Moss.exe"),
+      platform: "win32",
+      env,
+    });
+    expect(disabled.desktopShortcutEnabled).toBe(false);
+    expect(disabled.places).not.toContain("desktop");
+    expect(FS.existsSync(enabled.shortcutPaths[0]!)).toBe(false);
+
+    // macOS desktop bundle toggle creates and removes Desktop/.app while preserving Applications/.app.
+    const macEntry: InstalledDesktopPageApp = {
+      installId,
+      appId: "reader" as InstalledDesktopPageApp["appId"],
+      name: "静读",
+      revision: 1,
+      places: ["applications"],
+      shortcutPaths: [macDesktop.bundlePath!],
+      bundlePath: macDesktop.bundlePath,
+      installedAt: "2026-11-26T00:00:00.000Z",
+    };
+    const macDesktopOff = setDesktopShortcutArtifact({
+      entry: {
+        ...macEntry,
+        places: ["applications", "desktop"],
+        shortcutPaths: [...macDesktop.shortcutPaths],
+      },
+      enabled: false,
+      executablePath: "/Applications/Moss.app/Contents/MacOS/Moss",
+      platform: "darwin",
+      env,
+    });
+    expect(macDesktopOff.desktopShortcutEnabled).toBe(false);
+    expect(macDesktopOff.places).toEqual(["applications"]);
+    expect(FS.existsSync(Path.join(override, "Desktop", "静读.app"))).toBe(false);
+    expect(FS.existsSync(macDesktop.bundlePath!)).toBe(true);
+
+    const macDesktopOn = setDesktopShortcutArtifact({
+      entry: {
+        ...macEntry,
+        places: macDesktopOff.places,
+        shortcutPaths: macDesktopOff.shortcutPaths,
+      },
+      enabled: true,
+      executablePath: "/Applications/Moss.app/Contents/MacOS/Moss",
+      png256: Buffer.from("png"),
+      platform: "darwin",
+      env,
+    });
+    expect(macDesktopOn.desktopShortcutEnabled).toBe(true);
+    expect(macDesktopOn.places).toContain("desktop");
+    expect(
+      FS.existsSync(Path.join(override, "Desktop", "静读.app", "Contents", "MacOS", "launcher")),
+    ).toBe(true);
+
+    // On Linux where installOsArtifacts writes zero shortcuts, fail closed and keep "desktop" out of places.
+    const linuxResult = setDesktopShortcutArtifact({
+      entry,
+      enabled: true,
+      executablePath: "/usr/bin/moss",
+      platform: "linux",
+      env,
+    });
+    expect(linuxResult.desktopShortcutEnabled).toBe(false);
+    expect(linuxResult.places).not.toContain("desktop");
+    expect(linuxResult.shortcutPaths).toEqual([]);
   });
 });

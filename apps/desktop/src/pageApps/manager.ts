@@ -6,6 +6,7 @@
 // Layer: Desktop pageApps
 
 import * as Crypto from "node:crypto";
+import * as FS from "node:fs";
 import * as Path from "node:path";
 
 import {
@@ -24,6 +25,8 @@ import {
   type DesktopPageAppOpenResult,
   type DesktopPageAppPermissionsSummary,
   type DesktopPageAppRequestPermissionsInput,
+  type DesktopPageAppSetDesktopShortcutInput,
+  type DesktopPageAppSetDesktopShortcutResult,
   type DesktopPageAppSetPermissionInput,
   type DesktopPageAppShowInFolderInput,
   type DesktopPageAppSyncVersionInput,
@@ -52,6 +55,7 @@ import {
   removeOsArtifacts,
   resolvePageAppShortcutDirectories,
   sanitizePageAppInstallName,
+  setDesktopShortcutArtifact,
 } from "./osInstall";
 import {
   DesktopPageAppPermissionEngine,
@@ -87,6 +91,7 @@ export interface DesktopPageAppsManagerOptions {
   readonly onQuitAfterStandIn?: () => void;
   readonly onReportApp?: (appId: string) => void;
   readonly dialogs?: PageAppDialogHost;
+  readonly platform?: NodeJS.Platform;
 }
 
 function createInstallIdHex(): string {
@@ -141,6 +146,7 @@ export class DesktopPageAppsManager {
   readonly policyWatcher: DesktopPageAppPolicyWatcher;
 
   private readonly executablePath: string;
+  private readonly platform: NodeJS.Platform;
   private readonly aumidHelperCacheDir: string;
   private readonly resolveAppRouteUrl: (appId: string) => string;
   private readonly resolveFrameOrigin: (appId: string) => string;
@@ -167,6 +173,7 @@ export class DesktopPageAppsManager {
     this.permissions = new DesktopPageAppPermissionEngine(this.store);
     this.policyWatcher = new DesktopPageAppPolicyWatcher();
     this.executablePath = options.executablePath;
+    this.platform = options.platform ?? process.platform;
     this.aumidHelperCacheDir = Path.join(options.stateDir, "taskbar-icons");
     this.resolveAppRouteUrl = options.resolveAppRouteUrl;
     this.resolveFrameOrigin = options.resolveFrameOrigin;
@@ -474,7 +481,7 @@ export class DesktopPageAppsManager {
 
     const installId = createInstallIdHex();
     const places: readonly DesktopPageAppInstallPlace[] =
-      process.platform === "darwin" ? ["applications"] : ["start-menu", "desktop"];
+      this.platform === "darwin" ? ["applications"] : ["start-menu", "desktop"];
 
     const pageIconPromise =
       parentWindow && !parentWindow.isDestroyed()
@@ -490,7 +497,7 @@ export class DesktopPageAppsManager {
       shortcutPaths: string[];
       bundlePath: string | null;
     } => {
-      const isDarwin = process.platform === "darwin";
+      const isDarwin = this.platform === "darwin";
       const writtenIcon = this.store.writeRotatedIcon(
         installId,
         isDarwin ? icons.png256 : icons.ico,
@@ -505,6 +512,7 @@ export class DesktopPageAppsManager {
         iconPath: writtenIcon.iconPath,
         png256: icons.png256,
         places,
+        platform: this.platform,
         aumidHelperCacheDir: this.aumidHelperCacheDir,
         ops: {
           writeWindowsShortcut: (lnkPath, opts) =>
@@ -1089,16 +1097,155 @@ export class DesktopPageAppsManager {
     const updatedDeclared = extractDeclaredPermissionsFromCapabilities(
       input.capabilities as Record<string, unknown> | undefined,
     );
+    const trimmedTitle = input.title?.trim();
+    const titleChanged =
+      Boolean(installed) &&
+      Boolean(trimmedTitle) &&
+      trimmedTitle !== (installed?.rawTitle ?? installed?.name);
 
-    if (installed && (changed || updatedDeclared.length > 0)) {
-      this.store.upsertInstalled({
+    if (installed && (changed || updatedDeclared.length > 0 || titleChanged)) {
+      let nextName = installed.name;
+      let nextShortcutPaths = [...(installed.shortcutPaths ?? [])];
+      let nextBundlePath = installed.bundlePath ?? null;
+      let renameFailed = false;
+      if (titleChanged && trimmedTitle) {
+        const dirs = resolvePageAppShortcutDirectories();
+        const existingNames = collectExistingProgramNames(dirs.scanDirsForCollisions);
+        const candidateName = sanitizePageAppInstallName(
+          trimmedTitle,
+          existingNames,
+          installed.name,
+        );
+        if (candidateName !== installed.name) {
+          const png256 =
+            installed.iconPath && FS.existsSync(installed.iconPath)
+              ? FS.readFileSync(installed.iconPath)
+              : undefined;
+          const writeNewArtifacts = () =>
+            installOsArtifacts({
+              installId: installed.installId,
+              name: candidateName,
+              description: trimmedTitle,
+              executablePath: this.executablePath,
+              iconPath: installed.iconPath ?? "",
+              ...(png256 ? { png256 } : {}),
+              places: installed.places,
+              platform: this.platform,
+              aumidHelperCacheDir: this.aumidHelperCacheDir,
+              ops: {
+                writeWindowsShortcut: (lnkPath, opts) =>
+                  shell.writeShortcutLink(lnkPath, "create", {
+                    target: opts.target,
+                    args: opts.args,
+                    icon: opts.icon,
+                    iconIndex: opts.iconIndex,
+                    description: opts.description,
+                    appUserModelId: opts.appUserModelId,
+                  }),
+              },
+            });
+
+          const isCaseOnlyRename = candidateName.toLowerCase() === installed.name.toLowerCase();
+          if (!isCaseOnlyRename) {
+            try {
+              const rebuilt = writeNewArtifacts();
+              const keepShortcuts = new Set(
+                rebuilt.shortcutPaths.map((p) => Path.normalize(p).toLowerCase()),
+              );
+              const staleShortcuts = (installed.shortcutPaths ?? []).filter(
+                (p) => !keepShortcuts.has(Path.normalize(p).toLowerCase()),
+              );
+              const staleBundle =
+                installed.bundlePath &&
+                (!rebuilt.bundlePath ||
+                  Path.normalize(installed.bundlePath).toLowerCase() !==
+                    Path.normalize(rebuilt.bundlePath).toLowerCase())
+                  ? installed.bundlePath
+                  : null;
+              removeOsArtifacts({ shortcutPaths: staleShortcuts, bundlePath: staleBundle });
+              nextName = candidateName;
+              nextShortcutPaths = [...rebuilt.shortcutPaths];
+              nextBundlePath = rebuilt.bundlePath;
+            } catch {
+              renameFailed = true;
+              // Keep existing shortcuts and installed name intact if writing the renamed shortcuts fails.
+            }
+          } else {
+            const backups: Array<{ orig: string; backup: string }> = [];
+            const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const existingTargets = Array.from(
+              new Set([
+                ...(installed.shortcutPaths ?? []),
+                ...(installed.bundlePath ? [installed.bundlePath] : []),
+              ]),
+            );
+            try {
+              for (let i = 0; i < existingTargets.length; i += 1) {
+                const orig = existingTargets[i]!;
+                if (!FS.existsSync(orig)) continue;
+                const backup = `${orig}.moss-rename-bak-${stamp}-${i}`;
+                FS.renameSync(orig, backup);
+                backups.push({ orig, backup });
+              }
+              const rebuilt = writeNewArtifacts();
+              removeOsArtifacts({
+                shortcutPaths: backups.map((entry) => entry.backup),
+                bundlePath: null,
+              });
+              nextName = candidateName;
+              nextShortcutPaths = [...rebuilt.shortcutPaths];
+              nextBundlePath = rebuilt.bundlePath;
+            } catch {
+              renameFailed = true;
+              for (const { orig, backup } of backups) {
+                try {
+                  if (FS.existsSync(orig)) {
+                    const stat = FS.lstatSync(orig);
+                    if (stat.isDirectory()) FS.rmSync(orig, { recursive: true, force: true });
+                    else FS.unlinkSync(orig);
+                  }
+                  if (FS.existsSync(backup)) {
+                    FS.renameSync(backup, orig);
+                  }
+                } catch {
+                  // Best-effort rollback of previous OS shortcut.
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const updatedList = this.store.upsertInstalled({
         ...installed,
+        name: nextName,
+        shortcutPaths: nextShortcutPaths,
+        bundlePath: nextBundlePath,
         revision: input.revision,
         contentHash: nextHash,
-        ...(input.title ? { rawTitle: input.title } : {}),
+        ...(trimmedTitle && !renameFailed ? { rawTitle: trimmedTitle } : {}),
         ...(updatedDeclared.length > 0 ? { declaredPermissions: updatedDeclared } : {}),
         updatedAt: new Date().toISOString(),
       });
+      if (titleChanged) {
+        this.notifyInstalledChanged(updatedList);
+        const openWin = this.windowManager.getWindowByAppId(input.appId);
+        if (openWin && !openWin.isDestroyed()) {
+          try {
+            openWin.setTitle(nextName);
+            if (process.platform === "win32") {
+              openWin.setAppDetails({
+                appId: buildPageAppAumid(installed.installId),
+                ...(installed.iconPath ? { appIconPath: installed.iconPath, appIconIndex: 0 } : {}),
+                relaunchCommand: `"${this.executablePath}" --moss-app=${installed.installId}`,
+                relaunchDisplayName: nextName,
+              });
+            }
+          } catch {
+            // Ignore window title error.
+          }
+        }
+      }
     }
 
     let reloaded = false;
@@ -1112,6 +1259,81 @@ export class DesktopPageAppsManager {
     }
 
     return { invalidated: changed, reloaded };
+  }
+
+  setDesktopShortcut(
+    input: DesktopPageAppSetDesktopShortcutInput,
+  ): DesktopPageAppSetDesktopShortcutResult {
+    const installed = input.installId
+      ? this.store.findInstalledByInstallId(input.installId)
+      : input.appId
+        ? this.store.findInstalledByAppId(input.appId)
+        : undefined;
+    if (!installed) {
+      return { updated: false, app: null, desktopShortcutEnabled: false };
+    }
+    const png256 =
+      installed.iconPath && FS.existsSync(installed.iconPath)
+        ? FS.readFileSync(installed.iconPath)
+        : undefined;
+    const desiredEnabled = Boolean(input.enabled);
+    const result = setDesktopShortcutArtifact({
+      entry: installed,
+      enabled: desiredEnabled,
+      executablePath: this.executablePath,
+      ...(png256 ? { png256 } : {}),
+      platform: this.platform,
+      aumidHelperCacheDir: this.aumidHelperCacheDir,
+      ops: {
+        writeWindowsShortcut: (lnkPath, opts) =>
+          shell.writeShortcutLink(lnkPath, "create", {
+            target: opts.target,
+            args: opts.args,
+            icon: opts.icon,
+            iconIndex: opts.iconIndex,
+            description: opts.description,
+            appUserModelId: opts.appUserModelId,
+          }),
+      },
+    });
+    if (desiredEnabled && !result.desktopShortcutEnabled) {
+      const hadStaleDesktop =
+        installed.places.includes("desktop") ||
+        result.shortcutPaths.length !== (installed.shortcutPaths?.length ?? 0);
+      if (hadStaleDesktop) {
+        const cleanedRecord: InstalledDesktopPageApp = {
+          ...installed,
+          places: result.places,
+          shortcutPaths: result.shortcutPaths,
+          updatedAt: new Date().toISOString(),
+        };
+        const updatedList = this.store.upsertInstalled(cleanedRecord);
+        this.notifyInstalledChanged(updatedList);
+        return {
+          updated: false,
+          app: cleanedRecord,
+          desktopShortcutEnabled: false,
+        };
+      }
+      return {
+        updated: false,
+        app: installed,
+        desktopShortcutEnabled: false,
+      };
+    }
+    const updatedRecord: InstalledDesktopPageApp = {
+      ...installed,
+      places: result.places,
+      shortcutPaths: result.shortcutPaths,
+      updatedAt: new Date().toISOString(),
+    };
+    const updatedList = this.store.upsertInstalled(updatedRecord);
+    this.notifyInstalledChanged(updatedList);
+    return {
+      updated: true,
+      app: updatedRecord,
+      desktopShortcutEnabled: result.desktopShortcutEnabled,
+    };
   }
 
   async reportAppGone(
@@ -1395,6 +1617,9 @@ export class DesktopPageAppsManager {
       const win = BrowserWindow.fromWebContents(event.sender) ?? this.getMainWindow();
       return this.uninstallWithConfirm((input ?? {}) as DesktopPageAppUninstallInput, win);
     });
+    handle(C.setDesktopShortcut, (_event, input) =>
+      this.setDesktopShortcut((input ?? {}) as DesktopPageAppSetDesktopShortcutInput),
+    );
     handle(C.showInFolder, (_event, input) =>
       this.showInFolderByQuery((input ?? {}) as DesktopPageAppShowInFolderInput),
     );
