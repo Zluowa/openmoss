@@ -2068,6 +2068,36 @@ describe("MossPhoneAccountService", () => {
     },
   );
 
+  it.each(["pending", "corrupt"] as const)(
+    "does not fabricate activeRealm cn for a %s binding when no phone session is saved",
+    async (state) => {
+      const secrets = makeSecretStore();
+      const dependencies = makePhoneServiceDependencies(secrets.service);
+      secrets.values.set(
+        "moss.managed.binding",
+        new TextEncoder().encode(
+          state === "pending"
+            ? JSON.stringify({
+                version: 1,
+                state: "pending",
+                authority: "supabase-google",
+                bindingId: "binding-google",
+                accessTokenHash: "a".repeat(64),
+              })
+            : "{invalid-json",
+        ),
+      );
+
+      const local = await Effect.gen(function* () {
+        const service = yield* makeMossPhoneAccountService({ auth: availableAuth(makeClient({})) });
+        return yield* service.getLocalAuthority();
+      }).pipe(Effect.provide(dependencies.layer), Effect.runPromise);
+
+      expect(local.identity).toBeNull();
+      expect(local.activeRealm).toBeUndefined();
+    },
+  );
+
   it("preserves an unexpired access token when an early offline refresh fails", async () => {
     const now = 1_800_000_000_000;
     const secrets = makeSecretStore();

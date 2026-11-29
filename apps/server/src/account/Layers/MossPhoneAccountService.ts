@@ -1319,24 +1319,30 @@ export const makeMossPhoneAccountService = Effect.fn(function* (
       const current = yield* readStoredSession();
       if (yield* readLogoutPending()) return { identity: null };
       if (readMossLocalAuthorityRevision(secretStore) !== revision) return { identity: null };
+      const identity =
+        auth.available &&
+        stored?.version === 3 &&
+        current?.version === 3 &&
+        stored.issuer === auth.config.issuer &&
+        current.issuer === auth.config.issuer &&
+        stored.session.id === current.session.id &&
+        stored.session.user.id === current.session.user.id
+          ? {
+              realm: "memfire-phone" as const,
+              gatewayBaseUrl: currentGatewayBaseUrl(),
+              account: { id: current.session.user.id, realm: "memfire-phone" as const },
+              displayName: current.session.user.displayName,
+              phoneNumber: current.session.user.phoneNumber,
+            }
+          : null;
       return {
-        ...(selected === "memfire-phone" ? { activeRealm: "cn" as const } : {}),
-        identity:
-          auth.available &&
-          stored?.version === 3 &&
-          current?.version === 3 &&
-          stored.issuer === auth.config.issuer &&
-          current.issuer === auth.config.issuer &&
-          stored.session.id === current.session.id &&
-          stored.session.user.id === current.session.user.id
-            ? {
-                realm: "memfire-phone" as const,
-                gatewayBaseUrl: currentGatewayBaseUrl(),
-                account: { id: current.session.user.id, realm: "memfire-phone" as const },
-                displayName: current.session.user.displayName,
-                phoneNumber: current.session.user.phoneNumber,
-              }
-            : null,
+        // When managed-provider binding reconciliation is unavailable, only preserve
+        // CN activeRealm if a verified phone identity actually exists on this device;
+        // never fabricate activeRealm: "cn" with a null identity and shadow Google login.
+        ...(selected === "memfire-phone" && (selectedResult._tag === "Success" || identity !== null)
+          ? { activeRealm: "cn" as const }
+          : {}),
+        identity,
       };
     });
 

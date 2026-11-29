@@ -59,6 +59,14 @@ export function readMossImagesAccountIdentity(queryClient: QueryClient): string 
   ]);
 }
 
+function settledQueryStatus(status: string | undefined): string | null {
+  // Treat an newly-added, unsettled ("pending") query identically to an absent
+  // one so sibling components mounting an account query (`event.type === "added"`)
+  // never diverge getSnapshot() from the subscribed key and invalidate isCurrent()
+  // or remount an active Canvas iframe.
+  return !status || status === "pending" ? null : status;
+}
+
 export function readMossImagesAccountBoundary(queryClient: QueryClient): string {
   const transitioning = queryClient
     .getMutationCache()
@@ -78,18 +86,35 @@ export function readMossImagesAccountBoundary(queryClient: QueryClient): string 
     mossServerQueryKeys.mossEnterpriseKeyState(),
   );
   return `${transitioning ? "pending" : "settled"}:${JSON.stringify([
-    phone?.status ?? null,
+    settledQueryStatus(phone?.status),
     phone?.data?.authenticated ?? null,
     phone?.data?.session?.user.id ?? null,
     phone?.data?.activeRealm ?? null,
-    cloud?.status ?? null,
+    settledQueryStatus(cloud?.status),
     cloud?.data?.authenticated ?? null,
     cloud?.data?.account?.id ?? null,
     cloud?.data?.activeRealm ?? null,
-    enterprise?.status ?? null,
+    settledQueryStatus(enterprise?.status),
     enterprise?.data?.keyPrefix ?? null,
     enterprise?.data?.active ?? null,
   ])}`;
+}
+
+export function hasAuthenticatedMossAccountInCache(queryClient: QueryClient): boolean {
+  const phone = queryClient.getQueryData<MossAccountSessionState>(
+    mossServerQueryKeys.mossAccountSession(),
+  );
+  const cloud = queryClient.getQueryData<MossCloudAccountState>(
+    mossServerQueryKeys.mossCloudAccountState(),
+  );
+  const enterprise = queryClient.getQueryData<MossEnterpriseKeyState>(
+    mossServerQueryKeys.mossEnterpriseKeyState(),
+  );
+  return (
+    (phone?.authenticated === true && phone.session !== null) ||
+    (cloud?.authenticated === true && cloud.account !== null) ||
+    (enterprise?.authenticated === true && enterprise.active === true)
+  );
 }
 
 /**
@@ -147,6 +172,7 @@ export function useMossImagesAccountBoundary() {
   return {
     key,
     identityKey: readMossImagesAccountIdentity(queryClient),
+    hasAuthenticatedAccount: hasAuthenticatedMossAccountInCache(queryClient),
     transitioning: key.startsWith("pending:"),
     isCurrent,
   };

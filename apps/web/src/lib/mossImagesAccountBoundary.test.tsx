@@ -127,4 +127,35 @@ describe("image account boundary uses the existing auth cache", () => {
     client.removeQueries({ queryKey: mossServerQueryKeys.mossAccountSession() });
     expect(readMossImagesAccountBoundary(client)).not.toBe(before);
   });
+
+  it("keeps isCurrent true when a sibling account query is newly added in pending state", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(mossServerQueryKeys.mossAccountSession(), {
+      authenticated: true,
+      session: { user: { id: "user-cn" } },
+      activeRealm: "cn",
+    });
+    const { result } = renderHook(useMossImagesAccountBoundary, {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    const beforeKey = result.current.key;
+    expect(result.current.isCurrent()).toBe(true);
+    expect(result.current.hasAuthenticatedAccount).toBe(true);
+
+    // Simulates another mounted component starting a pending fetch for the cloud
+    // or enterprise lane (`event.type === "added"` with status "pending").
+    client.getQueryCache().build(client, {
+      queryKey: mossServerQueryKeys.mossCloudAccountState(),
+      queryFn: () => new Promise(() => {}),
+    });
+    client.getQueryCache().build(client, {
+      queryKey: mossServerQueryKeys.mossEnterpriseKeyState(),
+      queryFn: () => new Promise(() => {}),
+    });
+
+    expect(readMossImagesAccountBoundary(client)).toBe(beforeKey);
+    expect(result.current.isCurrent()).toBe(true);
+  });
 });

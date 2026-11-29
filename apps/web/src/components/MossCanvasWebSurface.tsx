@@ -26,7 +26,10 @@ import {
   type MossCanvasLiveEditResult,
 } from "../lib/mossCanvasLiveEditors";
 import { isEmbeddedBundleVerified, verifyEmbeddedBundle } from "../lib/embeddedBundleCheck";
-import { useMossImagesAccountBoundary } from "../lib/mossImagesAccountBoundary";
+import {
+  isMossImagesAccountIdentityChange,
+  useMossImagesAccountBoundary,
+} from "../lib/mossImagesAccountBoundary";
 import {
   importMossCanvasLocalImages,
   isMossCanvasSignedOut,
@@ -58,6 +61,84 @@ export type MossCanvasComposeContextReader = () => Promise<{
 // save acknowledgement instead of reporting failure while it is still active.
 const CANVAS_FLUSH_TIMEOUT_MS = 100_000;
 const STANDALONE_BOARD_FLUSH_TIMEOUT_MS = 5_000;
+
+type CanvasActiveAccountState =
+  | { readonly kind: "unhydrated" }
+  | { readonly kind: "signed-out" }
+  | { readonly kind: "active"; readonly key: string }
+  | { readonly kind: "ambiguous"; readonly key: string };
+
+/**
+ * Resolves the canonical active account identity from the 8-slot snapshot
+ * produced by `readMossImagesAccountIdentity` (`[phoneAuth, phoneUserId,
+ * phoneActiveRealm, cloudAuth, cloudAccountId, cloudActiveRealm,
+ * enterpriseKeyPrefix, enterpriseActive]`). Precedence mirrors server
+ * authority: active enterprise > explicit activeRealm > sole authenticated
+ * lane. Unrelated `null -> unauthenticated` hydrations preserve the same key
+ * while genuine switches (including an unhydrated lane becoming active
+ * alongside a stale cached lane) produce a distinct key.
+ */
+function resolveCanvasActiveAccount(identityKey: string): CanvasActiveAccountState {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(identityKey);
+  } catch {
+    return { kind: "ambiguous", key: `raw:${identityKey}` };
+  }
+  if (!Array.isArray(raw) || raw.length < 8) {
+    return { kind: "ambiguous", key: `raw:${identityKey}` };
+  }
+  const [
+    phoneAuth,
+    phoneUserId,
+    phoneActiveRealm,
+    cloudAuth,
+    cloudAccountId,
+    cloudActiveRealm,
+    enterpriseKeyPrefix,
+    enterpriseActive,
+  ] = raw;
+
+  if (enterpriseActive === true) {
+    return {
+      kind: "active",
+      key: `enterprise:${typeof enterpriseKeyPrefix === "string" ? enterpriseKeyPrefix : ""}`,
+    };
+  }
+
+  const phoneReady =
+    phoneAuth === true && typeof phoneUserId === "string" && phoneUserId.length > 0;
+  const cloudReady =
+    cloudAuth === true && typeof cloudAccountId === "string" && cloudAccountId.length > 0;
+  const cn = phoneActiveRealm === "cn" || cloudActiveRealm === "cn";
+  const global = phoneActiveRealm === "global" || cloudActiveRealm === "global";
+
+  if (cn && global) {
+    return {
+      kind: "ambiguous",
+      key: `dual:${phoneReady ? phoneUserId : ""}:${cloudReady ? cloudAccountId : ""}`,
+    };
+  }
+  if (global) {
+    if (cloudReady) return { kind: "active", key: `cloud:${cloudAccountId}:global` };
+    if (cloudAuth === false) return { kind: "signed-out" };
+    return { kind: "unhydrated" };
+  }
+  if (cn) {
+    if (phoneReady) return { kind: "active", key: `phone:${phoneUserId}:cn` };
+    if (phoneAuth === false) return { kind: "signed-out" };
+    return { kind: "unhydrated" };
+  }
+  if (phoneReady && cloudReady) {
+    return { kind: "ambiguous", key: `dual:${phoneUserId}:${cloudAccountId}` };
+  }
+  if (phoneReady) return { kind: "active", key: `phone:${phoneUserId}:` };
+  if (cloudReady) return { kind: "active", key: `cloud:${cloudAccountId}:` };
+  if (phoneAuth === false && cloudAuth === false && enterpriseActive === false) {
+    return { kind: "signed-out" };
+  }
+  return { kind: "unhydrated" };
+}
 
 interface MossCanvasWebSurfaceProps {
   readonly onClose: () => void;
@@ -251,6 +332,75 @@ export function MossCanvasWebSurface({
   const [imageImportError, setImageImportError] = useState("");
   const [contextError, setContextError] = useState("");
   const [reloadNonce, setReloadNonce] = useState(0);
+  const transitionRetryCount = useRef(0);
+  const transitionRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const boundaryIsCurrentRef = useRef(boundary.isCurrent);
+  boundaryIsCurrentRef.current = boundary.isCurrent;
+  const [signedOutKey, setSignedOutKey] = useState<string | null>(null);
+  const signedOutRef = useRef(false);
+  // First-time read-only query hydration of the same single account must not
+  // destroy and remount the 15+ MB Canvas iframe mid-load. Advance the epoch on
+  // any genuine active-identity transition (including unhydrated cloud/enterprise
+  // activation, recovery from signedOut/bootstrapError, or hydrating to signed-out),
+  // and always advance transitionEpoch when boundary.transitioning unmounts/remounts
+  // the iframe so ready/selection/binding state resets cleanly.
+  const accountTracker = useRef<{
+    identityKey: string | undefined;
+    hasAuthenticatedAccount: boolean;
+    epoch: number;
+  }>({
+    identityKey: boundary.identityKey,
+    hasAuthenticatedAccount: boundary.hasAuthenticatedAccount,
+    epoch: 0,
+  });
+  const transitionTracker = useRef<{
+    transitioning: boolean;
+    epoch: number;
+  }>({
+    transitioning: boundary.transitioning,
+    epoch: 0,
+  });
+  if (transitionTracker.current.transitioning !== boundary.transitioning) {
+    transitionTracker.current.epoch += 1;
+    transitionTracker.current.transitioning = boundary.transitioning;
+  }
+  if (boundary.identityKey !== undefined) {
+    const previousIdentity = accountTracker.current.identityKey;
+    const becameAuthenticated =
+      !accountTracker.current.hasAuthenticatedAccount && boundary.hasAuthenticatedAccount;
+    const identityChanged =
+      previousIdentity !== undefined && previousIdentity !== boundary.identityKey;
+    if (identityChanged) {
+      const previousActive = resolveCanvasActiveAccount(previousIdentity);
+      const nextActive = resolveCanvasActiveAccount(boundary.identityKey);
+      const activeAccountChanged =
+        previousActive.kind !== "unhydrated" &&
+        (previousActive.kind !== nextActive.kind ||
+          ("key" in previousActive &&
+            "key" in nextActive &&
+            previousActive.key !== nextActive.key));
+      const hydratedToSignedOut =
+        previousActive.kind === "unhydrated" &&
+        nextActive.kind === "signed-out" &&
+        !signedOutRef.current;
+      const recoveredFromErrorOrSignedOut =
+        (signedOutRef.current || bootstrapError !== null) && boundary.hasAuthenticatedAccount;
+      if (
+        isMossImagesAccountIdentityChange(previousIdentity, boundary.identityKey) ||
+        activeAccountChanged ||
+        hydratedToSignedOut ||
+        recoveredFromErrorOrSignedOut
+      ) {
+        accountTracker.current.epoch += 1;
+      }
+      accountTracker.current.identityKey = boundary.identityKey;
+    } else if (previousIdentity === undefined) {
+      accountTracker.current.identityKey = boundary.identityKey;
+    } else if (becameAuthenticated && (signedOutRef.current || bootstrapError !== null)) {
+      accountTracker.current.epoch += 1;
+    }
+    accountTracker.current.hasAuthenticatedAccount = boundary.hasAuthenticatedAccount;
+  }
   useEffect(() => {
     if (!resolvedThread) return;
     const onReload = (event: Event) => {
@@ -262,7 +412,14 @@ export function MossCanvasWebSurface({
     window.addEventListener(MOSS_CANVAS_RELOAD_EVENT, onReload);
     return () => window.removeEventListener(MOSS_CANVAS_RELOAD_EVENT, onReload);
   }, [resolvedThread]);
-  const frameKey = JSON.stringify([src, boundary.key, reloadNonce]);
+  const accountFrameKey =
+    boundary.identityKey !== undefined ? `epoch:${accountTracker.current.epoch}` : boundary.key;
+  const frameKey = JSON.stringify([
+    src,
+    accountFrameKey,
+    transitionTracker.current.epoch,
+    reloadNonce,
+  ]);
   const currentFrameKey = useRef(frameKey);
   currentFrameKey.current = frameKey;
   const [readyFrameKey, setReadyFrameKey] = useState<string | null>(null);
@@ -426,22 +583,20 @@ export function MossCanvasWebSurface({
   );
   // Signed out, the editor's storage can never answer: show what to do instead
   // of an empty editor with placeholders. Re-asked whenever the account changes.
-  const [signedOutKey, setSignedOutKey] = useState<string | null>(null);
   const signedOut = signedOutKey === frameKey;
   const stateRef = useRef(state);
   stateRef.current = state;
   const bootstrapErrorRef = useRef(bootstrapError);
   bootstrapErrorRef.current = bootstrapError;
-  const signedOutRef = useRef(signedOut);
   signedOutRef.current = signedOut;
   useEffect(() => {
-    if (!resolvedThread || !src) return;
+    if (!resolvedThread || !src || boundary.transitioning) return;
     const controller = new AbortController();
     void isMossCanvasSignedOut(resolvedThread, controller.signal).then((out) => {
       if (!controller.signal.aborted) setSignedOutKey(out ? frameKey : null);
     });
     return () => controller.abort();
-  }, [frameKey, resolvedThread, src]);
+  }, [boundary.transitioning, frameKey, resolvedThread, src]);
 
   useEffect(() => {
     setReadyFrameKey(null);
@@ -473,7 +628,15 @@ export function MossCanvasWebSurface({
     setImageImportError("");
     setContextError("");
     setHistoryWarning("");
+    if (transitionRetryTimer.current !== null) {
+      clearTimeout(transitionRetryTimer.current);
+      transitionRetryTimer.current = null;
+    }
     return () => {
+      if (transitionRetryTimer.current !== null) {
+        clearTimeout(transitionRetryTimer.current);
+        transitionRetryTimer.current = null;
+      }
       importVersion.current += 1;
       importControllers.current.forEach((controller) => controller.abort());
       importControllers.current.clear();
@@ -688,12 +851,26 @@ export function MossCanvasWebSurface({
         event.origin !== new URL(src).origin
       )
         return;
-      if (!boundary.isCurrent()) return;
+      if (!boundaryIsCurrentRef.current()) return;
       if (
         event.data?.type === "moss-canvas-bootstrap-error" &&
         event.data.version === 1 &&
         typeof event.data.code === "string"
       ) {
+        if (
+          event.data.code === "account_transition_in_progress" &&
+          transitionRetryCount.current < 3
+        ) {
+          transitionRetryCount.current += 1;
+          setReadyFrameKey(null);
+          setBootstrappedFrameKey(null);
+          if (transitionRetryTimer.current !== null) clearTimeout(transitionRetryTimer.current);
+          transitionRetryTimer.current = setTimeout(() => {
+            transitionRetryTimer.current = null;
+            setReloadNonce((current) => current + 1);
+          }, 400 * transitionRetryCount.current);
+          return;
+        }
         setBootstrapError(event.data.code);
         if (event.data.code === "authentication_required") setSignedOutKey(frameKey);
         setReadyFrameKey(null);
@@ -706,6 +883,7 @@ export function MossCanvasWebSurface({
         event.data.threadId === resolvedThread
       ) {
         if (!acceptEpoch(event.data.documentEpoch)) return;
+        transitionRetryCount.current = 0;
         setReadyFrameKey(frameKey);
         return;
       }
@@ -871,7 +1049,7 @@ export function MossCanvasWebSurface({
         .then(async (saved) => {
           if (
             !saved ||
-            !boundary.isCurrent() ||
+            !boundaryIsCurrentRef.current() ||
             currentFrameKey.current !== frameKey ||
             generation !== documentGeneration.current ||
             requestVersion !== navigationVersion.current
@@ -883,7 +1061,7 @@ export function MossCanvasWebSurface({
             await navigate({ to: destination === "skills" ? "/skills" : "/plugins" });
           }
           if (
-            !boundary.isCurrent() ||
+            !boundaryIsCurrentRef.current() ||
             currentFrameKey.current !== frameKey ||
             generation !== documentGeneration.current ||
             requestVersion !== navigationVersion.current
@@ -895,13 +1073,13 @@ export function MossCanvasWebSurface({
           closeCallback.current();
         })
         .catch(() => {
-          if (boundary.isCurrent() && requestVersion === navigationVersion.current)
+          if (boundaryIsCurrentRef.current() && requestVersion === navigationVersion.current)
             setSaveError("页面未能打开，画布和草稿已保留，请稍后再试。");
         });
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [src, frameKey, connection, navigate, boundary.isCurrent, resolvedThread]);
+  }, [src, frameKey, connection, navigate, resolvedThread]);
 
   // A frame mounted for this conversation counts as an editor for agent edits; while an agent's
   // edit is being written to storage, a new frame waits so it loads the board with that edit.
@@ -1206,14 +1384,14 @@ export function MossCanvasWebSurface({
                 : "重新打开画布"}
             </Button>
           </div>
-        ) : state === "ready" && src && !loadHeld ? (
+        ) : state === "ready" && src && !loadHeld && !boundary.transitioning ? (
           <>
             <iframe
               key={frameKey}
               ref={frame}
               src={src}
               onLoad={() => {
-                if (!boundary.isCurrent() || currentFrameKey.current !== frameKey) return;
+                if (!boundaryIsCurrentRef.current() || currentFrameKey.current !== frameKey) return;
                 frame.current?.contentWindow?.postMessage(
                   {
                     type: "moss-canvas-bootstrap",

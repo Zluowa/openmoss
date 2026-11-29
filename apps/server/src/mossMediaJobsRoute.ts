@@ -42,8 +42,8 @@ import type { MossLocalAccountAuthority } from "./account/mossLocalAccountAuthor
 import { promoteMossCanvasOwnedMediaAsset } from "./mossCanvasMediaPromotion";
 import {
   mossMediaJobsServiceFor,
+  resolveMossCanvasIdentity,
   resolveMossMediaCredential,
-  resolveMossMediaIdentity,
   installedMossMediaModels,
 } from "./mossMediaAuthority";
 import {
@@ -299,7 +299,7 @@ export const mossMediaJobsEffectRouteLayer = HttpRouter.add(
     const cloudResult = localCanvasRequest
       ? null
       : yield* Effect.result(resolveMossMediaCredential);
-    const result = cloudResult ?? (yield* Effect.result(resolveMossMediaIdentity));
+    const result = cloudResult ?? (yield* Effect.result(resolveMossCanvasIdentity));
     const assetMatch = url.pathname.match(
       /^\/api\/moss\/media\/assets\/(moss_[A-Za-z0-9_-]{1,128})\/([0-9]{1,2})$/u,
     );
@@ -342,7 +342,7 @@ export const mossMediaJobsEffectRouteLayer = HttpRouter.add(
       );
       if (saved._tag === "Success") {
         // Served only while still signed out or signed in to that same account.
-        const now = yield* Effect.result(resolveMossMediaIdentity);
+        const now = yield* Effect.result(resolveMossCanvasIdentity);
         if (
           now._tag === "Failure"
             ? now.failure instanceof MossMediaJobsError &&
@@ -353,6 +353,24 @@ export const mossMediaJobsEffectRouteLayer = HttpRouter.add(
       }
     }
     if (result._tag === "Failure") {
+      const failureCode =
+        result.failure instanceof MossMediaJobsError
+          ? result.failure.code
+          : "account_recovery_required";
+      if (failureCode === "account_transition_in_progress") {
+        if (localCanvasRequest)
+          canvasLog.warn("local identity transition in progress", {
+            httpStatus: 503,
+            authorityStatus: 503,
+            errorCode: failureCode,
+          });
+        return json(503, {
+          error: {
+            code: "account_transition_in_progress",
+            message: "账号状态正在切换，请稍候重试。",
+          },
+        });
+      }
       if (localCanvasRequest)
         canvasLog.warn("local identity unavailable", {
           httpStatus:
@@ -361,10 +379,7 @@ export const mossMediaJobsEffectRouteLayer = HttpRouter.add(
               ? 200
               : 401,
           authorityStatus: 401,
-          errorCode:
-            result.failure instanceof MossMediaJobsError
-              ? result.failure.code
-              : "account_recovery_required",
+          errorCode: failureCode,
         });
       if (request.method === "GET" && url.pathname === "/api/moss/media/canvas/account")
         return json(200, { authenticated: false, user: null, authority: "moss-desktop-database" });
@@ -451,7 +466,7 @@ export const mossMediaJobsEffectRouteLayer = HttpRouter.add(
       const currentAccount = () =>
         Effect.gen(function* () {
           const current: MossLocalAccountAuthority = yield* localCanvasRequest
-            ? resolveMossMediaIdentity
+            ? resolveMossCanvasIdentity
             : resolveMossMediaCredential;
           if (current.account.id !== credential.account.id || current.realm !== credential.realm)
             return yield* Effect.fail(new MossMediaJobsError("account_changed", 409));

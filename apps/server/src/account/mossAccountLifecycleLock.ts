@@ -27,6 +27,7 @@ const localAuthorityTransitions = new WeakMap<
   { pending: number; revision: number }
 >();
 const localAuthorityListeners = new WeakMap<ServerSecretStoreShape, Set<() => void>>();
+const localAuthoritySettledWaiters = new WeakMap<ServerSecretStoreShape, Set<() => void>>();
 
 /** Stop active account-bound transports before an explicit switch or logout begins. */
 export function onMossLocalAuthorityTransition(
@@ -47,6 +48,48 @@ export function onMossLocalAuthorityTransition(
 export function readMossLocalAuthorityRevision(secretStore: ServerSecretStoreShape): number | null {
   const state = localAuthorityTransitions.get(secretStore);
   return state?.pending ? null : (state?.revision ?? 0);
+}
+
+/** True while an explicit local account mutation (sign-in, logout, realm switch) is committing. */
+export function isMossLocalAuthorityTransitionPending(
+  secretStore: ServerSecretStoreShape,
+): boolean {
+  return (localAuthorityTransitions.get(secretStore)?.pending ?? 0) > 0;
+}
+
+/**
+ * Waits briefly for an in-flight local authority transition to finish so a read
+ * right after login or startup activation sees the committed account instead of
+ * treating the transition fence as signed-out. Returns true once idle.
+ */
+export function awaitMossLocalAuthorityTransition(
+  secretStore: ServerSecretStoreShape,
+  timeoutMs: number,
+): Promise<boolean> {
+  if (!isMossLocalAuthorityTransitionPending(secretStore)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let waiters = localAuthoritySettledWaiters.get(secretStore);
+    if (!waiters) {
+      waiters = new Set();
+      localAuthoritySettledWaiters.set(secretStore, waiters);
+    }
+    let settled = false;
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      waiters?.delete(onSettled);
+      resolve(ok);
+    };
+    const onSettled = () => {
+      if (!isMossLocalAuthorityTransitionPending(secretStore)) done(true);
+    };
+    const timer = setTimeout(
+      () => done(!isMossLocalAuthorityTransitionPending(secretStore)),
+      timeoutMs,
+    );
+    waiters.add(onSettled);
+  });
 }
 
 export function withMossLocalAuthorityTransition<A, E, R>(
@@ -76,6 +119,15 @@ export function withMossLocalAuthorityTransition<A, E, R>(
       Effect.sync(() => {
         state.pending -= 1;
         state.revision += 1;
+        if (state.pending === 0) {
+          for (const notify of localAuthoritySettledWaiters.get(secretStore) ?? []) {
+            try {
+              notify();
+            } catch {
+              /* Ignore waiter errors while releasing the transition fence. */
+            }
+          }
+        }
       }),
   );
 }

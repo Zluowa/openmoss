@@ -1,5 +1,5 @@
 import { readGeneratedImageContextFile } from "./generatedImageContextMenu";
-import { readMossImagesJson } from "./mossImagesClient";
+import { MossImagesError, readMossImagesJson } from "./mossImagesClient";
 import {
   formatMossCanvasSelectionContext,
   MOSS_CANVAS_IMAGE_ASSET,
@@ -59,13 +59,45 @@ export async function isMossCanvasSignedOut(
   }
 }
 
+const ACCOUNT_TRANSITION_RETRY_DELAYS_MS = [250, 500, 1_000] as const;
+
+function waitForRetryDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function readCanvasAccountJson(path: string, signal?: AbortSignal): Promise<unknown> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await readMossImagesJson(path, {
+        method: "GET",
+        ...(signal ? { signal } : {}),
+      });
+    } catch (cause) {
+      const delay = ACCOUNT_TRANSITION_RETRY_DELAYS_MS[attempt];
+      const isTransitioning =
+        cause instanceof MossImagesError && cause.code === "account_transition_in_progress";
+      if (!isTransitioning || signal?.aborted || delay === undefined) throw cause;
+      await waitForRetryDelay(delay, signal);
+    }
+  }
+}
+
 /** True when 画布 cannot open because no Moss account is signed in (the editor's storage needs one). */
 export async function isMossCanvasAccountSignedOut(signal?: AbortSignal): Promise<boolean> {
   try {
-    const body = (await readMossImagesJson("/api/moss/media/canvas/account", {
-      method: "GET",
-      ...(signal ? { signal } : {}),
-    })) as { authenticated?: unknown } | null;
+    const body = (await readCanvasAccountJson("/api/moss/media/canvas/account", signal)) as {
+      authenticated?: unknown;
+    } | null;
     return body?.authenticated === false;
   } catch (cause) {
     return cause instanceof MossCanvasSignInRequiredError;
@@ -77,9 +109,9 @@ export async function loadMossCanvasBinding(
   signal?: AbortSignal,
 ): Promise<MossCanvasBinding> {
   if (!/^[A-Za-z0-9_-]{1,128}$/u.test(threadId)) throw new Error("会话的工作文件夹尚未就绪。");
-  const value = await readMossImagesJson(
+  const value = await readCanvasAccountJson(
     `/api/moss/media/canvas/account?canvasThread=${encodeURIComponent(threadId)}`,
-    { method: "GET", ...(signal ? { signal } : {}) },
+    signal,
   );
   const body = value as {
     authenticated?: boolean;

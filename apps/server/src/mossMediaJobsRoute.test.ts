@@ -1687,4 +1687,199 @@ describe("Canvas board route identity boundaries", () => {
     expect(wrong.status).toBe(409);
     expect(stores).not.toHaveBeenCalled();
   });
+
+  it("authenticates Google Cloud Canvas requests even with a stale CN phone record or pending binding", async () => {
+    const googleGateway = "https://global.supabase.co/functions/v1/moss-model-gateway/v1";
+    vi.stubEnv("MOSS_SUPABASE_GOOGLE_MODEL_GATEWAY_URL", googleGateway);
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", gateway);
+    const directory = mkdtempSync(join(tmpdir(), "moss-media-google-route-"));
+    cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
+    const phoneGetSession = vi.fn(() => Effect.never);
+    const services = Layer.mergeAll(
+      Layer.succeed(PageTypesService, {
+        read: () =>
+          Effect.fail(
+            new PagesServiceError({ code: "not-found", message: "Missing board fixture" }),
+          ),
+      } as unknown as PageTypesServiceShape),
+      Layer.succeed(ServerConfig, {
+        stateDir: directory,
+        host: "127.0.0.1",
+        mode: "desktop",
+        authToken: "desktop-startup-secret",
+      } as ServiceMap.Service.Shape<typeof ServerConfig>),
+      Layer.succeed(ServerAuth, {
+        authenticateHttpRequest: () =>
+          Effect.fail(new AuthError({ message: "Unauthorized", status: 401 })),
+      } as unknown as ServiceMap.Service.Shape<typeof ServerAuth>),
+      Layer.succeed(MossPhoneAccountService, {
+        // Pending binding with no stored phone session emits no activeRealm.
+        getLocalAuthority: () => Effect.succeed({ identity: null }),
+        getSession: phoneGetSession,
+        getAuthorityCredential: () => Effect.never,
+      } as unknown as ServiceMap.Service.Shape<typeof MossPhoneAccountService>),
+      Layer.succeed(MossEnterpriseKeyAccount, {
+        getActiveAuthorityCredential: () => Effect.succeed(null),
+      } as unknown as ServiceMap.Service.Shape<typeof MossEnterpriseKeyAccount>),
+      Layer.succeed(MossCloudAccountService, {
+        // Pending/corrupt managed binding causes getLocalAuthority() to fail while Google is signed in.
+        getLocalAuthority: () => Effect.fail(new Error("LOCAL_MANAGED_BINDING_UNAVAILABLE")),
+        getState: () =>
+          Effect.succeed({
+            authenticated: true,
+            activeRealm: "global",
+            account: { id: "google-sx", displayName: "Shengyang Xie" },
+          }),
+        getAuthorityCredential: () =>
+          Effect.succeed({
+            realm: "supabase-google",
+            gatewayBaseUrl: googleGateway,
+            issuer: "https://global.supabase.co/auth/v1",
+            realtimeRelayUrl: "https://rt-global.example",
+            accessToken: `header.${Buffer.from(JSON.stringify({ sub: "google-sx", exp: Date.now() / 1000 + 3600 })).toString("base64url")}.signature`,
+          }),
+      } as unknown as ServiceMap.Service.Shape<typeof MossCloudAccountService>),
+      Layer.succeed(MossPayService, {
+        getQuota: () => Effect.never,
+      } as unknown as ServiceMap.Service.Shape<typeof MossPayService>),
+      Layer.succeed(ProviderDiscoveryService, {
+        listPlugins: () => Effect.never,
+      } as unknown as ServiceMap.Service.Shape<typeof ProviderDiscoveryService>),
+    );
+    const server = HttpRouter.toWebHandler(
+      mossMediaJobsEffectRouteLayer.pipe(HttpRouter.provideRequest(services)),
+      { disableLogger: true },
+    );
+    cleanups.push(() => server.dispose());
+    const store = {
+      request: vi.fn(async () => null),
+      readAsset: vi.fn(),
+      readKnowledgeAsset: vi.fn(),
+      close: vi.fn(),
+    };
+    vi.spyOn(canvasStorage, "mossCanvasStorageFor").mockResolvedValue(store);
+
+    const accountResponse = await server.handler(
+      new Request("http://127.0.0.1:3773/api/moss/media/canvas/account", {
+        headers: { authorization: "Bearer desktop-startup-secret" },
+      }),
+    );
+    expect(accountResponse.status).toBe(200);
+    expect(await accountResponse.json()).toMatchObject({
+      authenticated: true,
+      realm: "supabase-google",
+      user: { id: "google-sx", name: "Shengyang Xie" },
+    });
+
+    const storageResponse = await server.handler(
+      new Request("http://127.0.0.1:3773/api/moss/media/canvas/storage", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer desktop-startup-secret",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          method: "projects.active",
+          expectedAccount: { id: "google-sx", realm: "supabase-google" },
+        }),
+      }),
+    );
+    expect(storageResponse.status).toBe(200);
+    expect(store.request).toHaveBeenCalledOnce();
+    expect(phoneGetSession).not.toHaveBeenCalled();
+  });
+
+  it("opens local CN phone Canvas immediately without waiting on slow cloud auth, quota, or plugin probes", async () => {
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", gateway);
+    const directory = mkdtempSync(join(tmpdir(), "moss-media-cn-fast-"));
+    cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
+    const neverNetwork = vi.fn(() => Effect.never);
+    const services = Layer.mergeAll(
+      Layer.succeed(PageTypesService, {
+        read: () =>
+          Effect.fail(
+            new PagesServiceError({ code: "not-found", message: "Missing board fixture" }),
+          ),
+      } as unknown as PageTypesServiceShape),
+      Layer.succeed(ServerConfig, {
+        stateDir: directory,
+        host: "127.0.0.1",
+        mode: "desktop",
+        authToken: "desktop-startup-secret",
+      } as ServiceMap.Service.Shape<typeof ServerConfig>),
+      Layer.succeed(ServerAuth, {
+        authenticateHttpRequest: () =>
+          Effect.fail(new AuthError({ message: "Unauthorized", status: 401 })),
+      } as unknown as ServiceMap.Service.Shape<typeof ServerAuth>),
+      Layer.succeed(MossPhoneAccountService, {
+        getLocalAuthority: () =>
+          Effect.succeed({
+            activeRealm: "cn",
+            identity: {
+              realm: "memfire-phone",
+              gatewayBaseUrl: gateway,
+              account: { id: "cn-phone-user", realm: "memfire-phone" },
+              displayName: "CN User",
+            },
+          }),
+        // Simulate stalled remote MemFire probes: local Canvas open must never wait on these.
+        getSession: neverNetwork,
+        getAuthorityCredential: neverNetwork,
+      } as unknown as ServiceMap.Service.Shape<typeof MossPhoneAccountService>),
+      Layer.succeed(MossEnterpriseKeyAccount, {
+        getActiveAuthorityCredential: () => Effect.succeed(null),
+      } as unknown as ServiceMap.Service.Shape<typeof MossEnterpriseKeyAccount>),
+      Layer.succeed(MossCloudAccountService, {
+        getLocalAuthority: () => Effect.succeed({ identity: null }),
+        getState: neverNetwork,
+      } as unknown as ServiceMap.Service.Shape<typeof MossCloudAccountService>),
+      Layer.succeed(MossPayService, {
+        getQuota: neverNetwork,
+      } as unknown as ServiceMap.Service.Shape<typeof MossPayService>),
+      Layer.succeed(ProviderDiscoveryService, {
+        listPlugins: neverNetwork,
+      } as unknown as ServiceMap.Service.Shape<typeof ProviderDiscoveryService>),
+    );
+    const server = HttpRouter.toWebHandler(
+      mossMediaJobsEffectRouteLayer.pipe(HttpRouter.provideRequest(services)),
+      { disableLogger: true },
+    );
+    cleanups.push(() => server.dispose());
+    const store = {
+      request: vi.fn(async () => null),
+      readAsset: vi.fn(),
+      readKnowledgeAsset: vi.fn(),
+      close: vi.fn(),
+    };
+    vi.spyOn(canvasStorage, "mossCanvasStorageFor").mockResolvedValue(store);
+
+    const accountResponse = await server.handler(
+      new Request("http://127.0.0.1:3773/api/moss/media/canvas/account", {
+        headers: { authorization: "Bearer desktop-startup-secret" },
+      }),
+    );
+    expect(accountResponse.status).toBe(200);
+    expect(await accountResponse.json()).toMatchObject({
+      authenticated: true,
+      realm: "memfire-phone",
+      user: { id: "cn-phone-user", name: "CN User" },
+    });
+
+    const storageResponse = await server.handler(
+      new Request("http://127.0.0.1:3773/api/moss/media/canvas/storage", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer desktop-startup-secret",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          method: "projects.active",
+          expectedAccount: { id: "cn-phone-user", realm: "memfire-phone" },
+        }),
+      }),
+    );
+    expect(storageResponse.status).toBe(200);
+    expect(store.request).toHaveBeenCalledOnce();
+    expect(neverNetwork).not.toHaveBeenCalled();
+  });
 });

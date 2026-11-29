@@ -9,6 +9,8 @@ import {
   type MossCanvasImageImportCache,
 } from "./mossCanvasClient";
 
+import { MossImagesError } from "./mossImagesClient";
+
 const mocks = vi.hoisted(() => ({
   read: vi.fn<
     (input: {
@@ -20,7 +22,10 @@ const mocks = vi.hoisted(() => ({
   json: vi.fn<(path: string, init: RequestInit) => Promise<unknown>>(),
 }));
 vi.mock("./generatedImageContextMenu", () => ({ readGeneratedImageContextFile: mocks.read }));
-vi.mock("./mossImagesClient", () => ({ readMossImagesJson: mocks.json }));
+vi.mock("./mossImagesClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./mossImagesClient")>()),
+  readMossImagesJson: mocks.json,
+}));
 vi.mock("./wsHttpUrl", () => ({ resolveWsHttpUrl: (path: string) => `https://moss.test${path}` }));
 const binding: MossCanvasBinding = {
   expectedAccount: { id: "account-a", realm: "memfire-phone" },
@@ -216,6 +221,36 @@ describe("conversation Canvas local image imports", () => {
     ]) {
       mocks.json.mockResolvedValue({ ...response, ...patch });
       await expect(loadMossCanvasBinding("thread-a")).rejects.toThrow("会话或账号已变化");
+    }
+  });
+
+  it("retries transient account_transition_in_progress and resolves the Google account binding", async () => {
+    vi.useFakeTimers();
+    try {
+      const googleResponse = {
+        authenticated: true,
+        user: { id: "google-sx" },
+        realm: "supabase-google",
+        workspace: { threadId: "thread-a", fingerprint: "a".repeat(64) },
+      };
+      mocks.json
+        .mockRejectedValueOnce(
+          new MossImagesError(
+            "账号状态正在切换，请稍候重试。",
+            "account_transition_in_progress",
+            503,
+          ),
+        )
+        .mockResolvedValueOnce(googleResponse);
+      const pending = loadMossCanvasBinding("thread-a");
+      await vi.advanceTimersByTimeAsync(250);
+      await expect(pending).resolves.toEqual({
+        expectedAccount: { id: "google-sx", realm: "supabase-google" },
+        expectedWorkspace: { threadId: "thread-a", fingerprint: "a".repeat(64) },
+      });
+      expect(mocks.json).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

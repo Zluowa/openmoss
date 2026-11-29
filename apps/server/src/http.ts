@@ -2471,7 +2471,11 @@ interface CachedImmutableStaticAsset {
   readonly byteLength: number;
 }
 
-const IMMUTABLE_STATIC_CACHE_MAX_BYTES = 24 * 1024 * 1024;
+// The Canvas editor's main chunk (~16 MB) is served from this cache on every
+// open; keep the total budget and single-entry limit large enough to hold it
+// alongside the Moss web bundle instead of re-reading it from disk each time.
+const IMMUTABLE_STATIC_CACHE_MAX_BYTES = 48 * 1024 * 1024;
+const IMMUTABLE_STATIC_CACHE_MAX_ENTRY_BYTES = 24 * 1024 * 1024;
 const immutableStaticAssetCache = new Map<string, CachedImmutableStaticAsset>();
 let immutableStaticAssetCacheBytes = 0;
 
@@ -2484,7 +2488,7 @@ function getCachedImmutableStaticAsset(key: string): CachedImmutableStaticAsset 
 }
 
 function setCachedImmutableStaticAsset(key: string, entry: CachedImmutableStaticAsset): void {
-  if (entry.byteLength > IMMUTABLE_STATIC_CACHE_MAX_BYTES / 4) return;
+  if (entry.byteLength > IMMUTABLE_STATIC_CACHE_MAX_ENTRY_BYTES) return;
   const previous = immutableStaticAssetCache.get(key);
   if (previous) {
     immutableStaticAssetCacheBytes -= previous.byteLength;

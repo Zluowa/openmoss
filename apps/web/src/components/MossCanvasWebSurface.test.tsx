@@ -8,6 +8,9 @@ import { MossCanvasWebSurface, type MossCanvasComposeContextReader } from "./Mos
 
 const mocks = vi.hoisted(() => ({
   key: "account-a",
+  identityKey: undefined as string | undefined,
+  hasAuthenticatedAccount: false,
+  transitioning: false,
   current: true,
   isCurrent: vi.fn(() => true),
   binding: vi.fn<() => Promise<MossCanvasBinding>>(),
@@ -30,11 +33,14 @@ vi.mock("~/hooks/useDesktopTopBarGutter", () => ({
 vi.mock("../lib/wsHttpUrl", () => ({
   resolveWsHttpUrl: (path: string) => `http://moss.test${path}`,
 }));
-vi.mock("../lib/mossImagesAccountBoundary", () => ({
+vi.mock("../lib/mossImagesAccountBoundary", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/mossImagesAccountBoundary")>()),
   useMossImagesAccountBoundary: () => ({
     key: mocks.key,
+    identityKey: mocks.identityKey,
+    hasAuthenticatedAccount: mocks.hasAuthenticatedAccount,
     isCurrent: mocks.isCurrent,
-    transitioning: false,
+    transitioning: mocks.transitioning,
   }),
 }));
 vi.mock("../lib/mossCanvasClient", () => ({
@@ -102,6 +108,9 @@ beforeEach(() => {
   resetEmbeddedBundleChecks();
   vi.useFakeTimers();
   mocks.key = "account-a";
+  mocks.identityKey = undefined;
+  mocks.hasAuthenticatedAccount = false;
+  mocks.transitioning = false;
   mocks.current = true;
   mocks.isCurrent.mockReset().mockImplementation(() => mocks.current);
   mocks.binding.mockReset().mockResolvedValue(binding);
@@ -1133,5 +1142,288 @@ describe("Canvas compose context", () => {
       );
     });
     expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+  });
+
+  it("does not remount the Canvas iframe when sibling account queries hydrate for the first time", async () => {
+    mocks.identityKey = JSON.stringify([true, "phone-user", "cn", null, null, null, null, null]);
+    mocks.hasAuthenticatedAccount = true;
+    const host = await mount();
+    await host.ready();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    // Cloud and enterprise lanes finishing their initial query hydration (null -> value)
+    // must not tear down the loaded Canvas iframe or bring back 正在加载画布….
+    mocks.key = "settled:hydrated";
+    mocks.identityKey = JSON.stringify([true, "phone-user", "cn", false, null, "cn", null, false]);
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    expect(screen.getByTitle("Moss Canvas")).toBe(host.iframe);
+    expect(screen.queryByRole("status")).toBeNull();
+
+    // An actual switch to Google Cloud advances the epoch and remounts cleanly.
+    mocks.identityKey = JSON.stringify([
+      true,
+      "phone-user",
+      "cn",
+      true,
+      "google-sx",
+      "global",
+      null,
+      false,
+    ]);
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    expect(screen.getByTitle("Moss Canvas")).not.toBe(host.iframe);
+  });
+
+  it("clears signedOut and mounts Canvas when a Google account finishes signing in", async () => {
+    mocks.identityKey = JSON.stringify([null, null, null, null, null, null, null, null]);
+    mocks.hasAuthenticatedAccount = false;
+    mocks.signedOut.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<MossCanvasWebSurface threadId="thread-a" onClose={vi.fn()} />);
+    });
+    expect(screen.getByText("登录 Moss 账号后即可使用画布。")).toBeTruthy();
+
+    mocks.identityKey = JSON.stringify([null, null, null, true, "google-sx", "global", null, null]);
+    mocks.hasAuthenticatedAccount = true;
+    await act(async () => {
+      view.rerender(<MossCanvasWebSurface threadId="thread-a" onClose={vi.fn()} />);
+    });
+    expect(screen.queryByText("登录 Moss 账号后即可使用画布。")).toBeNull();
+    expect(screen.getByTitle("Moss Canvas")).toBeTruthy();
+  });
+
+  it("waits for an in-flight auth transition before mounting and retries account_transition_in_progress", async () => {
+    mocks.transitioning = true;
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<MossCanvasWebSurface threadId="thread-a" onClose={vi.fn()} />);
+    });
+    expect(screen.queryByTitle("Moss Canvas")).toBeNull();
+    expect(mocks.signedOut).not.toHaveBeenCalled();
+
+    mocks.transitioning = false;
+    await act(async () => {
+      view.rerender(<MossCanvasWebSurface threadId="thread-a" onClose={vi.fn()} />);
+    });
+    const firstIframe = screen.getByTitle("Moss Canvas") as HTMLIFrameElement;
+    const post = vi.fn();
+    const frameWindow = { postMessage: post } as unknown as Window;
+    Object.defineProperty(firstIframe, "contentWindow", { configurable: true, value: frameWindow });
+
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: {
+            type: "moss-canvas-bootstrap-error",
+            version: 1,
+            code: "account_transition_in_progress",
+          },
+          origin: "http://moss.test",
+          source: frameWindow,
+        }),
+      );
+    });
+    expect(screen.queryByText("画布启动失败")).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(450);
+    });
+    expect(screen.getByTitle("Moss Canvas")).not.toBe(firstIframe);
+  });
+
+  it("remounts Canvas when CN Phone with unhydrated cloud switches directly to Google", async () => {
+    mocks.identityKey = JSON.stringify([true, "phone-user", "cn", null, null, null, null, null]);
+    mocks.hasAuthenticatedAccount = true;
+    const host = await mount();
+    await host.ready();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    // Google OAuth sets mossCloudAccountState without invalidating mossAccountSession.
+    mocks.identityKey = JSON.stringify([
+      true,
+      "phone-user",
+      "cn",
+      true,
+      "google-sx",
+      "global",
+      null,
+      null,
+    ]);
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    expect(screen.getByTitle("Moss Canvas")).not.toBe(host.iframe);
+    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+  });
+
+  it("remounts Canvas on unhydrated Enterprise Key activation and recovery from account_recovery_required", async () => {
+    mocks.identityKey = JSON.stringify([true, "phone-user", "cn", null, null, null, null, null]);
+    mocks.hasAuthenticatedAccount = true;
+    const host = await mount();
+    await host.ready();
+
+    // Enterprise key activates from previously unhydrated enterprise slots.
+    mocks.identityKey = JSON.stringify([
+      true,
+      "phone-user",
+      "cn",
+      null,
+      null,
+      null,
+      "moss_ent_1",
+      true,
+    ]);
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    const enterpriseIframe = screen.getByTitle("Moss Canvas") as HTMLIFrameElement;
+    expect(enterpriseIframe).not.toBe(host.iframe);
+
+    // Bootstrap error account_recovery_required with unhydrated account cache,
+    // followed by authenticated Google account hydrating, must clear the error and remount.
+    const entWindow = { postMessage: vi.fn() } as unknown as Window;
+    Object.defineProperty(enterpriseIframe, "contentWindow", {
+      configurable: true,
+      value: entWindow,
+    });
+    mocks.identityKey = JSON.stringify([null, null, null, null, null, null, null, null]);
+    mocks.hasAuthenticatedAccount = false;
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    const recoveryIframe = screen.getByTitle("Moss Canvas") as HTMLIFrameElement;
+    const recoveryWindow = { postMessage: vi.fn() } as unknown as Window;
+    Object.defineProperty(recoveryIframe, "contentWindow", {
+      configurable: true,
+      value: recoveryWindow,
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: {
+            type: "moss-canvas-bootstrap-error",
+            version: 1,
+            code: "account_recovery_required",
+          },
+          origin: "http://moss.test",
+          source: recoveryWindow,
+        }),
+      );
+    });
+    expect(screen.getByText("Moss 登录状态未恢复")).toBeTruthy();
+
+    mocks.identityKey = JSON.stringify([null, null, null, true, "google-sx", "global", null, null]);
+    mocks.hasAuthenticatedAccount = true;
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    expect(screen.queryByText("Moss 登录状态未恢复")).toBeNull();
+    expect(screen.getByTitle("Moss Canvas")).toBeTruthy();
+  });
+
+  it("advances epoch when an unhydrated cache hydrates directly to all-unauthenticated", async () => {
+    mocks.identityKey = JSON.stringify([null, null, null, null, null, null, null, null]);
+    mocks.hasAuthenticatedAccount = false;
+    mocks.signedOut.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const host = await mount();
+    await host.ready();
+    expect(screen.queryByText("登录 Moss 账号后即可使用画布。")).toBeNull();
+
+    mocks.identityKey = JSON.stringify([false, null, null, false, null, null, null, false]);
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    expect(screen.getByText("登录 Moss 账号后即可使用画布。")).toBeTruthy();
+  });
+
+  it("resets ready state, selectionEpoch, and host chrome sync when boundary.transitioning cancels without identity change", async () => {
+    mocks.identityKey = JSON.stringify([true, "phone-user", "cn", false, null, "cn", null, false]);
+    mocks.hasAuthenticatedAccount = true;
+    const host = await mount({
+      hostChrome: { hideTopBar: true, bottomInsetPx: 48, rightInsetPx: 280 },
+    });
+    // Advance selectionEpoch to 2 on the first iframe.
+    await host.emit({
+      type: "moss-canvas-ready",
+      version: 1,
+      threadId: "thread-a",
+      documentEpoch: 2,
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(host.requests("moss-canvas-host-chrome")).toHaveLength(1);
+
+    // An auth mutation begins (unmounts iframe) and then cancels/fails without changing identity.
+    mocks.transitioning = true;
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    expect(screen.queryByTitle("Moss Canvas")).toBeNull();
+
+    mocks.transitioning = false;
+    await act(async () => {
+      host.view.rerender(<MossCanvasWebSurface {...host.props} />);
+    });
+    const remounted = screen.getByTitle("Moss Canvas") as HTMLIFrameElement;
+    expect(remounted).not.toBe(host.iframe);
+    // Loading overlay must be visible until the new iframe becomes ready.
+    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+
+    const post2 = vi.fn();
+    const frameWindow2 = { postMessage: post2 } as unknown as Window;
+    Object.defineProperty(remounted, "contentWindow", { configurable: true, value: frameWindow2 });
+
+    // onLoad delivers bootstrap to the fresh iframe.
+    fireEvent.load(remounted);
+    await tick();
+    expect(post2).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "moss-canvas-bootstrap" }),
+      "http://moss.test",
+    );
+
+    // Fresh iframe reports documentEpoch: 1 (which would have been rejected if selectionEpoch stayed 2).
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: {
+            type: "moss-canvas-ready",
+            version: 1,
+            threadId: "thread-a",
+            documentEpoch: 1,
+          },
+          origin: "http://moss.test",
+          source: frameWindow2,
+        }),
+      );
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(post2).toHaveBeenCalledWith(
+      {
+        type: "moss-canvas-host-chrome",
+        version: 1,
+        hostChrome: { hideTopBar: true, bottomInsetPx: 48, rightInsetPx: 280 },
+      },
+      "http://moss.test",
+    );
+  });
+
+  it("latches definite signed-out responses immediately without a blind retry timer", async () => {
+    mocks.identityKey = JSON.stringify([true, "phone-user", "cn", false, null, "cn", null, false]);
+    mocks.hasAuthenticatedAccount = true;
+    mocks.signedOut.mockResolvedValue(true);
+
+    await act(async () => {
+      render(<MossCanvasWebSurface threadId="thread-a" onClose={vi.fn()} />);
+    });
+    expect(screen.getByText("登录 Moss 账号后即可使用画布。")).toBeTruthy();
+    expect(mocks.signedOut).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(mocks.signedOut).toHaveBeenCalledTimes(1);
   });
 });
