@@ -12,7 +12,9 @@ import {
   type MouseEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -29,7 +31,7 @@ import { galleryNoteImageSrc, useGalleryAspects, useGalleryImageSrc } from "./Ga
 import { folderSummary, galleryClassOf, type GalleryFolder, type NoteBlock } from "./galleryModel";
 
 const CARD_CLASS_NAME =
-  "group/gallery-card relative flex h-auto min-h-0 w-full flex-col items-stretch justify-start gap-0 overflow-hidden whitespace-normal rounded-card border border-border/80 bg-card p-0 text-left font-normal text-foreground shadow-none outline-none transition-[box-shadow,border-color,transform] hover:border-border hover:bg-card focus-visible:ring-2 focus-visible:ring-info focus-visible:ring-offset-0 data-pressed:bg-card";
+  "group/gallery-card relative flex h-auto min-h-0 w-full flex-col items-stretch justify-start gap-0 overflow-hidden whitespace-normal rounded-card border border-border/80 bg-card p-0 text-left font-normal text-foreground shadow-none outline-none transition-[box-shadow,border-color,transform] hover:border-border hover:bg-card focus-visible:ring-2 focus-visible:ring-info focus-visible:ring-offset-0 data-pressed:bg-card [&_svg,&_[data-slot=central-icon]]:mx-0";
 
 /** A card is one Button: the shared focus and press treatment, drawn as a card. */
 export function SpaceCardButton(props: Omit<ComponentProps<typeof Button>, "variant" | "size">) {
@@ -154,12 +156,15 @@ export function SpaceFolderCard(props: {
           highlighted ? "drop-shadow-md" : "drop-shadow-xs group-hover/gallery-card:drop-shadow-sm",
         )}
       >
-        {/* Unified tab + folder shell path so border, tab shoulder, and corners stay razor smooth. */}
+        {/* Unified tab + folder shell path so border, tab shoulder, and corners stay razor smooth.
+            Uses `size-full mx-0 opacity-100` so Button's `[&_svg:not([class*='size-'])]` icon
+            defaults never shrink or fade the folder silhouette. */}
         <svg
           viewBox="0 0 320 196"
           preserveAspectRatio="none"
           aria-hidden
-          className="pointer-events-none absolute inset-0 h-full w-full"
+          data-folder-shell-svg
+          className="pointer-events-none absolute inset-0 mx-0 size-full opacity-100"
         >
           <path
             d="M 14 1 L 106 1 C 116 1 122 6 128 14 C 133 20 138 23 147 23 L 306 23 A 13 13 0 0 1 319 36 L 319 182 A 13 13 0 0 1 306 195 L 14 195 A 13 13 0 0 1 1 182 L 1 14 A 13 13 0 0 1 14 1 Z"
@@ -167,7 +172,10 @@ export function SpaceFolderCard(props: {
             stroke={highlighted ? "var(--color-info)" : "var(--border)"}
             strokeWidth={highlighted ? 2 : 1}
             vectorEffect="non-scaling-stroke"
-            className="transition-[stroke,stroke-width] duration-150"
+            className={cn(
+              "transition-[stroke,stroke-width] duration-150 group-focus-visible/gallery-card:stroke-info",
+              !highlighted && "group-hover/gallery-card:stroke-foreground/25",
+            )}
           />
         </svg>
 
@@ -220,7 +228,8 @@ function FolderPeek(props: { item: SpaceItem; index: number; total: number }) {
   };
   const gallerySrc = useGalleryImageSrc(item);
   const src = galleryClassOf(item) === "image" ? gallerySrc : null;
-  if (src) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  if (src && brokenSrc !== src) {
     return (
       <span
         style={style}
@@ -233,6 +242,13 @@ function FolderPeek(props: { item: SpaceItem; index: number; total: number }) {
           decoding="async"
           className="h-full w-full object-cover"
           draggable={false}
+          onLoad={(event) => {
+            const image = event.currentTarget;
+            if (isDegenerateMicroImage(image.naturalWidth, image.naturalHeight)) {
+              setBrokenSrc(src);
+            }
+          }}
+          onError={() => setBrokenSrc(src)}
         />
       </span>
     );
@@ -355,6 +371,8 @@ function NoteBlockView(props: { block: NoteBlock }): ReactNode {
   }
 }
 
+const NEAR_VIEWPORT_MARGIN_PX = 320;
+
 /** Observes an element and latches true once it enters (or approaches) the viewport. */
 export function useNearViewport(ref: RefObject<Element | null>, active: boolean): boolean {
   const [visible, setVisible] = useState(
@@ -375,6 +393,19 @@ export function useNearViewport(ref: RefObject<Element | null>, active: boolean)
       setVisible(true);
       return;
     }
+    // Synchronously latch already-visible cards so above-the-fold cards never stall waiting
+    // on an async observer callback inside transformed masonry cells.
+    const rect = element.getBoundingClientRect();
+    if (
+      (rect.width > 0 || rect.height > 0) &&
+      rect.bottom >= -NEAR_VIEWPORT_MARGIN_PX &&
+      rect.top <= window.innerHeight + NEAR_VIEWPORT_MARGIN_PX &&
+      rect.right >= -NEAR_VIEWPORT_MARGIN_PX &&
+      rect.left <= window.innerWidth + NEAR_VIEWPORT_MARGIN_PX
+    ) {
+      setVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -382,7 +413,7 @@ export function useNearViewport(ref: RefObject<Element | null>, active: boolean)
           observer.disconnect();
         }
       },
-      { rootMargin: "320px" },
+      { rootMargin: `${NEAR_VIEWPORT_MARGIN_PX}px` },
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -393,70 +424,157 @@ export function useNearViewport(ref: RefObject<Element | null>, active: boolean)
 // ---------------------------------------------------------------------------------------------
 // Picture
 
+/** Micro images (e.g. 1x1 test pixels) cannot render a discernible cover photo when scaled up. */
+export function isDegenerateMicroImage(naturalWidth: number, naturalHeight: number): boolean {
+  return naturalWidth > 0 && naturalHeight > 0 && naturalWidth <= 8 && naturalHeight <= 8;
+}
+
+type PictureLoadStatus = "loading" | "loaded" | "failed" | "micro";
+
 /** A picture at its own proportions; records them so the grid and canvas keep the shape. */
 export function GalleryPicture(props: {
   item: SpaceItem;
   src: string | null;
   className?: string;
   fill?: boolean;
-  onRetrySrc?: (() => void) | undefined;
+  /** True while a local preview grant is still being fetched. */
+  loading?: boolean;
+  /** True when the preview grant or image source failed to resolve. */
+  error?: boolean;
+  onRetrySrc?: (() => boolean | Promise<boolean> | void) | undefined;
+  onFallbackChange?: ((fallback: boolean) => void) | undefined;
 }) {
   const aspect = useGalleryAspects((state) => state.aspects[props.item.key]);
   const setAspect = useGalleryAspects((state) => state.setAspect);
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loadState, setLoadState] = useState<{
+    readonly src: string | null;
+    readonly status: PictureLoadStatus;
+  }>({ src: props.src, status: "loading" });
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const retriedSrcRef = useRef<string | null>(null);
+  const status: PictureLoadStatus = loadState.src === props.src ? loadState.status : "loading";
+  const showFallback = Boolean(
+    props.error || status === "failed" || status === "micro" || (!props.src && !props.loading),
+  );
+  const { onFallbackChange, onRetrySrc, src } = props;
+  const itemKey = props.item.key;
   useEffect(() => {
-    setFailed(false);
-    setLoaded(false);
-  }, [props.src]);
-  if (!props.src || failed) {
-    const Icon = spaceItemMeta(props.item).icon;
+    onFallbackChange?.(showFallback);
+  }, [onFallbackChange, showFallback]);
+
+  const handleLoadFailure = useCallback(
+    (failedSrc: string | null) => {
+      if (onRetrySrc && failedSrc && retriedSrcRef.current !== failedSrc) {
+        retriedSrcRef.current = failedSrc;
+        void Promise.resolve(onRetrySrc())
+          .then((retried) => {
+            if (retried === false) setLoadState({ src: failedSrc, status: "failed" });
+          })
+          .catch(() => setLoadState({ src: failedSrc, status: "failed" }));
+        return;
+      }
+      setLoadState({ src: failedSrc, status: "failed" });
+    },
+    [onRetrySrc],
+  );
+
+  // Synchronously reconcile already-decoded cached images so `opacity-0` can never stick.
+  useLayoutEffect(() => {
+    if (!src) return;
+    const image = imgRef.current;
+    if (!image || !image.complete) return;
+    if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+      if (isDegenerateMicroImage(image.naturalWidth, image.naturalHeight)) {
+        setLoadState({ src, status: "micro" });
+        return;
+      }
+      setLoadState({ src, status: "loaded" });
+      setAspect(itemKey, image.naturalWidth / image.naturalHeight);
+      return;
+    }
+    handleLoadFailure(src);
+  }, [handleLoadFailure, itemKey, setAspect, src]);
+
+  const title = spaceItemDisplayTitle(props.item);
+  const Icon = spaceItemMeta(props.item).icon;
+
+  if (showFallback) {
     return (
       <span
+        data-gallery-picture-fallback=""
         className={cn(
-          "flex aspect-[4/3] flex-col items-center justify-center gap-1.5 px-3 text-center text-muted-foreground",
+          "flex aspect-[16/10] w-full flex-col items-center justify-center gap-1.5 bg-[var(--color-background-elevated-secondary)] px-3 py-4 text-center text-muted-foreground",
           props.fill && "aspect-auto h-full",
           props.className,
         )}
       >
-        <Icon className="size-6 opacity-70" />
-        {failed ? (
-          <span className="max-w-full truncate text-ui-xs">
-            {spaceItemDisplayTitle(props.item)}
-          </span>
-        ) : null}
+        <Icon aria-hidden className="size-6 opacity-70" />
+        <span className="max-w-full truncate text-ui-xs font-medium text-foreground/80">
+          {title}
+        </span>
       </span>
     );
   }
+
+  if (!props.src) {
+    return (
+      <span
+        data-gallery-picture-loading=""
+        className={cn(
+          "flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 bg-[var(--color-background-elevated-secondary)] px-3 py-4 text-center text-muted-foreground",
+          props.fill && "aspect-auto h-full",
+          props.className,
+        )}
+      >
+        <Icon aria-hidden className="size-6 opacity-50" />
+        <span className="max-w-full truncate text-ui-xs text-muted-foreground/80">{title}</span>
+      </span>
+    );
+  }
+
+  const loaded = status === "loaded";
   return (
-    <img
-      src={props.src}
-      alt={spaceItemDisplayTitle(props.item)}
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      style={props.fill ? undefined : { aspectRatio: String(aspect ?? 4 / 3) }}
+    <span
       className={cn(
-        "block object-cover transition-opacity duration-200",
-        loaded ? "opacity-100" : "opacity-0",
-        props.fill && "h-full w-full",
+        "relative block overflow-hidden",
+        props.fill ? "h-full w-full" : "w-full",
         props.className,
       )}
-      onLoad={(event) => {
-        setLoaded(true);
-        const image = event.currentTarget;
-        if (image.naturalHeight > 0)
-          setAspect(props.item.key, image.naturalWidth / image.naturalHeight);
-      }}
-      onError={() => {
-        if (props.onRetrySrc && retriedSrcRef.current !== props.src) {
-          retriedSrcRef.current = props.src;
-          props.onRetrySrc();
-          return;
-        }
-        setFailed(true);
-      }}
-    />
+      style={props.fill ? undefined : { aspectRatio: String(aspect ?? 4 / 3) }}
+    >
+      {!loaded ? (
+        <span
+          aria-hidden
+          data-gallery-picture-loading=""
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--color-background-elevated-secondary)] px-3 text-center text-muted-foreground"
+        >
+          <Icon className="size-6 opacity-50" />
+          <span className="max-w-full truncate text-ui-xs text-muted-foreground/80">{title}</span>
+        </span>
+      ) : null}
+      <img
+        ref={imgRef}
+        src={props.src}
+        alt={title}
+        decoding="async"
+        draggable={false}
+        className={cn(
+          "block h-full w-full object-cover transition-opacity duration-200",
+          loaded ? "opacity-100" : "opacity-0",
+        )}
+        onLoad={(event) => {
+          const image = event.currentTarget;
+          if (isDegenerateMicroImage(image.naturalWidth, image.naturalHeight)) {
+            setLoadState({ src: props.src, status: "micro" });
+            return;
+          }
+          setLoadState({ src: props.src, status: "loaded" });
+          if (image.naturalHeight > 0) {
+            setAspect(props.item.key, image.naturalWidth / image.naturalHeight);
+          }
+        }}
+        onError={() => handleLoadFailure(src)}
+      />
+    </span>
   );
 }

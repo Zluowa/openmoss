@@ -32,11 +32,13 @@ import {
   FolderIcon,
   LayoutGridIcon,
   ListBulletsIcon,
+  MinusIcon,
   PageTextIcon,
   PaletteIcon,
   SlidesIcon,
   SparklesIcon,
   TableIcon,
+  TagIcon,
   TrashCanIcon,
   WhiteboardIcon,
   XIcon,
@@ -798,9 +800,7 @@ export function SpaceHome(
               className="size-6 rounded-inline text-muted-foreground hover:text-foreground disabled:opacity-40"
               onClick={() => applyZoomWidth(targetColumnWidth - 36)}
             >
-              <svg viewBox="0 0 16 16" className="size-3.5" fill="none" aria-hidden>
-                <path d="M3.5 8h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
+              <MinusIcon aria-hidden className="size-3.5" />
             </Button>
             <Button
               type="button"
@@ -853,7 +853,10 @@ export function SpaceHome(
       <div
         ref={scrollContainerRef}
         onPointerDown={handleContainerPointerDown}
-        className="relative min-h-0 flex-1 overflow-y-auto px-6 pb-20 md:px-10"
+        className={cn(
+          "relative min-h-0 flex-1 overflow-y-auto px-6 md:px-10",
+          selectedFileItems.length > 0 ? "pb-20" : "pb-10",
+        )}
       >
         {marquee ? (
           <div
@@ -989,7 +992,7 @@ export function SpaceHome(
           <>
             {showFolders ? (
               <>
-                <section aria-label="资料空间" data-space-folders-section className="mb-8">
+                <section aria-label="资料空间" data-space-folders-section className="mb-5">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-2">
                       <h2 className="text-ui font-medium text-foreground">资料空间</h2>
@@ -1008,7 +1011,7 @@ export function SpaceHome(
                       新建
                     </Button>
                   </div>
-                  <div className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15.5rem),1fr))]">
+                  <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15.5rem),1fr))]">
                     {folders.map((folder) => (
                       <SpaceFolderCard
                         key={folder.key}
@@ -1025,9 +1028,9 @@ export function SpaceHome(
                 <section
                   aria-label="未归入文件夹"
                   data-space-loose-section
-                  className="border-t border-border/50 pt-6"
+                  className="border-t border-border/50 pt-5"
                 >
-                  <div className="mb-4 flex items-baseline gap-2">
+                  <div className="mb-3 flex items-baseline gap-2">
                     <h2 className="text-ui font-medium text-foreground">未归入文件夹</h2>
                     <span className="text-ui-xs tabular-nums text-muted-foreground">
                       {gridItems.length}
@@ -1044,6 +1047,7 @@ export function SpaceHome(
                         node: (
                           <SpaceItemCard
                             {...props}
+                            activeTag={props.section.type === "tag" ? props.section.tag : undefined}
                             folders={folders}
                             item={item}
                             view="grid"
@@ -1071,6 +1075,7 @@ export function SpaceHome(
                   node: (
                     <SpaceItemCard
                       {...props}
+                      activeTag={props.section.type === "tag" ? props.section.tag : undefined}
                       folders={folders}
                       item={item}
                       view="grid"
@@ -1134,6 +1139,7 @@ export function SpaceHome(
                   <SpaceItemCard
                     key={item.key}
                     {...props}
+                    activeTag={props.section.type === "tag" ? props.section.tag : undefined}
                     folders={folders}
                     item={item}
                     view="list"
@@ -1184,6 +1190,17 @@ export function SpaceHome(
               onClick={() => props.onOpen(selectedFileItems[0]!)}
             >
               打开
+            </Button>
+          ) : null}
+          {props.onEditTags ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="gap-1 rounded-full"
+              onClick={() => props.onEditTags?.(selectedFileItems)}
+            >
+              <TagIcon aria-hidden className="size-3.5" />
+              标签
             </Button>
           ) : null}
           {props.onMoveToFolder && (folders.length > 0 || currentFolderKey !== null) ? (

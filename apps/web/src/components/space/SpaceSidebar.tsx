@@ -73,12 +73,7 @@ import { useSpaceItemMeta } from "../spaceTypes/dashboard/useDashboardItemMeta";
 import { spaceKindMeta } from "./spaceKinds";
 import { SpaceSyncMenuItem } from "./SpaceSyncMenuItem";
 import { useOptionalGallery } from "./gallery/GalleryContext";
-import {
-  countTags,
-  type GalleryCollection,
-  type GalleryFolder,
-  type TagCount,
-} from "./gallery/galleryModel";
+import { type GalleryCollection, type GalleryFolder, type TagCount } from "./gallery/galleryModel";
 import {
   formatRelativeTime,
   getSyncedSpaceHomeKind,
@@ -151,8 +146,12 @@ export function SpaceSidebar(props: {
   folders?: readonly GalleryFolder[];
   collections?: readonly GalleryCollection[];
   tags?: readonly TagCount[];
+  onCreateTag?: (() => void) | undefined;
+  onRenameTag?: ((tag: string) => void) | undefined;
+  onDeleteTag?: ((tag: string) => void) | undefined;
   onDropToSpace?: ((spaceId: PageSpace["id"], keys: readonly string[]) => void) | undefined;
   onDropToLibraryFolder?: ((folderId: string, keys: readonly string[]) => void) | undefined;
+  onDropToTag?: ((tag: string, keys: readonly string[]) => void) | undefined;
   onDropToLoose?: ((keys: readonly string[]) => void) | undefined;
 }) {
   // Folders, tags and 合集 come from the 资料空间's shared data unless given (tests, stories).
@@ -161,10 +160,8 @@ export function SpaceSidebar(props: {
   const libraryOnlyFolders =
     props.folders ?? gallery?.tree.folders.filter((folder) => folder.spaceId === null);
   const collections = props.collections ?? gallery?.collections;
-  const tags = useMemo(
-    () => props.tags ?? (gallery ? countTags(gallery.items, gallery.tagsOf) : undefined),
-    [props.tags, gallery],
-  );
+  const tags = useMemo(() => props.tags ?? gallery?.allTags ?? [], [props.tags, gallery]);
+  const [showAllTags, setShowAllTags] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   // Opening a space from anywhere (a folder card, search) unfolds it here too.
@@ -576,18 +573,132 @@ export function SpaceSidebar(props: {
           </section>
         ) : null}
 
-        {tags?.length ? (
-          <Fold label="标签" open={tagsOpen} onToggle={() => setTagsOpen((open) => !open)}>
-            {tags.slice(0, SIDEBAR_TAG_LIMIT).map((entry) => (
-              <NavRow
-                key={entry.tag}
-                icon={TagIcon}
-                label={entry.tag}
-                detail={String(entry.count)}
-                active={isSection({ type: "tag", tag: entry.tag })}
-                onClick={() => props.onSection({ type: "tag", tag: entry.tag })}
-              />
-            ))}
+        {tags.length > 0 || props.onCreateTag ? (
+          <Fold
+            label="标签"
+            open={tagsOpen}
+            onToggle={() => setTagsOpen((open) => !open)}
+            action={
+              props.onCreateTag ? (
+                <SidebarIconButton
+                  icon={AddPlusIcon}
+                  label="新建标签"
+                  onClick={() => {
+                    setTagsOpen(true);
+                    props.onCreateTag?.();
+                  }}
+                />
+              ) : undefined
+            }
+          >
+            {tags.length === 0 && props.onCreateTag ? (
+              <SidebarMenuItem>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className={cn(
+                    "w-full justify-start font-normal",
+                    SIDEBAR_HEADER_ROW_CLASS_NAME,
+                    SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME,
+                    SIDEBAR_ROW_HOVER_CLASS_NAME,
+                  )}
+                  onClick={props.onCreateTag}
+                >
+                  <SidebarLeadingIcon size="sm" tone="text-inherit">
+                    <SidebarGlyph icon={AddPlusIcon} variant="leading" />
+                  </SidebarLeadingIcon>
+                  <span className="truncate">新建标签</span>
+                </Button>
+              </SidebarMenuItem>
+            ) : (
+              <>
+                {(showAllTags ? tags : tags.slice(0, SIDEBAR_TAG_LIMIT)).map((entry) => {
+                  const dropKey = `tag:${entry.tag}`;
+                  const active = isSection({ type: "tag", tag: entry.tag });
+                  const hasActions = Boolean(props.onRenameTag || props.onDeleteTag);
+                  return (
+                    <SidebarMenuItem key={entry.tag} data-space-sidebar-tag={entry.tag}>
+                      <div
+                        className={cn(
+                          "group/tag-row relative flex items-center rounded-control transition-colors",
+                          dropTarget === dropKey && "bg-info/12 ring-2 ring-info",
+                        )}
+                        onDragOver={(event) => {
+                          if (!props.onDropToTag || !hasSpaceItemDrag(event.dataTransfer)) return;
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = "move";
+                          if (dropTarget !== dropKey) setDropTarget(dropKey);
+                        }}
+                        onDragLeave={() => {
+                          if (dropTarget === dropKey) setDropTarget(null);
+                        }}
+                        onDrop={(event) => {
+                          if (dropTarget === dropKey) setDropTarget(null);
+                          if (!props.onDropToTag) return;
+                          const keys = readDraggedSpaceKeys(event.dataTransfer);
+                          if (keys.length === 0) return;
+                          event.preventDefault();
+                          props.onDropToTag(entry.tag, keys);
+                        }}
+                      >
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "min-w-0 flex-1 justify-start font-normal",
+                            SIDEBAR_HEADER_ROW_CLASS_NAME,
+                            active
+                              ? SIDEBAR_ROW_ACTIVE_CLASS_NAME
+                              : cn(SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME, SIDEBAR_ROW_HOVER_CLASS_NAME),
+                          )}
+                          onClick={() => props.onSection({ type: "tag", tag: entry.tag })}
+                        >
+                          <SidebarLeadingIcon size="sm" tone="text-inherit">
+                            <SidebarGlyph icon={TagIcon} variant="leading" />
+                          </SidebarLeadingIcon>
+                          <span className="min-w-0 flex-1 truncate text-left">{entry.tag}</span>
+                          <span
+                            className={cn(
+                              "ml-auto shrink-0 text-ui-sm tabular-nums text-muted-foreground transition-opacity",
+                              hasActions &&
+                                "group-hover/tag-row:opacity-0 group-focus-within/tag-row:opacity-0 group-has-[[data-popup-open]]/tag-row:opacity-0",
+                            )}
+                          >
+                            {entry.count}
+                          </span>
+                        </Button>
+                        {hasActions ? (
+                          <span className="pointer-events-none absolute right-1 flex items-center opacity-0 transition-opacity group-hover/tag-row:pointer-events-auto group-hover/tag-row:opacity-100 group-focus-within/tag-row:pointer-events-auto group-focus-within/tag-row:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100">
+                            <TagRowMenu
+                              tag={entry.tag}
+                              onRename={
+                                props.onRenameTag ? () => props.onRenameTag?.(entry.tag) : undefined
+                              }
+                              onDelete={
+                                props.onDeleteTag ? () => props.onDeleteTag?.(entry.tag) : undefined
+                              }
+                            />
+                          </span>
+                        ) : null}
+                      </div>
+                    </SidebarMenuItem>
+                  );
+                })}
+                {tags.length > SIDEBAR_TAG_LIMIT ? (
+                  <SidebarMenuItem>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="h-7 w-full justify-start px-2.5 text-ui-xs font-normal text-muted-foreground hover:text-foreground"
+                      onClick={() => setShowAllTags((current) => !current)}
+                    >
+                      {showAllTags ? "收起标签" : `显示全部 ${tags.length} 个标签`}
+                    </Button>
+                  </SidebarMenuItem>
+                ) : null}
+              </>
+            )}
           </Fold>
         ) : null}
         {recent.length ? (
@@ -815,26 +926,59 @@ const SIDEBAR_TAG_LIMIT = 12;
 /** Recent items in the sidebar; the 全部 view lists the rest, newest first. */
 const RECENT_LIMIT = 5;
 
+function TagRowMenu(props: {
+  readonly tag: string;
+  readonly onRename?: (() => void) | undefined;
+  readonly onDelete?: (() => void) | undefined;
+}) {
+  return (
+    <Menu>
+      <SidebarIconButton
+        render={<MenuTrigger />}
+        icon={EllipsisIcon}
+        label={`标签 ${props.tag} 的操作`}
+      />
+      <ComposerPickerMenuPopup align="start" className="w-40 min-w-40">
+        {props.onRename ? <MenuItem onClick={props.onRename}>重命名</MenuItem> : null}
+        {props.onDelete ? (
+          <MenuItem variant="destructive" onClick={props.onDelete}>
+            删除标签
+          </MenuItem>
+        ) : null}
+      </ComposerPickerMenuPopup>
+    </Menu>
+  );
+}
+
 /** A sidebar group that folds away until it is wanted: its label is the toggle. */
-function Fold(props: { label: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+function Fold(props: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="mt-4" aria-label={props.label}>
-      <Button
-        size="xs"
-        variant="ghost"
-        aria-expanded={props.open}
-        className={cn(
-          "h-7 w-full justify-start gap-1 px-2.5 hover:bg-transparent",
-          SIDEBAR_SECTION_LABEL_CLASS_NAME,
-        )}
-        onClick={props.onToggle}
-      >
-        {props.label}
-        <ChevronRightIcon
-          aria-hidden
-          className={cn("size-3 transition-transform", props.open && "rotate-90")}
-        />
-      </Button>
+      <div className="flex h-7 items-center justify-between pr-0.5">
+        <Button
+          size="xs"
+          variant="ghost"
+          aria-expanded={props.open}
+          className={cn(
+            "h-7 flex-1 justify-start gap-1 px-2.5 hover:bg-transparent",
+            SIDEBAR_SECTION_LABEL_CLASS_NAME,
+          )}
+          onClick={props.onToggle}
+        >
+          {props.label}
+          <ChevronRightIcon
+            aria-hidden
+            className={cn("size-3 transition-transform", props.open && "rotate-90")}
+          />
+        </Button>
+        {props.action}
+      </div>
       <DisclosureRegion open={props.open}>
         <SidebarMenu className="gap-0.5">{props.children}</SidebarMenu>
       </DisclosureRegion>

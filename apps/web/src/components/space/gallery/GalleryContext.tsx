@@ -5,7 +5,7 @@
 
 import type { LibraryFolder, PageId, PageSpace, PagesReadResult, SpaceId } from "@moss/contracts";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { createContext, type ReactNode, useCallback, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from "react";
 import { create } from "zustand";
 
 import { buildLocalImageUrl, hasLocalImageUrlResolver } from "~/lib/localImageUrls";
@@ -17,6 +17,7 @@ import { ensureNativeApi } from "~/nativeApi";
 import { spaceMossMediaPath, type SpaceItem } from "../spaceItems";
 import {
   buildGalleryTree,
+  countTags,
   galleryClassOf,
   normalizeTag,
   noteHashtags,
@@ -24,6 +25,7 @@ import {
   type GalleryCollection,
   type GalleryFolder,
   type GalleryTree,
+  type TagCount,
 } from "./galleryModel";
 import { useGalleryLocalStore } from "./galleryLocalStore";
 
@@ -61,6 +63,11 @@ export interface GalleryData extends GalleryActions {
   readonly noteMarkdown: (item: SpaceItem) => string | null;
   readonly imageSrc: (item: SpaceItem) => string | null;
   readonly tagsOf: (item: SpaceItem) => readonly string[];
+  /** Raw normalized #hashtags written inside a note's markdown body. */
+  readonly noteTagsOf: (item: SpaceItem) => readonly string[];
+  /** All known tags with item counts (including user-created 0-item tags). */
+  readonly allTags: readonly TagCount[];
+  readonly definedTags: readonly string[];
   readonly textOf: (item: SpaceItem) => string;
   readonly collections: readonly GalleryCollection[];
   readonly loading: boolean;
@@ -102,6 +109,10 @@ export function GalleryProvider(
   },
 ) {
   const { account, scopeSpaceId } = props;
+  const syncAccountScope = useGalleryLocalStore((state) => state.syncAccountScope);
+  useEffect(() => {
+    syncAccountScope(account, scopeSpaceId);
+  }, [account, scopeSpaceId, syncAccountScope]);
   const folderAssignments = useGalleryLocalStore((state) => state.folderAssignments);
   const tree = useMemo(
     () =>
@@ -155,6 +166,8 @@ export function GalleryProvider(
     [],
   );
   const localTags = useGalleryLocalStore((state) => state.tags);
+  const definedTags = useGalleryLocalStore((state) => state.definedTags);
+  const suppressedNoteTags = useGalleryLocalStore((state) => state.suppressedNoteTags);
   const collections = useGalleryLocalStore((state) => state.collections);
   const folderByKey = useMemo(
     () => new Map(tree.folders.map((folder) => [folder.key, folder] as const)),
@@ -165,14 +178,29 @@ export function GalleryProvider(
     for (const folder of tree.folders) for (const item of folder.items) map.set(item.key, folder);
     return map;
   }, [tree]);
+  const noteTagsOf = useCallback(
+    (item: SpaceItem): readonly string[] => {
+      const markdown = markdownByKey.get(item.key);
+      return markdown ? noteHashtags(markdown) : EMPTY_TAGS;
+    },
+    [markdownByKey],
+  );
   const tagsOf = useCallback(
     (item: SpaceItem): readonly string[] => {
       const own = localTags[item.key] ?? EMPTY_TAGS;
-      const markdown = markdownByKey.get(item.key);
-      const written = markdown ? noteHashtags(markdown) : [];
-      return [...new Set([...own.map(normalizeTag), ...written])];
+      const written = noteTagsOf(item);
+      const suppressed = suppressedNoteTags[item.key];
+      const suppressedSet = suppressed?.length ? new Set(suppressed.map(normalizeTag)) : null;
+      const activeWritten = suppressedSet
+        ? written.filter((tag) => !suppressedSet.has(tag))
+        : written;
+      return [...new Set([...own.map(normalizeTag).filter(Boolean), ...activeWritten])];
     },
-    [localTags, markdownByKey],
+    [localTags, noteTagsOf, suppressedNoteTags],
+  );
+  const allTags = useMemo(
+    () => countTags(items, tagsOf, definedTags),
+    [items, tagsOf, definedTags],
   );
   const textOf = useCallback(
     (item: SpaceItem): string => {
@@ -190,6 +218,9 @@ export function GalleryProvider(
       noteMarkdown: (item) => markdownByKey.get(item.key) ?? null,
       imageSrc,
       tagsOf,
+      noteTagsOf,
+      allTags,
+      definedTags,
       textOf,
       collections,
       loading: props.loading,
@@ -204,6 +235,9 @@ export function GalleryProvider(
       markdownByKey,
       imageSrc,
       tagsOf,
+      noteTagsOf,
+      allTags,
+      definedTags,
       textOf,
       collections,
       props.loading,
@@ -265,7 +299,10 @@ export interface GalleryImageOptions {
 
 export interface GalleryImageSourceState {
   readonly src: string | null;
-  readonly refreshGrant: () => void;
+  readonly loading: boolean;
+  readonly error: boolean;
+  /** Only defined when a local preview grant backs this image; resolves true if a fresh grant arrived. */
+  readonly refreshGrant: (() => Promise<boolean>) | undefined;
 }
 
 /** Lazily resolves an image's preview URL per-card and provides a single-shot retry helper. */
@@ -283,19 +320,22 @@ export function useGalleryImageSource(
     typeof ensureNativeApi().projects?.createLocalFilePreviewGrant === "function"
       ? entry.path
       : null;
+  const enabled = (options?.enabled ?? true) && grantPath !== null;
   const baseOptions = projectLocalPreviewGrantQueryOptions({
     path: grantPath,
-    enabled: (options?.enabled ?? true) && grantPath !== null,
+    enabled,
     staleTime: options?.keepAlive ? 60_000 : LOCAL_IMAGE_GRANT_STALE_MS,
   });
   const grantQuery = useQuery({
     ...baseOptions,
+    retry: false,
     ...(options?.keepAlive ? {} : { refetchInterval: false as const }),
   });
+  const currentGrant = grantQuery.data?.grant ?? null;
   const grantMap = useMemo(() => {
-    if (!grantPath || !grantQuery.data?.grant) return undefined;
-    return new Map([[grantPath, grantQuery.data.grant]]);
-  }, [grantPath, grantQuery.data?.grant]);
+    if (!grantPath || !currentGrant) return undefined;
+    return new Map([[grantPath, currentGrant]]);
+  }, [grantPath, currentGrant]);
   const src = useMemo(() => {
     if (grantPath) {
       return resolveGalleryImageSrc(item, grantMap);
@@ -303,12 +343,17 @@ export function useGalleryImageSource(
     return gallery ? gallery.imageSrc(item) : resolveGalleryImageSrc(item);
   }, [gallery, grantMap, grantPath, item]);
   const { refetch } = grantQuery;
-  const refreshGrant = useCallback(() => {
-    if (grantPath) {
-      void refetch();
-    }
-  }, [grantPath, refetch]);
-  return { src, refreshGrant };
+  const refreshGrant = useMemo(() => {
+    if (!grantPath) return undefined;
+    return async (): Promise<boolean> => {
+      const result = await refetch();
+      const nextGrant = result.data?.grant ?? null;
+      return Boolean(nextGrant && nextGrant !== currentGrant);
+    };
+  }, [currentGrant, grantPath, refetch]);
+  const loading = Boolean(enabled && src === null && !grantQuery.isError && grantQuery.isPending);
+  const error = Boolean(grantPath && grantQuery.isError);
+  return { src, loading, error, refreshGrant };
 }
 
 /** Picture URL with per-item lazy preview grant resolution. */

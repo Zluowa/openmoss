@@ -280,6 +280,19 @@ export function normalizeTag(tag: string): string {
   return tag.trim().replace(/^#+/u, "").replace(/\s+/gu, " ").toLocaleLowerCase();
 }
 
+/** Splits comma- or whitespace-separated tag input into unique normalized tags. */
+export function parseTagInput(raw: string): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const part of raw.split(/[,，\s]+/u)) {
+    const clean = normalizeTag(part);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    result.push(clean);
+  }
+  return result;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Tags, search and collections
 
@@ -292,14 +305,26 @@ export interface TagCount {
 export function countTags(
   items: readonly SpaceItem[],
   tagsOf: (item: SpaceItem) => readonly string[],
+  extraTags?: readonly string[],
 ): TagCount[] {
   const counts = new Map<string, number>();
+  if (extraTags) {
+    for (const raw of extraTags) {
+      const clean = normalizeTag(raw);
+      if (clean && !counts.has(clean)) counts.set(clean, 0);
+    }
+  }
   for (const item of items) {
-    for (const tag of new Set(tagsOf(item))) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    const itemTags = new Set<string>();
+    for (const raw of tagsOf(item)) {
+      const tag = normalizeTag(raw);
+      if (tag) itemTags.add(tag);
+    }
+    for (const tag of itemTags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
   return [...counts]
     .map(([tag, count]) => ({ tag, count }))
-    .toSorted((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+    .toSorted((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "zh-CN"));
 }
 
 export type GalleryFilter = "all" | "image" | "note" | "folder";
@@ -312,6 +337,8 @@ export interface GallerySearchInput {
   readonly folders: readonly GalleryFolder[];
   readonly tagsOf: (item: SpaceItem) => readonly string[];
   readonly textOf: (item: SpaceItem) => string;
+  /** Additional user-created tags so 0-item tags remain searchable and discoverable. */
+  readonly extraTags?: readonly string[];
 }
 
 export interface GallerySearchResult {
@@ -326,7 +353,8 @@ export interface GallerySearchResult {
 
 export function searchGallery(input: GallerySearchInput): GallerySearchResult {
   const query = input.query.trim().toLocaleLowerCase();
-  const chosen = input.tags.map(normalizeTag);
+  const tagQuery = normalizeTag(input.query);
+  const chosen = input.tags.map(normalizeTag).filter((tag) => tag.length > 0);
   const withTags = input.items.filter((item) => {
     const tags = input.tagsOf(item);
     return chosen.every((tag) => tags.includes(tag));
@@ -340,9 +368,9 @@ export function searchGallery(input: GallerySearchInput): GallerySearchResult {
     chosen.length === 0
       ? input.folders.filter((folder) => !query || folder.title.toLocaleLowerCase().includes(query))
       : [];
-  const allTags = countTags(input.items, input.tagsOf);
-  const matchingTags = query
-    ? allTags.filter((entry) => entry.tag.includes(query) && !chosen.includes(entry.tag))
+  const allTags = countTags(input.items, input.tagsOf, input.extraTags);
+  const matchingTags = tagQuery
+    ? allTags.filter((entry) => entry.tag.includes(tagQuery) && !chosen.includes(entry.tag))
     : [];
   const relatedTags = countTags(items, input.tagsOf).filter((entry) => !chosen.includes(entry.tag));
   const images = items.filter((item) => galleryClassOf(item) === "image").length;
@@ -352,7 +380,8 @@ export function searchGallery(input: GallerySearchInput): GallerySearchResult {
     folders,
     matchingTags: matchingTags.toSorted(
       (a, b) =>
-        Number(b.tag.startsWith(query)) - Number(a.tag.startsWith(query)) || b.count - a.count,
+        Number(b.tag.startsWith(tagQuery)) - Number(a.tag.startsWith(tagQuery)) ||
+        b.count - a.count,
     ),
     relatedTags,
     counts: {
@@ -368,7 +397,8 @@ function scoreItem(item: SpaceItem, query: string, input: GallerySearchInput): n
   const title = item.title.toLocaleLowerCase();
   if (title.startsWith(query)) return 4;
   if (title.includes(query)) return 3;
-  if (input.tagsOf(item).some((tag) => tag.includes(query))) return 2;
+  const tagQuery = normalizeTag(query);
+  if (tagQuery && input.tagsOf(item).some((tag) => tag.includes(tagQuery))) return 2;
   if (input.textOf(item).toLocaleLowerCase().includes(query)) return 1;
   return 0;
 }

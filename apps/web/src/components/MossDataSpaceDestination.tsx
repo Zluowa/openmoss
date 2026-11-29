@@ -21,6 +21,7 @@ import {
 } from "@moss/contracts";
 
 import { ensureNativeApi } from "~/nativeApi";
+import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { uploadLibraryFiles, uploadPickedLibraryFiles } from "~/lib/libraryUpload";
 import { cn } from "~/lib/utils";
 import { isMossCanvasAccountSignedOut, MOSS_CANVAS_SIGN_IN_MESSAGE } from "~/lib/mossCanvasClient";
@@ -51,7 +52,14 @@ import {
 import { AccountPageRecovery } from "./space/AccountPageRecovery";
 import { GalleryProvider, type GalleryPlace } from "./space/gallery/GalleryContext";
 import { useGalleryLocalStore } from "./space/gallery/galleryLocalStore";
-import { buildGalleryTree, fileIntoSpaces, type GalleryFolder } from "./space/gallery/galleryModel";
+import {
+  buildGalleryTree,
+  fileIntoSpaces,
+  normalizeTag,
+  noteHashtags,
+  type GalleryFolder,
+} from "./space/gallery/galleryModel";
+import { SpaceTagDialog } from "./space/gallery/SpaceTagEditor";
 import { spaceItemDisplayTitle } from "./space/spaceItems";
 import { GalleryImageViewer } from "./space/gallery/GalleryImageViewer";
 import {
@@ -170,6 +178,12 @@ function DataSpaceWorkspace({
   /** The card to outline after coming back: the folder or item just left. */
   const [marked, setMarked] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [tagEditorKeys, setTagEditorKeys] = useState<readonly string[] | null>(null);
+  const [tagDialog, setTagDialog] = useState<
+    { readonly mode: "create" } | { readonly mode: "rename"; readonly tag: string } | null
+  >(null);
+  const [tagNameDraft, setTagNameDraft] = useState("");
+  const tagNameInputId = useId();
   const collections = useGalleryLocalStore((state) => state.collections);
   const removeCollection = useGalleryLocalStore((state) => state.removeCollection);
   const folderAssignments = useGalleryLocalStore((state) => state.folderAssignments);
@@ -228,6 +242,7 @@ function DataSpaceWorkspace({
         spaceId,
         title,
       });
+      if (section.type === "tag") addTag(`page:${created.page.id}`, section.tag);
       if (prompt) queueDeckGeneration(created.page.id, prompt);
       setNewDeck(false);
       await refresh();
@@ -817,6 +832,135 @@ function DataSpaceWorkspace({
     const match = folders.find((folder) => folder.key === folderKey);
     if (match) moveItemsToFolder(resolved, match);
   };
+  const tagEditorItems = useMemo(
+    () =>
+      tagEditorKeys
+        ? tagEditorKeys
+            .map((key) => items.find((item) => item.key === key))
+            .filter((entry): entry is SpaceItem => entry !== undefined && entry.trashedAt === null)
+        : [],
+    [tagEditorKeys, items],
+  );
+  const noteKeysWithMarkdownTag = (tag: string): string[] => {
+    const clean = normalizeTag(tag);
+    if (!clean) return [];
+    const matched: string[] = [];
+    for (const item of items) {
+      if (
+        item.trashedAt !== null ||
+        item.source.type !== "page" ||
+        (item.source.page.kind ?? "page") !== "page"
+      ) {
+        continue;
+      }
+      const cached = client.getQueryData<PagesReadResult>(
+        pagesQueryKeys.read(account, scopeSpaceId, item.source.page.id),
+      );
+      if (cached?.content && noteHashtags(cached.content).includes(clean)) {
+        matched.push(item.key);
+      }
+    }
+    return matched;
+  };
+  const openCreateTagDialog = () => {
+    setTagNameDraft("");
+    setTagDialog({ mode: "create" });
+  };
+  const openRenameTagDialog = (tag: string) => {
+    setTagNameDraft(tag);
+    setTagDialog({ mode: "rename", tag });
+  };
+  const submitTagDialog = () => {
+    if (!tagDialog) return;
+    const clean = normalizeTag(tagNameDraft);
+    if (!clean) return;
+    const store = useGalleryLocalStore.getState();
+    if (tagDialog.mode === "create") {
+      const created = store.createTag(clean);
+      setTagDialog(null);
+      if (created) {
+        setSyncedSpaceHomeKind("any");
+        void showSection({ type: "tag", tag: created });
+      }
+      return;
+    }
+    const oldTag = tagDialog.tag;
+    const renamed = store.renameTag(oldTag, clean, noteKeysWithMarkdownTag(oldTag));
+    setTagDialog(null);
+    if (!renamed) return;
+    if (section.type === "tag" && section.tag === oldTag) {
+      setSection({ type: "tag", tag: renamed });
+    } else if (section.type === "collection") {
+      const updated = useGalleryLocalStore
+        .getState()
+        .collections.find((entry) => entry.id === section.id);
+      if (updated) {
+        setSection({ type: "collection", id: updated.id, tags: updated.tags });
+      }
+    }
+    toastManager.add({ type: "success", title: `已重命名为 #${renamed}` });
+  };
+  const handleDeleteTag = (tag: string) => {
+    const clean = normalizeTag(tag);
+    if (!clean) return;
+    const snapshot = useGalleryLocalStore
+      .getState()
+      .deleteTag(clean, noteKeysWithMarkdownTag(clean));
+    if (section.type === "tag" && section.tag === clean) {
+      setSection({ type: "all" });
+    } else if (section.type === "collection") {
+      const updated = useGalleryLocalStore
+        .getState()
+        .collections.find((entry) => entry.id === section.id);
+      if (updated) {
+        setSection({ type: "collection", id: updated.id, tags: updated.tags });
+      } else {
+        setSection({ type: "all" });
+      }
+    }
+    toastManager.add({
+      type: "success",
+      title: `已删除标签 #${clean}`,
+      actionProps: {
+        children: "撤销",
+        onClick: () => {
+          useGalleryLocalStore.getState().restoreTagSnapshot(snapshot);
+        },
+      },
+    });
+  };
+  const handleRemoveActiveTag = (item: SpaceItem, tag: string) => {
+    const clean = normalizeTag(tag);
+    if (!clean) return;
+    const isNoteTag = noteKeysWithMarkdownTag(clean).includes(item.key);
+    useGalleryLocalStore.getState().removeTag(item.key, clean, { suppressNoteTag: isNoteTag });
+    toastManager.add({
+      type: "success",
+      title: `已移出 #${clean}`,
+      actionProps: {
+        children: "撤销",
+        onClick: () => {
+          useGalleryLocalStore.getState().addTag(item.key, clean);
+        },
+      },
+    });
+  };
+  const handleDropToTag = (tag: string, keys: readonly string[]) => {
+    const clean = normalizeTag(tag);
+    if (!clean) return;
+    const validKeys = keys.filter((key) =>
+      items.some((item) => item.key === key && item.trashedAt === null),
+    );
+    if (validKeys.length === 0) return;
+    useGalleryLocalStore.getState().addTagsToItems(validKeys, [clean]);
+    toastManager.add({
+      type: "success",
+      title:
+        validKeys.length === 1
+          ? `已添加标签 #${clean}`
+          : `已为 ${validKeys.length} 项添加标签 #${clean}`,
+    });
+  };
   const restoreItem = (item: SpaceItem) =>
     run("恢复", async () => {
       if (item.source.type === "page") {
@@ -933,6 +1077,7 @@ function DataSpaceWorkspace({
       createIntent.clear();
       if (!isCurrent()) return;
       client.setQueryData(pagesQueryKeys.read(account, scopeSpaceId, result.page.id), result);
+      if (section.type === "tag") addTag(`page:${result.page.id}`, section.tag);
       setOpen({ type: "page", pageId: result.page.id });
       await refresh();
     } catch (cause) {
@@ -996,6 +1141,7 @@ function DataSpaceWorkspace({
           spaceId,
           data: JSON.stringify(createDashboard("")),
         });
+        if (section.type === "tag") addTag(`page:${created.page.id}`, section.tag);
         await refresh();
         setOpen(openPageState(created.page));
       });
@@ -1012,6 +1158,7 @@ function DataSpaceWorkspace({
           kind: action,
           spaceId,
         });
+        if (section.type === "tag") addTag(`page:${created.page.id}`, section.tag);
         await refresh();
         setOpen(openPageState(created.page));
       });
@@ -1231,10 +1378,14 @@ function DataSpaceWorkspace({
           onLoadWelcome={
             !spacesQuery.isLoading && !hasWelcomeSpace ? () => void loadWelcomeSamples() : undefined
           }
+          onCreateTag={openCreateTagDialog}
+          onRenameTag={openRenameTagDialog}
+          onDeleteTag={handleDeleteTag}
           onDropToSpace={(spaceId, keys) => dropKeysToFolderKey(`space:${spaceId}`, keys)}
           onDropToLibraryFolder={(folderId, keys) =>
             dropKeysToFolderKey(`folder:${folderId}`, keys)
           }
+          onDropToTag={handleDropToTag}
           onDropToLoose={(keys) => dropKeysToFolderKey(null, keys)}
         />
       )}
@@ -1403,6 +1554,24 @@ function DataSpaceWorkspace({
                             void refresh();
                           }}
                         />
+                      ) : section.type === "tag" ? (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => openRenameTagDialog(section.tag)}
+                          >
+                            重命名
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => handleDeleteTag(section.tag)}
+                          >
+                            删除标签
+                          </Button>
+                        </div>
                       ) : openedCollection ? (
                         <Button
                           size="sm"
@@ -1433,6 +1602,8 @@ function DataSpaceWorkspace({
                     onSaveAsApp={(item) => void saveAsApp(item)}
                     onTogglePin={(item) => void togglePin(item)}
                     onRename={(item, title) => void renameItem(item, title)}
+                    onEditTags={(targets) => setTagEditorKeys(targets.map((entry) => entry.key))}
+                    onRemoveActiveTag={handleRemoveActiveTag}
                     onTrash={(item) => void trashItem(item)}
                     onTrashMany={(targets) => trashItems(targets)}
                     onMoveToFolder={(targets, destination) =>
@@ -1598,12 +1769,68 @@ function DataSpaceWorkspace({
           </form>
         </DialogPopup>
       </Dialog>
+      <Dialog
+        open={tagDialog !== null}
+        onOpenChange={(next) => {
+          if (!next) setTagDialog(null);
+        }}
+      >
+        <DialogPopup className="max-w-sm" data-space-tag-name-dialog>
+          <DialogHeader>
+            <DialogTitle>{tagDialog?.mode === "rename" ? "重命名标签" : "新建标签"}</DialogTitle>
+          </DialogHeader>
+          <form
+            className="contents"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitTagDialog();
+            }}
+          >
+            <DialogPanel className="flex flex-col gap-2">
+              <label htmlFor={tagNameInputId} className={cn("mt-2", dialogFieldLabelClassName)}>
+                标签名称
+              </label>
+              <Input
+                id={tagNameInputId}
+                autoFocus
+                className={PROJECT_DIALOG_FIELD_CONTROL_CLASS_NAME}
+                maxLength={64}
+                placeholder="输入标签名称"
+                value={tagNameDraft}
+                onChange={(event) => setTagNameDraft(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (isImeComposingKeyEvent(event)) {
+                    if (event.key === "Enter") event.preventDefault();
+                  }
+                }}
+              />
+            </DialogPanel>
+            <DialogFooter>
+              <Button variant="ghost" type="button" onClick={() => setTagDialog(null)}>
+                取消
+              </Button>
+              <Button type="submit" disabled={!normalizeTag(tagNameDraft)}>
+                {tagDialog?.mode === "rename" ? "保存" : "创建"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogPopup>
+      </Dialog>
+      <SpaceTagDialog
+        items={tagEditorItems}
+        open={tagEditorKeys !== null}
+        onOpenChange={(next) => {
+          if (!next) setTagEditorKeys(null);
+        }}
+        onNavigateTag={(tag) => goToPlace({ type: "tag", tag })}
+      />
       <GallerySearchDialog
         open={searchOpen}
         onOpenChange={setSearchOpen}
         placeOf={placeOf}
         onContinueInChat={(item) => void continueInChat(item)}
         onTogglePin={(item) => void togglePin(item)}
+        onEditTags={(targets) => setTagEditorKeys(targets.map((entry) => entry.key))}
         onTrash={(item) => void trashItem(item)}
       />
     </div>

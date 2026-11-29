@@ -11,6 +11,7 @@ import { libraryItem, pageItem, type SpaceItem } from "../spaceItems";
 import {
   buildGalleryTree,
   collectionItems,
+  countTags,
   fileIntoSpaces,
   filterSearchResult,
   fitCanvas,
@@ -18,8 +19,10 @@ import {
   layoutCanvas,
   noteBlocks,
   noteHashtags,
+  parseTagInput,
   searchGallery,
 } from "./galleryModel";
+import { canonicalGalleryAccountScope, useGalleryLocalStore } from "./galleryLocalStore";
 
 const T = "2026-11-20T09:00:00.000Z";
 
@@ -256,5 +259,338 @@ describe("folderAssignments overrides", () => {
     });
     expect(tree.loose).toHaveLength(0);
     expect(tree.folders[0]?.items.map((item) => item.key)).toEqual(["output:out-1"]);
+  });
+});
+
+describe("tag parsing, counting and local store lifecycle", () => {
+  it("parses comma/space separated tags, strips #, normalizes case, and deduplicates", () => {
+    expect(parseTagInput("#Logo, 配色，LOGO  设计  #")).toEqual(["logo", "配色", "设计"]);
+    expect(parseTagInput("   ,,,  ")).toEqual([]);
+  });
+
+  it("includes standalone defined tags with count 0 and deduplicates per item", () => {
+    const items = [pageItem(page("doc-1")), image("img-1", null)];
+    const counts = countTags(
+      items,
+      (item) => (item.key === "page:doc-1" ? ["Logo", "logo", "文档"] : ["logo"]),
+      ["归档", "Logo"],
+    );
+    expect(counts).toEqual([
+      { tag: "logo", count: 2 },
+      { tag: "文档", count: 1 },
+      { tag: "归档", count: 0 },
+    ]);
+  });
+
+  it("handles create, batch add, normalized remove, note suppression, rename, delete + undo, and account isolation", () => {
+    const storageMap = new Map<string, string>();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => storageMap.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          storageMap.set(key, value);
+        },
+        removeItem: (key: string) => {
+          storageMap.delete(key);
+        },
+        clear: () => {
+          storageMap.clear();
+        },
+      },
+    });
+
+    try {
+      const store = useGalleryLocalStore.getState();
+      store.replaceAll({
+        tags: { "page:doc-1": ["Logo"] },
+        collections: [{ id: "c-1", title: "标志集", tags: ["Logo", "黑白"] }],
+      });
+
+      // Normalized removal cleans mixed-case stored tags.
+      useGalleryLocalStore.getState().removeTag("page:doc-1", "logo");
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toBeUndefined();
+
+      // Standalone create + batch add across non-image items.
+      expect(useGalleryLocalStore.getState().createTag("#重点")).toBe("重点");
+      useGalleryLocalStore
+        .getState()
+        .addTagsToItems(["page:doc-1", "page:sheet-1"], ["重点", "logo"]);
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toEqual(["重点", "logo"]);
+      expect(useGalleryLocalStore.getState().tags["page:sheet-1"]).toEqual(["重点", "logo"]);
+
+      // Rename updates definedTags, item tags, note #hashtag suppression, and collections.
+      expect(useGalleryLocalStore.getState().renameTag("logo", "标志", ["page:note-hash"])).toBe(
+        "标志",
+      );
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toEqual(["重点", "标志"]);
+      expect(useGalleryLocalStore.getState().tags["page:note-hash"]).toEqual(["标志"]);
+      expect(useGalleryLocalStore.getState().suppressedNoteTags["page:note-hash"]).toEqual([
+        "logo",
+      ]);
+      expect(useGalleryLocalStore.getState().collections[0]?.tags).toEqual(["标志", "黑白"]);
+
+      // Delete removes across everything and returns an undoable snapshot.
+      const snapshot = useGalleryLocalStore.getState().deleteTag("标志", ["page:note-2"]);
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toEqual(["重点"]);
+      expect(useGalleryLocalStore.getState().suppressedNoteTags["page:note-2"]).toEqual(["标志"]);
+      expect(useGalleryLocalStore.getState().collections[0]?.tags).toEqual(["黑白"]);
+
+      useGalleryLocalStore.getState().restoreTagSnapshot(snapshot);
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toEqual(["重点", "标志"]);
+      expect(useGalleryLocalStore.getState().collections[0]?.tags).toEqual(["标志", "黑白"]);
+
+      // Persistence & account scope isolation.
+      useGalleryLocalStore.getState().syncAccountScope("acct-a:");
+      useGalleryLocalStore.getState().addTag("page:doc-1", "仅A可见");
+      useGalleryLocalStore.getState().syncAccountScope("acct-b:");
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toBeUndefined();
+      useGalleryLocalStore.getState().addTag("page:doc-2", "仅B可见");
+      useGalleryLocalStore.getState().syncAccountScope("acct-a:");
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toContain("仅a可见");
+      expect(useGalleryLocalStore.getState().tags["page:doc-2"]).toBeUndefined();
+
+      // Rehydrate restores persisted tags cleanly.
+      useGalleryLocalStore.getState().rehydrate();
+      expect(useGalleryLocalStore.getState().tags["page:doc-1"]).toContain("仅a可见");
+    } finally {
+      useGalleryLocalStore.getState().replaceAll({});
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        value: prevStorage,
+      });
+    }
+  });
+
+  it("derives canonical hydration-stable scope keys ignoring null vs false unauthenticated lanes", () => {
+    expect(canonicalGalleryAccountScope("[null,null,null,null,null,null,null,null]")).toBeNull();
+    expect(canonicalGalleryAccountScope('[false,null,"cn",false,null,"cn",null,false]')).toBeNull();
+    expect(canonicalGalleryAccountScope('[true,"u1","cn",null,null,null,null,null]')).toBe(
+      "phone:u1:cn",
+    );
+    expect(canonicalGalleryAccountScope('[true,"u1","cn",false,null,"cn",null,false]')).toBe(
+      "phone:u1:cn",
+    );
+    expect(canonicalGalleryAccountScope('[false,null,"cn",true,"c1","global",null,false]')).toBe(
+      "cloud:c1:global",
+    );
+    expect(canonicalGalleryAccountScope('[true,"u1","cn",true,"c1","global","ent_k",true]')).toBe(
+      "phone:u1:cn|cloud:c1:global|ent:ent_k",
+    );
+    expect(
+      canonicalGalleryAccountScope('[true,"u1","cn",false,null,"cn",null,false]', "space-1"),
+    ).toBe("phone:u1:cn:space:space-1");
+  });
+
+  it("preserves legacy v1 data across cold-start hydration without creating dead keys or EMPTY tombstones", () => {
+    const storageMap = new Map<string, string>();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => storageMap.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          storageMap.set(key, value);
+        },
+        removeItem: (key: string) => {
+          storageMap.delete(key);
+        },
+        clear: () => {
+          storageMap.clear();
+        },
+      },
+    });
+
+    try {
+      storageMap.set(
+        "moss:space-gallery:v1",
+        JSON.stringify({
+          tags: { "page:legacy": ["重要"] },
+          definedTags: ["旧分类"],
+          suppressedNoteTags: { "page:old-note": ["废弃"] },
+          descriptions: { "library:pic-1": "老照片说明" },
+          collections: [{ id: "col-1", title: "老合集", tags: ["重要"] }],
+          positions: { home: { "page:legacy": { x: 12, y: 34 } } },
+          folderAssignments: { "output:1": "space:s1" },
+        }),
+      );
+      useGalleryLocalStore.getState().rehydrate({ resetScope: true });
+
+      // Cold start: all auth queries still null -> must not create dead `[null,...]` key.
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope("[null,null,null,null,null,null,null,null]", null);
+      expect([...storageMap.keys()]).toEqual(["moss:space-gallery:v1"]);
+      expect(useGalleryLocalStore.getState().tags["page:legacy"]).toEqual(["重要"]);
+
+      // Phone settles first while cloud & enterprise are still null.
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope('[true,"u1","cn",null,null,null,null,null]', null);
+      expect(useGalleryLocalStore.getState().tags["page:legacy"]).toEqual(["重要"]);
+      expect(useGalleryLocalStore.getState().definedTags).toEqual(["旧分类"]);
+      expect(useGalleryLocalStore.getState().descriptions["library:pic-1"]).toBe("老照片说明");
+      expect(useGalleryLocalStore.getState().collections).toEqual([
+        { id: "col-1", title: "老合集", tags: ["重要"] },
+      ]);
+      expect(useGalleryLocalStore.getState().positions.home?.["page:legacy"]).toEqual({
+        x: 12,
+        y: 34,
+      });
+      expect(useGalleryLocalStore.getState().folderAssignments["output:1"]).toBe("space:s1");
+
+      // Cloud & enterprise settle to false -> same canonical scope, zero wipe.
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope('[true,"u1","cn",false,null,"cn",null,false]', null);
+      expect(useGalleryLocalStore.getState().tags["page:legacy"]).toEqual(["重要"]);
+      expect(useGalleryLocalStore.getState().definedTags).toEqual(["旧分类"]);
+      expect([...storageMap.keys()].toSorted()).toEqual([
+        "moss:space-gallery:v1",
+        "moss:space-gallery:v1:phone:u1:cn",
+      ]);
+    } finally {
+      useGalleryLocalStore.getState().replaceAll({});
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        value: prevStorage,
+      });
+    }
+  });
+
+  it("keeps tags saved while unauthenticated lanes are null across settle, offline reload, and isolates user switches without EMPTY tombstones", () => {
+    const storageMap = new Map<string, string>();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => storageMap.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          storageMap.set(key, value);
+        },
+        removeItem: (key: string) => {
+          storageMap.delete(key);
+        },
+        clear: () => {
+          storageMap.clear();
+        },
+      },
+    });
+
+    try {
+      useGalleryLocalStore.getState().rehydrate({ resetScope: true });
+
+      // Hydrate phone while cloud/enterprise are still null, and save tags before they settle.
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope("[null,null,null,null,null,null,null,null]", null);
+      useGalleryLocalStore.getState().addTag("page:early", "预加载标签");
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope('[true,"u1","cn",null,null,null,null,null]', null);
+      useGalleryLocalStore.getState().addTag("page:mid", "待结算标签");
+
+      // Cloud & enterprise settle to false -> both tags remain.
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope('[true,"u1","cn",false,null,"cn",null,false]', null);
+      expect(useGalleryLocalStore.getState().tags["page:early"]).toEqual(["预加载标签"]);
+      expect(useGalleryLocalStore.getState().tags["page:mid"]).toEqual(["待结算标签"]);
+
+      // Simulate reload while offline (cloud/enterprise stay null) -> tags still load cleanly.
+      useGalleryLocalStore.getState().rehydrate({ resetScope: true });
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope("[null,null,null,null,null,null,null,null]", null);
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope('[true,"u1","cn",null,null,null,null,null]', null);
+      expect(useGalleryLocalStore.getState().tags["page:early"]).toEqual(["预加载标签"]);
+      expect(useGalleryLocalStore.getState().tags["page:mid"]).toEqual(["待结算标签"]);
+
+      // Switch to a different authenticated user (u1 -> u2):
+      // isolates cleanly and MUST NOT write an EMPTY tombstone for u2.
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope('[true,"u2","cn",false,null,"cn",null,false]', null);
+      expect(useGalleryLocalStore.getState().tags).toEqual({});
+      expect(storageMap.has("moss:space-gallery:v1:phone:u2:cn")).toBe(false);
+
+      // Rehydrating u2 does not leak u1 or legacy storage either.
+      useGalleryLocalStore.getState().rehydrate();
+      expect(useGalleryLocalStore.getState().tags).toEqual({});
+      expect(storageMap.has("moss:space-gallery:v1:phone:u2:cn")).toBe(false);
+
+      // Only real user mutations persist u2's scoped entry.
+      useGalleryLocalStore.getState().addTag("page:u2-only", "仅u2");
+      expect(storageMap.has("moss:space-gallery:v1:phone:u2:cn")).toBe(true);
+
+      // Switching back to u1 restores u1 without u2's tags.
+      useGalleryLocalStore
+        .getState()
+        .syncAccountScope('[true,"u1","cn",false,null,"cn",null,false]', null);
+      expect(useGalleryLocalStore.getState().tags["page:mid"]).toEqual(["待结算标签"]);
+      expect(useGalleryLocalStore.getState().tags["page:u2-only"]).toBeUndefined();
+    } finally {
+      useGalleryLocalStore.getState().replaceAll({});
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        value: prevStorage,
+      });
+    }
+  });
+
+  it("does not resurrect previously suppressed note #hashtags during renameTag", () => {
+    const storageMap = new Map<string, string>();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => storageMap.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          storageMap.set(key, value);
+        },
+        removeItem: (key: string) => {
+          storageMap.delete(key);
+        },
+        clear: () => {
+          storageMap.clear();
+        },
+      },
+    });
+
+    try {
+      useGalleryLocalStore.getState().replaceAll({});
+      // User explicitly removed markdown `#todo` from `page:note-suppressed`.
+      useGalleryLocalStore
+        .getState()
+        .removeTag("page:note-suppressed", "todo", { suppressNoteTag: true });
+      expect(useGalleryLocalStore.getState().suppressedNoteTags["page:note-suppressed"]).toEqual([
+        "todo",
+      ]);
+
+      // Renaming `#todo` -> `#done` when markdown scan returns both notes must keep
+      // `page:note-suppressed` untagged while still migrating `page:note-active`.
+      expect(
+        useGalleryLocalStore
+          .getState()
+          .renameTag("todo", "done", ["page:note-active", "page:note-suppressed"]),
+      ).toBe("done");
+      expect(useGalleryLocalStore.getState().tags["page:note-active"]).toEqual(["done"]);
+      expect(useGalleryLocalStore.getState().suppressedNoteTags["page:note-active"]).toEqual([
+        "todo",
+      ]);
+      expect(useGalleryLocalStore.getState().tags["page:note-suppressed"]).toBeUndefined();
+      expect(useGalleryLocalStore.getState().suppressedNoteTags["page:note-suppressed"]).toEqual([
+        "todo",
+      ]);
+    } finally {
+      useGalleryLocalStore.getState().replaceAll({});
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        value: prevStorage,
+      });
+    }
   });
 });

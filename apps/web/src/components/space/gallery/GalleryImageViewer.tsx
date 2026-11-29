@@ -12,9 +12,7 @@ import {
   FolderIcon,
   PinFilledIcon,
   PinIcon,
-  PlusIcon,
   TrashCanIcon,
-  XIcon,
 } from "~/lib/icons";
 
 import { PageChromeButton } from "../../pages/chrome/PageChromeButton";
@@ -22,10 +20,9 @@ import { Button } from "../../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../ui/tooltip";
 import { spaceItemDisplayTitle, type SpaceItem } from "../spaceItems";
 import { GalleryPicture } from "./GalleryCards";
-import { useGallery, useGalleryImageSrc } from "./GalleryContext";
+import { useGallery, useGalleryImageSource } from "./GalleryContext";
 import { useGalleryLocalStore } from "./galleryLocalStore";
-
-const EMPTY_TAGS: readonly string[] = [];
+import { SpaceItemTagEditor } from "./SpaceTagEditor";
 
 export function GalleryImageViewer(props: {
   item: SpaceItem;
@@ -37,11 +34,14 @@ export function GalleryImageViewer(props: {
 }) {
   const gallery = useGallery();
   const { item } = props;
-  const src = useGalleryImageSrc(item, { enabled: true, keepAlive: true });
+  const imageSource = useGalleryImageSource(item, { enabled: true, keepAlive: true });
+  const src = imageSource.src;
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const colors = useMainColors(src);
   const folder = gallery.folderOf(item);
   const title = spaceItemDisplayTitle(item);
+  const showImage = Boolean(src && failedSrc !== src && !imageSource.error);
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label={title} data-gallery-image-viewer>
       <header className="flex h-12 shrink-0 items-center gap-1 px-3">
@@ -78,7 +78,7 @@ export function GalleryImageViewer(props: {
       </header>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center p-6">
-          {src ? (
+          {showImage && src ? (
             <img
               src={src}
               alt={title}
@@ -89,9 +89,16 @@ export function GalleryImageViewer(props: {
                   height: event.currentTarget.naturalHeight,
                 })
               }
+              onError={() => setFailedSrc(src)}
             />
           ) : (
-            <GalleryPicture item={item} src={null} className="w-64" />
+            <GalleryPicture
+              item={item}
+              src={null}
+              loading={imageSource.loading}
+              error={imageSource.error || (src !== null && failedSrc === src)}
+              className="w-64 rounded-card"
+            />
           )}
         </div>
         <aside
@@ -131,7 +138,11 @@ export function GalleryImageViewer(props: {
               </div>
             </div>
           ) : null}
-          <TagEditor item={item} />
+          <SpaceItemTagEditor
+            items={[item]}
+            compact
+            onNavigateTag={(tag) => gallery.onPlace({ type: "tag", tag })}
+          />
           {folder ? (
             <div className="flex flex-col gap-1.5">
               <span className="text-ui-xs text-muted-foreground">位置</span>
@@ -178,86 +189,6 @@ function Description(props: { itemKey: string }) {
         if (draft !== saved) setDescription(props.itemKey, draft);
       }}
     />
-  );
-}
-
-function TagEditor(props: { item: SpaceItem }) {
-  const gallery = useGallery();
-  const own = useGalleryLocalStore((state) => state.tags[props.item.key] ?? EMPTY_TAGS);
-  const addTag = useGalleryLocalStore((state) => state.addTag);
-  const removeTag = useGalleryLocalStore((state) => state.removeTag);
-  const [draft, setDraft] = useState("");
-  // The box appears when asked for, and folds back once it is left empty.
-  const [adding, setAdding] = useState(false);
-  const tags = gallery.tagsOf(props.item);
-  return (
-    <div className="flex flex-col gap-1.5" data-gallery-tags>
-      <span className="text-ui-xs text-muted-foreground">标签</span>
-      <div className="flex flex-col gap-0.5">
-        {tags.map((tag) => (
-          <span key={tag} className="group/tag flex items-center gap-1">
-            <Button
-              size="xs"
-              variant="ghost"
-              className="justify-start px-1.5"
-              aria-label={`标签 ${tag}`}
-              onClick={() => gallery.onPlace({ type: "tag", tag })}
-            >
-              <span className="text-muted-foreground">#</span>
-              {tag}
-            </Button>
-            {own.includes(tag) ? (
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={`移除标签 ${tag}`}
-                className="opacity-0 group-hover/tag:opacity-100 focus-visible:opacity-100"
-                onClick={() => removeTag(props.item.key, tag)}
-              >
-                <XIcon />
-              </Button>
-            ) : null}
-          </span>
-        ))}
-      </div>
-      {adding ? (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            for (const tag of draft.split(/[,，\s]+/u)) addTag(props.item.key, tag);
-            setDraft("");
-          }}
-        >
-          <input
-            autoFocus
-            aria-label="添加标签"
-            placeholder="输入标签，回车添加"
-            value={draft}
-            className="h-control-sm w-full rounded-control border border-border bg-transparent px-2 text-ui-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={() => {
-              if (draft.trim() === "") setAdding(false);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setDraft("");
-                setAdding(false);
-              }
-            }}
-          />
-        </form>
-      ) : (
-        <Button
-          size="xs"
-          variant="ghost"
-          className="justify-start self-start px-1.5 text-muted-foreground"
-          onClick={() => setAdding(true)}
-        >
-          <PlusIcon />
-          添加标签
-        </Button>
-      )}
-    </div>
   );
 }
 

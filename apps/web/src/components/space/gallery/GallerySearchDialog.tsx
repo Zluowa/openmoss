@@ -19,8 +19,8 @@ import { SpaceFolderCard } from "./GalleryCards";
 import { useGallery, type GalleryPlace } from "./GalleryContext";
 import { useGalleryLocalStore } from "./galleryLocalStore";
 import {
-  countTags,
   filterSearchResult,
+  normalizeTag,
   searchGallery,
   type GalleryFilter,
   type TagCount,
@@ -41,6 +41,7 @@ interface ResultActions {
   readonly placeOf: (item: SpaceItem) => string;
   readonly onContinueInChat?: ((item: SpaceItem) => void) | undefined;
   readonly onTogglePin?: ((item: SpaceItem) => void) | undefined;
+  readonly onEditTags?: ((items: readonly SpaceItem[]) => void) | undefined;
   readonly onTrash?: ((item: SpaceItem) => void) | undefined;
 }
 
@@ -93,13 +94,19 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
         folders: gallery.tree.folders,
         tagsOf: gallery.tagsOf,
         textOf: gallery.textOf,
+        extraTags: gallery.definedTags,
       }),
-    [query, tags, gallery.items, gallery.tree.folders, gallery.tagsOf, gallery.textOf],
+    [
+      query,
+      tags,
+      gallery.items,
+      gallery.tree.folders,
+      gallery.tagsOf,
+      gallery.textOf,
+      gallery.definedTags,
+    ],
   );
-  const allTags = useMemo(
-    () => countTags(gallery.items, gallery.tagsOf),
-    [gallery.items, gallery.tagsOf],
-  );
+  const allTags = gallery.allTags;
   const chips: readonly TagCount[] = query.trim()
     ? result.matchingTags
     : tags.length
@@ -176,9 +183,7 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
             }
             if (event.key !== "Enter") return;
             event.preventDefault();
-            const exact = result.matchingTags.find(
-              (entry) => entry.tag === query.trim().toLowerCase(),
-            );
+            const exact = result.matchingTags.find((entry) => entry.tag === normalizeTag(query));
             if (exact) return chooseTag(exact.tag);
             const first = entries[0];
             if (!first) return;
@@ -265,6 +270,16 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
                 value={naming}
                 className="h-control-sm min-w-0 flex-1 rounded-control border border-border bg-transparent px-2 text-ui outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 onChange={(event) => setNaming(event.target.value)}
+                onKeyDown={(event) => {
+                  if (isImeComposingKeyEvent(event)) {
+                    if (event.key === "Enter") event.preventDefault();
+                    return;
+                  }
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setNaming(null);
+                  }
+                }}
               />
               <Button size="sm" type="submit">
                 保存
@@ -307,6 +322,14 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
                           onOpen={onOpenItem}
                           onContinueInChat={props.onContinueInChat}
                           onTogglePin={props.onTogglePin}
+                          onEditTags={
+                            props.onEditTags
+                              ? (targets) => {
+                                  props.onDone();
+                                  props.onEditTags?.(targets);
+                                }
+                              : undefined
+                          }
                           onTrash={props.onTrash}
                         />
                       ),

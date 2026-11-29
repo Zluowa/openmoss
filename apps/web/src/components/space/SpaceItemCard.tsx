@@ -58,12 +58,19 @@ export interface SpaceItemActions {
   onTogglePin?: ((item: SpaceItem) => void) | undefined;
   /** 重命名: the card's title turns into a field in place; called with the new name. */
   onRename?: ((item: SpaceItem, title: string) => void) | undefined;
+  /** 管理标签: opens the tag editor for one or more items of any kind. */
+  onEditTags?: ((items: readonly SpaceItem[]) => void) | undefined;
+  /** Current tag when browsing a tag section, so cards offer one-click removal from it. */
+  activeTag?: string | undefined;
+  onRemoveActiveTag?: ((item: SpaceItem, tag: string) => void) | undefined;
   onTrash?: ((item: SpaceItem) => void) | undefined;
   folders?: readonly GalleryFolder[] | undefined;
   onMoveToFolder?:
     | ((items: readonly SpaceItem[], target: GalleryFolder | null) => void)
     | undefined;
 }
+
+const EMPTY_CARD_TAGS: readonly string[] = [];
 
 /** Items whose name can be changed here: pages of every kind and uploaded files. */
 export function canRenameSpaceItem(item: SpaceItem): boolean {
@@ -113,10 +120,13 @@ export function SpaceItemCard(
   }, [item.key, item.kind, isDashboard]);
 
   const imageCardRef = useRef<HTMLDivElement | null>(null);
+  const gallery = useOptionalGallery();
+  const itemTags = gallery ? gallery.tagsOf(item) : EMPTY_CARD_TAGS;
   const galleryKind = galleryClassOf(item);
   const wantsGridImage = props.view === "grid" && galleryKind === "image";
   const nearViewport = useNearViewport(imageCardRef, wantsGridImage);
   const imageSource = useGalleryImageSource(item, { enabled: wantsGridImage && nearViewport });
+  const [imageFallback, setImageFallback] = useState(false);
 
   const handlePrimaryClick = (event: MouseEvent<HTMLElement>) => {
     if (props.onSelect) {
@@ -239,6 +249,11 @@ export function SpaceItemCard(
             <CheckIcon aria-hidden className="size-2.5" />
           </Button>
         ) : null}
+        {itemTags.length > 0 ? (
+          <span role="gridcell" className="max-w-44 shrink-0 overflow-hidden max-lg:hidden">
+            <CardTagPills tags={itemTags} limit={2} />
+          </span>
+        ) : null}
         <span
           role="gridcell"
           className="w-24 shrink-0 truncate text-ui-sm text-muted-foreground max-sm:hidden"
@@ -278,6 +293,7 @@ export function SpaceItemCard(
         {galleryKind === "note" ? (
           <NoteCard
             item={item}
+            tags={itemTags}
             marked={highlighted}
             selected={props.selected === true}
             onClick={handlePrimaryClick}
@@ -298,17 +314,33 @@ export function SpaceItemCard(
             onDoubleClick={handlePrimaryDoubleClick}
             onKeyDown={handlePrimaryKeyDown}
           >
-            <span data-space-card-preview="image" className="block">
+            <span data-space-card-preview="image" className="block w-full">
               <GalleryPicture
                 item={item}
                 src={imageSrc}
+                loading={imageSource.loading}
+                error={imageSource.error}
                 className="w-full"
                 onRetrySrc={imageSource.refreshGrant}
+                onFallbackChange={setImageFallback}
               />
             </span>
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col bg-black/60 px-3 py-2 text-white opacity-0 transition-opacity group-hover/space-item:opacity-100 group-focus-within/space-item:opacity-100">
-              <span className="truncate text-ui-sm font-medium">{spaceItemDisplayTitle(item)}</span>
-            </span>
+            {imageFallback ? (
+              itemTags.length > 0 ? (
+                <span className="border-t border-border/50 bg-card/80 px-2.5 py-1.5">
+                  <CardTagPills tags={itemTags} limit={2} />
+                </span>
+              ) : null
+            ) : (
+              <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-black/60 px-3 py-2 text-white opacity-0 transition-opacity group-hover/space-item:opacity-100 group-focus-within/space-item:opacity-100">
+                <span className="truncate text-ui-sm font-medium">
+                  {spaceItemDisplayTitle(item)}
+                </span>
+                {itemTags.length > 0 ? (
+                  <CardTagPills tags={itemTags} limit={3} tone="inverse" />
+                ) : null}
+              </span>
+            )}
           </SpaceCardButton>
         )}
         {selectionToggle}
@@ -362,6 +394,7 @@ export function SpaceItemCard(
               ) : null}
             </span>
             <span className="truncate text-ui-sm text-muted-foreground">{meta.label}</span>
+            {itemTags.length > 0 ? <CardTagPills tags={itemTags} limit={2} /> : null}
           </span>
         </button>
       )}
@@ -373,9 +406,34 @@ export function SpaceItemCard(
   );
 }
 
+/** Compact non-interactive #tag pills on cards and list rows. */
+function CardTagPills(props: {
+  readonly tags: readonly string[];
+  readonly limit: number;
+  readonly tone?: "default" | "inverse";
+}) {
+  const shown = props.tags.slice(0, props.limit);
+  const rest = props.tags.length - shown.length;
+  const pillClass =
+    props.tone === "inverse"
+      ? "max-w-24 truncate rounded-full bg-white/18 px-1.5 py-0.5 text-ui-xs text-white/95"
+      : "max-w-24 truncate rounded-full bg-[var(--color-background-elevated-secondary)] px-1.5 py-0.5 text-ui-xs text-muted-foreground";
+  return (
+    <span className="flex flex-wrap items-center gap-1" data-space-card-tags>
+      {shown.map((tag) => (
+        <span key={tag} className={pillClass} data-space-card-tag={tag}>
+          #{tag}
+        </span>
+      ))}
+      {rest > 0 ? <span className={cn(pillClass, "tabular-nums")}>+{rest}</span> : null}
+    </span>
+  );
+}
+
 /** A note as a card: its title, then its own text (headings, tasks, lists, pictures). */
 function NoteCard(props: {
   item: SpaceItem;
+  tags: readonly string[];
   marked: boolean;
   selected?: boolean | undefined;
   onClick: (event: MouseEvent<HTMLElement>) => void;
@@ -410,6 +468,11 @@ function NoteCard(props: {
           <NoteBlocks blocks={blocks} />
         )}
       </span>
+      {props.tags.length > 0 ? (
+        <span className="pt-0.5">
+          <CardTagPills tags={props.tags} limit={3} />
+        </span>
+      ) : null}
     </SpaceCardButton>
   );
 }
@@ -800,6 +863,14 @@ function SpaceItemMenu(props: SpaceItemActions & { item: SpaceItem; onStartRenam
         {canPin ? (
           <MenuItem onClick={() => props.onTogglePin?.(item)}>
             {item.pinned ? "取消收藏" : "收藏"}
+          </MenuItem>
+        ) : null}
+        {props.onEditTags ? (
+          <MenuItem onClick={() => props.onEditTags?.([item])}>管理标签</MenuItem>
+        ) : null}
+        {props.activeTag && props.onRemoveActiveTag ? (
+          <MenuItem onClick={() => props.onRemoveActiveTag?.(item, props.activeTag!)}>
+            移出 #{props.activeTag}
           </MenuItem>
         ) : null}
         {canMove ? (
