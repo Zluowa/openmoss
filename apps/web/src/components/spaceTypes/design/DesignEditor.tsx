@@ -686,15 +686,18 @@ export function DesignEditor(props: {
     (prompt: string) => {
       const text = prompt.trim();
       if (!text) return;
+      const context = viewContext();
       void startRun(() =>
         designGeneratePrompt({
           page: { ...latest.current.item.page, revision: savedRevision() },
           prompt: text,
+          canvas: editor.latest.current,
+          view: context,
         }),
       );
       setGenerateText("");
     },
-    [savedRevision, startRun],
+    [editor.latest, savedRevision, startRun, viewContext],
   );
   const openDockFromPill = useCallback(() => {
     const currentDock = dockRef.current;

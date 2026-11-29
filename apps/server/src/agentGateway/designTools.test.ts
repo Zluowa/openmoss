@@ -8,9 +8,14 @@ import * as SqlClient from "effect/unstable/sql/SqlClient";
 
 import { PagesServiceLive } from "../pages/Layers/PagesService";
 import { LOCAL_PAGES_PRINCIPAL as user } from "../pages/Services/PagesService";
+import {
+  installDesignRooms,
+  resetDesignRoomsForTests,
+  type DesignRoomSocket,
+} from "../pages/designRoom/designRooms";
 import { PageTypesService, PageTypesServiceLive } from "../pages/types/PageTypesService";
 import { SqlitePersistenceMemory } from "../persistence/Layers/Sqlite";
-import { makeDesignTools } from "./designTools";
+import { inferAutoFitBoardSize, makeDesignTools, normalizeDesignBoardHtml } from "./designTools";
 
 const tests = it.layer(
   PageTypesServiceLive.pipe(
@@ -241,6 +246,198 @@ tests("moss_design_* agent tools", (it) => {
           system: `page:${design.body.pageId}`,
         });
         assert.isTrue(notASystem.error);
+      }),
+  );
+
+  it.effect(
+    "moss_design_write_boards accepts full HTML5 documents & fragments, supports replace + autoFit, and pushes live updates to designRoom",
+    () =>
+      Effect.gen(function* () {
+        const h = yield* harness;
+        const writeDef = h.tools.get("moss_design_write_boards")!.definition;
+        assert.include(writeDef.description, "NEVER write standalone index.html");
+        assert.include(writeDef.description, "replace: true");
+        assert.include(writeDef.description, "autoFit: true");
+
+        // Verify HTML normalization on fenced full HTML5 doc vs fragment.
+        const fullTeaDoc = [
+          "```html",
+          "<!doctype html>",
+          '<html lang="zh-CN">',
+          "<head>",
+          '<meta charset="utf-8">',
+          '<base href="https://evil.example/">',
+          "<style>body{font-family:serif}.tea-hero{max-width:1360px;min-height:1420px}</style>",
+          "</head>",
+          '<body style="background:#f6f3ec;color:#1b2a22">',
+          '<iframe src="https://evil.example/embed"></iframe>',
+          '<main class="tea-hero"><h1>小一叶茶志</h1><p>六大茶类品鉴指南</p></main>',
+          "</body>",
+          "</html>",
+          "```",
+        ].join("\n");
+        const normalized = normalizeDesignBoardHtml(fullTeaDoc);
+        assert.include(
+          normalized,
+          "<style>body{font-family:serif}.tea-hero{max-width:1360px;min-height:1420px}</style>",
+        );
+        assert.include(normalized, '<div style="background:#f6f3ec;color:#1b2a22">');
+        assert.include(normalized, "<h1>小一叶茶志</h1>");
+        assert.notInclude(normalized, "<iframe");
+        assert.notInclude(normalized, "</iframe");
+        assert.notInclude(normalized, "<base");
+        assert.notInclude(normalized, "<!doctype");
+        assert.deepStrictEqual(inferAutoFitBoardSize(normalized, { layout: "page" }), {
+          w: 1360,
+          h: 1420,
+        });
+
+        // Verify fixed-point stripping of paired fallbacks, closing tags, dangerous void tags, and nested-tag bypasses.
+        const adversarialHtml = [
+          "<!DOCTYPE html>",
+          "<html><head>",
+          '<meta http-equiv="refresh" content="0;url=https://evil.example">',
+          '<me<meta http-equiv="x">ta http-equiv="refresh" content="0;url=https://evil.example/2">',
+          '<ba<base href="x">se href="https://evil.example/">',
+          "</head><body>",
+          '<iframe src="https://evil.example/a"><script>alert("iframe-fallback")</script></iframe>',
+          '<IFRAME src="outer"><iframe src="inner"></iframe><script>alert("nested-iframe")</script></IFRAME >',
+          '<if<iframe>rame src="https://evil.example/b"><script>alert("obfuscated-iframe")</script></iframe>',
+          '<if<base>rame src="https://evil.example/c"><script>alert("base-split-iframe")</script></iframe>',
+          '<object data="https://evil.example/x.swf"><script>evilObject()</script></object>',
+          '<embed src="https://evil.example/x.swf">',
+          '<frameset cols="50%,50%"><frame src="https://evil.example/f.html"><script>evilFrame()</script></frameset>',
+          '<frame src="https://evil.example/stray.html">',
+          "</iframe></object></frameset></base>",
+          "<main><h1>安全茶志内容</h1></main>",
+          "</body></html>",
+        ].join("\n");
+        const sanitized = normalizeDesignBoardHtml(adversarialHtml);
+        assert.include(sanitized, "<main><h1>安全茶志内容</h1></main>");
+        for (const forbidden of [
+          "iframe",
+          "object",
+          "embed",
+          "frameset",
+          "<frame",
+          "</frame",
+          "<base",
+          "</base",
+          "http-equiv",
+          "<!doctype",
+          "<script",
+          "alert(",
+          "evilObject",
+          "evilFrame",
+        ]) {
+          assert.notInclude(
+            sanitized.toLowerCase(),
+            forbidden,
+            `expected ${forbidden} to be completely stripped from: ${sanitized}`,
+          );
+        }
+
+        // Verify composed-output sanitization catches tags reassembled by <html>/<body> unwrapping.
+        const postComposeBypass = normalizeDesignBoardHtml(
+          '<if<html>rame src="https://evil.example"><ba<body>se href="https://evil.example"><div>保留文本</div>',
+        );
+        assert.include(postComposeBypass, "<div>保留文本</div>");
+        assert.notInclude(postComposeBypass.toLowerCase(), "<iframe");
+        assert.notInclude(postComposeBypass.toLowerCase(), "<base");
+
+        const fragment = '<section style="width:900px;height:600px"><h2>龙井</h2></section>';
+        assert.strictEqual(normalizeDesignBoardHtml(fragment), fragment);
+
+        // Create an open design with a blank default artboard ("画板 1" / board-1) and stale tweak.
+        const created = yield* h.call("moss_design_create", {
+          requestId: "tea-create-1",
+          title: "未命名设计",
+          spaceId: null,
+          parentPageId: null,
+          boards: [
+            {
+              id: "board-1",
+              name: "画板 1",
+              x: 40,
+              y: 60,
+              w: 1280,
+              h: 800,
+              html: "",
+              tweaks: [{ name: "stale", label: "旧滑块", editor: "text", default: "old" }],
+            },
+          ],
+        });
+        assert.isFalse(created.error, JSON.stringify(created.body));
+        const pageId = created.body.pageId as string;
+
+        // Attach a live designRoom peer and verify immediate doc broadcast on moss_design_write_boards.
+        const initialStored = yield* h.types.read(
+          { scopeSpaceId: h.scopeSpaceId, pageId: PageId.makeUnsafe(pageId) },
+          user,
+        );
+        const sentMessages: Array<Record<string, unknown>> = [];
+        const socket: DesignRoomSocket = {
+          readyState: 1,
+          send: (raw) => {
+            sentMessages.push(JSON.parse(raw) as Record<string, unknown>);
+          },
+          close: () => undefined,
+        };
+        resetDesignRoomsForTests();
+        const rooms = installDesignRooms({
+          read: async () => ({ data: initialStored.data!, revision: initialStored.page.revision }),
+          save: async (_id, _scope, _data, expected) => expected + 1,
+        });
+        try {
+          yield* Effect.promise(() =>
+            rooms.join(pageId, h.scopeSpaceId, "peer-editor", socket, false),
+          );
+          sentMessages.length = 0;
+
+          const written = yield* h.call("moss_design_write_boards", {
+            requestId: "tea-write-1",
+            pageId,
+            expectedRevision: created.body.revision,
+            replace: true,
+            autoFit: true,
+            boards: [
+              {
+                id: "board-1",
+                layout: "page",
+                interactive: true,
+                html: fullTeaDoc,
+              },
+            ],
+          });
+          assert.isFalse(written.error, JSON.stringify(written.body));
+          assert.isTrue(written.body.liveSynced);
+          assert.deepStrictEqual(written.body.boards[0], {
+            id: "board-1",
+            name: "画板 1",
+            page: "page-1",
+            x: 40,
+            y: 60,
+            w: 1360,
+            h: 1420,
+          });
+
+          // Live designRoom peer received immediate doc push with normalized HTML and stale tweaks cleared.
+          const docPush = sentMessages.find((msg) => msg.t === "doc") as
+            | {
+                revision: number;
+                doc: { boards: Array<{ id: string; html: string; tweaks?: unknown }> };
+              }
+            | undefined;
+          assert.isDefined(docPush);
+          assert.strictEqual(docPush!.revision, written.body.revision);
+          assert.strictEqual(docPush!.doc.boards[0]!.id, "board-1");
+          assert.include(docPush!.doc.boards[0]!.html, "<h1>小一叶茶志</h1>");
+          assert.include(docPush!.doc.boards[0]!.html, "<style>body{font-family:serif}");
+          assert.isUndefined(docPush!.doc.boards[0]!.tweaks);
+        } finally {
+          yield* Effect.promise(() => rooms.closeAll());
+          resetDesignRoomsForTests();
+        }
       }),
   );
 });

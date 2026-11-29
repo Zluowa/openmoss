@@ -45,7 +45,12 @@ export type BoardArrowhead = (typeof BOARD_ARROWHEADS)[number];
 export const BOARD_PEN_HEADS = ["none", "arrow"] as const;
 export type BoardPenHead = (typeof BOARD_PEN_HEADS)[number];
 
-export const BOARD_LIMITS = { shapes: 5_000, opsPerEdit: 200, text: 2_000 } as const;
+export const BOARD_LIMITS = {
+  shapes: 5_000,
+  opsPerEdit: 200,
+  text: 2_000,
+  htmlSummary: 24 * 1024,
+} as const;
 export const BOARD_PAGE_ID = "page:page";
 
 export const BOARD_OP_KINDS = [
@@ -55,6 +60,7 @@ export const BOARD_OP_KINDS = [
   "addShape",
   "addDrawing",
   "addHtml",
+  "updateHtml",
   "addTable",
   "addPen",
   "connect",
@@ -148,6 +154,18 @@ export type BoardOp =
       readonly w?: number;
       readonly h?: number;
     } & BoardRelativePlace)
+  | {
+      readonly op: "updateHtml";
+      readonly id: Ref;
+      readonly html: string;
+      readonly title?: string;
+      readonly bg?: string;
+      readonly radius?: number;
+      readonly x?: number;
+      readonly y?: number;
+      readonly w?: number;
+      readonly h?: number;
+    }
   | ({
       readonly op: "addTable";
       readonly key?: string;
@@ -241,6 +259,11 @@ export interface BoardShapeSummary {
   readonly to?: string | undefined;
   /** 1-based index matching an attached vision image in the same ask. */
   readonly picture?: number;
+  /** For a `moss-html` artboard: its display title, bounded HTML source, background, and corner radius. */
+  readonly title?: string;
+  readonly html?: string;
+  readonly bg?: string;
+  readonly radius?: number;
 }
 
 export interface BoardCanvasRecord {
@@ -317,6 +340,20 @@ export function isBoardOp(value: unknown): value is BoardOp {
         (value.bg === undefined || typeof value.bg === "string") &&
         (value.radius === undefined || isFiniteNumber(value.radius))
       );
+    case "updateHtml":
+      return (
+        typeof value.id === "string" &&
+        value.id.trim().length > 0 &&
+        typeof value.html === "string" &&
+        value.html.trim().length > 0 &&
+        (value.title === undefined || typeof value.title === "string") &&
+        (value.bg === undefined || typeof value.bg === "string") &&
+        (value.radius === undefined || isFiniteNumber(value.radius)) &&
+        (value.x === undefined || isFiniteNumber(value.x)) &&
+        (value.y === undefined || isFiniteNumber(value.y)) &&
+        (value.w === undefined || (isFiniteNumber(value.w) && value.w > 0)) &&
+        (value.h === undefined || (isFiniteNumber(value.h) && value.h > 0))
+      );
     case "addTable":
       return (
         Array.isArray(value.headers) &&
@@ -357,8 +394,13 @@ export function isBoardOp(value: unknown): value is BoardOp {
     case "update":
       return (
         typeof value.id === "string" &&
+        value.id.trim().length > 0 &&
         (value.hollow === undefined || typeof value.hollow === "boolean") &&
-        (value.frame === undefined || value.frame === null || typeof value.frame === "string")
+        (value.frame === undefined || value.frame === null || typeof value.frame === "string") &&
+        (value.html === undefined || typeof value.html === "string") &&
+        (value.title === undefined || typeof value.title === "string") &&
+        (value.bg === undefined || typeof value.bg === "string") &&
+        (value.radius === undefined || isFiniteNumber(value.radius))
       );
     case "delete":
       return Array.isArray(value.ids) && value.ids.every((id) => typeof id === "string");
@@ -536,6 +578,10 @@ export function summarizeBoardCanvas(
       frame?: string;
       from?: string;
       to?: string;
+      title?: string;
+      html?: string;
+      bg?: string;
+      radius?: number;
     } = {
       id: shape.id,
       type: shapeType,
@@ -549,6 +595,20 @@ export function summarizeBoardCanvas(
     if (parent?.typeName === "shape" && parent.type === "frame") summary.frame = parent.id;
     if (from) summary.from = from;
     if (to) summary.to = to;
+    if (shape.type === "moss-html") {
+      if (typeof props.title === "string" && props.title.trim()) {
+        summary.title = props.title.trim().slice(0, 200);
+      }
+      if (typeof props.html === "string" && props.html.trim()) {
+        summary.html = props.html.slice(0, BOARD_LIMITS.htmlSummary);
+      }
+      if (typeof props.bg === "string" && props.bg.trim()) {
+        summary.bg = props.bg.trim().slice(0, 64);
+      }
+      if (isFiniteNumber(props.radius)) {
+        summary.radius = Math.max(0, Math.min(48, Math.round(props.radius)));
+      }
+    }
     return summary;
   });
   return { shapes, truncated: allShapes.length > limit };

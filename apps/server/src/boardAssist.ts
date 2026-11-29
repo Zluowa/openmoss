@@ -11,6 +11,7 @@ import {
   BOARD_ASSIST_INPUT_LIMITS,
   BOARD_ASSIST_ISSUE_KINDS,
   buildBoardAssistPrompt,
+  shapeOverlapsBoardPin,
   type BoardAssistAsk,
   type BoardAssistAttachment,
   type BoardAssistCapability,
@@ -254,6 +255,37 @@ function readCorrection(value: unknown): BoardAssistCorrection | undefined {
   return { issues, placed };
 }
 
+function readThreadMessages(
+  value: unknown,
+): Array<{ readonly from: "person" | "moss"; readonly text: string }> {
+  if (!Array.isArray(value)) return [];
+  const out: Array<{ readonly from: "person" | "moss"; readonly text: string }> = [];
+  for (const message of value.slice(-8)) {
+    if (!isRecord(message)) continue;
+    const rawFrom =
+      typeof message.from === "string"
+        ? message.from
+        : typeof message.role === "string"
+          ? message.role
+          : undefined;
+    const from =
+      rawFrom === "person" || rawFrom === "user"
+        ? ("person" as const)
+        : rawFrom === "moss" || rawFrom === "assistant"
+          ? ("moss" as const)
+          : undefined;
+    const rawText =
+      typeof message.text === "string"
+        ? message.text
+        : typeof message.content === "string"
+          ? message.content
+          : undefined;
+    if (!from || rawText === undefined) continue;
+    out.push({ from, text: rawText.slice(0, 600) });
+  }
+  return out;
+}
+
 export interface BoardAssistRequestInput {
   readonly board: { readonly shapes: BoardShapeSummary[]; readonly truncated: boolean };
   readonly ask: BoardAssistAsk;
@@ -273,41 +305,6 @@ export function readBoardAssistBody(body: unknown): BoardAssistRequestInput | nu
   if (typeof raw.text !== "string" || !raw.text.trim() || raw.text.length > 4_000) return null;
   if (raw.via !== "comment" && raw.via !== "composer") return null;
 
-  const shapesRaw = (board as { shapes?: unknown } | null)?.shapes;
-  const shapes = (Array.isArray(shapesRaw) ? shapesRaw : [])
-    .slice(0, 400)
-    .flatMap((shape): BoardShapeSummary[] => {
-      if (!isRecord(shape)) return [];
-      const s = shape;
-      if (typeof s.id !== "string" || typeof s.type !== "string") return [];
-      if (![s.x, s.y, s.w, s.h].every(finite)) return [];
-      const str = (key: string, max: number) =>
-        typeof s[key] === "string" ? { [key]: (s[key] as string).slice(0, max) } : {};
-      const picture =
-        typeof s.picture === "number" &&
-        Number.isInteger(s.picture) &&
-        s.picture >= 1 &&
-        s.picture <= BOARD_ASSIST_INPUT_LIMITS.images
-          ? { picture: s.picture }
-          : {};
-      return [
-        {
-          id: s.id.slice(0, 80),
-          type: s.type.slice(0, 40),
-          x: s.x as number,
-          y: s.y as number,
-          w: s.w as number,
-          h: s.h as number,
-          ...str("text", 500),
-          ...str("color", 20),
-          ...str("frame", 80),
-          ...str("from", 80),
-          ...str("to", 80),
-          ...picture,
-        } as BoardShapeSummary,
-      ];
-    });
-
   const view = area(raw.view);
   const pin = readPin(raw.pin);
   const capabilities = readCapabilities(raw.capabilities);
@@ -318,15 +315,7 @@ export function readBoardAssistBody(body: unknown): BoardAssistRequestInput | nu
   const attachments = readAttachments(raw.attachments);
   const images = readImages(raw.images);
   const correction = readCorrection(raw.correction);
-  const thread = Array.isArray(raw.thread)
-    ? raw.thread.slice(-8).flatMap((message) => {
-        if (!isRecord(message)) return [];
-        return typeof message.text === "string" &&
-          (message.from === "person" || message.from === "moss")
-          ? [{ from: message.from as "person" | "moss", text: message.text.slice(0, 600) }]
-          : [];
-      })
-    : [];
+  const thread = readThreadMessages(raw.thread ?? raw.threadMessages);
   const answers = Array.isArray(raw.answers)
     ? raw.answers.slice(0, 3).flatMap((entry) => {
         if (!isRecord(entry)) return [];
@@ -338,6 +327,79 @@ export function readBoardAssistBody(body: unknown): BoardAssistRequestInput | nu
   const selected = Array.isArray(raw.selected)
     ? raw.selected.filter((id): id is string => typeof id === "string").slice(0, 50)
     : [];
+
+  const selectedSet = new Set(selected);
+  const hasPinOrSelection = Boolean(pin) || selectedSet.size > 0;
+  let remainingHtmlBudget: number = BOARD_ASSIST_INPUT_LIMITS.htmlSummaryTotalChars;
+
+  const shapesRaw = (board as { shapes?: unknown } | null)?.shapes;
+  const shapes = (Array.isArray(shapesRaw) ? shapesRaw : [])
+    .slice(0, 400)
+    .flatMap((shape): BoardShapeSummary[] => {
+      if (!isRecord(shape)) return [];
+      const s = shape;
+      if (typeof s.id !== "string" || typeof s.type !== "string") return [];
+      if (![s.x, s.y, s.w, s.h].every(finite)) return [];
+      const id = s.id.slice(0, 80);
+      const type = s.type.slice(0, 40);
+      const x = s.x as number;
+      const y = s.y as number;
+      const w = s.w as number;
+      const h = s.h as number;
+      const str = (key: string, max: number) =>
+        typeof s[key] === "string" ? { [key]: (s[key] as string).slice(0, max) } : {};
+      const picture =
+        typeof s.picture === "number" &&
+        Number.isInteger(s.picture) &&
+        s.picture >= 1 &&
+        s.picture <= BOARD_ASSIST_INPUT_LIMITS.images
+          ? { picture: s.picture }
+          : {};
+      const htmlFields: Record<string, unknown> = {};
+      if (type === "moss-html") {
+        if (typeof s.title === "string" && s.title.trim()) {
+          htmlFields.title = s.title.trim().slice(0, 200);
+        }
+        if (typeof s.bg === "string" && s.bg.trim()) {
+          htmlFields.bg = s.bg.trim().slice(0, 64);
+        }
+        if (finite(s.radius)) {
+          htmlFields.radius = Math.max(0, Math.min(48, Math.round(s.radius)));
+        }
+        const isTargeted =
+          !hasPinOrSelection ||
+          selectedSet.has(id) ||
+          (pin !== undefined && shapeOverlapsBoardPin({ x, y, w, h }, pin));
+        if (
+          isTargeted &&
+          typeof s.html === "string" &&
+          s.html.trim().length > 0 &&
+          remainingHtmlBudget > 0
+        ) {
+          const cap = Math.min(BOARD_ASSIST_INPUT_LIMITS.htmlSummaryChars, remainingHtmlBudget);
+          const bounded = s.html.slice(0, cap);
+          remainingHtmlBudget -= bounded.length;
+          htmlFields.html = bounded;
+        }
+      }
+      return [
+        {
+          id,
+          type,
+          x,
+          y,
+          w,
+          h,
+          ...str("text", 500),
+          ...str("color", 20),
+          ...str("frame", 80),
+          ...str("from", 80),
+          ...str("to", 80),
+          ...picture,
+          ...htmlFields,
+        } as BoardShapeSummary,
+      ];
+    });
 
   return {
     board: {

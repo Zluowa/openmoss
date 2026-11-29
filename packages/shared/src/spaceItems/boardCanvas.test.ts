@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BOARD_LIMITS,
   BOARD_OP_KINDS,
   BOARD_PAGE_ID,
   createBoardCanvasDocument,
@@ -254,6 +255,7 @@ describe("boardCanvas", () => {
     expect(isBoardOp({ op: "redo", steps: 25 })).toBe(false);
 
     expect(BOARD_OP_KINDS).toContain("addHtml");
+    expect(BOARD_OP_KINDS).toContain("updateHtml");
     expect(
       isBoardOp({
         op: "addHtml",
@@ -267,5 +269,69 @@ describe("boardCanvas", () => {
       }),
     ).toBe(true);
     expect(isBoardOp({ op: "addHtml", html: "   " })).toBe(false);
+    expect(
+      isBoardOp({
+        op: "updateHtml",
+        id: "shape:html-1",
+        title: "苹果风仪表盘",
+        html: "<!doctype html><html><body><div>updated</div></body></html>",
+        bg: "#0a0a0a",
+        radius: 16,
+        x: 100,
+        y: 120,
+        w: 640,
+        h: 800,
+      }),
+    ).toBe(true);
+    expect(isBoardOp({ op: "updateHtml", id: "", html: "<div>x</div>" })).toBe(false);
+    expect(isBoardOp({ op: "updateHtml", id: "shape:html-1", html: "   " })).toBe(false);
+    expect(isBoardOp({ op: "updateHtml", id: "shape:html-1", html: "<p>ok</p>", w: 0 })).toBe(
+      false,
+    );
+    expect(isBoardOp({ op: "update", id: "shape:html-1", html: "<p>ok</p>", radius: 12 })).toBe(
+      true,
+    );
+    expect(isBoardOp({ op: "update", id: "shape:html-1", radius: "bad" })).toBe(false);
+  });
+
+  it("summarizes moss-html shapes with title, bounded html source, bg, and radius", () => {
+    const oversizedHtml = `<!doctype html><html><body>${"x".repeat(BOARD_LIMITS.htmlSummary + 500)}</body></html>`;
+    const doc = parseBoardCanvasDocument({
+      version: 2,
+      snapshot: {
+        store: {
+          "document:document": { id: "document:document", typeName: "document" },
+          [BOARD_PAGE_ID]: { id: BOARD_PAGE_ID, typeName: "page", index: "a1" },
+          "shape:html1": {
+            id: "shape:html1",
+            typeName: "shape",
+            type: "moss-html",
+            parentId: BOARD_PAGE_ID,
+            x: 120,
+            y: 80,
+            index: "a1",
+            props: {
+              title: "前端小队仪表盘",
+              html: oversizedHtml,
+              bg: "#0f172a",
+              radius: 16,
+              w: 640,
+              h: 800,
+            },
+          },
+        },
+      },
+    });
+    const summary = summarizeBoardCanvas(doc);
+    expect(summary.shapes).toHaveLength(1);
+    const shape = summary.shapes[0]!;
+    expect(shape.id).toBe("shape:html1");
+    expect(shape.type).toBe("moss-html");
+    expect(shape.text).toBe("前端小队仪表盘");
+    expect(shape.title).toBe("前端小队仪表盘");
+    expect(shape.bg).toBe("#0f172a");
+    expect(shape.radius).toBe(16);
+    expect(shape.html).toBeDefined();
+    expect(shape.html?.length).toBe(BOARD_LIMITS.htmlSummary);
   });
 });

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BOARD_ASSIST_INPUT_LIMITS,
   boardAssistTier,
   boardFreeArea,
   boardWorkingWord,
@@ -320,5 +321,173 @@ describe("board assist", () => {
         },
       }),
     ).toBe("quick");
+  });
+
+  it("serializes existing moss-html source, escalates tier, and gates update vs updateHtml on client capabilities", () => {
+    const existingHtml =
+      '<!doctype html><html><head><style>body{background:#0f172a;color:#e2e8f0}</style></head><body><h1>前端小队仪表盘</h1><div id="clock">01:28:47</div></body></html>';
+    const board = {
+      shapes: [
+        {
+          id: "shape:html-dash",
+          type: "moss-html",
+          text: "前端小队仪表盘",
+          title: "前端小队仪表盘",
+          html: existingHtml,
+          bg: "#0f172a",
+          radius: 16,
+          x: 120,
+          y: 100,
+          w: 640,
+          h: 800,
+        },
+      ],
+      truncated: false,
+    };
+    const baseAsk = {
+      text: "换一个苹果风格黑白高级配色",
+      via: "comment" as const,
+      pin: { x: 100, y: 80, w: 680, h: 840, kind: "region" as const },
+      selected: ["shape:html-dash"],
+      thread: [
+        { from: "person" as const, text: "@Moss 在这里画一个前端小组件" },
+        {
+          from: "moss" as const,
+          text: "画好了一个可交互的前端小组件：带实时时钟、动画数字、可切换的周提交柱状图和能增删勾选的待办清单，都在区域内，可以直接玩。",
+        },
+      ],
+    };
+
+    // Pinned canvas client advertising only ["html"] must receive in-place "update" instructions and never "updateHtml".
+    const legacyHtmlPrompt = buildBoardAssistPrompt(board, {
+      ...baseAsk,
+      capabilities: ["html"],
+    });
+    expect(legacyHtmlPrompt.tier).toBe("default");
+    expect(legacyHtmlPrompt.maxTokens).toBe(8_000);
+    expect(legacyHtmlPrompt.system).toContain('"op":"addHtml"');
+    expect(legacyHtmlPrompt.system).toContain(
+      '{"op":"update","id":"<shape id>","html":"…","title":"…","bg":"…","radius":…}',
+    );
+    expect(legacyHtmlPrompt.system).not.toContain("updateHtml");
+    expect(legacyHtmlPrompt.system).toContain("Follow-up edits (CRITICAL)");
+    expect(legacyHtmlPrompt.system).not.toMatch(/claude|anthropic|appifact/iu);
+
+    expect(legacyHtmlPrompt.input).toContain('"hasHtml":true');
+    expect(legacyHtmlPrompt.input).toContain("shape:html-dash");
+    expect(legacyHtmlPrompt.input).toContain(existingHtml);
+    expect(legacyHtmlPrompt.input).toContain("bg:#0f172a");
+    expect(legacyHtmlPrompt.input).toContain("radius:16");
+    expect(legacyHtmlPrompt.input).toContain(
+      '{"op":"update","id":"<shape id>","html":"…","title":"…","bg":"…","radius":…}',
+    );
+    expect(legacyHtmlPrompt.input).not.toContain("updateHtml");
+    expect(legacyHtmlPrompt.input).toContain(
+      'Existing shape(s) already inside this region box: ["shape:html-dash"]',
+    );
+    expect(legacyHtmlPrompt.input).toContain("Person: @Moss 在这里画一个前端小组件");
+    expect(legacyHtmlPrompt.input).toContain("The comment: 换一个苹果风格黑白高级配色");
+    expect(legacyHtmlPrompt.input).not.toMatch(/claude|anthropic|appifact/iu);
+
+    // Upgraded canvas client advertising ["html", "updateHtml"] receives dedicated "updateHtml" instructions.
+    const upgradedHtmlPrompt = buildBoardAssistPrompt(board, {
+      ...baseAsk,
+      capabilities: ["html", "updateHtml"],
+    });
+    expect(upgradedHtmlPrompt.tier).toBe("default");
+    expect(upgradedHtmlPrompt.maxTokens).toBe(8_000);
+    expect(upgradedHtmlPrompt.system).toContain('"op":"addHtml"');
+    expect(upgradedHtmlPrompt.system).toContain('"op":"updateHtml"');
+    expect(upgradedHtmlPrompt.system).toContain("updateHtml");
+    expect(upgradedHtmlPrompt.system).toContain("Follow-up edits (CRITICAL)");
+    expect(upgradedHtmlPrompt.input).toContain(
+      '{"op":"updateHtml","id":"<shape id>","html":"…","title":"…","bg":"…","radius":…}',
+    );
+    expect(upgradedHtmlPrompt.input).toContain(existingHtml);
+    expect(upgradedHtmlPrompt.system).not.toMatch(/claude|anthropic|appifact/iu);
+    expect(upgradedHtmlPrompt.input).not.toMatch(/claude|anthropic|appifact/iu);
+  });
+
+  it("handles moss-html follow-ups without attached html and escalates large html to complex tier within 24KB cap", () => {
+    const noSourcePrompt = buildBoardAssistPrompt(
+      {
+        shapes: [
+          {
+            id: "shape:html-1",
+            type: "moss-html",
+            text: "前端小队仪表盘",
+            x: 100,
+            y: 100,
+            w: 640,
+            h: 800,
+          },
+        ],
+        truncated: false,
+      },
+      {
+        text: "改紧凑一点",
+        via: "comment",
+        pin: { x: 90, y: 90, w: 660, h: 820, kind: "region" },
+        capabilities: ["html"],
+        thread: [{ from: "person", text: "在这里画一个前端小组件" }],
+      },
+    );
+    expect(noSourcePrompt.tier).toBe("default");
+    expect(noSourcePrompt.input).toContain("HTML source not attached");
+    expect(noSourcePrompt.input).toContain("shape:html-1");
+
+    const hugeHtml = `<!doctype html><html><body>${"a".repeat(BOARD_ASSIST_INPUT_LIMITS.htmlSummaryChars + 4_000)}</body></html>`;
+    const hugePrompt = buildBoardAssistPrompt(
+      {
+        shapes: [
+          {
+            id: "shape:html-big",
+            type: "moss-html",
+            title: "大看板",
+            html: hugeHtml,
+            x: 0,
+            y: 0,
+            w: 900,
+            h: 600,
+          },
+        ],
+        truncated: false,
+      },
+      {
+        text: "改配色",
+        via: "comment",
+        selected: ["shape:html-big"],
+        capabilities: ["html"],
+      },
+    );
+    expect(hugePrompt.tier).toBe("complex");
+    expect(hugePrompt.maxTokens).toBe(12_000);
+    expect(hugePrompt.input.length).toBeLessThan(hugeHtml.length);
+  });
+
+  it("streams and parses updateHtml JSONL ops cleanly across chunks", () => {
+    const parser = createBoardAssistParser();
+    const first = parser.push('{"op":"updateHtml","id":"shape:html-dash","title":"苹果风仪表盘",');
+    expect(first).toEqual([]);
+    const second = parser.push(
+      '"html":"<!doctype html><html><body style=\\"background:#fff;color:#111\\">OK</body></html>","bg":"#ffffff","radius":18}\n' +
+        '{"op":"updateHtml","id":"shape:html-dash","html":"   "}\n' +
+        '{"say":"已切换为苹果风格黑白高级配色。"}\n',
+    );
+    expect(second).toEqual([
+      {
+        kind: "op",
+        op: {
+          op: "updateHtml",
+          id: "shape:html-dash",
+          title: "苹果风仪表盘",
+          html: '<!doctype html><html><body style="background:#fff;color:#111">OK</body></html>',
+          bg: "#ffffff",
+          radius: 18,
+        },
+      },
+      { kind: "skip", raw: '{"op":"updateHtml","id":"shape:html-dash","html":"   "}' },
+      { kind: "say", text: "已切换为苹果风格黑白高级配色。" },
+    ]);
   });
 });

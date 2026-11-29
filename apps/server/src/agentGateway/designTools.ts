@@ -11,6 +11,7 @@ import { PageId, ThreadId, type PageTypedItem, type SpaceId } from "@moss/contra
 import {
   applyDesignOps,
   createDesignCanvas,
+  DESIGN_LIMITS,
   designBoardText,
   parseDesignCanvas,
   type DesignBoard,
@@ -57,16 +58,176 @@ const boardSchema = {
     html: {
       type: "string",
       maxLength: 400_000,
-      description: "The artboard's whole HTML with inline styles.",
+      description:
+        "The artboard's HTML: accepts either an HTML fragment with inline styles or a full HTML5 document (<!doctype html>... with <head><style> and <body>).",
     },
     layout: { type: "string", enum: ["fixed", "page"] },
     interactive: { type: "boolean" },
     radius: { type: "number" },
+    replace: {
+      type: "boolean",
+      description:
+        "Replace an existing artboard with the same id cleanly (preserving its page/position/name unless overridden).",
+    },
+    autoFit: {
+      type: "boolean",
+      description: "Fit artboard w/h automatically from the HTML layout when w or h is omitted.",
+    },
     tweaks: { type: "array", items: { type: "object" } },
     guides: { type: "array", items: { type: "object" } },
   },
   required: ["id"],
 };
+
+function clampDesignFrame(value: number): number {
+  return Math.min(DESIGN_LIMITS.frameMax, Math.max(DESIGN_LIMITS.frameMin, Math.round(value)));
+}
+
+/**
+ * Loops dangerous-tag stripping to a fixed point so paired containers drop all inner fallback
+ * payloads and nested-tag bypasses (e.g. `<if<iframe>rame>`, `<ba<base>se>`) cannot reassemble.
+ */
+function stripUnsafeDesignTags(input: string): string {
+  let prev = input;
+  for (;;) {
+    // 1. Strip innermost paired container elements with all inner content to a fixed point first.
+    let current = prev;
+    for (;;) {
+      const strippedPaired = current.replace(
+        /<(iframe|object|frameset)(?=[\s/>])[^>]*>(?:(?!<\1(?=[\s/>]))[\s\S])*?<\/\1\s*>/giu,
+        "",
+      );
+      if (strippedPaired === current) break;
+      current = strippedPaired;
+    }
+
+    // 2. Strip void/non-container dangerous tags; restart from step 1 on change so newly
+    //    reassembled paired containers also drop their inner fallback content.
+    const withoutVoid = current
+      .replace(/<\/?(?:embed|frame|base)(?=[\s/>])[^>]*>/giu, "")
+      .replace(/<meta(?=[\s/>])[^>]*http-equiv[^>]*>/giu, "")
+      .replace(/<!doctype[^>]*>/giu, "");
+    if (withoutVoid !== current) {
+      prev = withoutVoid;
+      continue;
+    }
+
+    // 3. Strip remaining unmatched opening container tags before unmatched closing tags so
+    //    nested container obfuscations still collapse through step 1.
+    const withoutOpen = withoutVoid.replace(/<(?:iframe|object|frameset)(?=[\s/>])[^>]*>/giu, "");
+    if (withoutOpen !== withoutVoid) {
+      prev = withoutOpen;
+      continue;
+    }
+
+    const next = withoutOpen.replace(/<\/(?:iframe|object|frameset)(?=[\s/>])[^>]*>/giu, "");
+    if (next === prev) return next;
+    prev = next;
+  }
+}
+
+/**
+ * Normalizes agent-authored artboard HTML: unwraps accidental code fences, strips unsafe
+ * navigation/frame tags without rejecting valid HTML/CSS, and converts full HTML5 documents
+ * (`<!doctype html><html><head><style>…</style></head><body style="…">…</body></html>`) into
+ * clean artboard markup preserving `<style>` blocks and `<body>` inline styles.
+ */
+export function normalizeDesignBoardHtml(rawHtml: string): string {
+  let html = rawHtml.trim();
+  const fenced = /^```(?:html|htm)?\s*\n([\s\S]*?)\n```\s*$/iu.exec(html);
+  if (fenced?.[1] !== undefined) {
+    html = fenced[1].trim();
+  }
+  html = stripUnsafeDesignTags(html).trim();
+
+  if (!/<(html|head|body)\b/iu.test(html)) {
+    return html;
+  }
+
+  const head = /<head\b[^>]*>([\s\S]*?)<\/head>/iu.exec(html)?.[1] ?? "";
+  const bodyMatch = /<body\b([^>]*)>([\s\S]*?)<\/body>/iu.exec(html);
+  const bodyAttrs = bodyMatch?.[1] ?? "";
+  let bodyContent =
+    bodyMatch?.[2] ??
+    html
+      .replace(/<head\b[^>]*>[\s\S]*?<\/head>/giu, "")
+      .replace(/<\/?(?:html|head|body)\b[^>]*>/giu, "");
+
+  const headStyles = [...head.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/giu)]
+    .map((match) => match[0].trim())
+    .filter(Boolean)
+    .join("\n");
+
+  const bodyStyle =
+    /\bstyle\s*=\s*"([^"]*)"/iu.exec(bodyAttrs)?.[1]?.trim() ??
+    /\bstyle\s*=\s*'([^']*)'/iu.exec(bodyAttrs)?.[1]?.trim() ??
+    "";
+  const bodyClass =
+    /\bclass\s*=\s*"([^"]*)"/iu.exec(bodyAttrs)?.[1]?.trim() ??
+    /\bclass\s*=\s*'([^']*)'/iu.exec(bodyAttrs)?.[1]?.trim() ??
+    "";
+
+  bodyContent = bodyContent.trim();
+  if (bodyStyle || bodyClass) {
+    const attrs = [
+      ...(bodyClass ? [`class="${bodyClass.replace(/"/gu, "&quot;")}"`] : []),
+      ...(bodyStyle ? [`style="${bodyStyle.replace(/"/gu, "&quot;")}"`] : []),
+    ].join(" ");
+    bodyContent = `<div ${attrs}>${bodyContent}</div>`;
+  }
+
+  const composed = [headStyles, bodyContent].filter(Boolean).join("\n").trim();
+  return stripUnsafeDesignTags(composed).trim();
+}
+
+function readCssPx(source: string, prop: string): number | undefined {
+  const pattern = new RegExp(`(?:^|[;{\\s])${prop}\\s*:\\s*(\\d+(?:\\.\\d+)?)px\\b`, "iu");
+  const match = pattern.exec(source);
+  if (!match?.[1]) return undefined;
+  const parsed = Number(match[1]);
+  return Number.isFinite(parsed) && parsed >= DESIGN_LIMITS.frameMin ? parsed : undefined;
+}
+
+/** Infers sensible artboard dimensions from HTML markup when `autoFit: true` is requested. */
+export function inferAutoFitBoardSize(
+  html: string,
+  options?: { readonly layout?: "fixed" | "page"; readonly fallback?: { w: number; h: number } },
+): { w: number; h: number } {
+  const withoutStyles = html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, " ");
+  const rootStyleMatch = /<[a-z][a-z0-9-]*\b[^>]*\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/iu.exec(
+    withoutStyles,
+  );
+  const rootStyle = rootStyleMatch?.[1] ?? rootStyleMatch?.[2] ?? "";
+  const allStyles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/giu)]
+    .map((m) => m[1] ?? "")
+    .join("\n");
+
+  const inferredW =
+    readCssPx(rootStyle, "width") ??
+    readCssPx(rootStyle, "max-width") ??
+    readCssPx(allStyles, "width") ??
+    readCssPx(allStyles, "max-width");
+  const inferredH =
+    readCssPx(rootStyle, "height") ??
+    readCssPx(rootStyle, "min-height") ??
+    readCssPx(allStyles, "min-height") ??
+    readCssPx(allStyles, "height");
+
+  const sectionCount = (withoutStyles.match(/<(?:section|header|main|article|footer)\b/giu) ?? [])
+    .length;
+  const defaultW = options?.layout === "page" ? 1440 : (options?.fallback?.w ?? 1280);
+  const defaultH =
+    options?.layout === "page"
+      ? Math.max(1_000, Math.min(3_200, Math.max(2, sectionCount) * 480))
+      : sectionCount >= 3
+        ? Math.max(options?.fallback?.h ?? 800, Math.min(3_200, sectionCount * 420))
+        : (options?.fallback?.h ?? 800);
+
+  return {
+    w: clampDesignFrame(inferredW ?? defaultW),
+    h: clampDesignFrame(inferredH ?? defaultH),
+  };
+}
 
 const errorResult = (error: unknown) =>
   error instanceof PagesServiceError
@@ -255,23 +416,26 @@ export function makeDesignTools({
         );
       }
       const next = yield* change(canvas, item);
+      const serialized = JSON.stringify(next);
       const saved = yield* types.save(
         {
           requestId,
           scopeSpaceId: scopeOf(args),
           pageId: item.page.id,
           expectedRevision,
-          data: JSON.stringify(next),
+          data: serialized,
         },
         principal(threadId),
       );
-      designRooms()?.replaced(saved.page.id, JSON.stringify(next), saved.page.revision);
+      const room = designRooms();
+      room?.replaced(saved.page.id, saved.data ?? serialized, saved.page.revision);
       return {
         pageId: saved.page.id,
         revision: saved.page.revision,
         previousRevision: expectedRevision,
         undoRevision: expectedRevision,
         applied: true,
+        liveSynced: room?.isOpen(saved.page.id) ?? false,
         href: designHref(saved.page.id),
         boards: next.boards.map((board) => ({
           id: board.id,
@@ -323,18 +487,57 @@ export function makeDesignTools({
       );
     });
 
-  const boardsArg = (args: Args): DesignOp[] => {
+  const boardsArg = (args: Args, existingCanvas?: DesignCanvas): DesignOp[] => {
     if (!Array.isArray(args.boards) || args.boards.length === 0)
       throw new ToolInputError("boards must be a non-empty array");
     if (args.boards.length > 20) throw new ToolInputError("send at most 20 artboards per call");
-    return args.boards.map((board) => {
+    const topReplace = args.replace === true;
+    const topAutoFit = args.autoFit === true;
+    return args.boards.map((rawBoard) => {
       if (
-        typeof board !== "object" ||
-        board === null ||
-        typeof (board as { id?: unknown }).id !== "string"
+        typeof rawBoard !== "object" ||
+        rawBoard === null ||
+        Array.isArray(rawBoard) ||
+        typeof (rawBoard as { id?: unknown }).id !== "string"
       )
         throw new ToolInputError("every artboard needs an id");
-      return { op: "upsertBoard", board: board as DesignOp & { id: string } } as DesignOp;
+      const entry = rawBoard as Record<string, unknown>;
+      const { replace: boardReplace, autoFit: boardAutoFit, ...rest } = entry;
+      const shouldReplace = boardReplace === true || (boardReplace !== false && topReplace);
+      const shouldAutoFit = boardAutoFit === true || (boardAutoFit !== false && topAutoFit);
+      const boardId = rest.id as string;
+      const existing = existingCanvas?.boards.find((candidate) => candidate.id === boardId);
+
+      const normalized: Record<string, unknown> = { ...rest };
+      if (typeof normalized.html === "string") {
+        normalized.html = normalizeDesignBoardHtml(normalized.html);
+      }
+
+      if (shouldReplace && existing) {
+        if (normalized.page === undefined) normalized.page = existing.page;
+        if (normalized.x === undefined) normalized.x = existing.x;
+        if (normalized.y === undefined) normalized.y = existing.y;
+        if (normalized.name === undefined) normalized.name = existing.name;
+        if (!shouldAutoFit && normalized.w === undefined) normalized.w = existing.w;
+        if (!shouldAutoFit && normalized.h === undefined) normalized.h = existing.h;
+      }
+
+      if (shouldAutoFit && typeof normalized.html === "string") {
+        const inferred = inferAutoFitBoardSize(normalized.html, {
+          ...(normalized.layout === "page" || normalized.layout === "fixed"
+            ? { layout: normalized.layout }
+            : {}),
+          ...(existing ? { fallback: { w: existing.w, h: existing.h } } : {}),
+        });
+        if (normalized.w === undefined) normalized.w = inferred.w;
+        if (normalized.h === undefined) normalized.h = inferred.h;
+      }
+
+      return {
+        op: "upsertBoard",
+        board: normalized as Partial<DesignBoard> & { id: string },
+        ...(shouldReplace ? { replace: true } : {}),
+      } as DesignOp;
     });
   };
 
@@ -363,7 +566,7 @@ export function makeDesignTools({
     tool(
       "write",
       "moss_design_create",
-      "Create a 设计 in the 资料空间: blank, from templateId (see moss_design_guide), or with its first artboards and notes. system: builtin:<id> or page:<design-system pageId> (default builtin:moss unless a template sets one). Add the remaining artboards one or two per call with moss_design_write_boards so the person sees the canvas fill in. Link the result in your reply as [title](href).",
+      "Create a new 设计 in the 资料空间 (ONLY when the user does not already have an open 设计 item — if a Design pageId is already open in context, populate/edit it directly with moss_design_write_boards instead of creating a duplicate or writing index.html to disk). Accepts blank, templateId (see moss_design_guide), or initial artboards and notes. system: builtin:<id> or page:<design-system pageId> (default builtin:moss unless a template sets one). Link the result in your reply as [title](href).",
       {
         title: { type: "string", maxLength: 256 },
         spaceId: { ...nullableId, description: "Document space id, or null for Personal." },
@@ -388,7 +591,7 @@ export function makeDesignTools({
             canvas = { ...canvas, system: yield* systemFrom(systemSource, args, threadId) };
           const ops: DesignOp[] = [];
           if (Array.isArray(args.boards) && args.boards.length)
-            ops.push(...(yield* parseInput(() => boardsArg(args))));
+            ops.push(...(yield* parseInput(() => boardsArg(args, canvas))));
           if (Array.isArray(args.notes))
             for (const note of args.notes)
               ops.push({ op: "upsertNote", note: note as DesignOp & { id: string } } as DesignOp);
@@ -442,15 +645,25 @@ export function makeDesignTools({
     tool(
       "write",
       "moss_design_write_boards",
-      "Add artboards to a 设计 or replace existing ones (matched by id; fields you leave out stay as they are, so a move-only change can omit html). A new artboard without x/y goes right of the page's top row. Requires expectedRevision from the last read or write; returns the new revision.",
+      "Write or update live HTML artboards directly on an existing open 设计 canvas (matched by id; pass replace: true to cleanly replace an existing artboard such as a blank default artboard, or omit unchanged fields to merge). ALWAYS use this tool when asked to design a webpage, screen, or UI inside a Moss 设计 — NEVER write standalone index.html files to workspace/cache or build a separate web project leaving the artboard blank. Seamlessly accepts both full HTML5 documents (<!doctype html>...<style>...<body>...) and HTML fragments; set autoFit: true to fit omitted w/h from the HTML layout. Pushes updates live to the open design room immediately. Requires expectedRevision from the last read or write; returns the new revision.",
       {
         pageId: { type: "string" },
         expectedRevision: { type: "integer", minimum: 1 },
+        replace: {
+          type: "boolean",
+          description: "Default replace mode for all artboards in this call.",
+        },
+        autoFit: {
+          type: "boolean",
+          description: "Auto-fit artboard w/h from HTML layout when w or h is omitted.",
+        },
         boards: { type: "array", minItems: 1, maxItems: 20, items: boardSchema },
       },
       ["pageId", "expectedRevision", "boards"],
       (args, threadId) =>
-        edit(args, threadId, (canvas) => parseInput(() => applyDesignOps(canvas, boardsArg(args)))),
+        edit(args, threadId, (canvas) =>
+          parseInput(() => applyDesignOps(canvas, boardsArg(args, canvas))),
+        ),
     ),
     tool(
       "write",

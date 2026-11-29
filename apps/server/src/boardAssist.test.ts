@@ -2,6 +2,7 @@
 // Purpose: Tests for server board assist validation, streaming, caching, and error handling.
 
 import { PageAppCapabilityError } from "@moss/shared/pageAppCapabilityPlugin";
+import { BOARD_ASSIST_INPUT_LIMITS } from "@moss/shared/spaceItems/boardAssist";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -284,5 +285,158 @@ describe("board assist server", () => {
       },
       { type: "done", model: "codex/gpt-5.3-codex" },
     ]);
+  });
+
+  it("preserves bounded html on pinned/selected moss-html shapes, accepts threadMessages, and gates update vs updateHtml on capabilities", async () => {
+    const oversizedHtml = `<!doctype html><html><body style="background:#0f172a">${"x".repeat(BOARD_ASSIST_INPUT_LIMITS.htmlSummaryChars + 2_000)}</body></html>`;
+    const basePayload = {
+      board: {
+        shapes: [
+          {
+            id: "shape:h1",
+            type: "moss-html",
+            text: "前端小队仪表盘",
+            title: "前端小队仪表盘",
+            html: oversizedHtml,
+            bg: "#0f172a",
+            radius: 16,
+            x: 120,
+            y: 100,
+            w: 640,
+            h: 800,
+          },
+          {
+            id: "shape:h-other",
+            type: "moss-html",
+            title: "远处另一个组件",
+            html: "<div>should not consume budget when outside pin/selection</div>",
+            x: 2_000,
+            y: 2_000,
+            w: 400,
+            h: 300,
+          },
+          {
+            id: "shape:note1",
+            type: "note",
+            text: "普通便签",
+            html: "<script>dropped</script>",
+            x: 140,
+            y: 120,
+            w: 200,
+            h: 200,
+          },
+        ],
+        truncated: false,
+      },
+      ask: {
+        text: "换一个苹果风格黑白高级配色",
+        via: "comment",
+        pin: { x: 100, y: 80, w: 680, h: 840, kind: "region" },
+        selected: ["shape:h1"],
+        capabilities: ["html", "drawing", "relativePlace"],
+        threadMessages: [
+          { role: "user", content: "@Moss 在这里画一个前端小组件" },
+          { role: "assistant", content: "画好了一个可交互的前端小组件。" },
+        ],
+      },
+    };
+    const parsedLegacy = readBoardAssistBody(basePayload)!;
+
+    expect(parsedLegacy.board.shapes[0]?.title).toBe("前端小队仪表盘");
+    expect(parsedLegacy.board.shapes[0]?.bg).toBe("#0f172a");
+    expect(parsedLegacy.board.shapes[0]?.radius).toBe(16);
+    expect(parsedLegacy.board.shapes[0]?.html?.length).toBe(
+      BOARD_ASSIST_INPUT_LIMITS.htmlSummaryChars,
+    );
+    expect(parsedLegacy.board.shapes[1]?.html).toBeUndefined();
+    expect(parsedLegacy.board.shapes[2]?.html).toBeUndefined();
+    expect(parsedLegacy.ask.thread).toEqual([
+      { from: "person", text: "@Moss 在这里画一个前端小组件" },
+      { from: "moss", text: "画好了一个可交互的前端小组件。" },
+    ]);
+
+    let capturedLegacy: PageAppAiGatewayRequest | undefined;
+    const legacyGateway: PageAppAiGateway = {
+      async *ask(request) {
+        capturedLegacy = request;
+        yield {
+          type: "text",
+          delta:
+            '{"op":"update","id":"shape:h1","title":"前端小队仪表盘","html":"<!doctype html><html><body style=\\"background:#fff;color:#111\\">Apple Monochrome</body></html>","bg":"#ffffff"}\n',
+        };
+        yield { type: "text", delta: '{"say":"已更新为苹果风格黑白高级配色。"}\n' };
+        yield { type: "done", text: "", model: "claude-sonnet-4-6" };
+      },
+    };
+    const legacyEvents = [];
+    for await (const event of streamBoardAssist(
+      legacyGateway,
+      parsedLegacy,
+      new AbortController().signal,
+    )) {
+      legacyEvents.push(event);
+    }
+
+    // 24KB existing HTML escalates to complex tier (12k tokens) so full HTML rewrites never truncate mid-line.
+    // Pinned canvas advertising only "html" receives in-place "update" rules and never "updateHtml".
+    expect(legacyEvents[0]).toEqual({ type: "start", tier: "complex" });
+    expect(capturedLegacy?.maxTokens).toBe(12_000);
+    expect(capturedLegacy?.system).toContain(
+      '{"op":"update","id":"<shape id>","html":"…","title":"…","bg":"…","radius":…}',
+    );
+    expect(capturedLegacy?.system).not.toContain("updateHtml");
+    expect(capturedLegacy?.input).not.toContain("updateHtml");
+    expect(capturedLegacy?.input).toContain("shape:h1");
+    expect(capturedLegacy?.input).toContain("background:#0f172a");
+    expect(capturedLegacy?.input).toContain("Person: @Moss 在这里画一个前端小组件");
+    expect(legacyEvents[1]).toEqual({
+      type: "text",
+      delta:
+        '{"op":"update","id":"shape:h1","title":"前端小队仪表盘","html":"<!doctype html><html><body style=\\"background:#fff;color:#111\\">Apple Monochrome</body></html>","bg":"#ffffff"}\n',
+    });
+    expect(legacyEvents[2]).toEqual({
+      type: "text",
+      delta: '{"say":"已更新为苹果风格黑白高级配色。"}\n',
+    });
+    expect(legacyEvents[3]).toEqual({ type: "done", model: "claude-sonnet-4-6" });
+
+    // Client advertising "updateHtml" gets dedicated updateHtml instructions end-to-end.
+    const parsedUpgraded = readBoardAssistBody({
+      ...basePayload,
+      ask: {
+        ...basePayload.ask,
+        capabilities: ["html", "updateHtml", "drawing", "relativePlace"],
+      },
+    })!;
+    expect(parsedUpgraded.ask.capabilities).toEqual([
+      "html",
+      "updateHtml",
+      "drawing",
+      "relativePlace",
+    ]);
+    let capturedUpgraded: PageAppAiGatewayRequest | undefined;
+    const upgradedGateway: PageAppAiGateway = {
+      async *ask(request) {
+        capturedUpgraded = request;
+        yield {
+          type: "text",
+          delta:
+            '{"op":"updateHtml","id":"shape:h1","title":"前端小队仪表盘","html":"<!doctype html><html><body style=\\"background:#fff;color:#111\\">Apple Monochrome</body></html>","bg":"#ffffff"}\n',
+        };
+        yield { type: "text", delta: '{"say":"已更新为苹果风格黑白高级配色。"}\n' };
+        yield { type: "done", text: "", model: "claude-sonnet-4-6" };
+      },
+    };
+    const upgradedEvents = [];
+    for await (const event of streamBoardAssist(
+      upgradedGateway,
+      parsedUpgraded,
+      new AbortController().signal,
+    )) {
+      upgradedEvents.push(event);
+    }
+    expect(upgradedEvents[0]).toEqual({ type: "start", tier: "complex" });
+    expect(capturedUpgraded?.system).toContain('"op":"updateHtml"');
+    expect(capturedUpgraded?.input).toContain('"op":"updateHtml"');
   });
 });

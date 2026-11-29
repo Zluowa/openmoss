@@ -25,6 +25,7 @@ import { useStore } from "~/store";
 import { createDataSpaceFixture, pageDocument } from "~/test/mossDataSpaceFixture";
 import { TooltipProvider } from "../../ui/tooltip";
 import { DesignEditor } from "./DesignEditor";
+import { queueDesignGeneration } from "./designAiPrompt";
 
 const fixtureCanvas = parseDesignCanvas({
   version: 1,
@@ -274,5 +275,66 @@ describe("DesignEditor dock & floating pill", () => {
     const prompt = page.getByRole("textbox", { name: "描述你想要的设计", exact: true });
     await expect.element(prompt).toBeVisible();
     expect(prompt.element().closest('[data-slot="textarea-control"]')).not.toBeNull();
+  });
+
+  it("wires live canvas and view into designGeneratePrompt for queued blank-artboard generation", async () => {
+    await page.viewport(1360, 840);
+    const fixture = createDataSpaceFixture();
+    window.nativeApi = fixture.api;
+    const blankBoardCanvas = parseDesignCanvas({
+      version: 1,
+      pages: [{ id: "page-1", name: "页面 1" }],
+      boards: [
+        {
+          id: "board-1",
+          name: "画板 1",
+          page: "page-1",
+          x: 0,
+          y: 0,
+          w: 1280,
+          h: 800,
+          html: "",
+        },
+      ],
+      notes: [],
+    });
+    const doc = pageDocument("design-page-queued-gen", "茶叶网站设计", "");
+    const item: PageTypedItem = {
+      page: { ...doc.page, kind: "design" },
+      kind: "design",
+      data: JSON.stringify(blankBoardCanvas),
+      dataRevision: 1,
+    };
+    const dock = createDock(false);
+    queueDesignGeneration("design-page-queued-gen", "做一个茶叶网站");
+
+    await mountWithProviders(
+      <div style={{ width: 1200, height: 760, display: "flex" }}>
+        <DesignEditor
+          account={fixture.state.account}
+          scopeSpaceId={null}
+          item={item}
+          canvas={blankBoardCanvas}
+          title="茶叶网站设计"
+          readOnly={false}
+          epoch={0}
+          onChange={() => {}}
+          flush={async () => true}
+          revision={() => 1}
+          dock={dock}
+          hostChrome={{ hideTopBar: true }}
+        />
+      </div>,
+    );
+
+    await vi.waitFor(() => {
+      expect(dock.ask).toHaveBeenCalledTimes(1);
+    });
+    const firstCall = vi.mocked(dock.ask).mock.calls[0]?.[0];
+    expect(firstCall?.prompt).toContain("做一个茶叶网站");
+    expect(firstCall?.prompt).toContain("当前画布页面：“页面 1”（page: page-1）");
+    expect(firstCall?.prompt).toContain("“画板 1”(id: board-1, 1280×800，空白画板)");
+    expect(firstCall?.prompt).toContain('优先匹配现有画板 id "board-1"');
+    expect(firstCall?.prompt).toContain("moss_design_write_boards");
   });
 });
