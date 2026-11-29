@@ -222,7 +222,94 @@ function startResize() {
     new ResizeObserver(reportHeight).observe(document.documentElement);
   }
 }
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startResize);
+var lastSelKey = "";
+var selTimer = null;
+function isEditableSelection(node) {
+  var el = node && node.nodeType === 1 ? node : node && node.parentElement;
+  if (!el || typeof el.closest !== "function") return false;
+  return !!el.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']");
+}
+function describeSelectionAnchor(node) {
+  var el = node && node.nodeType === 1 ? node : node && node.parentElement;
+  if (!el) return null;
+  var tag = typeof el.tagName === "string" ? el.tagName.toLowerCase() : "text";
+  var id = typeof el.id === "string" && el.id.trim() ? "#" + el.id.trim().slice(0, 64) : "";
+  var cls = !id && typeof el.className === "string" && el.className.trim()
+    ? "." + el.className.trim().split(/\\s+/)[0].slice(0, 48)
+    : "";
+  var heading = typeof el.closest === "function" ? el.closest("section, article, main, div, p, li, h1, h2, h3") : null;
+  var headingEl = heading && typeof heading.querySelector === "function" ? heading.querySelector("h1, h2, h3") : null;
+  var labelSource = headingEl && headingEl.textContent ? headingEl.textContent : "";
+  return {
+    target: (tag + id + cls).slice(0, 256),
+    label: String(labelSource).trim().replace(/\\s+/g, " ").slice(0, 160),
+  };
+}
+function reportSelection() {
+  if (typeof window.getSelection !== "function") return;
+  var sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+    if (lastSelKey !== "") {
+      lastSelKey = "";
+      post({ kind: "selection", text: "", rect: null, anchor: null });
+    }
+    return;
+  }
+  if (isEditableSelection(sel.anchorNode) || isEditableSelection(sel.focusNode)) {
+    if (lastSelKey !== "") {
+      lastSelKey = "";
+      post({ kind: "selection", text: "", rect: null, anchor: null });
+    }
+    return;
+  }
+  var text = String(sel.toString() || "").trim().replace(/\\s+/g, " ");
+  if (text.length < 2) {
+    if (lastSelKey !== "") {
+      lastSelKey = "";
+      post({ kind: "selection", text: "", rect: null, anchor: null });
+    }
+    return;
+  }
+  var range = sel.getRangeAt(0);
+  var rect = range && typeof range.getBoundingClientRect === "function" ? range.getBoundingClientRect() : null;
+  if (!rect || (rect.width <= 0 && rect.height <= 0)) return;
+  var clipped = text.slice(0, 2000);
+  var rounded = {
+    x: Math.round(rect.left),
+    y: Math.round(rect.top),
+    width: Math.max(1, Math.round(rect.width)),
+    height: Math.max(1, Math.round(rect.height)),
+  };
+  var anchor = describeSelectionAnchor(range.commonAncestorContainer || sel.anchorNode);
+  if (anchor && !anchor.label) {
+    anchor.label = clipped.slice(0, 48);
+  }
+  var key = clipped + "@" + rounded.x + "," + rounded.y + "," + rounded.width + "," + rounded.height;
+  if (key === lastSelKey) return;
+  lastSelKey = key;
+  post({ kind: "selection", text: clipped, rect: rounded, anchor: anchor });
+}
+function scheduleSelectionReport(delay) {
+  if (selTimer !== null && typeof clearTimeout === "function") clearTimeout(selTimer);
+  selTimer = setTimeout(function () {
+    selTimer = null;
+    reportSelection();
+  }, typeof delay === "number" ? delay : 80);
+}
+if (typeof document.addEventListener === "function") {
+  document.addEventListener("selectionchange", function () { scheduleSelectionReport(90); });
+  document.addEventListener("mouseup", function () { scheduleSelectionReport(20); });
+  document.addEventListener("keyup", function () { scheduleSelectionReport(60); });
+}
+if (typeof window.addEventListener === "function") {
+  window.addEventListener("scroll", function () {
+    if (lastSelKey !== "") {
+      lastSelKey = "";
+      post({ kind: "selection", text: "", rect: null, anchor: null });
+    }
+  }, true);
+}
+if (document.readyState === "loading" && typeof document.addEventListener === "function") document.addEventListener("DOMContentLoaded", startResize);
 else startResize();
 })();`;
   return `${source}\n${buildPageAppThumbnailRuntime(options.parentOrigin)}`.replace(

@@ -355,4 +355,98 @@ describe("frame runtime", () => {
     });
     expect(await speakPromise).toMatchObject({ spoken: true, source: "moss" });
   });
+
+  it("reports non-empty non-editable frame text selection bounds and clears on collapse without mutating DOM", async () => {
+    const docListeners = new Map<string, Array<() => void>>();
+    const posted: Array<Record<string, unknown>> = [];
+    const parent = {
+      postMessage: (message: Record<string, unknown>, origin: string) => {
+        expect(origin).toBe(PARENT);
+        posted.push(structuredClone(message));
+      },
+    };
+    let currentSelection: {
+      isCollapsed: boolean;
+      rangeCount: number;
+      toString: () => string;
+      anchorNode: unknown;
+      focusNode: unknown;
+      getRangeAt: () => {
+        commonAncestorContainer: unknown;
+        getBoundingClientRect: () => { left: number; top: number; width: number; height: number };
+      };
+    } | null = null;
+    const windowObj: Record<string, unknown> = {
+      parent,
+      addEventListener: () => undefined,
+      getSelection: () => currentSelection,
+    };
+    windowObj.window = windowObj;
+    const context = {
+      window: windowObj,
+      document: {
+        readyState: "complete",
+        documentElement: { scrollHeight: 10 },
+        body: { scrollHeight: 10 },
+        addEventListener: (type: string, cb: () => void) => {
+          const list = docListeners.get(type) ?? [];
+          list.push(cb);
+          docListeners.set(type, list);
+        },
+      },
+      setTimeout,
+      clearTimeout,
+      crypto: webcrypto,
+      Promise,
+      Map,
+      Object,
+      JSON,
+      Math,
+      Uint8Array,
+      Array,
+      String,
+      TypeError,
+    };
+    runInNewContext(buildPageAppFrameRuntime({ parentOrigin: PARENT }), context);
+    currentSelection = {
+      isCollapsed: false,
+      rangeCount: 1,
+      toString: () => "  写下明天需要顺延的事项  ",
+      anchorNode: { nodeType: 1, tagName: "P", id: "item-3", closest: () => null },
+      focusNode: { nodeType: 1, tagName: "P", id: "item-3", closest: () => null },
+      getRangeAt: () => ({
+        commonAncestorContainer: {
+          nodeType: 1,
+          tagName: "P",
+          id: "item-3",
+          closest: () => null,
+        },
+        getBoundingClientRect: () => ({ left: 120.4, top: 84.2, width: 196.1, height: 22.8 }),
+      }),
+    };
+    for (const cb of docListeners.get("mouseup") ?? []) cb();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(posted.at(-1)).toMatchObject({
+      protocol: "moss-app/1",
+      kind: "selection",
+      text: "写下明天需要顺延的事项",
+      rect: { x: 120, y: 84, width: 196, height: 23 },
+      anchor: { target: "p#item-3", label: "写下明天需要顺延的事项" },
+    });
+
+    currentSelection = {
+      ...currentSelection,
+      isCollapsed: true,
+      toString: () => "",
+    };
+    for (const cb of docListeners.get("selectionchange") ?? []) cb();
+    await new Promise((resolve) => setTimeout(resolve, 110));
+    expect(posted.at(-1)).toMatchObject({
+      protocol: "moss-app/1",
+      kind: "selection",
+      text: "",
+      rect: null,
+      anchor: null,
+    });
+  });
 });

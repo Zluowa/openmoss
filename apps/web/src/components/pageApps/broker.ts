@@ -64,6 +64,20 @@ export interface PageAppConsentPrompt {
   }>;
 }
 
+export interface PageAppFrameSelection {
+  readonly text: string;
+  readonly rect: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  readonly anchor: {
+    readonly target: string;
+    readonly label: string;
+  } | null;
+}
+
 export interface PageAppBrokerDeps {
   readonly post: (message: PageAppShellMessage) => void;
   readonly client: Pick<PageAppsClient, "call" | "watch" | "consent">;
@@ -78,6 +92,7 @@ export interface PageAppBrokerDeps {
   readonly onOpenSidechat?: (
     input: PageAppChatOpenSidechatInput,
   ) => Promise<PageAppChatOpenSidechatResult>;
+  readonly onSelectionChange?: (selection: PageAppFrameSelection | null) => void;
   readonly onResize?: (height: number) => void;
   readonly onConsentChange?: (consent: Readonly<Record<string, PageAppStoredConsent>>) => void;
   readonly desktopHost?: boolean;
@@ -294,6 +309,24 @@ export class PageAppBroker {
         if (Number.isFinite(message.height) && message.height >= 0)
           this.deps.onResize?.(Math.min(message.height, 100_000));
         return;
+      case "selection": {
+        const trimmed = message.text.trim();
+        if (!trimmed || !message.rect) {
+          this.deps.onSelectionChange?.(null);
+          return;
+        }
+        this.deps.onSelectionChange?.({
+          text: trimmed,
+          rect: {
+            x: Math.max(0, message.rect.x),
+            y: Math.max(0, message.rect.y),
+            width: Math.max(1, message.rect.width),
+            height: Math.max(1, message.rect.height),
+          },
+          anchor: message.anchor ?? null,
+        });
+        return;
+      }
       case "unwatch": {
         const cancel = this.watches.get(message.id);
         this.watches.delete(message.id);
@@ -372,5 +405,6 @@ export class PageAppBroker {
     this.controller.abort();
     for (const cancel of this.watches.values()) cancel();
     this.watches.clear();
+    this.deps.onSelectionChange?.(null);
   }
 }

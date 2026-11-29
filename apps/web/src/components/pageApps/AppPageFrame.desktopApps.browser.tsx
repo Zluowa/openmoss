@@ -538,7 +538,7 @@ describe("AppPageFrame Desktop Page Apps", () => {
       const frameEl = page.getByTestId("app-page-frame").element();
       const iframe = page.getByTitle("悬浮组件").element();
       expect(frameEl.getAttribute("data-page-app-transparent")).toBeNull();
-      expect(iframe.classList.contains("bg-white")).toBe(true);
+      expect(iframe.classList.contains("bg-[var(--color-background-surface)]")).toBe(true);
 
       mock.emitApiEvent({
         appId: APP_ID,
@@ -554,7 +554,7 @@ describe("AppPageFrame Desktop Page Apps", () => {
         expect(frameEl.getAttribute("data-page-app-transparent")).toBe("true");
         expect(frameEl.classList.contains("bg-transparent")).toBe(true);
         expect(iframe.classList.contains("bg-transparent")).toBe(true);
-        expect(iframe.classList.contains("bg-white")).toBe(false);
+        expect(iframe.classList.contains("bg-[var(--color-background-surface)]")).toBe(false);
       });
     } finally {
       await transparentScreen.unmount();

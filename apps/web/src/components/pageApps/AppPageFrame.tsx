@@ -15,6 +15,7 @@ import type {
   PageAppsOpenFrameResult,
   PageAppShellMessage,
   PageAppStoredConsent,
+  ThreadId,
 } from "@moss/contracts";
 import type {
   PageAppConfirmRequest,
@@ -24,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPopup";
 import { RouteSurfaceHeader } from "~/components/RouteSurface";
+import type { SpaceCanvasDockController } from "~/components/space/spaceCanvasDockContract";
 import { SpaceInlineRename } from "~/components/space/SpaceInlineRename";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -39,6 +41,8 @@ import {
 } from "~/components/ui/dialog";
 import { IconButton } from "~/components/ui/icon-button";
 import { Menu, MenuItem, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
+import { useComposerDraftStore } from "~/composerDraftStore";
+import { createPastedTextDraft } from "~/lib/composerPastedText";
 import {
   ChevronDownIcon,
   DownloadIcon,
@@ -58,8 +62,10 @@ import {
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
+import { newPageCommentId, usePageCommentsStore } from "~/pageCommentsStore";
+import { useThreadSendRequestStore } from "~/threadSendRequestStore";
 
-import { PageAppBroker, type PageAppConsentPrompt } from "./broker";
+import { PageAppBroker, type PageAppConsentPrompt, type PageAppFrameSelection } from "./broker";
 import { PAGE_APP_SHELL_PLUGINS } from "./capabilities";
 import {
   getDesktopNativePane,
@@ -67,6 +73,7 @@ import {
   readDeclaredDesktopPermissions,
   readTransparentFromWindowPayload,
 } from "./capabilities/desktop";
+import { openPageAppCommentComposer, PageAppSelectionBubble } from "./PageAppCommentComposer";
 import { pageAppsClient } from "./pageAppsClient";
 import { createPageAppThumbnailCapture } from "./pageAppThumbnailCapture";
 
@@ -84,6 +91,8 @@ export interface AppPageFrameProps {
   readonly standalone?: boolean;
   readonly chrome?: "default" | "none";
   readonly transparent?: boolean;
+  readonly dock?: SpaceCanvasDockController | null | undefined;
+  readonly hostThreadId?: ThreadId | null | undefined;
   readonly onTitleChange?: ((title: string) => void) | undefined;
   readonly onCloseTab?: (() => void) | undefined;
   readonly onDeleted?: (() => void) | undefined;
@@ -189,6 +198,8 @@ export function AppPageFrame({
   standalone = false,
   chrome,
   transparent = false,
+  dock = null,
+  hostThreadId = null,
   onTitleChange,
   onCloseTab,
   onDeleted,
@@ -227,8 +238,14 @@ export function AppPageFrame({
   const installingDesktop = installingAppId === appPageId;
   const [renaming, setRenaming] = useState(false);
   const [attributionDismissed, setAttributionDismissed] = useState(false);
+  const [frameSelection, setFrameSelection] = useState<PageAppFrameSelection | null>(null);
+  const frameBodyRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const brokerRef = useRef<PageAppBroker | null>(null);
+  const dockRef = useRef(dock);
+  dockRef.current = dock;
+  const hostThreadIdRef = useRef(hostThreadId);
+  hostThreadIdRef.current = hostThreadId;
   const capturedFrameKey = useRef<string | null>(null);
   const appPageIdRef = useRef(appPageId);
   appPageIdRef.current = appPageId;
@@ -274,6 +291,7 @@ export function AppPageFrame({
     setFrame(null);
     setLoadedFrameKey(null);
     setFailure(null);
+    setFrameSelection(null);
     pageAppsClient
       .openFrame({
         appId: appPageId as never,
@@ -321,6 +339,148 @@ export function AppPageFrame({
     [],
   );
 
+  const routeToMossConversation = useCallback(
+    async (input: {
+      readonly prompt?: string;
+      readonly prefillOnly?: boolean;
+      readonly quote?: string;
+      readonly label?: string;
+      readonly origin: "comment-mention" | "selection-bar" | "editor-bridge";
+    }) => {
+      const activeFrame = frameRef.current;
+      const activeDock = dockRef.current;
+      if (activeDock && activeFrame) {
+        const selectionContext = input.quote
+          ? {
+              kind: "app" as const,
+              itemId: activeFrame.app.id,
+              title: activeFrame.app.title,
+              quote: input.quote,
+              summary: input.label ?? input.quote.slice(0, 60),
+            }
+          : null;
+        await activeDock.ask({
+          ...(input.prompt ? { prompt: input.prompt } : {}),
+          prefillOnly: Boolean(input.prefillOnly),
+          autoRun: !input.prefillOnly && Boolean(input.prompt?.trim()),
+          keepItemOpen: true,
+          preferredState: "pip",
+          selection: selectionContext,
+          origin: input.origin,
+        });
+        return {
+          opened: true,
+          mode: "sidechat" as const,
+          ...(activeDock.activeThreadId ? { threadId: activeDock.activeThreadId } : {}),
+        };
+      }
+      const tid = hostThreadIdRef.current;
+      if (tid && activeFrame) {
+        const quoteLine = input.quote ? `「${input.quote}」\n` : "";
+        const formatted = input.prompt?.trim()
+          ? `关于应用「${activeFrame.app.title}」${quoteLine ? `中的${quoteLine}` : "："}${input.prompt.trim()}`
+          : "";
+        if (!input.prefillOnly && formatted) {
+          useThreadSendRequestStore.getState().request(tid, formatted);
+        } else {
+          const drafts = useComposerDraftStore.getState();
+          if (input.quote) {
+            drafts.addPastedTexts(tid, [
+              createPastedTextDraft({
+                id: `page-app:${activeFrame.app.id}:${Date.now()}`,
+                createdAt: new Date().toISOString(),
+                text: `引用自「${activeFrame.app.title}」：\n${input.quote}`,
+              }),
+            ]);
+          }
+          if (formatted) drafts.setPrompt(tid, formatted);
+        }
+        return { opened: true, mode: "sidechat" as const, threadId: tid };
+      }
+      return { opened: false, mode: "inline" as const };
+    },
+    [],
+  );
+
+  const openSelectionCommentComposer = useCallback(
+    (sel: PageAppFrameSelection) => {
+      const activeFrame = frameRef.current;
+      const bodyEl = frameBodyRef.current;
+      if (!activeFrame || !bodyEl) return;
+      const box = bodyEl.getBoundingClientRect();
+      const target = {
+        left: box.left + sel.rect.x,
+        top: box.top + sel.rect.y,
+        width: sel.rect.width,
+        height: sel.rect.height,
+      };
+      const anchor = {
+        target: sel.anchor?.target || "selection",
+        label: sel.anchor?.label || sel.text.slice(0, 48),
+        x:
+          box.width > 0 ? Math.min(1, Math.max(0, (sel.rect.x + sel.rect.width) / box.width)) : 0.5,
+        y: box.height > 0 ? Math.min(1, Math.max(0, sel.rect.y / box.height)) : 0.5,
+        quote: sel.text,
+      };
+      const pageKey = `page-app:${activeFrame.app.id}`;
+      const canSendToMoss = Boolean(dockRef.current || hostThreadIdRef.current);
+      const controller = new AbortController();
+      void openPageAppCommentComposer({
+        pageTitle: activeFrame.app.title,
+        pageKey,
+        anchor,
+        target,
+        canSendToMoss,
+        defaultSendToAgent: canSendToMoss,
+        signal: controller.signal,
+        post: async (body, opts) => {
+          const now = new Date().toISOString();
+          const author = {
+            name: activeFrame.viewer.name || "我",
+            initials: (activeFrame.viewer.name || "我").slice(0, 1),
+          };
+          usePageCommentsStore.getState().addComment({
+            id: newPageCommentId(),
+            pageKey,
+            threadId: hostThreadIdRef.current ?? dockRef.current?.activeThreadId ?? "",
+            anchor: {
+              selector: anchor.target,
+              label: anchor.label,
+              text: sel.text,
+            },
+            author,
+            body,
+            createdAt: now,
+            sentToAgentAt: opts.sendToAgent ? now : null,
+            replies: [],
+            read: true,
+          });
+          if ("comments" in activeFrame.capabilities) {
+            void pageAppsClient
+              .call({
+                appId: activeFrame.app.id,
+                revision: activeFrame.revision,
+                capability: "comments",
+                method: "add",
+                args: { anchor, body },
+              })
+              .catch(() => undefined);
+          }
+          if (opts.sendToAgent) {
+            await routeToMossConversation({
+              prompt: `关于「${sel.text}」：${body}`,
+              quote: sel.text,
+              label: anchor.label,
+              origin: "comment-mention",
+            });
+          }
+          return true;
+        },
+      });
+    },
+    [routeToMossConversation],
+  );
+
   useEffect(() => {
     if (!frame) return;
     const broker = new PageAppBroker(
@@ -346,6 +506,28 @@ export function AppPageFrame({
         confirmChoice,
         frameElement: () => iframeRef.current,
         openPermissions,
+        onOpenSidechat: (input) =>
+          routeToMossConversation({
+            ...(input.prompt ? { prompt: input.prompt } : {}),
+            prefillOnly: !input.prompt,
+            ...(input.selectionText ? { quote: input.selectionText } : {}),
+            origin: "editor-bridge",
+          }),
+        onSelectionChange: (next) => {
+          setFrameSelection(next);
+          dockRef.current?.setSelection(
+            next
+              ? {
+                  kind: "app",
+                  itemId: frame.app.id,
+                  title: frame.app.title,
+                  anchorBlockId: next.anchor?.target ?? null,
+                  quote: next.text,
+                  summary: next.anchor?.label ?? next.text.slice(0, 60),
+                }
+              : null,
+          );
+        },
         onResize: (next) => setContentHeight(next),
         onConsentChange: setConsent,
       },
@@ -1129,7 +1311,7 @@ export function AppPageFrame({
       ) : !isStandalone && mode !== "embed" ? (
         <header
           data-testid="page-app-dock-subheader"
-          className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background px-2 select-none"
+          className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--app-surface-divider)] bg-transparent px-2 select-none"
         >
           {headerContent}
         </header>
@@ -1144,6 +1326,7 @@ export function AppPageFrame({
         </p>
       ) : null}
       <div
+        ref={frameBodyRef}
         className="relative min-h-0 flex-1"
         style={frameHeight ? { height: frameHeight } : undefined}
       >
@@ -1159,7 +1342,7 @@ export function AppPageFrame({
             referrerPolicy="no-referrer"
             className={cn(
               "absolute inset-0 size-full border-0",
-              isTransparent ? "bg-transparent" : "bg-white",
+              isTransparent ? "bg-transparent" : "bg-[var(--color-background-surface)]",
             )}
           />
         ) : (
@@ -1167,6 +1350,28 @@ export function AppPageFrame({
             {error ?? t("pageApps.frame.openingPage")}
           </div>
         )}
+        {frameSelection && frame && mode === "full" && frame.viewer.isOwner && !isTransparent ? (
+          <PageAppSelectionBubble
+            rect={frameSelection.rect}
+            containerWidth={frameBodyRef.current?.clientWidth ?? 800}
+            containerHeight={frameBodyRef.current?.clientHeight ?? 600}
+            onComment={() => {
+              const sel = frameSelection;
+              setFrameSelection(null);
+              openSelectionCommentComposer(sel);
+            }}
+            onAskMoss={() => {
+              const sel = frameSelection;
+              setFrameSelection(null);
+              void routeToMossConversation({
+                prefillOnly: true,
+                quote: sel.text,
+                ...(sel.anchor?.label ? { label: sel.anchor.label } : {}),
+                origin: "selection-bar",
+              });
+            }}
+          />
+        ) : null}
         {isStandalone &&
         !isTransparent &&
         !attributionDismissed &&

@@ -36,6 +36,7 @@ vi.mock("../components/chat/project/useProjectAgentSummaries", () => ({
 const noItemChats: ReadonlySet<string> = new Set();
 vi.mock("./usePageAssistantThreadIds", () => ({
   usePageAssistantThreadIds: () => noItemChats,
+  useNonAppPageAssistantThreadIds: () => noItemChats,
 }));
 
 import { useActivityThreads } from "./useActivityThreads";

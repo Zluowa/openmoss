@@ -478,6 +478,27 @@ export const PageAppFrameMessage = Schema.Union([
     kind: Schema.Literal("resize"),
     height: Schema.Finite,
   }),
+  Schema.Struct({
+    protocol: Schema.Literal(PAGE_APP_PROTOCOL),
+    kind: Schema.Literal("selection"),
+    text: Schema.String.check(Schema.isMaxLength(2_000)),
+    rect: Schema.NullOr(
+      Schema.Struct({
+        x: Schema.Finite,
+        y: Schema.Finite,
+        width: Schema.Finite,
+        height: Schema.Finite,
+      }),
+    ),
+    anchor: Schema.optional(
+      Schema.NullOr(
+        Schema.Struct({
+          target: Schema.String.check(Schema.isMaxLength(256)),
+          label: Schema.String.check(Schema.isMaxLength(160)),
+        }),
+      ),
+    ),
+  }),
 ]);
 export type PageAppFrameMessage = typeof PageAppFrameMessage.Type;
 
