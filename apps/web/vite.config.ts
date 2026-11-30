@@ -26,7 +26,6 @@ import {
   transformCacheDirFromEnv,
   transformFingerprint,
 } from "./scripts/production-assets-transform-cache";
-import { testQuarantine } from "../../tools/test-quarantine/vitest";
 
 const port = Number(process.env.PORT ?? 5733);
 const sourcemapEnv = process.env.MOSS_WEB_SOURCEMAP?.trim().toLowerCase();
@@ -505,9 +504,6 @@ export default defineConfig({
     // exported object preserves config identity for unit/browser consumers;
     // Vite filters the plugin before dev-server hooks run.
     ...sentryPlugins,
-    // Vitest-only (it has just a configureVitest hook): applies test-quarantine.json to the web
-    // unit lane and, through the configs that extend this one, to every browser lane.
-    testQuarantine(),
   ],
   worker: {
     plugins: () => [pruneUnusedShikiThemesPlugin()],

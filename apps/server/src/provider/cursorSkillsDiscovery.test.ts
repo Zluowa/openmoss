@@ -13,7 +13,8 @@ import { describe, expect, it } from "vitest";
 
 import { discoverCursorSkills } from "./cursorSkillsDiscovery.ts";
 
-describe("discoverCursorSkills", () => {
+// Not on Windows: the temp folder sits inside the user profile there, so discovery finds real skills.
+describe.skipIf(process.platform === "win32")("discoverCursorSkills", () => {
   it("discovers project, nested, and user Cursor skill folders", async () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "cursor-skills-"));
     const homeDir = path.join(root, "home");

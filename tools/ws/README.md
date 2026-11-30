@@ -1,8 +1,7 @@
 # ws — the workspace tool
 
 `bun run ws <command>` is the one way agents get and return machine resources: worktrees,
-port offsets, scratch folders and the heavy-lane lock. The rules it enforces are in
-`docs/handbook/resources.md`. It has no dependencies beyond Node/Bun built-ins and git.
+port offsets, scratch folders and the heavy-lane lock. It has no dependencies beyond Node/Bun built-ins and git.
 
 ## Commands
 
@@ -63,7 +62,7 @@ The lease registry is `<stateDir>/leases.json`; the heavy lock is the directory
 `<stateDir>/locks/heavy` with an `owner.json` {pid, childPid, owner, lane, sha, started, laneClass, tree}.
 Further heavy-lane slots are `locks/heavy-2`, `locks/heavy-3`, …; the queue stays `locks/heavy.queue`. The
 same lock code, with two slots (`locks/check-1`, `locks/check-2`, queue `locks/check.queue`),
-limits `bun run check` (`tools/check/README.md`, "Load").
+limits checks that take a check slot.
 
 ## Slots
 

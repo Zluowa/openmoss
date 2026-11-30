@@ -1,83 +1,75 @@
-# Moss
+# Moss: rules for agents
 
-Moss is a desktop home for AI agents: one app where people work with any coding or
-general agent, with chat, files, browser, canvas, pages and apps around it. It ships
-to ordinary users in China and worldwide. It is built and run by AI agents.
+Moss is a desktop AI workspace (Electron shell, React web client, local server, Expo phone app).
+These rules are the whole process. There is nothing else to read before you start.
 
-You are one of those agents. Read this page, then the pages it sends you to for
-your task. Do not start work without a brief.
+## Who
 
-## The law, in short
+- One lead session plans the architecture, writes work orders and accepts the integrated build.
+- Workers are coding sessions, one per work order. No standing roles, no reviewer sessions.
+- The owner does not read code and writes Chinese. Anything addressed to him is plain Simplified
+  Chinese, conclusion first, no code, no paths, no jargon.
 
-The full text is `docs/handbook/constitution.md`. It overrides everything else.
+## What "done" means
 
-1. Tell the truth about what you verified.
-2. Secrets never appear anywhere.
-3. One task, one brief, one worktree, one branch, one PR.
-4. Stay inside your brief's scope.
-5. The author never merges. Only the coordinator merges.
-6. Reuse before you build, delete before you add.
-7. Return everything you create.
-8. The repository holds only what is true today.
-9. Isolate every run from the owner's real data.
-10. One product, one voice: Moss, the design standard, the user's language.
+The owner uses Moss all day the way he uses Codex and Claude desktop. A change is done when it
+works in the real Moss window the way he would use it. Passing checks is not done.
 
-Money, identity, publishing, production and the owner's own things need the
-owner's direct yes for that action. Stop and report when you reach one.
+- Fix the cause. Never cover a problem with a notice, a fallback or a new setting.
+- One logic, one component. Reuse what `apps/web/src/components/ui` has; if it lacks something,
+  add it there once.
+- No explanatory or decorative UI. Simplified Chinese first.
+- Open defaults follow Claude desktop. The brand is Moss everywhere.
 
-## Where to look
+## Flow
 
-| You are about to…                        | Read                                                                               | Use skill       |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- | --------------- |
-| Start any task                           | `docs/handbook/coordination.md`                                                    | `start-task`    |
-| Write or change code                     | `docs/handbook/engineering.md`, `docs/handbook/lessons.md`, the area's `README.md` |                 |
-| Change anything a user can see           | `docs/design/moss-design-standard.md`                                              | `design-review` |
-| Write or change user-facing text         | `docs/zh-CN-product-glossary.md`, the design standard                              | `design-review` |
-| Open or update a PR                      | `docs/handbook/quality.md`                                                         | `open-pr`       |
-| Review someone's PR                      | `docs/handbook/roles.md` (Reviewer)                                                | `review-pr`     |
-| Run or start Moss to try a change        | `docs/handbook/quality.md` (Isolation)                                             | `run-isolated`  |
-| Test as a user                           | `docs/handbook/quality.md`                                                         | `run-isolated`  |
-| Merge, coordinate, plan a round          | `docs/handbook/roles.md` (Coordinator)                                             |                 |
-| Clean up a machine                       | `docs/handbook/resources.md`                                                       | `reclaim`       |
-| Build, release or change production      | `docs/release.md` ("Unsigned feed release")                                        |                 |
-| Understand how the system fits together  | `docs/core-concepts.md`, `docs/handbook/engineering.md`                            |                 |
-| Learn how another product does something | `docs/research/`                                                                   |                 |
+1. `bun run ws new <name>` in the shared checkout makes your worktree. Work only there. Never
+   `bun install` in it.
+2. Make the change. Run the checks for what you touched: `bun run fmt:check`, `bun run lint`,
+   the typecheck of the package you changed, and its tests.
+3. Push, open the pull request against `main`, wait for the `moss-gates` check.
+4. Green: squash-merge your own pull request, pinned to the head SHA
+   (`gh pr merge --squash --match-head-commit <sha>`). Then `bun run ws release <name>`.
+5. One line on the team board in Chinese when you start, one when you finish.
 
-`docs/design/`, `docs/release.md`, `docs/core-concepts.md` and `docs/research/` are
-kept in the private repository; the public mirror does not include them.
+No review session, no sign-off labels, no proof screenshots, no separate merge agent. If the gate
+fails for a reason unrelated to your change, fix or delete the broken check in the same pull
+request and say so in its body.
 
-Skills live in `.agents/skills/`; `docs/handbook/skills.md` lists them and the
-ones still planned.
+## The gate
 
-## Commands
+`.github/workflows/ci.yml`, run free on the public mirror for every pull request: format, lint
+(oxlint), typecheck, the tests of the packages the change reaches, build, and the migration
+lineage check. The mirror export refuses secrets. Nothing else blocks a merge.
 
-```
-bun run check                           the quick gate: format, lint, checks, types and
-                                        tests for what your change affects (about a minute)
-bun x oxfmt --check <files>             format, on the files you changed
-bun run lint                            oxlint, then the design, sync-fs, brand and skills checks
-bun run --cwd <package> typecheck       types, for one package
-bun run --cwd <package> test <files>    some tests (Vitest)
-bun run test                            every workspace's tests: a heavy lane
-```
+## Tests and checks
 
-Never run `bun test`: it is a different runner. Always `bun run test`.
+- Write a test only when it protects behaviour a user would notice or data that cannot be
+  recovered: storage, migrations, sync, protocol and contracts, money, accounts, agent runtime
+  orchestration, parsing and document models.
+- No tests of class names, copy strings, DOM shape, snapshots, mocks of mocks, or our own tooling.
+  A browser test (`*.browser.tsx`) drives a whole user flow on a main surface, or it does not exist.
+- A flaky test is fixed or deleted the day it flakes. There is no quarantine list.
+- Do not add checks, ratchets, baselines, guards, feature flags, fallbacks or compatibility shims
+  "to be safe". If something you are about to add exists only to prevent a mistake nobody has
+  made, leave it out.
 
-`bun run check` is the quick gate. Run it before every push; the `open-pr` skill
-has the details and `tools/check/README.md` says what it selects. The other lines
-are its parts, for running one of them alone.
-Do not run full lanes or build installers unless your brief says so: the
-coordinator runs them, one at a time per machine.
+## Spend tokens like money
 
-## The codebase
+- Search first, then read the part you need. Never read a whole status file, an old round, a
+  transcript or a large source file end to end.
+- Only the newest state matters: the newest lead status, the problem ledger, your work order.
+- No subagent fan-out unless the parts are really independent. No polling loops. Reports are ten
+  lines or fewer.
+- One heavy build or full test run at a time on the shared PC (`bun run ws lane <name> -- ...`).
 
-- `apps/desktop` — the Electron shell.
-- `apps/web` — the React interface.
-- `apps/server` — the local server: agent runtimes, sessions, tools.
-- `packages/contracts` — shared schemas and types. No runtime logic.
-- `packages/shared` — shared runtime utilities, by explicit subpath.
+## Limits that stay (the owner's property)
 
-Priorities, in order: correct, reliable under failure, fast, simple. Conventions
-that cross areas are in `docs/handbook/engineering.md`. Conventions for one area
-live next to the code they govern, in that area's `README.md` (so far
-`apps/web/README.md`).
+- Owner only: paying or spending, signing in (passwords, codes, biometrics), deleting user data,
+  backups or unmerged work.
+- Never touch the owner's own Moss profile, his running Moss, his Codex home or other projects on
+  the PC. Real-window checks run in an isolated, off-screen instance (`bun run accept`); stop only
+  processes you started, never kill a process tree.
+- Never print, log or commit a secret.
+- A stable release goes out only after the lead has walked the integrated build with zero known
+  problems, Windows, Mac and Android together, and the owner has said yes to that version.

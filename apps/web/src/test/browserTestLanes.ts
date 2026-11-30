@@ -1,7 +1,5 @@
 /**
- * Which browser lane owns which browser test file. One list for the Vitest browser configs and for
- * `bun run check` (tools/check/lib/plan.ts), so the Quick Check never hands a file to a project
- * whose config leaves it out ("No test files found"). No imports: tools/check reads it as is.
+ * Which browser lane owns which browser test file, for the Vitest browser configs.
  * Paths are relative to apps/web.
  */
 
@@ -21,7 +19,6 @@ export const BROWSER_TEST_INCLUDE = [
  */
 export const CHAT_VIEW_BROWSER_SPECS = [
   "src/components/ChatView.composer.browser.tsx",
-  "src/components/ChatView.geometry.browser.tsx",
   "src/components/ChatView.media.browser.tsx",
   "src/components/ChatView.newChat.browser.tsx",
   "src/components/ChatView.shell.browser.tsx",

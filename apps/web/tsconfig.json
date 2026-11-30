@@ -26,11 +26,6 @@
     "perf",
     "scripts/boot-chunk-groups*.ts",
     "scripts/production-assets*.ts",
-    "vite.config.ts",
-    "../../tools/test-quarantine/vitest.ts",
-    "../../tools/test-quarantine/context.ts",
-    "../../tools/test-quarantine/quarantine.ts",
-    "../../tools/test-quarantine/emptySuites.ts",
-    "../../tools/test-quarantine/watchdog.ts"
+    "vite.config.ts"
   ]
 }

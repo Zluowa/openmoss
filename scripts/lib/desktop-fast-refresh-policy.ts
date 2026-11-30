@@ -265,14 +265,14 @@ export function classifyFastRefreshChanges(
 export const FAST_REFRESH_WEB_CLIENT_DIRECTORY = "apps/server/dist/client";
 
 // Changes that cannot reach the web bundle. Everything else counts as a web build input, which is
-// deliberately broad: apps/web, the workspace packages it compiles from source (packages/*), the
-// quarantine plugin its vite.config imports (tools/test-quarantine), and every root-level file.
+// deliberately broad: apps/web, the workspace packages it compiles from source (packages/*), and
+// every root-level file.
 // The web source mentions apps/server and apps/desktop only in comments (checked 2026-11-17).
 const NOT_WEB_INPUT: ReadonlyArray<(path: string) => boolean> = [
   (p) => /^apps\/(?!web\/)[^/]+\//u.test(p),
   (p) => p.startsWith("docs/") || p.startsWith(".github/"),
   (p) => p.startsWith("scripts/"),
-  (p) => p.startsWith("tools/") && !p.startsWith("tools/test-quarantine/"),
+  (p) => p.startsWith("tools/"),
   (p) => p.endsWith(".md"),
   // Tests are never part of the bundle, wherever they live.
   (p) => /\.(?:test|spec|browser)\.[cm]?[jt]sx?$/u.test(p) && !p.endsWith(".d.ts"),

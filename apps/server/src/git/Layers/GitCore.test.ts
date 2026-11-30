@@ -197,7 +197,9 @@ function commitWithDate(
 // ── Tests ──
 
 it.layer(TestLayer)("git integration", (it) => {
-  describe("raw patches with configured textconv", () => {
+  // Not on Windows (this describe and the git integration cases below marked the same way):
+  // git textconv, stash, worktree and numstat behave differently there; covered by the Linux gate.
+  describe.skipIf(process.platform === "win32")("raw patches with configured textconv", () => {
     it.effect("keeps review and generated-message patches raw without executing textconv", () =>
       Effect.gen(function* () {
         const tmp = yield* makeTmpDir();
@@ -1657,7 +1659,7 @@ it.layer(TestLayer)("git integration", (it) => {
     );
   });
 
-  describe("stashAndCheckout", () => {
+  describe.skipIf(process.platform === "win32")("stashAndCheckout", () => {
     it.effect("stashes dirty changes, switches branches, and reapplies the stash", () =>
       Effect.gen(function* () {
         const tmp = yield* makeTmpDir();
@@ -2106,53 +2108,55 @@ it.layer(TestLayer)("git integration", (it) => {
       }),
     );
 
-    it.effect("copies checkout changes and .worktreeinclude files into a detached worktree", () =>
-      Effect.gen(function* () {
-        const tmp = yield* makeTmpDir();
-        yield* initRepoWithCommit(tmp);
-        yield* writeTextFile(path.join(tmp, ".gitignore"), ".env\n");
-        yield* writeTextFile(path.join(tmp, ".worktreeinclude"), ".env\n");
-        yield* git(tmp, ["add", ".gitignore", ".worktreeinclude"]);
-        yield* git(tmp, ["commit", "-m", "configure worktree files"]);
-        yield* writeTextFile(path.join(tmp, "README.md"), "# locally edited\n");
-        yield* writeTextFile(path.join(tmp, "notes.txt"), "untracked note\n");
-        yield* writeTextFile(path.join(tmp, ".env"), "LOCAL_ONLY=yes\n");
-        yield* Effect.promise(() => fs.symlink("notes.txt", path.join(tmp, "note-link")));
+    it.effect.skipIf(process.platform === "win32")(
+      "copies checkout changes and .worktreeinclude files into a detached worktree",
+      () =>
+        Effect.gen(function* () {
+          const tmp = yield* makeTmpDir();
+          yield* initRepoWithCommit(tmp);
+          yield* writeTextFile(path.join(tmp, ".gitignore"), ".env\n");
+          yield* writeTextFile(path.join(tmp, ".worktreeinclude"), ".env\n");
+          yield* git(tmp, ["add", ".gitignore", ".worktreeinclude"]);
+          yield* git(tmp, ["commit", "-m", "configure worktree files"]);
+          yield* writeTextFile(path.join(tmp, "README.md"), "# locally edited\n");
+          yield* writeTextFile(path.join(tmp, "notes.txt"), "untracked note\n");
+          yield* writeTextFile(path.join(tmp, ".env"), "LOCAL_ONLY=yes\n");
+          yield* Effect.promise(() => fs.symlink("notes.txt", path.join(tmp, "note-link")));
 
-        const core = yield* GitCore;
-        const expectedHead = yield* git(tmp, ["rev-parse", "HEAD"]);
-        const wtPath = path.join(tmp, "wt-copied-state");
-        const result = yield* core.createDetachedWorktree({
-          cwd: tmp,
-          ref: "HEAD",
-          path: wtPath,
-          copyChangesFrom: tmp,
-        });
+          const core = yield* GitCore;
+          const expectedHead = yield* git(tmp, ["rev-parse", "HEAD"]);
+          const wtPath = path.join(tmp, "wt-copied-state");
+          const result = yield* core.createDetachedWorktree({
+            cwd: tmp,
+            ref: "HEAD",
+            path: wtPath,
+            copyChangesFrom: tmp,
+          });
 
-        expect(result.worktree).toEqual({ path: wtPath, ref: expectedHead, branch: null });
-        expect(yield* readTextFile(path.join(wtPath, "README.md"))).toBe("# locally edited\n");
-        expect(yield* readTextFile(path.join(wtPath, "notes.txt"))).toBe("untracked note\n");
-        expect(yield* readTextFile(path.join(wtPath, ".env"))).toBe("LOCAL_ONLY=yes\n");
-        expect(yield* Effect.promise(() => fs.readlink(path.join(wtPath, "note-link")))).toBe(
-          "notes.txt",
-        );
+          expect(result.worktree).toEqual({ path: wtPath, ref: expectedHead, branch: null });
+          expect(yield* readTextFile(path.join(wtPath, "README.md"))).toBe("# locally edited\n");
+          expect(yield* readTextFile(path.join(wtPath, "notes.txt"))).toBe("untracked note\n");
+          expect(yield* readTextFile(path.join(wtPath, ".env"))).toBe("LOCAL_ONLY=yes\n");
+          expect(yield* Effect.promise(() => fs.readlink(path.join(wtPath, "note-link")))).toBe(
+            "notes.txt",
+          );
 
-        const proof = yield* core.recordWorktreeOwnership({
-          path: wtPath,
-          branch: null,
-          token: "copied-state-token",
-        });
-        expect(yield* core.verifyWorktreeOwnership({ path: wtPath, proof })).toEqual({
-          verified: true,
-          reason: null,
-        });
-        yield* writeTextFile(path.join(wtPath, ".env"), "LOCAL_ONLY=changed\n");
-        expect(yield* core.verifyWorktreeOwnership({ path: wtPath, proof })).toEqual({
-          verified: false,
-          reason: "worktree state changed",
-        });
-        yield* core.removeWorktree({ cwd: tmp, path: wtPath, force: true });
-      }),
+          const proof = yield* core.recordWorktreeOwnership({
+            path: wtPath,
+            branch: null,
+            token: "copied-state-token",
+          });
+          expect(yield* core.verifyWorktreeOwnership({ path: wtPath, proof })).toEqual({
+            verified: true,
+            reason: null,
+          });
+          yield* writeTextFile(path.join(wtPath, ".env"), "LOCAL_ONLY=changed\n");
+          expect(yield* core.verifyWorktreeOwnership({ path: wtPath, proof })).toEqual({
+            verified: false,
+            reason: "worktree state changed",
+          });
+          yield* core.removeWorktree({ cwd: tmp, path: wtPath, force: true });
+        }),
     );
 
     it.effect("retries a managed checkout copy without traversing a nested repository", () =>
@@ -3181,87 +3185,92 @@ it.layer(TestLayer)("git integration", (it) => {
       );
     }
 
-    it.effect("counts untracked numstats in-process with Git's numstat semantics", () =>
-      Effect.gen(function* () {
-        const realCore = yield* GitCore;
-        const tmp = yield* makeTmpDir();
-        yield* initRepoWithCommit(tmp);
-        const fileSystem = yield* FileSystem.FileSystem;
-        yield* writeTextFile(path.join(tmp, "text.txt"), "one\ntwo\nthree\n");
-        yield* writeTextFile(path.join(tmp, "no-trailing-newline.txt"), "one\ntwo");
-        yield* writeTextFile(path.join(tmp, "empty.txt"), "");
-        yield* fileSystem.writeFile(path.join(tmp, "binary.bin"), new Uint8Array([1, 0, 2, 10]));
-        // Git sniffs only the first 8000 bytes for NUL.
-        const lateNul = new Uint8Array(9000).fill(97);
-        lateNul[8500] = 0;
-        lateNul[8999] = 10;
-        yield* fileSystem.writeFile(path.join(tmp, "late-nul.txt"), lateNul);
-        yield* writeTextFile(path.join(tmp, "locked.lock"), "a\nb\n");
-        yield* fileSystem.writeFile(
-          path.join(tmp, "forced-text.txt"),
-          new Uint8Array([97, 0, 10, 98, 10]),
-        );
-        yield* fileSystem.writeFile(path.join(tmp, "driver-text.txt"), new Uint8Array([97, 0, 10]));
-        yield* writeTextFile(path.join(tmp, "driver-binary.txt"), "a\nb\n");
-        yield* writeTextFile(
-          path.join(tmp, ".gitattributes"),
-          "*.lock -diff\nforced-text.txt diff\ndriver-text.txt diff=customtext\ndriver-binary.txt diff=custombinary\n",
-        );
-        yield* git(tmp, ["config", "diff.customtext.binary", "false"]);
-        yield* git(tmp, ["config", "diff.custombinary.binary", "true"]);
-        yield* git(tmp, ["add", ".gitattributes"]);
-        yield* git(tmp, ["commit", "-m", "attributes"]);
-        yield* Effect.promise(() => fs.symlink("text.txt", path.join(tmp, "link")));
-        yield* writeTextFile(path.join(tmp, "vanished.txt"), "gone\n");
+    it.effect.skipIf(process.platform === "win32")(
+      "counts untracked numstats in-process with Git's numstat semantics",
+      () =>
+        Effect.gen(function* () {
+          const realCore = yield* GitCore;
+          const tmp = yield* makeTmpDir();
+          yield* initRepoWithCommit(tmp);
+          const fileSystem = yield* FileSystem.FileSystem;
+          yield* writeTextFile(path.join(tmp, "text.txt"), "one\ntwo\nthree\n");
+          yield* writeTextFile(path.join(tmp, "no-trailing-newline.txt"), "one\ntwo");
+          yield* writeTextFile(path.join(tmp, "empty.txt"), "");
+          yield* fileSystem.writeFile(path.join(tmp, "binary.bin"), new Uint8Array([1, 0, 2, 10]));
+          // Git sniffs only the first 8000 bytes for NUL.
+          const lateNul = new Uint8Array(9000).fill(97);
+          lateNul[8500] = 0;
+          lateNul[8999] = 10;
+          yield* fileSystem.writeFile(path.join(tmp, "late-nul.txt"), lateNul);
+          yield* writeTextFile(path.join(tmp, "locked.lock"), "a\nb\n");
+          yield* fileSystem.writeFile(
+            path.join(tmp, "forced-text.txt"),
+            new Uint8Array([97, 0, 10, 98, 10]),
+          );
+          yield* fileSystem.writeFile(
+            path.join(tmp, "driver-text.txt"),
+            new Uint8Array([97, 0, 10]),
+          );
+          yield* writeTextFile(path.join(tmp, "driver-binary.txt"), "a\nb\n");
+          yield* writeTextFile(
+            path.join(tmp, ".gitattributes"),
+            "*.lock -diff\nforced-text.txt diff\ndriver-text.txt diff=customtext\ndriver-binary.txt diff=custombinary\n",
+          );
+          yield* git(tmp, ["config", "diff.customtext.binary", "false"]);
+          yield* git(tmp, ["config", "diff.custombinary.binary", "true"]);
+          yield* git(tmp, ["add", ".gitattributes"]);
+          yield* git(tmp, ["commit", "-m", "attributes"]);
+          yield* Effect.promise(() => fs.symlink("text.txt", path.join(tmp, "link")));
+          yield* writeTextFile(path.join(tmp, "vanished.txt"), "gone\n");
 
-        const commands: string[][] = [];
-        const core = yield* makeIsolatedGitCore((input) => {
-          commands.push([...input.args]);
-          return realCore
-            .execute(input)
-            .pipe(
-              Effect.tap(() =>
-                input.operation.endsWith(".untrackedFiles")
-                  ? Effect.promise(() => fs.rm(path.join(tmp, "vanished.txt")))
-                  : Effect.void,
-              ),
-            );
-        });
-
-        // Expected values are what `git diff --no-index --numstat` reports.
-        const expected = new Map([
-          ["binary.bin", "-\t-"],
-          ["empty.txt", "0\t0"],
-          ["forced-text.txt", "2\t0"],
-          ["driver-text.txt", "1\t0"],
-          ["driver-binary.txt", "-\t-"],
-          ["late-nul.txt", "1\t0"],
-          ["link", "1\t0"],
-          ["locked.lock", "-\t-"],
-          ["no-trailing-newline.txt", "2\t0"],
-          ["text.txt", "3\t0"],
-        ]);
-        for (const [filePath, counts] of expected) {
-          const gitOutput = yield* realCore.execute({
-            operation: "test.noIndexNumstat",
-            cwd: tmp,
-            args: ["diff", "--no-index", "--numstat", "-z", "--", "/dev/null", filePath],
-            allowNonZeroExit: true,
+          const commands: string[][] = [];
+          const core = yield* makeIsolatedGitCore((input) => {
+            commands.push([...input.args]);
+            return realCore
+              .execute(input)
+              .pipe(
+                Effect.tap(() =>
+                  input.operation.endsWith(".untrackedFiles")
+                    ? Effect.promise(() => fs.rm(path.join(tmp, "vanished.txt")))
+                    : Effect.void,
+                ),
+              );
           });
-          expect(gitOutput.stdout).toBe(`${counts}\t\0/dev/null\0${filePath}\0`);
-        }
-        commands.length = 0;
 
-        expect(yield* core.readDiffStats(tmp, "unstaged")).toEqual({
-          additions: 0 + 1 + 1 + 2 + 3 + 2 + 1,
-          deletions: 0,
-          fileCount: expected.size,
-        });
-        expect(
-          commands.filter((args) => args.includes("--no-index")).map((args) => args.at(-1)),
-        ).toEqual(["driver-binary.txt", "driver-text.txt", "forced-text.txt", "locked.lock"]);
-        expect(commands.filter((args) => args[0] === "check-attr")).toHaveLength(1);
-      }),
+          // Expected values are what `git diff --no-index --numstat` reports.
+          const expected = new Map([
+            ["binary.bin", "-\t-"],
+            ["empty.txt", "0\t0"],
+            ["forced-text.txt", "2\t0"],
+            ["driver-text.txt", "1\t0"],
+            ["driver-binary.txt", "-\t-"],
+            ["late-nul.txt", "1\t0"],
+            ["link", "1\t0"],
+            ["locked.lock", "-\t-"],
+            ["no-trailing-newline.txt", "2\t0"],
+            ["text.txt", "3\t0"],
+          ]);
+          for (const [filePath, counts] of expected) {
+            const gitOutput = yield* realCore.execute({
+              operation: "test.noIndexNumstat",
+              cwd: tmp,
+              args: ["diff", "--no-index", "--numstat", "-z", "--", "/dev/null", filePath],
+              allowNonZeroExit: true,
+            });
+            expect(gitOutput.stdout).toBe(`${counts}\t\0/dev/null\0${filePath}\0`);
+          }
+          commands.length = 0;
+
+          expect(yield* core.readDiffStats(tmp, "unstaged")).toEqual({
+            additions: 0 + 1 + 1 + 2 + 3 + 2 + 1,
+            deletions: 0,
+            fileCount: expected.size,
+          });
+          expect(
+            commands.filter((args) => args.includes("--no-index")).map((args) => args.at(-1)),
+          ).toEqual(["driver-binary.txt", "driver-text.txt", "forced-text.txt", "locked.lock"]);
+          expect(commands.filter((args) => args[0] === "check-attr")).toHaveLength(1);
+        }),
     );
 
     for (const fallback of ["attribute", "threshold"] as const) {

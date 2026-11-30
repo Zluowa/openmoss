@@ -453,8 +453,8 @@ export const LAST_SHARED_LINEAGE_MIGRATION_ID = 16;
 export const LATEST_MIGRATION_ID = Math.max(...migrationEntries.map(([id]) => id));
 
 /**
- * Migrations an older Moss may leave unapplied and still run correctly on the database
- * (the rules: docs/handbook/engineering.md, "Database migrations"). Each entry is the
+ * Migrations an older Moss may leave unapplied and still run correctly on the database.
+ * Each entry is the
  * author's reviewed claim that the migration is additive, and `checkAdditiveMigration`
  * (migrationReaderFloorTesting.ts) enforces the schema part in MigrationReaderFloor.test.ts:
  *

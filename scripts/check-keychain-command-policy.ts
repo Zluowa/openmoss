@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const bulkReadToken = ["dump", "keychain"].join("-");
 const genericReadToken = ["find", "generic", "password"].join("-");
@@ -42,6 +42,8 @@ for (const [file, required] of [
     ["account: string", "exactGenericPasswordReadArgs", "assertSafeMacosSecurityCommand"],
   ],
 ] as const) {
+  // scripts/deploy is not in the public mirror.
+  if (!existsSync(file)) continue;
   const source = readFileSync(file, "utf8");
   for (const marker of required) {
     if (!source.includes(marker)) violations.push(`${file}: missing exact-name marker`);

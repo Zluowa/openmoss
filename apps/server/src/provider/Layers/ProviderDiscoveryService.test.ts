@@ -202,7 +202,9 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe("ProviderDiscoveryService.listSkills", () => {
+// Not on Windows: the temp folder sits inside the user profile there, so skill discovery walking
+// up from it finds the real ~/.agents and ~/.codex skills.
+describe.skipIf(process.platform === "win32")("ProviderDiscoveryService.listSkills", () => {
   it("serves the unified catalog for providers without native skill discovery", async () => {
     await writeSkill(path.join(baseDir, "skills", "portable"), "portable");
 
@@ -640,20 +642,23 @@ describe("ProviderDiscoveryService provider instances", () => {
     ]);
   });
 
-  it("serves Moss's skills when the agent's skill listing never answers", async () => {
-    await writeSkill(path.join(baseDir, "skills", "portable"), "portable");
-    const result = await runDiscovery({
-      adapter: { listSkills: () => Effect.never },
-      options: { nativeListingTimeoutMs: 50 },
-      effect: Effect.gen(function* () {
-        const discovery = yield* ProviderDiscoveryService;
-        return yield* discovery.listSkills({ provider: "codex", cwd });
-      }),
-    });
+  it.skipIf(process.platform === "win32")(
+    "serves Moss's skills when the agent's skill listing never answers",
+    async () => {
+      await writeSkill(path.join(baseDir, "skills", "portable"), "portable");
+      const result = await runDiscovery({
+        adapter: { listSkills: () => Effect.never },
+        options: { nativeListingTimeoutMs: 50 },
+        effect: Effect.gen(function* () {
+          const discovery = yield* ProviderDiscoveryService;
+          return yield* discovery.listSkills({ provider: "codex", cwd });
+        }),
+      });
 
-    expect(result.skills.map((skill) => skill.name)).toEqual(["portable"]);
-    expect(result.source).toBe("moss.catalog");
-  });
+      expect(result.skills.map((skill) => skill.name)).toEqual(["portable"]);
+      expect(result.source).toBe("moss.catalog");
+    },
+  );
 
   it.each([
     ["plugin", false],

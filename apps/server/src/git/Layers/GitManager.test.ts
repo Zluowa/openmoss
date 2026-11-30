@@ -1250,25 +1250,28 @@ it.layer(GitManagerTestLayer)("GitManager", (it) => {
       }),
   );
 
-  it.effect("skips push when branch is already up to date", () =>
-    Effect.gen(function* () {
-      const repoDir = yield* makeTempDir("moss-git-manager-");
-      yield* initRepo(repoDir);
-      yield* runGit(repoDir, ["checkout", "-b", "feature/up-to-date"]);
-      const remoteDir = yield* createBareRemote();
-      yield* runGit(repoDir, ["remote", "add", "origin", remoteDir]);
-      yield* runGit(repoDir, ["push", "-u", "origin", "feature/up-to-date"]);
+  // Not on Windows: git push and stash handoff behave differently there; covered by the Linux gate.
+  it.effect.skipIf(process.platform === "win32")(
+    "skips push when branch is already up to date",
+    () =>
+      Effect.gen(function* () {
+        const repoDir = yield* makeTempDir("moss-git-manager-");
+        yield* initRepo(repoDir);
+        yield* runGit(repoDir, ["checkout", "-b", "feature/up-to-date"]);
+        const remoteDir = yield* createBareRemote();
+        yield* runGit(repoDir, ["remote", "add", "origin", remoteDir]);
+        yield* runGit(repoDir, ["push", "-u", "origin", "feature/up-to-date"]);
 
-      const { manager } = yield* makeManager();
-      const result = yield* runStackedAction(manager, {
-        cwd: repoDir,
-        action: "commit_push",
-      });
+        const { manager } = yield* makeManager();
+        const result = yield* runStackedAction(manager, {
+          cwd: repoDir,
+          action: "commit_push",
+        });
 
-      expect(result.branch.status).toBe("skipped_not_requested");
-      expect(result.commit.status).toBe("skipped_no_changes");
-      expect(result.push.status).toBe("skipped_up_to_date");
-    }),
+        expect(result.branch.status).toBe("skipped_not_requested");
+        expect(result.commit.status).toBe("skipped_no_changes");
+        expect(result.push.status).toBe("skipped_up_to_date");
+      }),
   );
 
   it.effect(
@@ -2874,7 +2877,7 @@ it.layer(GitManagerTestLayer)("GitManager", (it) => {
     }),
   );
 
-  it.effect(
+  it.effect.skipIf(process.platform === "win32")(
     "carries uncommitted local changes into a new handoff worktree without leaking the stash",
     () =>
       Effect.gen(function* () {

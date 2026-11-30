@@ -1366,7 +1366,10 @@ describe("production Effect HTTP routes", () => {
     );
   });
 
-  it.each(["html declaration", "icon symlink", "declaration symlink", "app symlink"])(
+  // Not on Windows: symlinks need rights a normal Windows user lacks.
+  it
+    .skipIf(process.platform === "win32")
+    .each(["html declaration", "icon symlink", "declaration symlink", "app symlink"])(
     "does not serve unsafe project logo content: %s",
     async (scenario) => {
       const projectCwd = makeTempDir("moss-effect-favicon-boundary-");
@@ -1405,7 +1408,7 @@ describe("production Effect HTTP routes", () => {
     },
   );
 
-  it.each(["svg", "png", "ico"])(
+  it.skipIf(process.platform === "win32").each(["svg", "png", "ico"])(
     "serves only sandboxed image responses through an in-project link: %s",
     async (extension) => {
       const projectCwd = makeTempDir("moss-effect-favicon-image-");

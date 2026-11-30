@@ -2,20 +2,15 @@
 
 The React/Vite interface of Moss: session UX, conversation rendering and client
 state. It talks to the local server over WebSocket. Repository-wide rules are in
-`AGENTS.md` and `docs/handbook/engineering.md`; how things should look is in
+`AGENTS.md`; how things should look is in
 `docs/design/moss-design-standard.md` (kept in the private repository). This page holds the conventions that are
 specific to this package.
 
 ## Running and testing
 
-- Start it only through the `run-isolated` skill (`.agents/skills/run-isolated/`),
-  never the default `bun run dev` next to another Moss.
+- Start it isolated (`bun run accept`), never the default `bun run dev` next to another Moss.
 - Unit tests: `bun run --cwd apps/web test <files>`.
-- Browser tests: `bun run --cwd apps/web test:browser <file>`. Known flaky or
-  machine-specific tests are listed in `test-quarantine.json` at the repository root.
-- `bun run lint` includes `design:check`, which fails when a file gains hard-coded
-  colours, size-named radii, one-off sizes, extra bold weights or bare `<button>`s
-  over `scripts/design-check-baseline.json`.
+- Browser tests: `bun run --cwd apps/web test:browser <file>`.
 
 ## Reuse before you build
 
