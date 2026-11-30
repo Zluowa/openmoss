@@ -6654,6 +6654,13 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
             if (context.turnState) {
               yield* completeTurn(context, "interrupted", CLAUDE_BENIGN_TERMINATION_MESSAGE);
             }
+          } else if (!context.turnState) {
+            // Nothing was running: the session ends and the next message starts a fresh process,
+            // so the conversation shows nothing (R-2).
+            yield* Effect.logWarning("claude.session.idle_exit", {
+              threadId: context.session.threadId,
+              detail: messageFromClaudeStreamCause(exit.cause, CLAUDE_TURN_FAILED_MESSAGE),
+            });
           } else {
             const message = messageFromClaudeStreamCause(exit.cause, CLAUDE_TURN_FAILED_MESSAGE);
             if (isClaudeMissingResumeConversationCause(exit.cause)) {
