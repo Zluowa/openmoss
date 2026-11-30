@@ -78,6 +78,25 @@ export interface PageAppFrameSelection {
   } | null;
 }
 
+export interface PageAppPickedElement {
+  readonly selector: string;
+  readonly tagName: string;
+  readonly role: string | null;
+  readonly name: string | null;
+  readonly text: string | null;
+  readonly html: string | null;
+  readonly rect: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  readonly viewport: {
+    readonly width: number;
+    readonly height: number;
+  };
+}
+
 export interface PageAppBrokerDeps {
   readonly post: (message: PageAppShellMessage) => void;
   readonly client: Pick<PageAppsClient, "call" | "watch" | "consent">;
@@ -93,6 +112,9 @@ export interface PageAppBrokerDeps {
     input: PageAppChatOpenSidechatInput,
   ) => Promise<PageAppChatOpenSidechatResult>;
   readonly onSelectionChange?: (selection: PageAppFrameSelection | null) => void;
+  readonly onElementPicked?: (element: PageAppPickedElement) => void;
+  readonly onPickEnded?: (reason: "escape" | "cancelled") => void;
+  readonly onTopHeadingChange?: (hasTopHeading: boolean) => void;
   readonly onResize?: (height: number) => void;
   readonly onConsentChange?: (consent: Readonly<Record<string, PageAppStoredConsent>>) => void;
   readonly desktopHost?: boolean;
@@ -295,6 +317,19 @@ export class PageAppBroker {
   }
 
   /** Feed one message that already passed the source/origin check. */
+  setPickMode(
+    active: boolean,
+    theme?: { readonly accent: string; readonly surface: string; readonly text: string },
+  ): void {
+    this.send({ kind: "pick-mode", active, ...(theme ? { theme } : {}) });
+  }
+
+  syncMarkers(
+    markers: ReadonlyArray<{ readonly ordinal: number; readonly selector: string }>,
+  ): void {
+    this.send({ kind: "sync-markers", markers });
+  }
+
   handleMessage(raw: unknown): void {
     if (this.disposed) return;
     if (typeof raw === "string" && raw.length > MAX_MESSAGE_CHARS) return;
@@ -338,6 +373,24 @@ export class PageAppBroker {
         return;
       case "watch":
         void this.handleWatch(message.id, message.capability, message.method, message.args);
+        return;
+      case "heading":
+        this.deps.onTopHeadingChange?.(message.hasTopHeading);
+        return;
+      case "pick-ended":
+        this.deps.onPickEnded?.(message.reason ?? "escape");
+        return;
+      case "element-picked":
+        this.deps.onElementPicked?.({
+          selector: message.selector,
+          tagName: message.tagName,
+          role: message.role,
+          name: message.name,
+          text: message.text,
+          html: message.html ?? null,
+          rect: message.rect,
+          viewport: message.viewport,
+        });
         return;
     }
   }

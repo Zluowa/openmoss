@@ -543,6 +543,36 @@ export const PageAppFrameMessage = Schema.Union([
       ),
     ),
   }),
+  Schema.Struct({
+    protocol: Schema.Literal(PAGE_APP_PROTOCOL),
+    kind: Schema.Literal("heading"),
+    hasTopHeading: Schema.Boolean,
+  }),
+  Schema.Struct({
+    protocol: Schema.Literal(PAGE_APP_PROTOCOL),
+    kind: Schema.Literal("pick-ended"),
+    reason: Schema.optional(Schema.Literals(["escape", "cancelled"])),
+  }),
+  Schema.Struct({
+    protocol: Schema.Literal(PAGE_APP_PROTOCOL),
+    kind: Schema.Literal("element-picked"),
+    selector: Schema.String.check(Schema.isMaxLength(1_024)),
+    tagName: Schema.String.check(Schema.isMaxLength(64)),
+    role: Schema.NullOr(Schema.String.check(Schema.isMaxLength(64))),
+    name: Schema.NullOr(Schema.String.check(Schema.isMaxLength(256))),
+    text: Schema.NullOr(Schema.String.check(Schema.isMaxLength(280))),
+    html: Schema.optional(Schema.NullOr(Schema.String.check(Schema.isMaxLength(1_200)))),
+    rect: Schema.Struct({
+      x: Schema.Finite,
+      y: Schema.Finite,
+      width: Schema.Finite,
+      height: Schema.Finite,
+    }),
+    viewport: Schema.Struct({
+      width: Schema.Finite,
+      height: Schema.Finite,
+    }),
+  }),
 ]);
 export type PageAppFrameMessage = typeof PageAppFrameMessage.Type;
 
@@ -579,4 +609,22 @@ export type PageAppShellMessage =
       readonly kind: "end";
       readonly id: number;
       readonly error?: PageAppCallError;
+    }
+  | {
+      readonly protocol: typeof PAGE_APP_PROTOCOL;
+      readonly kind: "pick-mode";
+      readonly active: boolean;
+      readonly theme?: {
+        readonly accent: string;
+        readonly surface: string;
+        readonly text: string;
+      };
+    }
+  | {
+      readonly protocol: typeof PAGE_APP_PROTOCOL;
+      readonly kind: "sync-markers";
+      readonly markers: ReadonlyArray<{
+        readonly ordinal: number;
+        readonly selector: string;
+      }>;
     };

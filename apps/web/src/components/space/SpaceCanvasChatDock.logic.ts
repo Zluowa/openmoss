@@ -300,6 +300,7 @@ export function computeSpaceDockHostInsets(input: {
   readonly pipRect?: SpaceDockPipRect | null;
   readonly containerWidthPx?: number;
   readonly dockedWidthPx?: number;
+  readonly floatingLauncher?: "minimized" | "compact" | null;
 }): SpaceCanvasHostInsets {
   if (input.state === "docked") {
     // Docked RightDock participates in flex layout flow (`sidebar-gap`), so <main> shrinks directly.
@@ -314,6 +315,10 @@ export function computeSpaceDockHostInsets(input: {
       bottomInsetPx: 0,
       rightInsetPx: Math.max(0, Math.min(360, Math.round(pipWidth))),
     };
+  }
+  if (input.floatingLauncher) {
+    // The launcher floats at right-4 bottom-4: a 360px composer or a 40px bubble.
+    return { bottomInsetPx: 0, rightInsetPx: input.floatingLauncher === "compact" ? 376 : 56 };
   }
   if (!input.showCollapsedPill) {
     return { bottomInsetPx: 0, rightInsetPx: 0 };

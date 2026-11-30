@@ -778,6 +778,7 @@ export function SpaceCanvasChatDockHost(props: {
     pipRect,
     containerWidthPx: containerBounds.width,
     dockedWidthPx,
+    floatingLauncher: showFloatingLauncher ? launcherMode : null,
   });
   const hostInsets = useMemo<SpaceCanvasHostInsets>(
     () => ({

@@ -15,6 +15,7 @@ import type {
   PageAppsOpenFrameResult,
   PageAppShellMessage,
   PageAppStoredConsent,
+  PageAppVersion,
   ThreadId,
 } from "@moss/contracts";
 import type {
@@ -23,9 +24,16 @@ import type {
 } from "@moss/shared/pageAppCapabilityPlugin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { BrowserAnnotationButton } from "~/components/BrowserPanel";
 import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPopup";
+import { PageCommentsLayer } from "~/components/chat/pageComments/PageComments";
+import { MarkupCanvas } from "~/components/markup/MarkupCanvas";
+import { MarkupToolbar } from "~/components/markup/MarkupToolbar";
 import { RouteSurfaceHeader } from "~/components/RouteSurface";
-import type { SpaceCanvasDockController } from "~/components/space/spaceCanvasDockContract";
+import type {
+  SpaceCanvasDockController,
+  SpaceCanvasHostInsets,
+} from "~/components/space/spaceCanvasDockContract";
 import { SpaceInlineRename } from "~/components/space/SpaceInlineRename";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -41,15 +49,22 @@ import {
 } from "~/components/ui/dialog";
 import { IconButton } from "~/components/ui/icon-button";
 import { Menu, MenuItem, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
+import { StatusDot } from "~/components/ui/status-chip";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { createPastedTextDraft } from "~/lib/composerPastedText";
 import {
+  AppsIcon,
+  CheckIcon,
   ChevronDownIcon,
   DownloadIcon,
   FolderOpenIcon,
+  HistoryIcon,
   LockIcon,
   MoreHorizontalIcon,
+  PageCommentIcon,
   PencilIcon,
+  PinIcon,
   PopOutIcon,
   RefreshCwIcon,
   SlidersIcon,
@@ -62,7 +77,7 @@ import {
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
-import { newPageCommentId, usePageCommentsStore } from "~/pageCommentsStore";
+import { newPageCommentId, usePageComments, usePageCommentsStore } from "~/pageCommentsStore";
 import { useThreadSendRequestStore } from "~/threadSendRequestStore";
 
 import { PageAppBroker, type PageAppConsentPrompt, type PageAppFrameSelection } from "./broker";
@@ -74,8 +89,10 @@ import {
   readTransparentFromWindowPayload,
 } from "./capabilities/desktop";
 import { openPageAppCommentComposer, PageAppSelectionBubble } from "./PageAppCommentComposer";
+import { generateAndSavePageAppCover } from "./pageAppCover";
 import { pageAppsClient } from "./pageAppsClient";
 import { createPageAppThumbnailCapture } from "./pageAppThumbnailCapture";
+import { usePageAppMarkup } from "./usePageAppMarkup";
 
 export interface AppPageFrameProps {
   readonly appPageId: string;
@@ -239,11 +256,29 @@ export function AppPageFrame({
   const [renaming, setRenaming] = useState(false);
   const [attributionDismissed, setAttributionDismissed] = useState(false);
   const [frameSelection, setFrameSelection] = useState<PageAppFrameSelection | null>(null);
+  const [hasTopHeading, setHasTopHeading] = useState(false);
+  const [versions, setVersions] = useState<readonly PageAppVersion[]>([]);
+  const [pinningRevision, setPinningRevision] = useState(false);
+  const [generatingCover, setGeneratingCover] = useState(false);
+  const [loadedFrameGen, setLoadedFrameGen] = useState(0);
+  const [commentMode, setCommentMode] = useState(false);
+  const [commentsPanelOpen, setCommentsPanelOpen] = useState(false);
+  const [commentMarkersVisible, setCommentMarkersVisible] = useState(true);
+  const [commentsMenuOpen, setCommentsMenuOpen] = useState(false);
   const frameBodyRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const brokerRef = useRef<PageAppBroker | null>(null);
   const dockRef = useRef(dock);
   dockRef.current = dock;
+  const [dockInsets, setDockInsets] = useState<SpaceCanvasHostInsets | null>(null);
+  const dockRegisterInsets = dock?.registerHostInsets;
+  useEffect(() => {
+    if (!dockRegisterInsets) {
+      setDockInsets(null);
+      return;
+    }
+    return dockRegisterInsets(setDockInsets);
+  }, [dockRegisterInsets]);
   const hostThreadIdRef = useRef(hostThreadId);
   hostThreadIdRef.current = hostThreadId;
   const capturedFrameKey = useRef<string | null>(null);
@@ -262,7 +297,14 @@ export function AppPageFrame({
   const menuOfferKeyRef = useRef<symbol>(Symbol("page-app-menu-offer"));
 
   useEffect(() => {
-    if (!frame || frame.app.id !== appPageId || !iframeRef.current) return;
+    if (
+      !frame ||
+      frame.app.id !== appPageId ||
+      !iframeRef.current ||
+      frame.app.thumbnail !== null
+    ) {
+      return;
+    }
     const key = `${appPageId}:${reloadKey}:${frame.frameUrl}`;
     if (loadedFrameKey !== key || capturedFrameKey.current === key) return;
     capturedFrameKey.current = key;
@@ -292,6 +334,8 @@ export function AppPageFrame({
     setLoadedFrameKey(null);
     setFailure(null);
     setFrameSelection(null);
+    setCommentMode(false);
+    setCommentsPanelOpen(false);
     pageAppsClient
       .openFrame({
         appId: appPageId as never,
@@ -482,6 +526,63 @@ export function AppPageFrame({
   );
 
   useEffect(() => {
+    setHasTopHeading(false);
+  }, [appPageId, reloadKey]);
+
+  const loadVersions = useCallback(async (id: string) => {
+    if (typeof pageAppsClient.versions !== "function") return;
+    try {
+      const result = await pageAppsClient.versions({ appId: id as PageAppId, limit: 20 });
+      if (appPageIdRef.current === id) {
+        setVersions(result.versions);
+      }
+    } catch {
+      // Versions remain best-effort.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!frame || mode !== "full" || !frame.viewer.isOwner) {
+      setVersions([]);
+      return;
+    }
+    void loadVersions(frame.app.id);
+  }, [frame?.app.id, frame?.app.revision, frame?.viewer.isOwner, loadVersions, mode]);
+
+  const commentsAvailable = mode === "full" && !isStandalone && !isTransparent;
+  const activeCommentsThreadId = hostThreadId ?? dock?.activeThreadId ?? "";
+  const commentsPageKey = frame ? `page-app:${frame.app.id}` : "";
+  const pageComments = usePageComments(commentsPageKey);
+  const hasUnreadComments = commentsPageKey !== "" && pageComments.some((comment) => !comment.read);
+
+  const markup = usePageAppMarkup({
+    enabled: mode === "full" && !isStandalone && !isTransparent && frame !== null,
+    appId: frame?.app.id ?? appPageId,
+    appTitle: frame?.app.title ?? t("pageApps.frame.untitled"),
+    revision: frame?.revision ?? 1,
+    frameOrigin: frame?.frameOrigin ?? "null",
+    iframeRef,
+    frameBodyRef,
+    brokerRef,
+    threadId: (hostThreadId ?? dock?.activeThreadId ?? null) as ThreadId | null,
+    onOpen: () => {
+      setCommentMode(false);
+      setCommentsPanelOpen(false);
+      setFrameSelection(null);
+    },
+    onFallbackRoute: ({ quote, label }) => {
+      void routeToMossConversation({
+        prefillOnly: true,
+        ...(quote ? { quote } : {}),
+        ...(label ? { label } : {}),
+        origin: "selection-bar",
+      });
+    },
+  });
+  const markupRef = useRef(markup);
+  markupRef.current = markup;
+
+  useEffect(() => {
     if (!frame) return;
     const broker = new PageAppBroker(
       {
@@ -529,6 +630,9 @@ export function AppPageFrame({
           );
         },
         onResize: (next) => setContentHeight(next),
+        onTopHeadingChange: (hasHeading) => setHasTopHeading(hasHeading),
+        onElementPicked: (element) => markupRef.current.handleElementPicked(element),
+        onPickEnded: () => markupRef.current.handlePickEnded(),
         onConsentChange: setConsent,
       },
     );
@@ -633,6 +737,71 @@ export function AppPageFrame({
       })
       .catch(() => false);
   }, [desktopBridge]);
+
+  const toggleDesktopShortcut = useCallback(async () => {
+    const activeFrame = frameRef.current;
+    const installed = installedAppRef.current;
+    if (!desktopBridge?.setDesktopShortcut || !activeFrame || !installed) return;
+    const enabled = !installed.places.includes("desktop");
+    const result = await desktopBridge
+      .setDesktopShortcut({
+        appId: activeFrame.app.id,
+        installId: installed.installId,
+        enabled,
+      })
+      .catch(() => null);
+    if (result?.updated && appPageIdRef.current === activeFrame.app.id) {
+      setInstalledApp(result.app);
+    }
+  }, [desktopBridge]);
+
+  const pinAppVersion = useCallback(
+    async (revision: number | null) => {
+      const activeFrame = frameRef.current;
+      if (!activeFrame || pinningRevision) return;
+      setPinningRevision(true);
+      try {
+        await pageAppsClient.mutate({
+          op: "pin-version",
+          requestId: crypto.randomUUID(),
+          appId: activeFrame.app.id,
+          expectedRevision: activeFrame.app.revision,
+          revision,
+        });
+        const nextFrame = await pageAppsClient.openFrame({
+          appId: activeFrame.app.id,
+          mode: mode as PageAppFrameMode,
+          parentOrigin: window.location.origin,
+        });
+        if (appPageIdRef.current === activeFrame.app.id) {
+          setFrame(nextFrame);
+          setConsent(nextFrame.consent);
+          setReloadKey((k) => k + 1);
+        }
+      } catch {
+        // Ignore transient version pin failure.
+      } finally {
+        setPinningRevision(false);
+      }
+    },
+    [mode, pinningRevision],
+  );
+
+  const generateAiCover = useCallback(async () => {
+    const activeFrame = frameRef.current;
+    if (!activeFrame || generatingCover) return;
+    setGeneratingCover(true);
+    try {
+      const updated = await generateAndSavePageAppCover(activeFrame.app);
+      setFrame((current) =>
+        current && current.app.id === updated.id ? { ...current, app: updated } : current,
+      );
+    } catch {
+      // Ignore transient AI cover failure from title menu.
+    } finally {
+      setGeneratingCover(false);
+    }
+  }, [generatingCover]);
 
   const uninstallDesktopApp = useCallback(async () => {
     const activeFrame = frameRef.current;
@@ -905,29 +1074,42 @@ export function AppPageFrame({
     }
   };
 
-  const renameApp = useCallback(async (nextTitle: string) => {
-    const activeFrame = frameRef.current;
-    if (!activeFrame) return;
-    const trimmed = nextTitle.trim().slice(0, 256);
-    if (!trimmed || trimmed === activeFrame.app.title) return;
-    try {
-      const result = await pageAppsClient.mutate({
-        op: "rename",
-        requestId: crypto.randomUUID(),
-        appId: activeFrame.app.id,
-        expectedRevision: activeFrame.app.revision,
-        title: trimmed,
-      });
-      setFrame((current) =>
-        current && current.app.id === activeFrame.app.id
-          ? { ...current, app: result.app }
-          : current,
-      );
-      onTitleChangeRef.current?.(result.app.title);
-    } catch {
-      // Leave current title untouched if rename fails.
-    }
-  }, []);
+  const renameApp = useCallback(
+    async (nextTitle: string) => {
+      const activeFrame = frameRef.current;
+      if (!activeFrame) return;
+      const trimmed = nextTitle.trim().slice(0, 256);
+      if (!trimmed || trimmed === activeFrame.app.title) return;
+      try {
+        const result = await pageAppsClient.mutate({
+          op: "rename",
+          requestId: crypto.randomUUID(),
+          appId: activeFrame.app.id,
+          expectedRevision: activeFrame.app.revision,
+          title: trimmed,
+        });
+        setFrame((current) =>
+          current && current.app.id === activeFrame.app.id
+            ? { ...current, app: result.app }
+            : current,
+        );
+        if (desktopBridge && installedAppRef.current) {
+          void desktopBridge
+            .syncAppVersion({
+              appId: result.app.id,
+              revision: result.app.revision,
+              title: result.app.title,
+              capabilities: result.app.capabilities,
+            })
+            .catch(() => undefined);
+        }
+        onTitleChangeRef.current?.(result.app.title);
+      } catch {
+        // Leave current title untouched if rename fails.
+      }
+    },
+    [desktopBridge],
+  );
 
   const exportHtml = useCallback(async () => {
     const activeFrame = frameRef.current;
@@ -962,11 +1144,20 @@ export function AppPageFrame({
         appId: activeFrame.app.id,
         expectedRevision: activeFrame.app.revision,
       });
+      if (desktopBridge && installedAppRef.current) {
+        await desktopBridge
+          .uninstall({
+            appId: activeFrame.app.id,
+            installId: installedAppRef.current.installId,
+            skipConfirm: true,
+          })
+          .catch(() => undefined);
+      }
       onDeleted();
     } catch {
       // Ignore trash failure gracefully.
     }
-  }, [onDeleted]);
+  }, [desktopBridge, onDeleted]);
 
   const frameHeight =
     mode === "embed"
@@ -1006,7 +1197,7 @@ export function AppPageFrame({
 
   const headerContent = (
     <>
-      <div className="flex min-w-0 flex-1 items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
         {renaming && mode === "full" && frame ? (
           <div className="flex h-7 max-w-[min(22rem,100%)] min-w-0 items-center px-1">
             <SpaceInlineRename
@@ -1043,7 +1234,7 @@ export function AppPageFrame({
             <ComposerPickerMenuPopup
               align="start"
               sideOffset={4}
-              className="w-60 min-w-60"
+              className="w-60 min-w-60 bg-popover! text-popover-foreground backdrop-blur-none!"
               data-testid="page-app-title-menu-popup"
             >
               {editedCaption ? (
@@ -1080,6 +1271,18 @@ export function AppPageFrame({
                     <FolderOpenIcon aria-hidden className="size-4" />
                     <span>{t("pageApps.frame.showInFolder")}</span>
                   </MenuItem>
+                  {desktopBridge?.setDesktopShortcut ? (
+                    <MenuItem
+                      disabled={!frame}
+                      onClick={() => void toggleDesktopShortcut()}
+                      data-testid="page-app-title-menu-desktop-shortcut-item"
+                    >
+                      <AppsIcon aria-hidden className="size-4" />
+                      <span>
+                        {installedApp.places.includes("desktop") ? "从桌面移除" : "添加到桌面"}
+                      </span>
+                    </MenuItem>
+                  ) : null}
                 </>
               ) : null}
               <MenuSeparator />
@@ -1106,6 +1309,24 @@ export function AppPageFrame({
                   <Badge size="sm" variant="default" className="ms-auto">
                     {t("pageApps.frame.betaBadge")}
                   </Badge>
+                </MenuItem>
+              ) : null}
+              {mode === "full" && frame?.viewer.isOwner ? (
+                <MenuItem
+                  disabled={!frame || generatingCover}
+                  onClick={() => void generateAiCover()}
+                  data-testid="page-app-title-menu-generate-cover-item"
+                >
+                  <SparklesIcon aria-hidden className="size-4" />
+                  <span>
+                    {locale.toLowerCase().startsWith("zh")
+                      ? generatingCover
+                        ? "正在生成封面…"
+                        : "AI 生成封面"
+                      : generatingCover
+                        ? "Generating cover…"
+                        : "Generate AI cover"}
+                  </span>
                 </MenuItem>
               ) : null}
               {mode === "full" ? (
@@ -1175,8 +1396,198 @@ export function AppPageFrame({
             </ComposerPickerMenuPopup>
           </Menu>
         )}
+        {mode === "full" && frame && frame.viewer.isOwner && !renaming ? (
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="h-7 shrink-0 gap-1 rounded-control px-2 text-ui-xs font-normal text-muted-foreground hover:bg-accent hover:text-foreground data-[popup-open]:bg-accent"
+                  disabled={pinningRevision}
+                  onClick={() => void loadVersions(frame.app.id)}
+                  data-testid="page-app-version-menu-trigger"
+                />
+              }
+            >
+              {frame.app.pinnedRevision != null ? (
+                <PinIcon aria-hidden className="size-3 text-[var(--color-text-accent)]" />
+              ) : (
+                <HistoryIcon aria-hidden className="size-3" />
+              )}
+              <span>v{frame.revision}</span>
+              {frame.app.pinnedRevision != null ? (
+                <Badge size="sm" variant="secondary" data-testid="page-app-version-pinned-badge">
+                  已锁定
+                </Badge>
+              ) : null}
+            </MenuTrigger>
+            <ComposerPickerMenuPopup
+              align="start"
+              sideOffset={4}
+              className="w-60 min-w-60 bg-popover! text-popover-foreground backdrop-blur-none!"
+              data-testid="page-app-version-menu-popup"
+            >
+              <MenuItem
+                disabled={pinningRevision}
+                onClick={() => void pinAppVersion(null)}
+                data-testid="page-app-version-follow-latest"
+              >
+                <CheckIcon
+                  aria-hidden
+                  className={cn(
+                    "size-4",
+                    frame.app.pinnedRevision == null ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                <span className="flex-1 truncate">跟随最新 (v{frame.app.revision})</span>
+              </MenuItem>
+              {versions.length > 0 ? <MenuSeparator /> : null}
+              {versions.map((ver) => {
+                const isPinned = frame.app.pinnedRevision === ver.revision;
+                return (
+                  <MenuItem
+                    key={ver.revision}
+                    disabled={pinningRevision}
+                    onClick={() => void pinAppVersion(ver.revision)}
+                    data-testid={`page-app-version-item-${ver.revision}`}
+                  >
+                    <PinIcon
+                      aria-hidden
+                      className={cn(
+                        "size-4",
+                        isPinned ? "text-[var(--color-text-accent)] opacity-100" : "opacity-35",
+                      )}
+                    />
+                    <span className="flex-1 truncate">
+                      v{ver.revision} · {ver.title}
+                    </span>
+                    {isPinned ? (
+                      <Badge size="sm" variant="secondary">
+                        锁定
+                      </Badge>
+                    ) : null}
+                  </MenuItem>
+                );
+              })}
+            </ComposerPickerMenuPopup>
+          </Menu>
+        ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-1" data-testid="page-app-header-actions">
+        {mode === "full" && !isStandalone && !isTransparent ? (
+          <>
+            <BrowserAnnotationButton controller={markup.buttonController} disabled={!frame} />
+            <div className="flex shrink-0 items-center" data-page-comments-control="">
+              <IconButton
+                label={
+                  locale.toLowerCase().startsWith("zh")
+                    ? commentMode
+                      ? "退出评论模式"
+                      : "在页面上评论"
+                    : commentMode
+                      ? "Leave comment mode"
+                      : "Comment on the page"
+                }
+                tooltip={
+                  locale.toLowerCase().startsWith("zh")
+                    ? commentMode
+                      ? "退出评论模式 (Esc)"
+                      : "在页面上评论"
+                    : commentMode
+                      ? "Leave comment mode (Esc)"
+                      : "Comment on the page"
+                }
+                tooltipSide="bottom"
+                aria-pressed={commentMode}
+                disabled={!frame}
+                size="icon-sm"
+                variant="ghost"
+                className={cn(
+                  "relative size-7 rounded-e-none text-foreground/80 hover:text-foreground",
+                  commentMode &&
+                    "bg-[color-mix(in_srgb,var(--color-text-accent)_13%,transparent)]! text-[var(--color-text-accent)]!",
+                )}
+                data-page-comments-toggle=""
+                onClick={() => {
+                  if (!commentMode && markup.open) {
+                    markup.close();
+                  }
+                  setFrameSelection(null);
+                  setCommentMode((on) => !on);
+                  setCommentsPanelOpen((open) => (commentMode ? false : open));
+                }}
+              >
+                <PageCommentIcon />
+                {hasUnreadComments ? (
+                  <StatusDot
+                    aria-hidden
+                    data-page-comments-unread=""
+                    className="absolute top-1 right-1 bg-[var(--color-text-accent)] ring-1 ring-background"
+                  />
+                ) : null}
+              </IconButton>
+              <Menu modal={false} open={commentsMenuOpen} onOpenChange={setCommentsMenuOpen}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <MenuTrigger
+                        render={
+                          <Button
+                            aria-label={
+                              locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"
+                            }
+                            disabled={!frame}
+                            size="icon-sm"
+                            variant="ghost"
+                            className="h-7 w-4 rounded-s-none text-muted-foreground [&_[data-slot=central-icon]]:size-3"
+                          />
+                        }
+                      />
+                    }
+                  >
+                    <ChevronDownIcon />
+                  </TooltipTrigger>
+                  {!commentsMenuOpen ? (
+                    <TooltipPopup side="bottom">
+                      {locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"}
+                    </TooltipPopup>
+                  ) : null}
+                </Tooltip>
+                <ComposerPickerMenuPopup
+                  align="end"
+                  side="bottom"
+                  className="bg-popover! text-popover-foreground backdrop-blur-none!"
+                >
+                  <MenuItem
+                    data-page-comments-menu="all"
+                    onClick={() => setCommentsPanelOpen((open) => !open)}
+                  >
+                    {locale.toLowerCase().startsWith("zh")
+                      ? commentsPanelOpen
+                        ? "隐藏全部评论"
+                        : "全部评论"
+                      : commentsPanelOpen
+                        ? "Hide all comments"
+                        : "All comments"}
+                  </MenuItem>
+                  <MenuItem
+                    data-page-comments-menu="markers"
+                    onClick={() => setCommentMarkersVisible((visible) => !visible)}
+                  >
+                    {locale.toLowerCase().startsWith("zh")
+                      ? commentMarkersVisible
+                        ? "隐藏评论标记"
+                        : "显示评论标记"
+                      : commentMarkersVisible
+                        ? "Hide comment markers"
+                        : "Show comment markers"}
+                  </MenuItem>
+                </ComposerPickerMenuPopup>
+              </Menu>
+            </div>
+          </>
+        ) : null}
         {mode === "full" && desktopAvailable && installedApp ? (
           <IconButton
             variant="chrome"
@@ -1205,7 +1616,7 @@ export function AppPageFrame({
           />
           <ComposerPickerMenuPopup
             align="end"
-            className="w-56 min-w-56"
+            className="w-56 min-w-56 bg-popover! text-popover-foreground backdrop-blur-none!"
             data-testid="page-app-more-menu-popup"
           >
             {mode === "full" && desktopAvailable ? (
@@ -1250,6 +1661,18 @@ export function AppPageFrame({
                       <FolderOpenIcon aria-hidden className="size-4" />
                       <span>{t("pageApps.frame.showInFolder")}</span>
                     </MenuItem>
+                    {desktopBridge?.setDesktopShortcut ? (
+                      <MenuItem
+                        disabled={!frame}
+                        onClick={() => void toggleDesktopShortcut()}
+                        data-testid="page-app-more-desktop-shortcut-toggle"
+                      >
+                        <AppsIcon aria-hidden className="size-4" />
+                        <span>
+                          {installedApp.places.includes("desktop") ? "从桌面移除" : "添加到桌面"}
+                        </span>
+                      </MenuItem>
+                    ) : null}
                     <MenuItem
                       variant="destructive"
                       disabled={!frame}
@@ -1336,7 +1759,10 @@ export function AppPageFrame({
             ref={iframeRef}
             title={frame.app.title}
             src={frame.frameUrl}
-            onLoad={() => setLoadedFrameKey(`${appPageId}:${reloadKey}:${frame.frameUrl}`)}
+            onLoad={() => {
+              setLoadedFrameKey(`${appPageId}:${reloadKey}:${frame.frameUrl}`);
+              setLoadedFrameGen((gen) => gen + 1);
+            }}
             sandbox={pageAppIframeSandbox(frame.ownOrigin)}
             allow="clipboard-write"
             referrerPolicy="no-referrer"
@@ -1350,6 +1776,18 @@ export function AppPageFrame({
             {error ?? t("pageApps.frame.openingPage")}
           </div>
         )}
+        {markup.open && markup.coversPage ? (
+          <div data-testid="page-app-markup-canvas" className="absolute inset-0 z-20">
+            <MarkupCanvas
+              pageImageUrl={markup.pageImageUrl}
+              tool={markup.tool}
+              style={markup.style}
+              marks={markup.marks}
+              onAddMark={markup.addMark}
+              className="size-full"
+            />
+          </div>
+        ) : null}
         {frameSelection && frame && mode === "full" && frame.viewer.isOwner && !isTransparent ? (
           <PageAppSelectionBubble
             rect={frameSelection.rect}
@@ -1371,6 +1809,70 @@ export function AppPageFrame({
               });
             }}
           />
+        ) : null}
+        {commentsAvailable && frame ? (
+          <PageCommentsLayer
+            frame={iframeRef.current}
+            frameGeneration={loadedFrameGen}
+            threadId={activeCommentsThreadId}
+            pageKey={`page-app:${frame.app.id}`}
+            pageTitle={frame.app.title}
+            zoom={1}
+            commentMode={commentMode}
+            onCommentModeChange={(next) => {
+              if (next && markup.open) markup.close();
+              setFrameSelection(null);
+              setCommentMode(next);
+            }}
+            panelOpen={commentsPanelOpen}
+            onPanelOpenChange={setCommentsPanelOpen}
+            markersVisible={commentMarkersVisible}
+            onSendToAgent={
+              activeCommentsThreadId
+                ? undefined
+                : (message) => {
+                    void routeToMossConversation({
+                      prompt: message,
+                      origin: "comment-mention",
+                    });
+                  }
+            }
+          />
+        ) : null}
+        {mode === "full" && !isStandalone && !isTransparent && markup.open ? (
+          <div
+            data-testid="page-app-markup-strip"
+            className="pointer-events-none absolute inset-x-0 z-30 px-3"
+            style={{
+              bottom: Math.max(12, (dockInsets?.bottomInsetPx ?? 0) + 12),
+              right: dockInsets?.rightInsetPx ?? 0,
+            }}
+          >
+            <MarkupToolbar
+              tool={markup.tool}
+              onToolChange={markup.setTool}
+              selectAvailable
+              canUndo={markup.canUndo}
+              canRedo={markup.canRedo}
+              hasMarks={markup.marks.length > 0}
+              expanded={markup.expanded}
+              style={markup.style}
+              onStyleChange={markup.setStyle}
+              action={{
+                label: t("browser.sketch.addToChat"),
+                busyLabel: t("browser.sketch.adding"),
+                busy: markup.adding,
+                onClick: markup.addToChat,
+              }}
+              confirmingDiscard={markup.confirmingDiscard}
+              onUndo={markup.undo}
+              onRedo={markup.redo}
+              onClear={markup.clear}
+              onRequestClose={markup.requestClose}
+              onCancelDiscard={markup.cancelDiscard}
+              onDiscard={markup.close}
+            />
+          </div>
         ) : null}
         {isStandalone &&
         !isTransparent &&
@@ -1398,10 +1900,15 @@ export function AppPageFrame({
       </div>
 
       {mode === "embed" ? (
-        <div className="flex h-7 shrink-0 items-center gap-1 border-t border-[color:var(--color-border-light)] px-2 text-ui-sm text-[var(--color-text-foreground-tertiary)]">
+        <div
+          data-has-top-heading={hasTopHeading ? "true" : undefined}
+          className="flex h-7 shrink-0 items-center gap-1 border-t border-[color:var(--color-border-light)] px-2 text-ui-sm text-[var(--color-text-foreground-tertiary)]"
+        >
           <SparklesIcon className="size-3" aria-hidden />
           <span className="min-w-0 flex-1 truncate">
-            {frame?.app.title ?? t("pageApps.frame.untitled")} · {t("pageApps.frame.byline")}
+            {hasTopHeading
+              ? t("pageApps.frame.byline")
+              : `${frame?.app.title ?? t("pageApps.frame.untitled")} · ${t("pageApps.frame.byline")}`}
           </span>
           <Button
             variant="chrome"
