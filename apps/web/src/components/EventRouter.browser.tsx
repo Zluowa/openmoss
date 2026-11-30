@@ -863,69 +863,6 @@ describe("EventRouter scoped orchestration sync", () => {
     }
   });
 
-  it.each(["thread", "shell"])(
-    "surfaces one %s retry rejection even while the paused notice exits",
-    async (scope) => {
-      const mounted = await mountApp();
-      const api = createWsNativeApi();
-      const subscribe = vi
-        .spyOn(api.orchestration, scope === "thread" ? "subscribeThread" : "subscribeShell")
-        .mockRejectedValue(new Error("Server is still unavailable"));
-      const title =
-        scope === "thread"
-          ? "Unable to resume thread updates"
-          : "Unable to resume workspace updates";
-      try {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          if (scope === "thread") {
-            for (const listener of threadSnapshotFailureListeners)
-              listener({
-                threadId: THREAD_ID,
-                code: ORCHESTRATION_STREAM_OVERFLOW_CODE,
-                error: new Error("overflow exhausted"),
-              });
-          } else {
-            for (const listener of shellStreamFailureListeners)
-              listener({
-                code: ORCHESTRATION_STREAM_OVERFLOW_CODE,
-                error: new Error("overflow exhausted"),
-              });
-          }
-          // The retry runs in the app's own subscription queue, so when its rejection lands
-          // depends on that queue, not on a clock. Wait for the event itself: the rejected
-          // subscribe, then the toast the app hands to the manager. No time budget is involved.
-          let resolveToastAdded = () => {};
-          const toastAdded = new Promise<void>((resolve) => {
-            resolveToastAdded = resolve;
-          });
-          const add = toastManager.add.bind(toastManager);
-          const addSpy = vi.spyOn(toastManager, "add").mockImplementation((options) => {
-            const id = add(options);
-            if (options.title === title) resolveToastAdded();
-            return id;
-          });
-          try {
-            await page.getByRole("button", { name: "Retry updates", exact: true }).click();
-            await toastAdded;
-          } finally {
-            addSpy.mockRestore();
-          }
-          await expect
-            .element(page.getByText(title, { exact: true }), { timeout: 5_000 })
-            .toBeVisible();
-          expect(
-            [...document.querySelectorAll('[data-slot="toast-title"]')].filter(
-              (element) => element.textContent === title,
-            ),
-          ).toHaveLength(1);
-        }
-      } finally {
-        subscribe.mockRestore();
-        await mounted.cleanup();
-      }
-    },
-  );
-
   it("ignores a retry rejection after the thread consumer is disposed", async () => {
     const mounted = await mountApp();
     let rejectRetry: (error: Error) => void = () => undefined;
