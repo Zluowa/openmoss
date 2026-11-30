@@ -4,7 +4,7 @@
 // counts, so the heaviest files can land together: on run 44257808420 shard 4/4 drew
 // ProvidersSettingsPanel (96 s), EventRouter (86 s) and ThemeCssHooks (62 s) and took 473 s while
 // shard 2/4 took 189 s. This sequencer assigns files by their recorded time instead, longest first,
-// each to the least-loaded shard (shard 1 starts with the compiler and geometry steps it also runs).
+// each to the least-loaded shard.
 // Every shard computes the same partition, so each file runs exactly once; a file without a record
 // gets the median time. `--shard=k/n` keeps working.
 //

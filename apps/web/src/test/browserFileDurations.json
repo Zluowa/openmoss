@@ -1,7 +1,7 @@
 {
   "//": "Seconds per component browser file from mirror run 44257808420 (main 80e71aff6 + train3, 2026-11-18), as Vitest reported them. Regenerate: node apps/web/src/test/durationShardSequencer.ts <browser job logs...>",
   "perFileOverheadSeconds": 1,
-  "shardOneExtraSeconds": 44,
+  "shardOneExtraSeconds": 0,
   "seconds": {
     "chromium": 9.1,
     "src/components/AnnouncementSheet.browser.tsx": 0.8,
