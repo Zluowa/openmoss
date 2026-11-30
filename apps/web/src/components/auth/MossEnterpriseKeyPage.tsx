@@ -11,7 +11,6 @@ import { Label } from "~/components/ui/label";
 
 import { MossAuthLoading, MossAuthShell } from "./MossAuthShell";
 import { activateMossChatSelection } from "./activateMossChatSelection";
-import { mossAccessLaneSummary } from "./mossAccessLanes.logic";
 import {
   mossEnterpriseKeyErrorMessage,
   mossEnterpriseKeyStatusNotice,
@@ -105,9 +104,6 @@ function EnterpriseKeyForm({
       <Button className="w-full" disabled={pending} size="lg" type="submit">
         {pending ? "正在验证…" : "登录"}
       </Button>
-      <p className="text-center text-ui-sm leading-5 text-muted-foreground">
-        Key 由企业管理员在 Moss 签发，用量按企业合同单独结算
-      </p>
     </form>
   );
 }
@@ -131,7 +127,6 @@ export function MossEnterpriseKeyPage() {
   return (
     <MossAuthShell
       title="使用企业 API Key 登录"
-      description={`${mossAccessLaneSummary("enterprise")}，无需海外网络`}
       footer={
         <span>
           <Link className={linkClassName} to="/login">

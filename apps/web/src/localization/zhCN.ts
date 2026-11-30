@@ -1015,8 +1015,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "For apps without a terminal or chat, like Claude Desktop: run the pairing command in Terminal, then add the JSON below to the app's MCP configuration.":
     "对于没有终端或聊天界面的应用（如 Claude Desktop）：在终端中运行配对命令，然后将下方 JSON 添加到该应用的 MCP 配置中。",
   "Getting started": "快速上手",
-  "Grant each permission with the steps above. If you take longer than 10 minutes, press Set up again.":
-    "按上述步骤授予各项权限。如果超过 10 分钟，请再次点击“设置”。",
   "How this connection appears in Moss. Works with Codex, Claude, and any other MCP-capable agent.":
     "此连接在 Moss 中的显示方式。支持 Codex、Claude 和任何其他支持 MCP 的智能体。",
   "If asked, approve Computer for the task. Use the permission guide when desktop access is missing. Moss may still ask before consequential actions.":
@@ -1047,7 +1045,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Optional access for existing tasks, shared checkouts, or execution without approvals. The safe defaults are recommended.":
     "可选权限：访问现有任务、共享检出或免批准执行。建议使用安全的默认值。",
   "Optional shared credential directory": "可选的共享凭据目录",
-  "Permission granted.": "权限已授予。",
   "Provider account directory": "服务商账号目录",
   "Provider activity": "服务商活动",
   "Read other project tasks": "读取其他项目的任务",
@@ -1344,16 +1341,10 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Play a sound when an AppSnap is captured": "捕捉应用截图时播放提示音",
   "macOS permissions": "macOS 权限",
   "Input Monitoring": "输入监控",
-  "Lets Moss notice the double-Option chord while another app owns the keyboard. Nothing you type is recorded.":
-    "允许 Moss 在其他应用占用键盘时识别双 Option 组合键；不会记录你输入的任何内容。",
   Denied: "已拒绝",
   "Screen Recording": "屏幕录制",
-  "Lets Moss capture an image of the frontmost window. Only the single window you snap is captured, only at the moment you press the chord.":
-    "允许 Moss 捕捉前台窗口图片；只会在你按下组合键的瞬间捕捉该单一窗口。",
-  "Permission status": "权限状态",
   "Grant both permissions to Moss under System Settings → Privacy & Security, then recheck here. macOS may require relaunching the app after a change.":
     "请在“系统设置 → 隐私与安全性”中授予 Moss 两项权限，然后在此重新检查。macOS 在修改后可能要求重新启动应用。",
-  "Recheck permissions": "重新检查权限",
   "Every keyboard shortcut available in Moss, grouped by context.":
     "Moss 的全部键盘快捷键，按使用场景分组。",
   "Search shortcuts": "搜索快捷键",
@@ -1806,8 +1797,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Repository conventions": "仓库约定",
   "In each project, matches recent change descriptions and change request titles.":
     "在每个项目中，参照最近的变更说明和变更请求标题。",
-  "Use default UI font is on; theme fonts are not applied.":
-    "已开启使用默认界面字体，主题字体不会生效。",
   "Accent preview": "强调色预览",
 };
 

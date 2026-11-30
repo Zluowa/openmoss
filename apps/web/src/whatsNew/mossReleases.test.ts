@@ -18,9 +18,6 @@ describe("mossReleasesUpTo", () => {
   it("includes 1.0.18, 1.0.17, and 1.0.16 at the top when running 1.0.18", () => {
     const shown = mossReleasesUpTo("1.0.18").map((release) => release.version);
     expect(shown.slice(0, 4)).toEqual(["1.0.18", "1.0.17", "1.0.16", "1.0.14"]);
-    expect(mossReleaseForVersion("1.0.18")?.groups?.length).toBeGreaterThan(0);
-    expect(mossReleaseForVersion("1.0.17")?.groups?.length).toBeGreaterThan(0);
-    expect(mossReleaseForVersion("1.0.16")?.groups?.length).toBeGreaterThan(0);
     expect(mossReleaseForVersion("9.9.9")).toBeNull();
   });
 

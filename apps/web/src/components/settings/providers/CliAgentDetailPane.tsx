@@ -15,18 +15,11 @@ import { SelectItem } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { agentSettingsAnchorId } from "~/lib/agentInstall";
-import { supportsAgentSignIn } from "~/lib/agentSignIn";
 import { ExternalLinkIcon, SlidersIcon } from "~/lib/icons";
-import { resolveAgentReadiness } from "~/lib/providerAvailability";
-import {
-  PROVIDER_READINESS_LABEL_KEY,
-  providerReadinessDescriptionKey,
-} from "~/lib/providerReadinessCopy";
-import { providerSetupStatusLabel } from "~/lib/providerSetupStatus";
+import { providerReadinessDescriptionKey } from "~/lib/providerReadinessCopy";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import {
-  installedVersionLabel,
   isProviderLatestVersionKnowable,
   isProviderUpdateActive,
   shouldOfferProviderUpdateAction,
@@ -36,6 +29,7 @@ import { AgentInstallButton } from "../AgentInstallButton";
 import { AgentSignInButton } from "../AgentSignInButton";
 import { SettingResetButton, SettingsSelectControl } from "../SettingControls";
 import { SettingsCard, SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
+import { CLI_AGENT_TONE_DOT_CLASS, resolveCliAgentState } from "./cliAgentState";
 import { cliBrandIconId } from "./providerWorkbenchTypes";
 
 const SOURCE_PILL_EASE = [0.32, 0.72, 0, 1] as const;
@@ -53,9 +47,7 @@ export function CliAgentDetailPane(props: {
   readonly mossAuthorized: boolean;
   readonly isInstalled: boolean;
   readonly updating: boolean;
-  readonly checksEnabled: boolean;
   readonly showProviderUpdateStatus: boolean;
-  readonly updateStatusLabel: string | null;
   readonly routingSource: string;
   readonly unifiedProviders: ReadonlyArray<UnifiedModelProviderConfig>;
   readonly advancedOpen: boolean;
@@ -70,79 +62,66 @@ export function CliAgentDetailPane(props: {
   readonly onOpenGuide: () => void;
   readonly onResetProvider: () => void;
   readonly renderUpdateAction: (status: ServerProviderStatus, active: boolean) => ReactNode;
-  readonly renderInstallCommandCard: () => ReactNode;
   readonly renderAccountsControl: () => ReactNode;
 }) {
   const { locale, t, format } = useTranslation();
   const isZh = locale === "zh-CN";
   const reducedMotion = useReducedMotion();
   const providerStatus = props.providerStatus;
-  const readiness =
-    props.enabled && props.statusReconciled && providerStatus
-      ? resolveAgentReadiness(providerStatus)
-      : null;
-  const servedByMoss =
-    props.supportsMossAuth &&
-    props.mossAuthorized &&
-    readiness?.state === "needsLogin" &&
-    props.servedByMoss;
-  const descriptionKey = readiness ? providerReadinessDescriptionKey(readiness) : null;
-  const canSignIn =
-    readiness?.state === "needsLogin" && supportsAgentSignIn(props.provider, providerStatus);
-  const showGuide =
-    readiness?.state === "error" || (readiness?.state === "needsLogin" && !canSignIn);
+  const agentState = resolveCliAgentState({
+    provider: props.provider,
+    enabled: props.enabled,
+    statusReconciled: props.statusReconciled,
+    providerStatus,
+    servedByMoss: props.servedByMoss,
+  });
+  const readiness = agentState.readiness;
+  const descriptionKey =
+    readiness?.state === "error" ? providerReadinessDescriptionKey(readiness) : null;
+  const statusText = descriptionKey
+    ? format(descriptionKey, { provider: props.title })
+    : agentState.labelKey
+      ? t(agentState.labelKey)
+      : isZh
+        ? "已关闭"
+        : "Off";
 
-  const updateAdvisory = providerStatus?.versionAdvisory;
   const updateActive = Boolean(
     (providerStatus && isProviderUpdateActive(providerStatus)) || props.updating,
   );
   const showUpdateButton = providerStatus
-    ? shouldPromptProviderUpdate(providerStatus) &&
-      (props.showProviderUpdateStatus || updateAdvisory?.status === "unknown")
+    ? (shouldPromptProviderUpdate(providerStatus) && props.showProviderUpdateStatus) ||
+      (shouldOfferProviderUpdateAction(providerStatus) &&
+        !isProviderLatestVersionKnowable(providerStatus))
     : false;
-  const showSelfManagedUpdate = providerStatus
-    ? shouldOfferProviderUpdateAction(providerStatus) &&
-      !isProviderLatestVersionKnowable(providerStatus)
-    : false;
-  const isDesktopBundledHint =
-    Boolean(providerStatus?.available) &&
-    Boolean(updateAdvisory) &&
-    !updateAdvisory?.canUpdate &&
-    updateAdvisory?.latestVersionKnowable === true;
-
-  const statusText = servedByMoss
-    ? [
-        t("settings.providers.accounts.connectedViaMoss"),
-        t("chat.modelPicker.source.local"),
-        t("settings.usage.status.notSignedIn"),
-      ].join(" · ")
-    : readiness
-      ? descriptionKey
-        ? format(descriptionKey, { provider: props.title })
-        : t(PROVIDER_READINESS_LABEL_KEY[readiness.state])
-      : providerSetupStatusLabel({
-          status: providerStatus,
-          reconciled: props.statusReconciled,
-          disabled: !props.enabled,
-        });
+  const updateState = providerStatus?.updateState?.status;
+  const rawVersion = providerStatus?.version?.trim();
+  const versionText =
+    updateState === "queued" || updateState === "running" || props.updating
+      ? isZh
+        ? "正在更新…"
+        : "Updating…"
+      : updateState === "failed" || updateState === "unchanged"
+        ? isZh
+          ? "更新没有完成"
+          : "Update didn't finish"
+        : rawVersion
+          ? rawVersion.startsWith("v")
+            ? rawVersion
+            : `v${rawVersion}`
+          : null;
 
   const enabledUnifiedProviders = props.unifiedProviders.filter((item) => item.enabled);
   const selectedUnified = enabledUnifiedProviders.find((item) => item.id === props.routingSource);
   const effectiveSourceId = selectedUnified
     ? selectedUnified.id
-    : props.routingSource === "personal" || !props.supportsMossAuth
+    : props.routingSource === "personal" || !props.supportsMossAuth || !props.mossAuthorized
       ? "personal"
       : "moss";
 
-  const currentVersionLabel = providerStatus
-    ? installedVersionLabel(providerStatus, props.checksEnabled)
-    : null;
-  const showBehindNotice =
-    props.showProviderUpdateStatus && updateAdvisory?.status === "behind_latest";
-
   const selectedSourceContent =
     effectiveSourceId === "personal" ? (
-      <span className="truncate">{isZh ? "本机" : "Local account"}</span>
+      <span className="truncate">{isZh ? "本机账号" : "Local account"}</span>
     ) : selectedUnified ? (
       <span className="flex min-w-0 items-center gap-2">
         <ProviderBrandTile variant="bare" iconId={selectedUnified.iconId} size="sm" />
@@ -151,15 +130,7 @@ export function CliAgentDetailPane(props: {
     ) : (
       <span className="flex min-w-0 items-center gap-2">
         <ProviderBrandTile variant="bare" iconId="moss" size="sm" />
-        <span className="truncate">
-          {!props.mossAuthorized
-            ? isZh
-              ? "Moss · 已关闭"
-              : "Moss · Off"
-            : isZh
-              ? "Moss 托管"
-              : "Moss"}
-        </span>
+        <span className="truncate">Moss</span>
       </span>
     );
 
@@ -170,28 +141,18 @@ export function CliAgentDetailPane(props: {
             id: "moss",
             label: isZh ? "Moss" : "Moss",
             iconId: "moss" as string | null,
-            disabled: !props.mossAuthorized,
           },
         ]
       : []),
-    { id: "personal", label: isZh ? "本机" : "Local", iconId: null, disabled: false },
+    { id: "personal", label: isZh ? "本机账号" : "Local", iconId: null },
     ...enabledUnifiedProviders.map((item) => ({
       id: item.id,
       label: item.name,
       iconId: item.iconId as string | null,
-      disabled: false,
     })),
   ];
 
-  const installCommandNode = props.renderInstallCommandCard();
-
-  const statusDotClass = !props.enabled
-    ? "bg-muted-foreground/35"
-    : readiness?.state === "ready"
-      ? "bg-success"
-      : readiness?.state === "needsLogin"
-        ? "bg-warning"
-        : "bg-muted-foreground/45";
+  const statusDotClass = CLI_AGENT_TONE_DOT_CLASS[agentState.tone];
 
   return (
     <div className="space-y-6" id={agentSettingsAnchorId(props.provider)}>
@@ -212,7 +173,7 @@ export function CliAgentDetailPane(props: {
             <h2 className="text-ui-lg font-medium text-foreground">{props.title}</h2>
             <p
               className="mt-0.5 flex items-center gap-1.5 text-ui-sm text-muted-foreground"
-              data-agent-readiness={servedByMoss ? "moss" : (readiness?.state ?? "unknown")}
+              data-agent-readiness={readiness?.state ?? "unknown"}
             >
               <StatusDot aria-hidden="true" className={statusDotClass} />
               <span>{statusText}</span>
@@ -242,7 +203,7 @@ export function CliAgentDetailPane(props: {
               <TooltipPopup side="top">{t("settings.providers.installation.manage")}</TooltipPopup>
             </Tooltip>
           ) : null}
-          {readiness?.state === "notInstalled" ? (
+          {agentState.action === "install" && readiness ? (
             <AgentInstallButton
               provider={props.provider}
               providerLabel={props.title}
@@ -251,15 +212,14 @@ export function CliAgentDetailPane(props: {
               fallbackUrl={props.setupDocsHref}
             />
           ) : null}
-          {canSignIn ? (
+          {agentState.action === "signIn" ? (
             <AgentSignInButton
               provider={props.provider}
               providerLabel={props.title}
               status={providerStatus}
-              {...(servedByMoss ? { variant: "outline" as const } : {})}
             />
           ) : null}
-          {showGuide ? (
+          {agentState.action === "guide" ? (
             <Button
               type="button"
               variant="outline"
@@ -282,7 +242,7 @@ export function CliAgentDetailPane(props: {
         </div>
       </div>
 
-      <SettingsSection title={isZh ? "配置与状态" : "Configuration"}>
+      <SettingsSection title={isZh ? "设置" : "Settings"}>
         <SettingsRow
           title={isZh ? "模型来源" : "Model source"}
           control={
@@ -294,22 +254,19 @@ export function CliAgentDetailPane(props: {
               >
                 {segmentedOptions.map((option) => {
                   const active = effectiveSourceId === option.id;
-                  const button = (
+                  return (
                     <Button
                       key={option.id}
                       type="button"
                       size="xs"
                       variant="ghost"
-                      disabled={option.disabled}
-                      aria-pressed={active && !option.disabled}
+                      aria-pressed={active}
                       onClick={() => props.onRouteChange(option.id)}
                       className={cn(
                         "relative h-7 rounded-control px-2.5 font-normal transition-colors duration-150",
-                        option.disabled
-                          ? "cursor-not-allowed opacity-50 text-muted-foreground"
-                          : active
-                            ? "text-foreground hover:bg-transparent"
-                            : "text-muted-foreground hover:text-foreground",
+                        active
+                          ? "text-foreground hover:bg-transparent"
+                          : "text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {active ? (
@@ -321,12 +278,7 @@ export function CliAgentDetailPane(props: {
                               ? { duration: 0 }
                               : { duration: 0.16, ease: SOURCE_PILL_EASE }
                           }
-                          className={cn(
-                            "pointer-events-none absolute inset-0 rounded-control border shadow-xs",
-                            option.disabled
-                              ? "border-border/40 bg-background/50"
-                              : "border-border/65 bg-background",
-                          )}
+                          className="pointer-events-none absolute inset-0 rounded-control border border-border/65 bg-background shadow-xs"
                         />
                       ) : null}
                       <span className="relative z-10 flex items-center gap-1.5">
@@ -336,15 +288,6 @@ export function CliAgentDetailPane(props: {
                         <span className="max-w-24 truncate">{option.label}</span>
                       </span>
                     </Button>
-                  );
-                  if (!option.disabled) return button;
-                  return (
-                    <Tooltip key={option.id}>
-                      <TooltipTrigger render={<span className="inline-flex">{button}</span>} />
-                      <TooltipPopup side="top">
-                        {isZh ? "已在 Moss 官方服务中关闭授权" : "Disabled in Moss Managed Service"}
-                      </TooltipPopup>
-                    </Tooltip>
                   );
                 })}
               </div>
@@ -359,23 +302,15 @@ export function CliAgentDetailPane(props: {
                 valueContent={selectedSourceContent}
               >
                 {props.supportsMossAuth ? (
-                  <SelectItem hideIndicator value="moss" disabled={!props.mossAuthorized}>
+                  <SelectItem hideIndicator value="moss">
                     <span className="flex items-center gap-2">
                       <ProviderBrandTile variant="bare" iconId="moss" size="sm" />
-                      <span>
-                        {props.mossAuthorized
-                          ? isZh
-                            ? "Moss 托管"
-                            : "Moss"
-                          : isZh
-                            ? "Moss · 已关闭"
-                            : "Moss · Disabled"}
-                      </span>
+                      <span>Moss</span>
                     </span>
                   </SelectItem>
                 ) : null}
                 <SelectItem hideIndicator value="personal">
-                  <span>{isZh ? "本机" : "Local account"}</span>
+                  <span>{isZh ? "本机账号" : "Local account"}</span>
                 </SelectItem>
                 {enabledUnifiedProviders.map((item) => (
                   <SelectItem hideIndicator key={item.id} value={item.id}>
@@ -390,29 +325,19 @@ export function CliAgentDetailPane(props: {
           }
         />
 
-        <SettingsRow
-          title={isZh ? "版本" : "Version"}
-          description={
-            props.updateStatusLabel ||
-            currentVersionLabel ||
-            (isZh ? "未检测到本地版本" : "No local version detected")
-          }
-          control={
-            (showUpdateButton || showSelfManagedUpdate) && providerStatus ? (
-              props.renderUpdateAction(providerStatus, updateActive)
-            ) : isDesktopBundledHint ? (
-              <span className="text-ui-sm text-muted-foreground">
-                {isZh ? "由桌面应用更新" : "Managed by Desktop app"}
-              </span>
-            ) : showBehindNotice ? (
-              <span className="text-ui-sm text-muted-foreground">
-                {isZh ? "需手动更新" : "Manual update"}
-              </span>
-            ) : null
-          }
-        >
-          {installCommandNode ? <div className="mt-2.5">{installCommandNode}</div> : null}
-        </SettingsRow>
+        {versionText ? (
+          <SettingsRow
+            title={isZh ? "版本" : "Version"}
+            control={
+              <>
+                <span className="text-ui-sm text-muted-foreground">{versionText}</span>
+                {showUpdateButton && providerStatus
+                  ? props.renderUpdateAction(providerStatus, updateActive)
+                  : null}
+              </>
+            }
+          />
+        ) : null}
 
         {providerStatus?.available ? (
           <SettingsRow
@@ -433,7 +358,7 @@ export function CliAgentDetailPane(props: {
           <div className="flex items-center justify-between gap-2 px-1">
             <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-ui-sm font-normal text-muted-foreground transition-colors hover:text-foreground">
               <DisclosureChevron open={props.advancedOpen} className="size-3.5 shrink-0" />
-              <span>{isZh ? "高级设置与账号配置" : "Advanced settings & accounts"}</span>
+              <span>{isZh ? "账号与高级设置" : "Accounts & advanced"}</span>
             </CollapsibleTrigger>
             {props.installFieldsDirty ? (
               <SettingResetButton label={props.title} onClick={props.onResetProvider} />

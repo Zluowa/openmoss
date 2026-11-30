@@ -251,6 +251,8 @@ export interface PluginLibraryHeaderActionsProps extends PluginLibraryCreateCall
   readonly refreshing?: boolean | undefined;
   readonly onManage?: (() => void) | undefined;
   readonly onRefresh: () => void;
+  /** Leaves the refresh out while the page shows a line with its own retry. */
+  readonly hideRefresh?: boolean | undefined;
   readonly createTriggerRef?: RefObject<HTMLButtonElement | null> | undefined;
   /** Codex keeps the page search pill in the same toolbar, before the icon actions. */
   readonly search?: ReactNode;
@@ -436,6 +438,7 @@ export function PluginLibraryHeaderActions({
   refreshing = false,
   onManage,
   onRefresh,
+  hideRefresh = false,
   createTriggerRef,
   search,
   ...createCallbacks
@@ -450,20 +453,22 @@ export function PluginLibraryHeaderActions({
     <div className="flex min-w-0 shrink-0 items-center gap-2">
       {search}
       <div className="flex items-center">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={labels.refresh}
-          title={labels.refresh}
-          aria-busy={refreshing || undefined}
-          disabled={refreshing}
-          onClick={onRefresh}
-          className="sm:size-8"
-        >
-          <RefreshCwIcon
-            className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")}
-          />
-        </Button>
+        {hideRefresh ? null : (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={labels.refresh}
+            title={labels.refresh}
+            aria-busy={refreshing || undefined}
+            disabled={refreshing}
+            onClick={onRefresh}
+            className="sm:size-8"
+          >
+            <RefreshCwIcon
+              className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")}
+            />
+          </Button>
+        )}
         {mode === "browse" && onManage ? (
           <Button
             variant="ghost"
@@ -842,7 +847,7 @@ export function PluginLibraryTwoColumnGrid({ children }: { readonly children: Re
 /**
  * Codex directory row: a borderless 68px row whose hover surface bleeds 10px
  * past the column so the icon stays on the page's text edge. A 36px icon tile,
- * name (with an optional origin badge) over a one-line description, and one
+ * name (with an optional origin badge), over a one-line description where one is given, and one
  * trailing control — "+" before install, "…" once installed, ✓ for skills.
  */
 export function PluginLibraryRow({
@@ -861,7 +866,7 @@ export function PluginLibraryRow({
   glyph: ReactNode;
   title: string;
   titleAccessory?: ReactNode;
-  description: string;
+  description?: string | undefined;
   action: ReactNode;
   onOpen: (trigger: HTMLButtonElement) => void;
   overflow?: ReactNode;
@@ -897,11 +902,16 @@ export function PluginLibraryRow({
             </span>
             {titleAccessory}
           </span>
-          <PluginLibraryOneLineDescription>
-            <span className="text-ui leading-5 text-muted-foreground" data-translation-skip="true">
-              {description}
-            </span>
-          </PluginLibraryOneLineDescription>
+          {description ? (
+            <PluginLibraryOneLineDescription>
+              <span
+                className="text-ui leading-5 text-muted-foreground"
+                data-translation-skip="true"
+              >
+                {description}
+              </span>
+            </PluginLibraryOneLineDescription>
+          ) : null}
         </span>
       </button>
       <div className="flex shrink-0 items-center">

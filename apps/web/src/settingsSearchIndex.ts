@@ -373,7 +373,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   {
     id: "appsnap:permissions",
     section: "appsnap",
-    title: "Permission status",
+    title: "macOS permissions",
     keywords:
       "Input Monitoring and Screen Recording permissions for AppSnap in macOS System Settings. privacy security recheck grant",
     // Renders only in the macOS desktop app, so no stable anchor on other platforms.

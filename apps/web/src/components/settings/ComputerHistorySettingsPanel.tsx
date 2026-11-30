@@ -172,58 +172,53 @@ function AppIcon({
   );
 }
 
+function ComputerHistorySettingsCard({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="computer-history-settings-card flex flex-col overflow-hidden rounded-card border border-[var(--color-border)]"
+      style={{
+        backgroundColor:
+          "var(--color-background-panel, var(--color-background-primary-soft-alpha))",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Off: the same row the on state shows, with Turn on in place of the switch. */
 function OffState({
   disabled,
-  disabledReason,
-  privacyKey,
+  unavailableReason,
   onTurnOn,
   t,
 }: {
   disabled: boolean;
-  disabledReason?: string;
-  /** The one paragraph under the card: what is read and saved on this computer, and its cost. */
-  privacyKey: TranslationKey;
+  /** Set only where Computer History cannot run here. */
+  unavailableReason?: string | undefined;
   onTurnOn: () => void;
   t: (key: TranslationKey) => string;
-  format: (key: TranslationKey, values: Record<string, string | number>) => string;
-  locale: string;
 }) {
-  const turnOn = (
-    <Button
-      variant="default"
-      size="sm"
-      className={COMPUTER_HISTORY_DEFAULT_BUTTON_CLASS_NAME}
-      disabled={disabled}
-      onClick={onTurnOn}
-      data-testid="computer-history-turn-on"
-    >
-      {t("settings.history.turnOnAction")}
-    </Button>
-  );
   return (
     <div className="flex flex-col" data-testid="computer-history-off-state">
-      <section className="flex flex-col items-start rounded-card border border-border bg-[var(--color-background-panel)] px-9 py-[30px] text-start">
-        <h2 className="text-base font-medium leading-6">{t("settings.history.off.title")}</h2>
-        {disabled && disabledReason ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span
-                  className="mt-4 inline-flex cursor-not-allowed rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  tabIndex={0}
-                  data-testid="computer-history-turn-on-unavailable"
-                />
-              }
+      <ComputerHistorySettingsCard>
+        <ComputerHistorySettingsRow
+          title={t("settings.history.title")}
+          description={unavailableReason}
+          control={
+            <Button
+              variant="default"
+              size="sm"
+              className={COMPUTER_HISTORY_DEFAULT_BUTTON_CLASS_NAME}
+              disabled={disabled}
+              onClick={onTurnOn}
+              data-testid="computer-history-turn-on"
             >
-              {turnOn}
-            </TooltipTrigger>
-            <TooltipPopup side="top">{disabledReason}</TooltipPopup>
-          </Tooltip>
-        ) : (
-          <span className="mt-4 inline-flex">{turnOn}</span>
-        )}
-      </section>
-      <p className="mt-[18px] text-ui leading-5 text-muted-foreground">{t(privacyKey)}</p>
+              {t("settings.history.turnOnAction")}
+            </Button>
+          }
+        />
+      </ComputerHistorySettingsCard>
     </div>
   );
 }
@@ -561,7 +556,7 @@ function HistoryApplicationChip({
 
 export function ComputerHistorySettingsPanel() {
   const { handleNewChat } = useHandleNewChat();
-  const { t, format, locale } = useTranslation();
+  const { t, format } = useTranslation();
   const [state, setState] = useState<ComputerHistoryState | null>(null);
   const [entries, setEntries] = useState<ComputerHistoryTimelineEntry[]>([]);
   const [settings, setSettings] = useState<ComputerHistorySettings>(DEFAULT_SETTINGS);
@@ -695,17 +690,6 @@ export function ComputerHistorySettingsPanel() {
   const enabled = state?.enabled === true;
   const captureDetail = state?.captureCapability?.detail ?? "";
   const windowsHistory = captureDetail.startsWith("Windows ");
-  const windowsNoticeKey = captureDetail.startsWith("Windows samples")
-    ? "settings.history.windowsActivity"
-    : captureDetail.startsWith("Windows records")
-      ? "settings.history.windowsMetadata"
-      : null;
-  const offPrivacyKey =
-    windowsNoticeKey === "settings.history.windowsActivity"
-      ? "settings.history.off.windowsActivity"
-      : windowsNoticeKey === "settings.history.windowsMetadata"
-        ? "settings.history.off.windowsMetadata"
-        : "settings.history.off.privacy";
   const timelineGroups = useMemo(() => timelineDayGroups(entries), [entries]);
   const permissionApplications = useMemo(() => {
     const byId = new Map<string, ComputerHistoryApp>();
@@ -1872,19 +1856,11 @@ export function ComputerHistorySettingsPanel() {
   if (!supported || !enabled) {
     return (
       <>
-        {!supported ? (
-          <p className="mb-4 text-ui-lg text-muted-foreground" role="status">
-            {t("settings.history.unavailable")}
-          </p>
-        ) : null}
         <OffState
           disabled={!supported || mutationPending}
-          disabledReason={t("settings.history.unavailable")}
-          privacyKey={offPrivacyKey}
+          unavailableReason={supported ? undefined : t("settings.history.unavailable")}
           onTurnOn={() => setConsentOpen(true)}
           t={t}
-          format={format}
-          locale={locale}
         />
         <ComputerHistoryModal
           open={consentOpen}
@@ -1941,18 +1917,7 @@ export function ComputerHistorySettingsPanel() {
 
   return (
     <div className="flex flex-col gap-8" data-testid="computer-history-settings">
-      {windowsNoticeKey ? (
-        <p className="text-ui text-muted-foreground" role="status">
-          {t(windowsNoticeKey)}
-        </p>
-      ) : null}
-      <div
-        className="computer-history-settings-card flex flex-col overflow-hidden rounded-card border border-[var(--color-border)]"
-        style={{
-          backgroundColor:
-            "var(--color-background-panel, var(--color-background-primary-soft-alpha))",
-        }}
-      >
+      <ComputerHistorySettingsCard>
         <ComputerHistorySettingsRow
           title={t("settings.history.title")}
           control={
@@ -2027,7 +1992,7 @@ export function ComputerHistorySettingsPanel() {
             </Button>
           }
         />
-      </div>
+      </ComputerHistorySettingsCard>
       {renderTimeline()}
       {renderPermissionsModal()}
       <ComputerHistoryModal

@@ -55,7 +55,7 @@ function textContent(markup: string): string {
 }
 
 describe("Moss auth pages", () => {
-  it("makes mainland phone login primary and offers Google and enterprise keys with their reach", async () => {
+  it("makes mainland phone login primary and offers Google and enterprise keys", async () => {
     const markup = await renderWithQueryClient(<MossPhoneLoginPage />, (queryClient) => {
       queryClient.setQueryData(serverMossAccountSessionQueryOptions().queryKey, {
         configured: true,
@@ -70,10 +70,7 @@ describe("Moss auth pages", () => {
     expect(text).toContain("登录 Moss");
     expect(text).toContain("手机号");
     expect(text).toContain("获取验证码");
-    expect(text).toContain("国内模型 · 国内网络直连");
-    expect(text).toContain("其他登录方式");
     expect(text).toContain("使用 Google 继续");
-    expect(text).toContain("全部模型 · 需要可访问海外的网络");
     expect(text).toContain("使用企业 API Key 登录");
     expect(markup).toContain('href="/login/api-key"');
     expect(text).not.toContain("邮箱登录");
@@ -372,7 +369,6 @@ describe("Moss auth pages", () => {
     const text = textContent(markup);
 
     expect(text).toContain("使用企业 API Key 登录");
-    expect(text).toContain("全部模型 · 国内网络直连");
     expect(text).toContain("企业 API Key");
     expect(text).toContain("使用其他方式登录");
     expect(markup.match(/<input\b/gu)).toHaveLength(1);

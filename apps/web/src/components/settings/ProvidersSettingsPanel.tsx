@@ -136,9 +136,10 @@ import {
 } from "./SettingControls";
 import { AddUnifiedProviderDialog } from "./providers/AddUnifiedProviderDialog";
 import { CliAgentDetailPane } from "./providers/CliAgentDetailPane";
-import { MossProviderDetailPane } from "./providers/MossProviderDetailPane";
 import { ProvidersPreferencesPane } from "./providers/ProvidersPreferencesPane";
-import { ProvidersSplitWorkbench } from "./providers/ProvidersSplitWorkbench";
+import { ProvidersHome } from "./providers/ProvidersHome";
+import { ProvidersPage } from "./providers/ProvidersPage";
+import { resolveCliAgentState } from "./providers/cliAgentState";
 import { UnifiedProviderDetailPane } from "./providers/UnifiedProviderDetailPane";
 import {
   resolveEffectiveCliSourceUi,
@@ -687,51 +688,6 @@ function SortableProviderVisibilityRow(props: {
           }
         />
       </div>
-    </div>
-  );
-}
-
-// Renders `code` spans from a localized note without letting translations carry markup.
-function renderInlineCode(text: string): ReactNode {
-  const segments = text.split("`");
-  if (segments.length < 3) return text;
-  return segments.map((segment, index) =>
-    index % 2 === 1 ? (
-      <code key={index} className="font-mono text-[0.92em]">
-        {segment}
-      </code>
-    ) : (
-      segment
-    ),
-  );
-}
-
-function ProviderInstallCommandCard({ install }: { install: ProviderInstallCommand }) {
-  const { t } = useTranslation();
-  return (
-    <div className={cn(SETTINGS_OUTLINED_SURFACE_CLASS_NAME, "px-3 py-2.5")}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <span className="shrink-0 text-ui leading-snug font-medium text-foreground">
-          {t("settings.providers.install.commandLabel")}
-        </span>
-        <div className="flex min-w-0 items-center gap-2 sm:max-w-[70%]">
-          <code className="min-w-0 flex-1 truncate rounded-control border border-border/70 bg-background/60 px-2.5 py-1.5 font-mono text-ui-sm">
-            {install.command}
-          </code>
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            aria-label={t("settings.providers.install.copyCommandAria")}
-            onClick={() => void copyTextToClipboard(install.command)}
-          >
-            <CopyIcon className="size-4" />
-          </Button>
-        </div>
-      </div>
-      <p className="mt-2 text-ui-sm leading-snug text-muted-foreground">
-        {renderInlineCode(t(install.noteKey))}
-      </p>
     </div>
   );
 }
@@ -1823,7 +1779,7 @@ export function ProvidersSettingsPanel({
   providerTarget = null,
   resetEpoch,
 }: ProvidersSettingsPanelProps) {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const queryClient = useQueryClient();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const localProviderStatuses = useProviderStatusesForLocalConfig();
@@ -1835,7 +1791,7 @@ export function ProvidersSettingsPanel({
   const [selection, setSelection] = useState<ProviderWorkbenchSelection>(() =>
     providerTarget && isMossActiveProvider(providerTarget)
       ? { kind: "cli", provider: providerTarget }
-      : { kind: "moss" },
+      : { kind: "home" },
   );
   const [addUnifiedDialogOpen, setAddUnifiedDialogOpen] = useState(false);
   const [openInstallProviders, setOpenInstallProviders] = useState<Record<ProviderKind, boolean>>(
@@ -1849,7 +1805,6 @@ export function ProvidersSettingsPanel({
   );
   const providerEnablementMutationInFlightRef = useRef(false);
   const [providerEnablementMutationPending, setProviderEnablementMutationPending] = useState(false);
-  const [disabledProvidersOpen, setDisabledProvidersOpen] = useState(false);
   const [installationProvider, setInstallationProvider] = useState<ProviderKind | null>(null);
   const installedProviderRef = useRef(new Set<ProviderKind>());
   for (const status of serverConfigQuery.data?.providers ?? []) {
@@ -2009,6 +1964,14 @@ export function ProvidersSettingsPanel({
 
   const routeCliSource = useCallback(
     async (driver: ProviderKind, source: string) => {
+      if (source === "moss") {
+        updateSettings({
+          mossCliModelAuthEnabled: true,
+          mossCliModelAuthDisabledProviders: settings.mossCliModelAuthDisabledProviders.filter(
+            (entry) => entry !== driver,
+          ),
+        });
+      }
       await ensureNativeApi().server.updateSettings({
         unifiedProviderByCli: {
           ...unifiedProviderByCli,
@@ -2017,7 +1980,27 @@ export function ProvidersSettingsPanel({
       });
       await invalidateServerSettingsAndConfig();
     },
-    [invalidateServerSettingsAndConfig, unifiedProviderByCli],
+    [
+      invalidateServerSettingsAndConfig,
+      settings.mossCliModelAuthDisabledProviders,
+      unifiedProviderByCli,
+      updateSettings,
+    ],
+  );
+
+  // One source for every agent: choosing it clears the per-agent choices.
+  const setAgentsSource = useCallback(
+    async (source: string) => {
+      if (source === "moss") {
+        updateSettings({ mossCliModelAuthEnabled: true, mossCliModelAuthDisabledProviders: [] });
+      }
+      await ensureNativeApi().server.updateSettings({
+        defaultUnifiedProviderId: source === "moss" ? null : source,
+        unifiedProviderByCli: {},
+      });
+      await invalidateServerSettingsAndConfig();
+    },
+    [invalidateServerSettingsAndConfig, updateSettings],
   );
 
   const setDefaultUnifiedProvider = useCallback(
@@ -2047,17 +2030,13 @@ export function ProvidersSettingsPanel({
 
   useSettingsRestoreSignal(resetEpoch, () => {
     setOpenInstallProviders(createClosedProviderInstallDisclosureState());
-    setDisabledProvidersOpen(false);
   });
 
   useEffect(() => {
     if (!active || !providerTarget || !isMossActiveProvider(providerTarget)) return;
     setSelection({ kind: "cli", provider: providerTarget });
-    if (disabledProviderSet.has(providerTarget)) {
-      setDisabledProvidersOpen(true);
-    }
     setOpenInstallProviders((current) => ({ ...current, [providerTarget]: true }));
-  }, [active, disabledProviderSet, providerTarget]);
+  }, [active, providerTarget]);
 
   const handleProviderOrderDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -2167,15 +2146,6 @@ export function ProvidersSettingsPanel({
         serverSettings: providerUpdateServerSettings,
       })
     : false;
-  const selectedCliAdvisory = selectedCliEffectiveStatus?.versionAdvisory;
-  const selectedCliUpdateLabel = selectedCliEffectiveStatus
-    ? !settings.enableProviderUpdateChecks
-      ? installedVersionLabel(selectedCliEffectiveStatus, false)
-      : selectedCliAdvisory?.status === "behind_latest" && !selectedCliShowUpdateStatus
-        ? null
-        : providerUpdateStatusLabel(selectedCliEffectiveStatus)
-    : null;
-
   const resetSingleProviderConfig = (config: ProviderInstallSettings) => {
     const fieldPatch = Object.fromEntries(
       config.fields.map((field) => [field.settingsKey, defaults[field.settingsKey]]),
@@ -2207,7 +2177,7 @@ export function ProvidersSettingsPanel({
         unifiedProviderByCli={unifiedProviderByCli}
         onUpdated={invalidateServerSettingsAndConfig}
         onDeleted={async () => {
-          setSelection({ kind: "moss" });
+          setSelection({ kind: "home" });
           await invalidateServerSettingsAndConfig();
         }}
         onRouteCli={routeCliSource}
@@ -2235,9 +2205,7 @@ export function ProvidersSettingsPanel({
         mossAuthorized={isMossManagedCliAuthorized(settings, selectedCli)}
         isInstalled={installedProviderRef.current.has(selectedCli)}
         updating={updatingProviders.has(instanceKey)}
-        checksEnabled={settings.enableProviderUpdateChecks}
         showProviderUpdateStatus={selectedCliShowUpdateStatus}
-        updateStatusLabel={selectedCliUpdateLabel}
         routingSource={resolveEffectiveCliSourceUi({
           defaultUnifiedProviderId,
           unifiedProviderByCli,
@@ -2282,20 +2250,6 @@ export function ProvidersSettingsPanel({
             onUpdate={(provider, id) => void runProviderUpdate(provider, id)}
           />
         )}
-        renderInstallCommandCard={() =>
-          installConfig.install ? (
-            <ProviderInstallCommandCard
-              install={
-                versionStatus?.versionAdvisory?.packageChannel === "cn-mirror"
-                  ? {
-                      ...installConfig.install,
-                      command: withCnMirrorRegistry(installConfig.install.command),
-                    }
-                  : installConfig.install
-              }
-            />
-          ) : null
-        }
         renderAccountsControl={() => (
           <ProviderAccountsControl
             key={selectedCli}
@@ -2374,36 +2328,49 @@ export function ProvidersSettingsPanel({
       />
     );
   } else {
+    const normalizedDefault = defaultUnifiedProviderId?.trim().replace(/^unified:/, "") || "moss";
     detailPaneContent = (
-      <MossProviderDetailPane
-        activeCliProviders={activeCliProviders}
+      <ProvidersHome
+        source={
+          normalizedDefault === "moss" && !settings.mossCliModelAuthEnabled
+            ? "personal"
+            : normalizedDefault
+        }
+        onSourceChange={(source) => void setAgentsSource(source)}
         unifiedProviders={unifiedProviders}
-        defaultUnifiedProviderId={defaultUnifiedProviderId}
-        unifiedProviderByCli={unifiedProviderByCli}
-        mossCliModelAuthEnabled={settings.mossCliModelAuthEnabled}
-        mossCliModelAuthDisabledProviders={settings.mossCliModelAuthDisabledProviders}
-        onToggleMossCliModelAuth={(enabled) => updateSettings({ mossCliModelAuthEnabled: enabled })}
-        onToggleMossCliProviderAuth={(provider, allowed) =>
-          updateSettings({
-            mossCliModelAuthDisabledProviders: setProviderListMembership(
-              settings.mossCliModelAuthDisabledProviders,
-              provider,
-              !allowed,
-            ),
-          })
-        }
-        onSetAllMossCliProvidersAuth={(allowAll) =>
-          updateSettings({
-            mossCliModelAuthDisabledProviders: allowAll
-              ? []
-              : [...MOSS_SERVER_AUTHORIZED_CLI_DRIVERS],
-          })
-        }
-        onSelectCli={(provider) => setSelection({ kind: "cli", provider })}
-        onAddUnifiedProvider={() => setAddUnifiedDialogOpen(true)}
+        cliRows={[...enabledProviderOptions, ...disabledProviderOptions].map((option) => {
+          const providerStatus = providerStatusByProvider.get(option.provider);
+          return {
+            provider: option.provider,
+            title: option.title,
+            setupDocsHref: option.setupDocsHref,
+            providerStatus,
+            state: resolveCliAgentState({
+              provider: option.provider,
+              enabled: !disabledProviderSet.has(option.provider),
+              statusReconciled: providerStatusesReconciled,
+              providerStatus,
+              servedByMoss: servedByMossProviders.has(option.provider),
+            }),
+          };
+        })}
+        onOpenUnified={(id) => setSelection({ kind: "unified", id })}
+        onOpenCli={(provider) => setSelection({ kind: "cli", provider })}
+        onOpenPreferences={() => setSelection({ kind: "preferences" })}
       />
     );
   }
+
+  const detailTitle =
+    selection.kind === "unified" && selectedUnifiedProvider
+      ? selectedUnifiedProvider.name
+      : selection.kind === "cli" && selectedCliOption
+        ? selectedCliOption.title
+        : selection.kind === "preferences"
+          ? locale === "zh-CN"
+            ? "偏好与默认设置"
+            : "Preferences & defaults"
+          : null;
 
   return (
     <>
@@ -2436,25 +2403,15 @@ export function ProvidersSettingsPanel({
         }}
       />
 
-      <ProvidersSplitWorkbench
-        selection={selection}
-        onSelect={setSelection}
-        unifiedProviders={unifiedProviders}
-        defaultUnifiedProviderId={defaultUnifiedProviderId}
-        unifiedProviderByCli={unifiedProviderByCli}
-        mossCliModelAuthEnabled={settings.mossCliModelAuthEnabled}
-        enabledCliOptions={enabledProviderOptions}
-        disabledCliOptions={disabledProviderOptions}
-        disabledOpen={disabledProvidersOpen}
-        onDisabledOpenChange={setDisabledProvidersOpen}
-        providerStatusByProvider={providerStatusByProvider}
-        statusReconciled={providerStatusesReconciled}
-        refreshingProviders={refreshingProviders}
-        onRefreshProviders={() => void refreshProviders()}
-        onOpenAddProvider={() => setAddUnifiedDialogOpen(true)}
+      <ProvidersPage
+        detailTitle={detailTitle}
+        onBack={() => setSelection({ kind: "home" })}
+        refreshing={refreshingProviders}
+        onRefresh={() => void refreshProviders()}
+        onAddProvider={() => setAddUnifiedDialogOpen(true)}
       >
         {detailPaneContent}
-      </ProvidersSplitWorkbench>
+      </ProvidersPage>
     </>
   );
 }

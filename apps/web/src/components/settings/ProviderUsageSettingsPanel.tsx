@@ -17,7 +17,6 @@ import {
 } from "@moss/contracts";
 import {
   providerUsageDisplayName,
-  providerUsageNeedsAuthDetail,
   selectVisibleProviderUsageSnapshots,
 } from "@moss/shared/providerUsage";
 import { deriveProviderInstances } from "@moss/shared/providerInstances";
@@ -72,6 +71,9 @@ import {
   serverSettingsQueryOptions,
 } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
+import { supportsAgentSignIn } from "~/lib/agentSignIn";
+import { providerUsageStatusLineKey } from "~/lib/providerUsageStatusLine";
+import { AgentSignInButton } from "./AgentSignInButton";
 import { closeSettings } from "~/settingsDialogStore";
 import { useStore } from "~/store";
 import { createAccountRateLimitThreadsSelector } from "~/storeSelectors";
@@ -474,11 +476,19 @@ function ProviderUsageCard({
             ) : null}
           </>
         ) : showsStatusDescription ? (
-          <p id={descriptionId} className="text-ui-sm leading-relaxed text-muted-foreground">
-            {status === "ok"
-              ? t("settings.usage.noData")
-              : (snapshot.detail ?? providerUsageNeedsAuthDetail(provider))}
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p id={descriptionId} className="text-ui-sm text-muted-foreground">
+              {t(providerUsageStatusLineKey(snapshot.status) ?? "settings.usage.noData")}
+            </p>
+            {status === "needs-auth" && supportsAgentSignIn(provider, undefined) ? (
+              <AgentSignInButton
+                provider={provider}
+                providerLabel={providerName}
+                status={undefined}
+                variant="outline"
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
     </SettingsCard>

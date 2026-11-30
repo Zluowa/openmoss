@@ -198,7 +198,7 @@ describe("buildShortcutEditorRows", () => {
     expect(rows.find((row) => row.id === "thread.jump.1")?.isDefault).toBe(true);
   });
 
-  it("finds rows by name, description, or shortcut", () => {
+  it("finds rows by name or shortcut", () => {
     const rows = buildShortcutEditorRows(sourceWith());
 
     expect(filterShortcutEditorRows(rows, "toggle terminal").map((row) => row.id)).toEqual([

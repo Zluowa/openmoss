@@ -70,9 +70,6 @@ export function MossAccessLanesPanel({
         <h2 id="moss-access-lanes-heading" className="text-ui-lg font-medium">
           登录方式
         </h2>
-        <p className="mt-1 text-ui-lg leading-6 text-muted-foreground">
-          同一时间只有一种方式为 Moss 提供模型。
-        </p>
       </header>
       <ul className="divide-y divide-border/70">
         {MOSS_ACCESS_LANES.map((lane) => {

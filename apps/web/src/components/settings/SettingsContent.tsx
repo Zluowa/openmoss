@@ -1057,7 +1057,6 @@ export function SettingsContent({
           {supportsCustomTitleBarSetting ? (
             <SettingsRow
               title="Use custom title bar"
-              description={customTitleBarRestartRequired ? "Restart Moss to apply." : undefined}
               status={customTitleBarRestartRequired ? "Restart required" : undefined}
               resetAction={
                 settings.useCustomTitleBar !== defaults.useCustomTitleBar ? (
@@ -1709,22 +1708,13 @@ export function SettingsContent({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         ref={pageScrollRef}
-        className={cn(
-          "min-h-0 flex-1",
-          activeSection === "providers"
-            ? "flex flex-col overflow-hidden"
-            : "overflow-y-auto [scrollbar-gutter:stable]",
-        )}
+        className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
         data-testid="settings-page-scroll"
       >
         <div
           className={cn(
             "mx-auto w-full",
-            activeSection === "providers"
-              ? "flex min-h-0 flex-1 flex-col overflow-hidden"
-              : activeSection === "plugins"
-                ? "pb-12"
-                : "max-w-[46rem] px-8 pt-7 pb-12",
+            activeSection === "plugins" ? "pb-12" : "max-w-[46rem] px-8 pt-7 pb-12",
           )}
           data-settings-section={activeSection}
         >

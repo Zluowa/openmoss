@@ -13,6 +13,7 @@ import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState }
 
 import { getCustomBinaryPathForProvider, useAppSettings } from "~/appSettings";
 import { ProviderIcon } from "~/components/ProviderIcon";
+import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Skeleton } from "~/components/ui/skeleton";
 import { StatusDot } from "~/components/ui/status-chip";
@@ -383,18 +384,16 @@ export function ProvidersStep(props: { readonly detection: ProviderDetection }) 
               ? t("onboarding.providers.failed")
               : null}
         </span>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           disabled={detection.detecting}
-          className="inline-flex cursor-interaction items-center gap-1.5 text-foreground/70 transition-colors hover:text-foreground disabled:opacity-60 motion-reduce:transition-none"
           onClick={() => void detection.detect()}
         >
-          <RefreshCwIcon
-            className={cn("size-ui-icon-sm", detection.detecting && "animate-spin")}
-            aria-hidden
-          />
+          <RefreshCwIcon className={cn(detection.detecting && "animate-spin")} aria-hidden />
           {t("onboarding.providers.redetect")}
-        </button>
+        </Button>
       </div>
     </div>
   );

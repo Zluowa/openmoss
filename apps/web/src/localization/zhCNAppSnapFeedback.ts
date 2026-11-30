@@ -20,7 +20,6 @@ const EXACT_TRANSLATIONS: Readonly<Record<string, string>> = {
   Shortcut: "快捷键",
   Destination: "发送位置",
   "Capture sound": "截图提示音",
-  "Permission status": "权限状态",
   Capture: "截图",
   "Available on macOS only": "仅可在 macOS 上使用",
   "Computer control is not ready for AppSnap on Windows yet.":
@@ -35,8 +34,6 @@ const EXACT_TRANSLATIONS: Readonly<Record<string, string>> = {
   "Permission setup required": "需要完成权限设置",
   Granted: "已授权",
   Denied: "已拒绝",
-  "Not requested yet": "尚未请求",
-  Restricted: "受限制",
   Unknown: "未知",
   "AppSnap unavailable": "应用截图（AppSnap）不可用",
   "Finish AppSnap setup": "完成应用截图（AppSnap）设置",
@@ -44,7 +41,6 @@ const EXACT_TRANSLATIONS: Readonly<Record<string, string>> = {
   "AppSnap setup failed": "应用截图（AppSnap）设置失败",
   "Could not configure AppSnap.": "无法配置应用截图（AppSnap）。",
   "Could not check AppSnap permissions": "无法检查应用截图（AppSnap）权限",
-  "Permission check failed.": "权限检查失败。",
   "Take an AppSnap to show your agent another app's window":
     "使用应用截图（AppSnap）向智能体展示其他应用的窗口",
   "Press both": "同时按下",
@@ -75,7 +71,6 @@ const EXACT_TRANSLATIONS: Readonly<Record<string, string>> = {
   "macOS permissions": "macOS 权限",
   "Input Monitoring": "输入监控",
   "Screen Recording": "屏幕录制",
-  "Recheck permissions": "重新检查权限",
 
   // First-run AppSnap introduction.
   "AppSnap is ready!": "应用截图（AppSnap）已就绪！",

@@ -529,7 +529,6 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
     try {
       await expect.element(page.getByTestId("settings-account-phone")).toBeVisible();
       await expect.element(page.getByText("+8613800138000 · 手机号已验证")).toBeVisible();
-      await expect.element(page.getByText("国内账号服务")).toBeVisible();
       await expect.element(page.getByText("登录方式")).toBeVisible();
       await expect.element(page.getByText("会员与积分")).toBeVisible();
       // Settings one-set 3/5: one line under the header says how usage is charged.

@@ -77,7 +77,6 @@ export function AppSnapShortcutControl({
   shortcut,
   platform: platformProp,
   enabled,
-  reserved,
   stateError,
   keybindings,
   onSaved,
@@ -85,7 +84,6 @@ export function AppSnapShortcutControl({
   shortcut: DesktopAppSnapShortcut;
   platform?: DesktopAppSnapPlatform;
   enabled: boolean;
-  reserved: boolean;
   stateError?: string | null;
   keybindings: ResolvedKeybindingsConfig;
   onSaved: (shortcut: DesktopAppSnapShortcut, state: DesktopAppSnapState) => void;
@@ -274,17 +272,12 @@ export function AppSnapShortcutControl({
           : checkState.availability.reason
         : changed
           ? "Check a new combination before saving."
-          : activeError
-            ? activeError
-            : reserved && candidate.kind === "key-chord"
-              ? "Active and ready"
-              : "Current shortcut";
+          : activeError;
 
   const statusToneClassName =
     checkState.availability?.available === false || Boolean(activeError)
       ? "text-destructive"
-      : checkState.availability?.available === true ||
-          (!capture.capturing && !changed && reserved && candidate.kind === "key-chord")
+      : checkState.availability?.available === true
         ? "text-[var(--color-status-success)]"
         : "text-muted-foreground";
 
@@ -349,12 +342,14 @@ export function AppSnapShortcutControl({
           </Button>
         ) : null}
       </div>
-      <span
-        role="status"
-        className={cn("max-w-72 text-left text-ui-xs sm:text-right", statusToneClassName)}
-      >
-        {statusText}
-      </span>
+      {statusText ? (
+        <span
+          role="status"
+          className={cn("max-w-72 text-left text-ui-xs sm:text-right", statusToneClassName)}
+        >
+          {statusText}
+        </span>
+      ) : null}
     </div>
   );
 }

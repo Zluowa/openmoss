@@ -33,7 +33,6 @@ import { serverConfigQueryOptions, serverQueryKeys } from "~/lib/serverReactQuer
 import { cn, getNavigatorPlatform } from "~/lib/utils";
 import {
   SETTINGS_CARD_ROW_CLASS_NAME,
-  SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME,
   SETTINGS_CARD_ROW_TITLE_CLASS_NAME,
 } from "~/settingsPanelStyles";
 import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
@@ -223,9 +222,6 @@ function ShortcutRow({
     >
       <div className="min-w-0 flex-1 basis-48">
         <div className={cn(SETTINGS_CARD_ROW_TITLE_CLASS_NAME, "leading-snug")}>{row.label}</div>
-        <div className={cn(SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME, "text-ui-sm leading-snug")}>
-          {row.description}
-        </div>
       </div>
       <div className="flex min-w-0 max-w-full flex-col gap-0.5">
         {row.bindings.length > 0 ? (

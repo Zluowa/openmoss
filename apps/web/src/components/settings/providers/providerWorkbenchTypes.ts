@@ -5,7 +5,7 @@ import type {
 } from "@moss/contracts";
 
 export type ProviderWorkbenchSelection =
-  | { readonly kind: "moss" }
+  | { readonly kind: "home" }
   | { readonly kind: "unified"; readonly id: string }
   | { readonly kind: "cli"; readonly provider: ProviderKind }
   | { readonly kind: "preferences" };

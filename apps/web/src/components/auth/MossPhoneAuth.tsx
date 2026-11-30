@@ -20,7 +20,6 @@ import {
 import { MOSS_IMMEDIATE_MODEL_SELECTION } from "./activateMossChatSelection";
 import { MossAuthLoading, MossAuthShell } from "./MossAuthShell";
 import { MossGoogleOAuthButton } from "./MossGoogleOAuth";
-import { mossAccessLaneSummary } from "./mossAccessLanes.logic";
 import {
   normalizeMainlandPhoneInput,
   phoneAuthErrorMessageKey,
@@ -248,9 +247,6 @@ export function MossPhoneLoginForm({
       <Button className="w-full" disabled={pending} size="lg" type="submit">
         {pending ? (challenge ? "正在登录…" : "正在发送…") : challenge ? "登录" : "获取验证码"}
       </Button>
-      <p className="text-center text-ui-sm leading-5 text-muted-foreground">
-        首次验证将自动创建 Moss 账号 · 短信服务由提市科技提供
-      </p>
     </form>
   );
 }
@@ -322,11 +318,7 @@ export function MossPhoneLoginPage({
     : restorationError;
 
   return (
-    <MossAuthShell
-      backToApp
-      title="登录 Moss"
-      description={`中国大陆手机号 · ${mossAccessLaneSummary("cn")}`}
-    >
+    <MossAuthShell backToApp title="登录 Moss">
       <div className="flex min-w-0 flex-col gap-5">
         {authenticatedSurface === "preparing" ? (
           <MossAuthLoading label="正在进入 Moss…" />
@@ -381,38 +373,15 @@ export function MossPhoneLoginPage({
   );
 }
 
-function LoginLaneCaption({ children }: { readonly children: string }) {
-  return <p className="text-center text-ui-sm leading-5 text-muted-foreground">{children}</p>;
-}
-
-/**
- * The other two sign-in lanes, offered as another way to sign in:
- * Google reaches every vendor over the user's own overseas network; an
- * enterprise key reaches every vendor through the mainland gateway.
- */
+/** The other two sign-in lanes: Google and an enterprise key. */
 export function MossOtherLoginOptions() {
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex items-center gap-3 text-ui-sm text-muted-foreground" role="separator">
-        <span className="h-px flex-1 bg-border" />
-        其他登录方式
-        <span className="h-px flex-1 bg-border" />
-      </div>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <MossGoogleOAuthButton />
-        <LoginLaneCaption>{mossAccessLaneSummary("global")}</LoginLaneCaption>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <Button
-          className="w-full"
-          render={<Link to="/login/api-key" />}
-          size="lg"
-          variant="outline"
-        >
-          使用企业 API Key 登录
-        </Button>
-        <LoginLaneCaption>{`${mossAccessLaneSummary("enterprise")}，适合团队与企业`}</LoginLaneCaption>
-      </div>
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="h-px bg-border" role="separator" />
+      <MossGoogleOAuthButton />
+      <Button className="w-full" render={<Link to="/login/api-key" />} size="lg" variant="outline">
+        使用企业 API Key 登录
+      </Button>
     </div>
   );
 }

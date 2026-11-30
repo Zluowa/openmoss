@@ -358,7 +358,6 @@ export function ComputerSettingsPanel({
           onStateChange={setAppSnapState}
           guidePane={guidePane}
           onGuidePaneChange={setGuidePane}
-          showRecheck={false}
         />
       ) : null}
 

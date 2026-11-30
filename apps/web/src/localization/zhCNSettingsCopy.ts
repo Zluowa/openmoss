@@ -57,7 +57,6 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "The window frame updates the next time Moss launches.": "下次启动 Moss 时更新窗口边框。",
   "Could not update title bar": "无法更新标题栏",
   "Restart required": "需要重启",
-  "Restart Moss to apply.": "重启 Moss 后生效。",
   "App icon": "应用图标",
   Solid: "不透明",
   Translucent: "半透明",
@@ -157,18 +156,7 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Hide guide": "隐藏指南",
   "Show history": "显示历史记录",
   "Hide history": "隐藏历史记录",
-  "Watching for the change — this page updates automatically.": "正在等待更改，此页面会自动更新。",
-  "Lets Moss move the pointer, click, and type on your behalf. Nothing is driven unless you authorize a Computer task.":
-    "允许 Moss 代你移动指针、点击和输入。只有你授权电脑任务后才会操作。",
-  "Lets Moss capture windows and the desktop so the agent can see what it is driving.":
-    "允许 Moss 捕获窗口和桌面，让智能体能看到它正在操作的内容。",
-  "Lets Moss detect Escape and pause when you take over during a Computer task. This does not enable the AppSnap shortcut.":
-    "允许 Moss 检测 Esc 键，在你接管电脑任务时暂停。这不会启用应用截图快捷键。",
   "Permission granted": "已授予权限",
-  "Permissions unchanged": "权限没有变化",
-  "Use Grant next to a permission to walk through setup.": "点击权限旁边的“授予”，按步骤完成设置。",
-  "Could not check permissions": "无法检查权限",
-  "Rechecking…": "正在重新检查…",
   "Could not check this shortcut.": "无法检查这个快捷键。",
   "That key isn't supported — try another.": "不支持这个按键，请换一个。",
   "Hold ⌘, ⌃, ⌥ or ⇧ first, then press the other key.": "先按住 ⌘、⌃、⌥ 或 ⇧，再按另一个键。",
@@ -556,17 +544,11 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   // AppSnap and computer control
   "Press your two-key shortcut while any app is frontmost. Moss captures that window as an image, brings itself forward, and attaches the snap to a task composer — the capture stays on this device until you send the message.":
     "在任意应用位于最前方时，按下你设置的双键快捷键。Moss 会将该窗口截为图像、切回前台并附加到任务输入框；发送消息之前，截图仅保存在此设备上。",
-  "Current shortcut": "当前快捷键",
-  "Active and ready": "已生效",
   "Available and reserved": "已生效",
   "AppSnap shortcut saved": "应用快照快捷键已保存",
   "AppSnap shortcut saved, but unavailable": "应用快照快捷键已保存，但暂不可用",
   "The shortcut is reserved while AppSnap is enabled.": "开启应用快照期间，此快捷键会保持生效。",
   "The shortcut will be reserved when you enable AppSnap.": "开启应用快照后，此快捷键将自动生效。",
-  "Capture any window with a shortcut": "用快捷键随时截取最前方的窗口",
-  "Snap the window in front straight into your task without switching away first.":
-    "无需先切回 Moss，按下快捷键即可把最前方的窗口画面直接加入任务。",
-  "Press this shortcut from any app": "在任意应用中按下此快捷键",
   "AppSnap needs attention": "应用快照需要处理",
   "Starting…": "正在启动…",
   "Choose an available shortcut in Settings, then try again.":
@@ -617,8 +599,6 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Computer control is not ready for AppSnap on Windows yet.":
     "电脑操控尚未就绪，暂时无法在 Windows 上使用应用快照。",
   "Record AppSnap shortcut": "录制应用快照快捷键",
-  "Still denied after an update or rebuild? Remove this app from the list and add this copy again. Complete any macOS authentication, and restart if macOS asks you to quit and reopen.":
-    "更新或重新构建后仍被拒绝？请把这个应用从列表中移除，再重新添加这个副本。完成 macOS 要求的身份验证；如果 macOS 要求退出并重新打开，请重启。",
   Grant: "授权",
   "AppSnap is separate: it attaches a window image without giving the agent control.":
     "应用截图是单独的功能：它只附加窗口图像，不会把控制权交给智能体。",
@@ -825,16 +805,11 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Reconnecting…": "正在重新连接…",
   "Allow access": "允许访问",
   "Show Moss the window in front": "把最前面的窗口给 Moss 看",
-  "Moss sees the window's picture and text, even the part you'd scroll to.":
-    "快照包含窗口的画面和文字，连要滚动才能看到的部分也在内。",
-  "AppSnap works in the Moss desktop app.": "应用快照只能在 Moss 桌面版中使用。",
   "Turn on AppSnap": "开启应用快照",
   "Works in the Moss desktop app": "在 Moss 桌面版中可用",
-  "On while Moss is open": "Moss 打开时可用",
   "Needs your permission": "需要你的允许",
   "Press both keys at once": "同时按下两个键",
   "Send to": "发送到",
-  "The task you just used, or a new one": "刚用过的任务，或新建一个",
   "Play sound": "播放音效",
   "Current version": "当前版本",
   "Release notes": "更新记录",

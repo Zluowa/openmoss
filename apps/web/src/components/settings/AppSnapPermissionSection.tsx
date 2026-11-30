@@ -1,5 +1,5 @@
 // FILE: AppSnapPermissionSection.tsx
-// Purpose: The single guided macOS permission checklist — per-pane Grant buttons that deep-link
+// Purpose: The single macOS permission checklist — per-pane Grant buttons that deep-link
 //          System Settings, run the floating GrantCoach, and poll until the grant lands. Shared
 //          by AppSnap (Input Monitoring + Screen Recording) and Computer control
 //          (Accessibility + Screen Recording + Input Monitoring).
@@ -11,37 +11,22 @@ import {
   type DesktopAppSnapSettingsPane,
   type DesktopAppSnapState,
 } from "@moss/contracts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
-import { createLatestAppSnapRequestGuard } from "~/appSnap.logic";
-import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
-import { StatusDot } from "~/components/ui/status-chip";
 import { toastManager } from "~/components/ui/toast";
-import { AppSnapPermissionGuide } from "./AppSnapPermissionGuide";
 import { SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
 
 export interface AppSnapPermissionPaneDescriptor {
   readonly pane: DesktopAppSnapSettingsPane;
   readonly title: string;
-  readonly description: string;
 }
 
 /** The AppSnap panel's rows: the legacy pair the feature itself needs. */
 export const APP_SNAP_PERMISSION_PANES: readonly AppSnapPermissionPaneDescriptor[] = [
-  {
-    pane: "input-monitoring",
-    title: "Input Monitoring",
-    description:
-      "Lets Moss notice the double-Option chord while another app owns the keyboard. Nothing you type is recorded.",
-  },
-  {
-    pane: "screen-recording",
-    title: "Screen Recording",
-    description:
-      "Lets Moss capture an image of the frontmost window. Only the single window you snap is captured, only at the moment you press the chord.",
-  },
+  { pane: "input-monitoring", title: "Input Monitoring" },
+  { pane: "screen-recording", title: "Screen Recording" },
 ];
 
 /**
@@ -50,57 +35,16 @@ export const APP_SNAP_PERMISSION_PANES: readonly AppSnapPermissionPaneDescriptor
  * `@moss/shared/computerGrants`.
  */
 export const COMPUTER_PERMISSION_PANES: readonly AppSnapPermissionPaneDescriptor[] = [
-  {
-    pane: "accessibility",
-    title: "Accessibility",
-    description:
-      "Lets Moss move the pointer, click, and type on your behalf. Nothing is driven unless you authorize a Computer task.",
-  },
-  {
-    pane: "screen-recording",
-    title: "Screen Recording",
-    description:
-      "Lets Moss capture windows and the desktop so the agent can see what it is driving.",
-  },
-  {
-    pane: "input-monitoring",
-    title: "Input Monitoring",
-    description:
-      "Lets Moss detect Escape and pause when you take over during a Computer task. This does not enable the AppSnap shortcut.",
-  },
+  { pane: "accessibility", title: "Accessibility" },
+  { pane: "screen-recording", title: "Screen Recording" },
+  { pane: "input-monitoring", title: "Input Monitoring" },
 ];
-
-const PERMISSION_LABELS: Record<DesktopAppSnapPermission, string> = {
-  granted: "Granted",
-  denied: "Denied",
-  "not-determined": "Not requested yet",
-  restricted: "Restricted",
-  unknown: "Unknown",
-};
 
 const PANE_LABELS: Record<DesktopAppSnapSettingsPane, string> = {
   accessibility: "Accessibility",
   "input-monitoring": "Input Monitoring",
   "screen-recording": "Screen Recording",
 };
-
-function AppSnapPermissionBadge({ permission }: { permission: DesktopAppSnapPermission }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-ui-xs font-medium text-muted-foreground">
-      <StatusDot
-        aria-hidden
-        className={
-          permission === "granted"
-            ? "bg-emerald-500"
-            : permission === "denied" || permission === "restricted"
-              ? "bg-red-500"
-              : "bg-[color:var(--color-border)]"
-        }
-      />
-      {PERMISSION_LABELS[permission]}
-    </span>
-  );
-}
 
 export function appSnapPanePermission(
   state: DesktopAppSnapState,
@@ -165,12 +109,13 @@ export function useAppSnapPermissionGuideBridge({
 }
 
 /**
- * Renders one row per pane plus a Recheck footer. The parent owns the AppSnap
- * state (it may drive other UI off it); this section owns the open guide, the
- * floating coach sync, and the recheck button. `permissionKinds` scopes every
- * helper call — undefined means the helper's legacy pair. The parent must also
- * mount `useAppSnapPermissionGuideBridge` at panel level: this section unmounts
- * with the surface, but the native coach can still report while it is hidden.
+ * One row per pane: Granted, or a Grant button that opens the System Settings
+ * pane and the floating coach, then watches until the grant lands. The parent
+ * owns the AppSnap state (it may drive other UI off it); this section owns the
+ * open guide and the floating coach sync. `permissionKinds` scopes every helper
+ * call — undefined means the helper's legacy pair. The parent must also mount
+ * `useAppSnapPermissionGuideBridge` at panel level: this section unmounts with
+ * the surface, but the native coach can still report while it is hidden.
  */
 export function AppSnapPermissionSection({
   panes,
@@ -180,7 +125,6 @@ export function AppSnapPermissionSection({
   onStateChange,
   guidePane,
   onGuidePaneChange,
-  showRecheck = true,
 }: {
   readonly panes: readonly AppSnapPermissionPaneDescriptor[];
   readonly permissionKinds?: readonly DesktopAppSnapPermissionKind[];
@@ -190,15 +134,7 @@ export function AppSnapPermissionSection({
   readonly onStateChange: (state: DesktopAppSnapState) => void;
   readonly guidePane: DesktopAppSnapSettingsPane | null;
   readonly onGuidePaneChange: (pane: DesktopAppSnapSettingsPane | null) => void;
-  /**
-   * Whether to render the Recheck footer row. A surface that already owns a
-   * status action (the Computer panel's Set up) passes false so the same check
-   * does not appear twice.
-   */
-  readonly showRecheck?: boolean;
 }) {
-  const [recheckPending, setRecheckPending] = useState(false);
-  const requestGuardRef = useRef(createLatestAppSnapRequestGuard());
   const onStateChangeRef = useRef(onStateChange);
   onStateChangeRef.current = onStateChange;
 
@@ -225,7 +161,7 @@ export function AppSnapPermissionSection({
     };
   }, [guidePane, permissionKinds]);
 
-  // The floating drag-in coach lives for exactly as long as the inline guide.
+  // The floating drag-in coach lives for exactly as long as the open guide.
   // Only hide what this surface showed: mounting with no guide must not close a
   // coach a startPermissionSetup session is still driving. Unmounting with a
   // shown guide hides it, so navigating away cannot strand the coach on screen;
@@ -261,115 +197,37 @@ export function AppSnapPermissionSection({
     });
   }, [guidePane, state, feature, onGuidePaneChange]);
 
-  async function recheckPermissions() {
-    const bridge = window.desktopBridge?.appSnap;
-    if (!bridge || recheckPending) return;
-    const requestGuard = requestGuardRef.current;
-    const requestId = requestGuard.begin();
-    setRecheckPending(true);
-    try {
-      // getState runs the helper's preflight only: a recheck must re-read TCC,
-      // not raise the macOS permission prompts again.
-      const next = await bridge.getState(permissionKinds);
-      if (!requestGuard.isCurrent(requestId)) return;
-      onStateChangeRef.current(next);
-      if (next.status === "permission-required") {
-        toastManager.add({
-          type: "info",
-          title: "Permissions unchanged",
-          description: "Use Grant next to a permission to walk through setup.",
-        });
-      }
-    } catch (error) {
-      if (!requestGuard.isCurrent(requestId)) return;
-      toastManager.add({
-        type: "error",
-        title: "Could not check permissions",
-        description: error instanceof Error ? error.message : "Permission check failed.",
-      });
-    } finally {
-      if (requestGuard.isCurrent(requestId)) setRecheckPending(false);
-    }
-  }
-
   return (
     <SettingsSection title="macOS permissions">
-      {panes.map(({ pane, title, description }) => {
-        const permission = appSnapPanePermission(state, pane);
-        const guideOpen = guidePane === pane;
+      {panes.map(({ pane, title }) => {
+        const granted = appSnapPanePermission(state, pane) === "granted";
         return (
           <SettingsRow
             key={pane}
             title={title}
-            description={description}
             control={
-              <div className="flex items-center gap-2">
-                <AppSnapPermissionBadge permission={permission} />
-                {permission !== "granted" ? (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => {
-                      const nextPane = guideOpen ? null : pane;
-                      onGuidePaneChange(nextPane);
-                      if (nextPane) {
-                        void window.desktopBridge?.appSnap
-                          ?.openPermissionSettings(pane)
-                          .catch(() => undefined);
-                      }
-                    }}
-                  >
-                    {guideOpen ? "Hide steps" : "Grant"}
-                  </Button>
-                ) : null}
-              </div>
-            }
-          >
-            <DisclosureRegion open={guideOpen}>
-              <div className="pt-3">
-                <AppSnapPermissionGuide
-                  pane={pane}
-                  appDisplayName={state.appDisplayName}
-                  waiting={permission !== "granted"}
-                  onOpenSettings={() => {
+              granted ? (
+                <span className="text-ui-sm text-muted-foreground">Granted</span>
+              ) : (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    onGuidePaneChange(pane);
                     void window.desktopBridge?.appSnap
                       ?.openPermissionSettings(pane)
                       .catch(() => undefined);
                   }}
-                  onRestart={() => {
-                    void window.desktopBridge?.appSnap?.restartApp();
-                  }}
-                />
-              </div>
-            </DisclosureRegion>
-          </SettingsRow>
+                >
+                  {guidePane === pane ? <Spinner className="size-3" /> : null}
+                  Grant
+                </Button>
+              )
+            }
+          />
         );
       })}
-      {showRecheck ? (
-        <SettingsRow
-          title="Permission status"
-          description="Grant each permission with the steps above. If you take longer than 10 minutes, press Set up again."
-          control={
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={recheckPending}
-              onClick={() => void recheckPermissions()}
-            >
-              {recheckPending ? (
-                <>
-                  <Spinner className="size-3" />
-                  Rechecking…
-                </>
-              ) : (
-                "Recheck permissions"
-              )}
-            </Button>
-          }
-        />
-      ) : null}
     </SettingsSection>
   );
 }

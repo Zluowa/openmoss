@@ -23,7 +23,7 @@ export function OnboardingStepFooter(props: {
   primaryBusy?: boolean;
   /** Blocks Back and Skip as well as the primary (a non-abortable operation is running). */
   navigationLocked?: boolean;
-  /** Optional secondary action rendered next to the primary (e.g. "Skip for now"). */
+  /** Optional secondary action rendered next to the primary (e.g. "Continue" beside an import). */
   secondaryLabel?: string;
   onSecondary?: () => void;
   /** The primary button, so the flow can give it keyboard focus on each step. */

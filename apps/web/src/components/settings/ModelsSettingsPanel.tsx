@@ -49,6 +49,7 @@ import {
 } from "./SettingControls";
 import { SettingsRow, SettingsSection, SettingsSelectPopup } from "./SettingsPanelPrimitives";
 import { DebouncedSettingTextarea } from "./DebouncedSettingTextInput";
+import { useTranslation } from "~/localization";
 
 const SOURCE_CONTROL_WRITING_OPTIONS: readonly {
   value: SourceControlWritingStyle;
@@ -108,6 +109,7 @@ export function ModelsSettingsPanel({
   resetEpoch,
   active,
 }: AppSettingsBinding & { readonly resetEpoch: number; readonly active: boolean }) {
+  const { t } = useTranslation();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const [selectedCustomModelProvider, setSelectedCustomModelProvider] =
     useState<ProviderKind>("codex");
@@ -419,15 +421,14 @@ export function ModelsSettingsPanel({
             ? matchedCustomOption
               ? `${matchedCustomOption.instance.label} / ${matchedCustomOption.option.name}`
               : `${customBoardModel.provider} / ${customBoardModel.model}`
-            : "Not set (hidden in canvas)";
+            : t("settings.models.canvasModel.unset");
           return (
             <SettingsRow
-              title="Canvas custom model"
-              description="Optional CLI model exposed as Custom in the canvas model menu. Hidden when unset."
+              title={t("settings.models.canvasModel.title")}
               resetAction={
                 customBoardModel ? (
                   <SettingResetButton
-                    label="canvas custom model"
+                    label={t("settings.models.canvasModel.title")}
                     onClick={() => updateSettings({ boardAssistCustomModel: null })}
                   />
                 ) : null
@@ -452,12 +453,12 @@ export function ModelsSettingsPanel({
                       } as AppSettings["boardAssistCustomModel"],
                     });
                   }}
-                  ariaLabel="Canvas custom model"
+                  ariaLabel={t("settings.models.canvasModel.title")}
                   triggerClassName="w-full sm:w-52"
                   valueContent={customBoardLabel}
                 >
                   <SelectItem hideIndicator value="__none__">
-                    Not set (hidden in canvas)
+                    {t("settings.models.canvasModel.unset")}
                   </SelectItem>
                   {gitTextGenerationPickerOptions.map(({ instance, key, option, value }) => (
                     <SelectItem hideIndicator key={`canvas:${key}`} value={value}>

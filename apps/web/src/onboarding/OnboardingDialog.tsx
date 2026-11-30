@@ -133,17 +133,16 @@ function OnboardingFlow(props: {
       case "theme":
         return { label: "Continue", onPrimary: goNext };
       case "project":
+        // Skipping lives only in the footer's 「跳过设置」; this step moves on with Continue.
         if (importAction) {
           return {
             label: importAction.label,
             onPrimary: importAction.run,
             disabled: importAction.disabled,
-            secondary: projectResults.length > 0 ? "Continue" : "Skip for now",
+            secondary: "Continue",
           };
         }
-        return projectResults.length > 0
-          ? { label: "Continue", onPrimary: goNext }
-          : { label: "Skip for now", onPrimary: goNext };
+        return { label: "Continue", onPrimary: goNext };
       case "done":
         return { label: `Start using ${APP_BASE_NAME}`, onPrimary: props.onComplete };
     }

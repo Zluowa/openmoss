@@ -280,19 +280,12 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
         </ThemeRow>
 
         <ThemeRow label="UI font">
-          <div className="flex flex-col items-end gap-1">
-            <FontInput
-              value={theme.fonts.ui ?? ""}
-              placeholder="System default"
-              ariaLabel={`${titleLabel} UI font`}
-              onChange={(next) => updateThemeFonts(variant, { ui: next.length > 0 ? next : null })}
-            />
-            {systemUiFont ? (
-              <span className="text-ui-sm text-muted-foreground">
-                Use default UI font is on; theme fonts are not applied.
-              </span>
-            ) : null}
-          </div>
+          <FontInput
+            value={theme.fonts.ui ?? ""}
+            placeholder="System default"
+            ariaLabel={`${titleLabel} UI font`}
+            onChange={(next) => updateThemeFonts(variant, { ui: next.length > 0 ? next : null })}
+          />
         </ThemeRow>
 
         <ThemeRow label="Code font">

@@ -156,12 +156,7 @@ describe("translateMoss", () => {
   });
 
   it("keeps Computer History product copy Moss-branded in both locales", () => {
-    const brandedKeys = [
-      "settings.history.off.title",
-      "settings.history.off.privacy",
-      "settings.history.error.turnOn",
-      "settings.history.clearSuccess",
-    ] as const;
+    const brandedKeys = ["settings.history.error.turnOn", "settings.history.clearSuccess"] as const;
 
     for (const locale of ["en", "zh-CN"] as const) {
       for (const key of brandedKeys) {

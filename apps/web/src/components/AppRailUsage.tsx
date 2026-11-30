@@ -30,7 +30,11 @@ import {
   type RailUsageRingTone,
 } from "./AppRailUsage.logic";
 import { formatMossPayCount } from "./auth/MossPayPanel";
-import { serverMossPayCatalogQueryOptions } from "./auth/mossServerReactQuery";
+import { mossEnterpriseKeyStatusNotice } from "./auth/mossEnterpriseKey.logic";
+import {
+  serverMossEnterpriseKeyStateQueryOptions,
+  serverMossPayCatalogQueryOptions,
+} from "./auth/mossServerReactQuery";
 import { useMossPayQuotaQuery } from "./auth/useMossPayQuotaQuery";
 import { useMossQuotaSummary } from "./auth/useMossQuotaSummary";
 import { resolveEnvironmentProviderUsageSummary } from "./chat/environment/EnvironmentUsageSection.logic";
@@ -324,6 +328,17 @@ function AppRailMossUsageRing({
   const [open, setOpen] = useState(false);
   const quotaSummary = useMossQuotaSummary();
   const { accountIdentity, quota } = useMossPayQuotaQuery();
+  const enterpriseQuery = useQuery(serverMossEnterpriseKeyStateQueryOptions());
+  // An enterprise key carries no per-person quota: the popover says what the key can do.
+  const enterprise =
+    !quotaSummary.signedIn &&
+    enterpriseQuery.data?.authenticated === true &&
+    enterpriseQuery.data.active
+      ? enterpriseQuery.data
+      : null;
+  const enterpriseNotice = enterprise
+    ? mossEnterpriseKeyStatusNotice(enterprise.modelGatewayStatus)
+    : null;
   const catalogQuery = useQuery(
     serverMossPayCatalogQueryOptions({ enabled: accountIdentity !== null }),
   );
@@ -352,7 +367,11 @@ function AppRailMossUsageRing({
     planPresentation.isBuiltInFreePlan ||
     quota?.billingModel === "wallet_credits_v1" ||
     isBuiltInFreeMossPlanCode(quota?.planCode);
-  const sourceLabel = planPresentation.name === "Moss" ? "Moss" : `Moss · ${planPresentation.name}`;
+  const sourceLabel = enterprise
+    ? t("sidebar.railUsage.enterprise")
+    : planPresentation.name === "Moss"
+      ? "Moss"
+      : `Moss · ${planPresentation.name}`;
   const visibleLimits = (quota?.usageLimits ?? []).filter((limit) => limit.limit !== null);
 
   return (
@@ -396,7 +415,12 @@ function AppRailMossUsageRing({
           ) : null}
         </svg>
         <span className={cn("absolute flex", ring.iconClassName)}>
-          <MossLogo className={cn("size-full", !hasQuota && "opacity-50")} />
+          <MossLogo
+            className={cn(
+              "size-full",
+              !hasQuota && !(enterprise && !enterpriseNotice) && "opacity-50",
+            )}
+          />
         </span>
       </PopoverTrigger>
       <PopoverPopup
@@ -413,7 +437,18 @@ function AppRailMossUsageRing({
             onOpenUsageSettings();
           }}
         >
-          {quotaSummary.unlimited ? (
+          {enterprise ? (
+            <div className="flex items-center justify-between gap-4">
+              <span className="truncate text-ui text-foreground">
+                {enterpriseNotice ?? t("sidebar.railUsage.enterpriseReady")}
+              </span>
+              {!enterpriseNotice && enterprise.modelCount > 0 ? (
+                <span className="shrink-0 text-ui text-muted-foreground tabular-nums">
+                  {format("sidebar.railUsage.enterpriseModels", { count: enterprise.modelCount })}
+                </span>
+              ) : null}
+            </div>
+          ) : quotaSummary.unlimited ? (
             <div className="flex items-center justify-between gap-4">
               <span className="truncate text-ui text-foreground">Moss</span>
               <span className="shrink-0 font-medium text-foreground">

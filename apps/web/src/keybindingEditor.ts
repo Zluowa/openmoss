@@ -52,7 +52,6 @@ export interface ShortcutEditorBinding {
 export interface ShortcutEditorRow {
   id: string;
   label: string;
-  description: string;
   commands: readonly KeybindingCommand[];
   /** A numbered family is rebound as one modifier combination across the keys 1–9. */
   numbered: boolean;
@@ -236,7 +235,6 @@ function singleRow(
   return {
     id: definition.id,
     label: definition.label,
-    description: definition.description,
     commands: definition.commands,
     numbered: false,
     bindings: definition.commands.flatMap((command) =>
@@ -255,7 +253,6 @@ export function buildShortcutEditorRows(source: ShortcutEditorSource): ShortcutE
       {
         id: definition.id,
         label: definition.label,
-        description: definition.description,
         commands: definition.commands,
         numbered: true,
         bindings,
@@ -265,7 +262,7 @@ export function buildShortcutEditorRows(source: ShortcutEditorSource): ShortcutE
   });
 }
 
-/** Rows whose name, description, or shortcut contains the query. */
+/** Rows whose name or shortcut contains the query. */
 export function filterShortcutEditorRows(
   rows: readonly ShortcutEditorRow[],
   query: string,
@@ -275,7 +272,6 @@ export function filterShortcutEditorRows(
   return rows.filter(
     (row) =>
       row.label.toLowerCase().includes(needle) ||
-      row.description.toLowerCase().includes(needle) ||
       row.bindings.some((binding) => binding.label.toLowerCase().includes(needle)),
   );
 }

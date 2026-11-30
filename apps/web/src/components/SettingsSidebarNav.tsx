@@ -7,6 +7,12 @@
 
 import { settingsSectionTranslationKeys, useTranslation } from "../localization";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
+import { useQuery } from "@tanstack/react-query";
+import {
+  serverMossAccountSessionQueryOptions,
+  serverMossCloudAccountStateQueryOptions,
+  serverMossEnterpriseKeyStateQueryOptions,
+} from "~/components/auth/mossServerReactQuery";
 import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
 
 import { CentralIcon } from "~/lib/central-icons";
@@ -103,6 +109,14 @@ export function SettingsSidebarNav(props: {
 }) {
   const { onSelectSection } = props;
   const { t } = useTranslation();
+  const phoneQuery = useQuery(serverMossAccountSessionQueryOptions());
+  const cloudQuery = useQuery(serverMossCloudAccountStateQueryOptions());
+  const enterpriseQuery = useQuery(serverMossEnterpriseKeyStateQueryOptions());
+  // Developer keys belong to a phone or Google account; an enterprise key alone has none.
+  const enterpriseOnly =
+    enterpriseQuery.data?.authenticated === true &&
+    phoneQuery.data?.authenticated !== true &&
+    cloudQuery.data?.authenticated !== true;
   const [query, setQuery] = useState("");
   const trimmedQuery = query.trim();
   const isSearching = trimmedQuery.length > 0;
@@ -167,7 +181,9 @@ export function SettingsSidebarNav(props: {
       ) : (
         <nav aria-label="Settings sections" className="flex flex-col">
           {SETTINGS_NAV_GROUPS.map((group) => {
-            const items = SETTINGS_NAV_ITEMS.filter((item) => item.group === group.id);
+            const items = SETTINGS_NAV_ITEMS.filter(
+              (item) => item.group === group.id && !(enterpriseOnly && item.id === "developer"),
+            );
             if (items.length === 0) {
               return null;
             }

@@ -8,10 +8,11 @@ import {
   type ServerCodexResetCredits,
   type ServerGetProviderUsageSnapshotResult,
 } from "@moss/contracts";
-import { providerUsageNeedsAuthDetail } from "@moss/shared/providerUsage";
+import { providerUsageStatusLineKey } from "~/lib/providerUsageStatusLine";
 import { type ReactNode } from "react";
 
 import { useAppSettings } from "~/appSettings";
+import { type TranslationKey, useTranslation } from "~/localization";
 import {
   type ProviderUsageSummaryData,
   useProviderUsageSummary,
@@ -49,6 +50,7 @@ export function buildProviderUsageMenuModel(input: {
   provider: ProviderKind;
   providerSnapshot?: ServerGetProviderUsageSnapshotResult | undefined;
   usageSummary: ProviderUsageSummaryData & { readonly isLoading: boolean };
+  t: (key: TranslationKey) => string;
 }): ProviderUsageMenuModel {
   const rows = deriveProviderUsageDisplayRows(input.usageSummary.rateLimits);
 
@@ -59,7 +61,7 @@ export function buildProviderUsageMenuModel(input: {
     rateLimits: input.usageSummary.rateLimits,
     usageLines: input.usageSummary.usageLines,
     notice: input.usageSummary.usageNotice,
-    emptyMessage: providerUsageEmptyMessage(input.provider, input.providerSnapshot),
+    emptyMessage: providerUsageEmptyMessage(input.providerSnapshot, input.t),
     isLoading: input.usageSummary.isLoading,
     resetCredits: input.usageSummary.resetCredits,
   };
@@ -70,19 +72,11 @@ export function buildProviderUsageMenuModel(input: {
 const selectAccountRateLimitThreads = createAccountRateLimitThreadsSelector();
 
 function providerUsageEmptyMessage(
-  provider: ProviderKind,
   snapshot: ServerGetProviderUsageSnapshotResult | undefined,
+  t: (key: TranslationKey) => string,
 ): string | undefined {
-  switch (snapshot?.status) {
-    case "needs-auth":
-      return snapshot.detail ?? providerUsageNeedsAuthDetail(provider);
-    case "unsupported":
-      return snapshot.detail ?? "Live usage is not available for this provider configuration.";
-    case "error":
-      return snapshot.detail ?? "Usage is currently unavailable.";
-    default:
-      return undefined;
-  }
+  const key = providerUsageStatusLineKey(snapshot?.status);
+  return key ? t(key) : undefined;
 }
 
 export function useProviderUsageMenuModel(
@@ -93,6 +87,7 @@ export function useProviderUsageMenuModel(
   } = {},
 ): ProviderUsageMenuModel {
   const { settings } = useAppSettings();
+  const { t } = useTranslation();
   const threads = useStore(selectAccountRateLimitThreads);
   const usageSummary = useProviderUsageSummary({
     provider,
@@ -107,6 +102,7 @@ export function useProviderUsageMenuModel(
     provider,
     providerSnapshot: input.providerSnapshot,
     usageSummary,
+    t,
   });
 }
 

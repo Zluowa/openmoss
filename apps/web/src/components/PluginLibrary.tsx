@@ -112,7 +112,6 @@ import {
 } from "~/lib/pluginMutationSettlement";
 import { MCP_FALLBACK_ICON, resolveResourceIcon, SKILL_FALLBACK_ICON } from "~/lib/resourceIcon";
 import { resolvePluginArtworkUrl } from "~/lib/localImageUrls";
-import { localizeAntigravityRuntimeMessage } from "~/lib/antigravityRuntimeMessages";
 import { createFirstProjectSelector } from "~/storeSelectors";
 import {
   providerComposerCapabilitiesQueryOptions,
@@ -2581,6 +2580,15 @@ export function PluginLibrary({
   // Signed out with nothing to list (no search typed): a sign-in, not an empty result.
   const showSignedOutPluginsState =
     signedOutOfMoss && !deferredPluginSearch.trim() && filteredPluginEntries.length === 0;
+  const showMossAppsNotice =
+    selectedTab === "plugins" &&
+    !appsAccount.transitioning &&
+    !showSignedOutPluginsState &&
+    Boolean(mossAppsStatusQuery.data || mossAppsStatusQuery.isError);
+  // The offline line carries its own 重试, so the toolbar refresh steps aside while it shows.
+  const mossAppsOfflineLineShown =
+    showMossAppsNotice &&
+    (mossAppsStatusQuery.data?.availability ?? "unavailable") === "unavailable";
 
   const filteredMcpServers = useMemo(() => {
     const q = normalizeProviderDiscoveryText(deferredMcpSearch);
@@ -3724,6 +3732,9 @@ export function PluginLibrary({
   const handleLibraryRefresh = useCallback(() => {
     if (showManagement || selectedTab === "plugins") {
       refetchPlugins();
+      // Moss Apps join the plugin directory, so this one control also retries them.
+      void mossAppsStatusQuery.refetch();
+      if (mossAppsReady) void mossAppCatalogQuery.refetch();
       return;
     }
     if (selectedTab === "mcp") {
@@ -3731,7 +3742,16 @@ export function PluginLibrary({
       return;
     }
     handleRefreshSkills();
-  }, [handleRefreshSkills, mcpQuery, refetchPlugins, selectedTab, showManagement]);
+  }, [
+    handleRefreshSkills,
+    mcpQuery,
+    mossAppCatalogQuery,
+    mossAppsReady,
+    mossAppsStatusQuery,
+    refetchPlugins,
+    selectedTab,
+    showManagement,
+  ]);
 
   const handleAddMarketplace = async (
     params: PluginMarketplaceAddParams,
@@ -4154,7 +4174,12 @@ export function PluginLibrary({
                   }
                   labels={headerLabels}
                   hideBrowseTabs={hideBrowseTabs}
-                  refreshing={pluginsFetching || mcpQuery.isFetching || skillsQuery.isFetching}
+                  refreshing={
+                    pluginsFetching ||
+                    mcpQuery.isFetching ||
+                    skillsQuery.isFetching ||
+                    mossAppsStatusQuery.isFetching
+                  }
                   onTabChange={(tab) => {
                     setSelectedTab(tab);
                     onBrowseTabChange?.(tab);
@@ -4382,7 +4407,10 @@ export function PluginLibrary({
                               }
                               labels={headerLabels}
                               refreshing={
-                                pluginsFetching || mcpQuery.isFetching || skillsQuery.isFetching
+                                pluginsFetching ||
+                                mcpQuery.isFetching ||
+                                skillsQuery.isFetching ||
+                                mossAppsStatusQuery.isFetching
                               }
                               search={
                                 <PluginLibrarySearchInput
@@ -4403,16 +4431,14 @@ export function PluginLibrary({
                               }
                               onManage={() => openSettingsManagement()}
                               onRefresh={handleLibraryRefresh}
+                              hideRefresh={mossAppsOfflineLineShown}
                               createTriggerRef={importTriggerRef}
                               {...headerCreateCallbacks}
                             />
                           }
                         />
 
-                        {selectedTab === "plugins" &&
-                        !appsAccount.transitioning &&
-                        !showSignedOutPluginsState &&
-                        (mossAppsStatusQuery.data || mossAppsStatusQuery.isError) ? (
+                        {showMossAppsNotice ? (
                           <MossAppsAccountNotice
                             availability={mossAppsStatusQuery.data?.availability ?? "unavailable"}
                             onAction={() => {
@@ -4990,7 +5016,7 @@ function PluginDirectorySection({
   capped: boolean;
   showTitle: boolean;
 }) {
-  const { locale, t } = useTranslation();
+  const { t } = useTranslation();
   const [pageLimit, setPageLimit] = useState(CATEGORY_PAGE_BATCH_SIZE);
   if (section.title === null) return null;
   const browsable = isBrowsablePluginDirectorySection(section);
@@ -5021,12 +5047,6 @@ function PluginDirectorySection({
               glyph={<PluginGlyph plugin={entry.plugin} artworkCwd={artworkCwd} />}
               title={entry.plugin.interface?.displayName ?? entry.plugin.name}
               titleAccessory={<PluginOriginBadge entry={entry} />}
-              description={localizeAntigravityRuntimeMessage(
-                entry.plugin.interface?.shortDescription ??
-                  entry.plugin.interface?.longDescription ??
-                  providerPluginSourceLabel(entry.plugin.source),
-                locale,
-              )}
               action={
                 <PluginRowAction
                   plugin={entry.plugin}

@@ -23,7 +23,6 @@ import type { AppSettingsBinding } from "~/appSettings";
 import { createLatestAppSnapRequestGuard } from "~/appSnap.logic";
 import { useRefreshOnWindowReturn } from "~/hooks/useRefreshOnWindowReturn";
 import { playAppSnapCaptureSound } from "~/lib/appSnapSound";
-import { CentralIcon } from "~/lib/central-icons";
 import { cn, getNavigatorPlatform, isMacPlatform, isWindowsPlatform } from "~/lib/utils";
 import { isElectron } from "~/env";
 import {
@@ -31,16 +30,12 @@ import {
   readBrowserNotificationPermissionState,
   requestBrowserNotificationPermission,
 } from "~/notifications/taskCompletion";
-import {
-  SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME,
-  SETTINGS_CARD_ROW_TITLE_CLASS_NAME,
-} from "~/settingsPanelStyles";
+import { SETTINGS_CARD_ROW_TITLE_CLASS_NAME } from "~/settingsPanelStyles";
 import {
   APP_SNAP_PERMISSION_PANES,
   AppSnapPermissionSection,
   useAppSnapPermissionGuideBridge,
 } from "./AppSnapPermissionSection";
-import { AppSnapIllustration } from "./AppSnapIllustration";
 import { AppSnapShortcutControl } from "./AppSnapShortcutControl";
 import { SettingResetButton } from "./SettingControls";
 import { SettingsCard, SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
@@ -56,37 +51,22 @@ import {
 import { MossLogo } from "~/components/MossLogo";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
-import { StatusDot } from "~/components/ui/status-chip";
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 
-interface AppSnapStatusInfo {
-  readonly text: string;
-  readonly tone: "muted" | "success" | "warning" | "danger";
-}
-
-/** One short line under the AppSnap switch; distinguishes Windows errors from macOS permissions. */
-function appSnapStatusInfo(state: DesktopAppSnapState | null): AppSnapStatusInfo {
-  if (!state || !state.supported) {
-    return { text: "Works in the Moss desktop app", tone: "muted" };
+/**
+ * A few words under the AppSnap switch, only when the user has something to do:
+ * use the desktop app, grant a permission, or fix the error it names. On, off and
+ * starting are what the switch already shows.
+ */
+function appSnapStatusText(state: DesktopAppSnapState | null): string | null {
+  if (!window.desktopBridge?.appSnap || state?.supported === false) {
+    return "Works in the Moss desktop app";
   }
-  if (state.status === "ready") {
-    return { text: "On while Moss is open", tone: "success" };
-  }
-  if (state.status === "disabled") {
-    return { text: "Off", tone: "muted" };
-  }
-  if (state.status === "starting") {
-    return { text: "Starting…", tone: "warning" };
-  }
-  if (state.status === "permission-required") {
-    return { text: "Needs your permission", tone: "warning" };
-  }
-  return {
-    text: state.message?.trim() || "AppSnap needs attention",
-    tone: "danger",
-  };
+  if (state?.status === "permission-required") return "Needs your permission";
+  if (state?.status === "error") return state.message?.trim() || "AppSnap needs attention";
+  return null;
 }
 
 function resolveAppSnapPlatform(state: DesktopAppSnapState | null): DesktopAppSnapPlatform {
@@ -374,9 +354,8 @@ export function AppSnapSettingsPanel({
   const supported = appSnapState?.supported === true;
   const enabled = supported && settings.enableAppSnap;
   const platform = resolveAppSnapPlatform(appSnapState);
-  const isWindows = platform === "windows";
   const effectiveShortcut = normalizeAppSnapShortcutForPlatform(settings.appSnapShortcut, platform);
-  const statusInfo = appSnapStatusInfo(appSnapState);
+  const statusText = appSnapStatusText(appSnapState);
   const shortcutError =
     enabled && appSnapState?.status === "error" ? (appSnapState.message ?? null) : null;
 
@@ -384,139 +363,99 @@ export function AppSnapSettingsPanel({
 
   return (
     <div className="space-y-4">
-      <SettingsCard divided={false} className="flex items-start gap-3 px-4 py-3.5">
-        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-control border border-[color:var(--color-border)] bg-[var(--color-background-control)] text-foreground">
-          <CentralIcon name="screen-capture" className="size-5" />
-        </span>
-        <div className="min-w-0 space-y-0.5">
-          <p className={SETTINGS_CARD_ROW_TITLE_CLASS_NAME}>
-            {isWindows ? "Capture any window with a shortcut" : "Show Moss the window in front"}
-          </p>
-          <p className={SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME}>
-            {!supported
-              ? "AppSnap works in the Moss desktop app."
-              : isWindows
-                ? "Snap the window in front straight into your task without switching away first."
-                : "Moss sees the window's picture and text, even the part you'd scroll to."}
-          </p>
-        </div>
-      </SettingsCard>
-
-      <div className="grid items-stretch gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(210px,0.85fr)]">
-        <SettingsCard>
-          <SettingsRow
-            title="Turn on AppSnap"
-            status={
+      <SettingsCard>
+        <SettingsRow
+          title="Turn on AppSnap"
+          status={
+            statusText ? (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 text-ui-sm",
-                  statusInfo.tone === "danger" ? "text-destructive" : "text-muted-foreground",
+                  "text-ui-sm",
+                  appSnapState?.status === "error" ? "text-destructive" : "text-muted-foreground",
                 )}
               >
-                <StatusDot
-                  aria-hidden
-                  pulse={statusInfo.tone === "warning" && appSnapState?.status === "starting"}
-                  className={
-                    statusInfo.tone === "success"
-                      ? "bg-[var(--color-status-success)]"
-                      : statusInfo.tone === "danger"
-                        ? "bg-destructive"
-                        : statusInfo.tone === "warning"
-                          ? "bg-warning"
-                          : "bg-[color:var(--color-border)]"
-                  }
-                />
-                <span>{statusInfo.text}</span>
+                {statusText}
               </span>
-            }
-            resetAction={
-              settings.enableAppSnap !== defaults.enableAppSnap ? (
-                <SettingResetButton
-                  label="AppSnap"
-                  onClick={() => void setAppSnapEnabled(defaults.enableAppSnap)}
-                />
-              ) : null
-            }
-            control={
-              <Switch
-                checked={enabled}
-                disabled={!supported}
-                onCheckedChange={(checked) => void setAppSnapEnabled(Boolean(checked))}
-                aria-label="Enable AppSnap"
+            ) : undefined
+          }
+          resetAction={
+            settings.enableAppSnap !== defaults.enableAppSnap ? (
+              <SettingResetButton
+                label="AppSnap"
+                onClick={() => void setAppSnapEnabled(defaults.enableAppSnap)}
               />
-            }
-          />
-          <SettingsRow
-            title="Shortcut"
-            description={
-              effectiveShortcut.kind === "both-option-keys"
-                ? "Press both keys at once"
-                : "Press this shortcut from any app"
-            }
-            control={
-              <AppSnapShortcutControl
-                key={`${platform}:${appSnapShortcutStorageKey(effectiveShortcut)}`}
-                shortcut={effectiveShortcut}
-                platform={platform}
-                enabled={enabled}
-                reserved={enabled && appSnapState?.status === "ready"}
-                stateError={shortcutError}
-                keybindings={keybindings}
-                onSaved={(shortcut, state) => {
-                  updateSettings({
-                    appSnapShortcut: shortcut as typeof settings.appSnapShortcut,
-                  });
-                  setAppSnapState(state);
-                }}
-              />
-            }
-          />
-          <SettingsRow
-            title="Send to"
-            description="The task you just used, or a new one"
-            control={
-              <span className="text-ui leading-snug font-medium text-muted-foreground">
-                Automatic
-              </span>
-            }
-          />
-          <SettingsRow
-            title="Play sound"
-            resetAction={
-              settings.appSnapPlaySound !== defaults.appSnapPlaySound ? (
-                <SettingResetButton
-                  label="capture sound"
-                  onClick={() => updateSettings({ appSnapPlaySound: defaults.appSnapPlaySound })}
-                />
-              ) : null
-            }
-            control={
-              <div className="flex items-center gap-2">
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  className="text-muted-foreground"
-                  onClick={() => void playAppSnapCaptureSound()}
-                >
-                  Preview
-                </Button>
-                <Switch
-                  checked={settings.appSnapPlaySound}
-                  onCheckedChange={(checked) =>
-                    updateSettings({ appSnapPlaySound: Boolean(checked) })
-                  }
-                  aria-label="Play a sound when an AppSnap is captured"
-                />
-              </div>
-            }
-          />
-        </SettingsCard>
-        <AppSnapIllustration
-          className="text-foreground"
-          shortcut={effectiveShortcut}
-          platform={platform}
+            ) : null
+          }
+          control={
+            <Switch
+              checked={enabled}
+              disabled={!supported}
+              onCheckedChange={(checked) => void setAppSnapEnabled(Boolean(checked))}
+              aria-label="Enable AppSnap"
+            />
+          }
         />
-      </div>
+        <SettingsRow
+          title="Shortcut"
+          description={
+            effectiveShortcut.kind === "both-option-keys" ? "Press both keys at once" : undefined
+          }
+          control={
+            <AppSnapShortcutControl
+              key={`${platform}:${appSnapShortcutStorageKey(effectiveShortcut)}`}
+              shortcut={effectiveShortcut}
+              platform={platform}
+              enabled={enabled}
+              stateError={shortcutError}
+              keybindings={keybindings}
+              onSaved={(shortcut, state) => {
+                updateSettings({
+                  appSnapShortcut: shortcut as typeof settings.appSnapShortcut,
+                });
+                setAppSnapState(state);
+              }}
+            />
+          }
+        />
+        <SettingsRow
+          title="Send to"
+          control={
+            <span className="text-ui leading-snug font-medium text-muted-foreground">
+              Automatic
+            </span>
+          }
+        />
+        <SettingsRow
+          title="Play sound"
+          resetAction={
+            settings.appSnapPlaySound !== defaults.appSnapPlaySound ? (
+              <SettingResetButton
+                label="capture sound"
+                onClick={() => updateSettings({ appSnapPlaySound: defaults.appSnapPlaySound })}
+              />
+            ) : null
+          }
+          control={
+            <div className="flex items-center gap-2">
+              <Button
+                size="xs"
+                variant="ghost"
+                className="text-muted-foreground"
+                onClick={() => void playAppSnapCaptureSound()}
+              >
+                Preview
+              </Button>
+              <Switch
+                checked={settings.appSnapPlaySound}
+                onCheckedChange={(checked) =>
+                  updateSettings({ appSnapPlaySound: Boolean(checked) })
+                }
+                aria-label="Play a sound when an AppSnap is captured"
+              />
+            </div>
+          }
+        />
+      </SettingsCard>
 
       {supported && appSnapState?.platform === "macos" ? (
         <AppSnapPermissionSection

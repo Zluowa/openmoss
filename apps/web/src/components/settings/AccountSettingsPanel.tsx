@@ -1,7 +1,7 @@
 // FILE: AccountSettingsPanel.tsx
 // Purpose: Settings → 账号 panel. Houses all functionality moved from the removed
 //          full-page `/account` screen: phone/Google/enterprise account status,
-//          国内账号服务 notice, 登录方式 (`MossAccessLanesPanel`), saved Google accounts,
+//          登录方式 (`MossAccessLanesPanel`), saved Google accounts,
 //          会员与积分 (`MossPayPanel`), 用量与充值 shortcut, and 退出登录.
 // Layer: Settings UI components
 
@@ -240,13 +240,6 @@ function MossPhoneAccountSettingsBody({
         subtitle={`${session.user.phoneNumber} · 手机号已验证`}
         onOpenProfile={onOpenProfile}
       />
-
-      <section className="rounded-card border border-border/70 p-4">
-        <h2 className="text-ui-lg font-medium">国内账号服务</h2>
-        <p className="mt-1 text-ui leading-6 text-muted-foreground">
-          短信验证由提市科技的阿里云服务处理，账号与积分数据独立存储在 Moss 项目中。
-        </p>
-      </section>
 
       <MossAccessLanesPanel onNavigateToAuth={closeSettings} onManageGoogle={onManageGoogle} />
 

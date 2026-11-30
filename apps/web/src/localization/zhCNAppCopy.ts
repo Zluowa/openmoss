@@ -131,7 +131,6 @@ const APP_COPY: Readonly<Record<string, string>> = {
   "Hide comments": "收起评论",
   "Hide subagents": "隐藏子智能体",
   "Hide terminal": "隐藏终端",
-  "Hide steps": "隐藏步骤",
   "Show fewer": "显示较少",
   "Show redlines": "显示修订",
   "Hide redlines": "隐藏修订",
