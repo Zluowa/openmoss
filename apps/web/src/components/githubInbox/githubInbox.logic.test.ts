@@ -12,10 +12,11 @@ import {
   collectInboxLabelOptions,
   countActiveGitHubInboxFilters,
   countInboxItemsByKind,
-  countTruncatedInboxRepositories,
   githubInboxSelection,
   githubInboxSendTargets,
   groupVisibleInboxItems,
+  inboxNextPage,
+  inboxRowsReadThrough,
   resolveInboxItemReference,
   mergeGitHubInboxSearch,
   parseGitHubInboxSearch,
@@ -502,31 +503,73 @@ describe("countInboxItemsByKind", () => {
   });
 });
 
-describe("countTruncatedInboxRepositories", () => {
+describe("inboxNextPage", () => {
   const batches: GitHubInboxRepositoryBatch[] = [
     {
       repository: "acme/widgets",
       projectIds: [projectA],
       truncatedPullRequests: true,
+      pullRequestsThrough: "2026-08-20T00:00:00Z",
       truncatedIssues: false,
+      truncatedInvolvement: true,
+      involvementThrough: "2026-06-01T00:00:00Z",
       fetchedAt: "2026-09-02T00:00:00.000Z",
     },
     {
       repository: "acme/gadgets",
       projectIds: [projectB],
-      truncatedPullRequests: false,
+      truncatedPullRequests: true,
+      pullRequestsThrough: "2026-08-10T00:00:00Z",
       truncatedIssues: true,
+      issuesThrough: "2026-08-25T00:00:00Z",
       fetchedAt: "2026-09-02T00:00:00.000Z",
     },
   ];
 
-  it("counts repositories cut for the kind and projects in view", () => {
-    expect(countTruncatedInboxRepositories(batches, filters())).toBe(2);
-    expect(countTruncatedInboxRepositories(batches, filters({ kind: "pullRequest" }))).toBe(1);
-    expect(countTruncatedInboxRepositories(batches, filters({ kind: "issue" }))).toBe(1);
-    expect(
-      countTruncatedInboxRepositories(batches, filters({ kind: "issue", projectIds: [projectA] })),
-    ).toBe(0);
+  it("reads on the list in view that is read the least far, and holds older rows until then", () => {
+    expect(inboxNextPage(batches, filters())).toEqual({
+      request: { lists: [{ repository: "acme/gadgets", list: "issues" }] },
+      through: "2026-08-25T00:00:00Z",
+    });
+    expect(inboxNextPage(batches, filters({ kind: "pullRequest" }))).toEqual({
+      request: { lists: [{ repository: "acme/widgets", list: "pullRequests" }] },
+      through: "2026-08-20T00:00:00Z",
+    });
+    expect(inboxNextPage(batches, filters({ kind: "issue", projectIds: [projectA] }))).toBeNull();
+    expect(inboxNextPage(batches, filters({ state: "merged", projectIds: [projectB] }))).toEqual({
+      request: { lists: [{ repository: "acme/gadgets", list: "pullRequests" }] },
+      through: "2026-08-10T00:00:00Z",
+    });
+  });
+
+  it("reads a view of what involves the viewer from that search alone", () => {
+    expect(inboxNextPage(batches, filters({ involvement: "involved" }))).toEqual({
+      request: { lists: [{ repository: "acme/widgets", list: "involvement" }] },
+      through: "2026-06-01T00:00:00Z",
+    });
+    expect(inboxNextPage(batches, filters({ involvement: "reviewRequested" }))).toBeNull();
+  });
+
+  it("shows pins and the rows read through, in either sort", () => {
+    const rows = [
+      pullRequest(1, {
+        createdAt: "2026-08-26T00:00:00.000Z",
+        updatedAt: "2026-08-01T00:00:00.000Z",
+      }),
+      pullRequest(2, {
+        createdAt: "2026-08-01T00:00:00.000Z",
+        updatedAt: "2026-08-26T00:00:00.000Z",
+      }),
+      pullRequest(3, {
+        createdAt: "2026-07-01T00:00:00.000Z",
+        updatedAt: "2026-07-01T00:00:00.000Z",
+        isPinned: true,
+      }),
+    ];
+    const through = "2026-08-25T00:00:00Z";
+    expect(inboxRowsReadThrough(rows, through, "created").map((row) => row.number)).toEqual([1, 3]);
+    expect(inboxRowsReadThrough(rows, through, "updated").map((row) => row.number)).toEqual([2, 3]);
+    expect(inboxRowsReadThrough(rows, null, "created")).toHaveLength(3);
   });
 });
 

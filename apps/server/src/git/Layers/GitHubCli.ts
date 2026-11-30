@@ -39,6 +39,7 @@ import {
   type GitHubPullRequestDetailData,
   type GitHubGraphQlRateLimit,
   type GitHubInboxIssue,
+  type GitHubInboxListEnd,
   type GitHubInboxPullRequest,
   type GitHubInboxRemoteItem,
   type GitHubIssueDetailData,
@@ -48,8 +49,11 @@ import {
   type GitHubRepositoryInboxInvolvement,
   type GitHubRepositoryInboxLists,
   type GitHubRepositoryInboxLookup,
+  GITHUB_VIEWER_INBOX_SEARCHES,
   type GitHubViewerInbox,
+  type GitHubViewerInboxCursors,
   type GitHubViewerInboxEntry,
+  type GitHubViewerInboxSearch,
 } from "../Services/GitHubCli.ts";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -989,24 +993,24 @@ fragment InboxIssueFields on Issue {
 }
 
 /**
- * Lists document for one repository, state, and sort: the first 50 pull requests and
- * issues with full row fields, the review-requested numbers and count, the viewer, and the
- * GraphQL budget. Sent together with {@link buildGitHubInboxInvolvementQuery}.
+ * Lists document for one repository, state, and sort: one page of pull requests and of issues
+ * with full row fields and where each list continues, the review-requested numbers and count,
+ * the viewer, and the GraphQL budget. Sent together with {@link buildGitHubInboxInvolvementQuery}.
  */
 export function buildGitHubInboxQuery(options: {
   readonly includeStacks: boolean;
   readonly sort?: GitHubInboxSort;
 }): string {
   const orderField = options.sort === "created" ? "CREATED_AT" : "UPDATED_AT";
-  return `query($owner: String!, $name: String!, $prStates: [PullRequestState!], $issueStates: [IssueState!], $reviewQuery: String!, $includeReview: Boolean!) {
+  return `query($owner: String!, $name: String!, $prStates: [PullRequestState!], $issueStates: [IssueState!], $reviewQuery: String!, $includeReview: Boolean!, $includePullRequests: Boolean!, $includeIssues: Boolean!, $pullRequestsAfter: String, $issuesAfter: String) {
   viewer { login }
   rateLimit { cost remaining resetAt }
   repository(owner: $owner, name: $name) {
-    pullRequests(states: $prStates, first: ${GITHUB_INBOX_PAGE_SIZE}, orderBy: {field: ${orderField}, direction: DESC}) {
-      totalCount nodes { ...InboxPullRequestFields }
+    pullRequests(states: $prStates, first: ${GITHUB_INBOX_PAGE_SIZE}, after: $pullRequestsAfter, orderBy: {field: ${orderField}, direction: DESC}) @include(if: $includePullRequests) {
+      totalCount pageInfo { hasNextPage endCursor } nodes { ...InboxPullRequestFields }
     }
-    issues(states: $issueStates, first: ${GITHUB_INBOX_PAGE_SIZE}, orderBy: {field: ${orderField}, direction: DESC}) {
-      totalCount nodes { ...InboxIssueFields }
+    issues(states: $issueStates, first: ${GITHUB_INBOX_PAGE_SIZE}, after: $issuesAfter, orderBy: {field: ${orderField}, direction: DESC}) @include(if: $includeIssues) {
+      totalCount pageInfo { hasNextPage endCursor } nodes { ...InboxIssueFields }
     }
   }
   reviewRequested: search(query: $reviewQuery, type: ISSUE, first: ${GITHUB_INBOX_PAGE_SIZE}) @include(if: $includeReview) {
@@ -1024,10 +1028,10 @@ ${githubInboxFragments(options)}`;
 export function buildGitHubInboxInvolvementQuery(options: {
   readonly includeStacks: boolean;
 }): string {
-  return `query($mineQuery: String!) {
+  return `query($mineQuery: String!, $mineAfter: String) {
   rateLimit { cost remaining resetAt }
-  mine: search(query: $mineQuery, type: ISSUE, first: ${GITHUB_INBOX_PAGE_SIZE}) {
-    issueCount nodes { __typename ...InboxPullRequestFields ...InboxIssueFields }
+  mine: search(query: $mineQuery, type: ISSUE, first: ${GITHUB_INBOX_PAGE_SIZE}, after: $mineAfter) {
+    issueCount pageInfo { hasNextPage endCursor } nodes { __typename ...InboxPullRequestFields ...InboxIssueFields }
   }
 }
 ${githubInboxFragments(options)}`;
@@ -1063,26 +1067,26 @@ export function buildGitHubViewerInboxQuery(options: { readonly includeStacks: b
   const node = `__typename ...InboxPullRequestFields ...InboxIssueFields
       ... on PullRequest { repository { nameWithOwner } }
       ... on Issue { repository { nameWithOwner } }`;
-  return `query($authoredQuery: String!, $reviewQuery: String!, $assignedQuery: String!) {
+  const search = (alias: string, query: string) =>
+    `${alias}: search(query: $${query}Query, type: ISSUE, first: ${GITHUB_INBOX_PAGE_SIZE}, after: $${alias}After) @include(if: $${alias}Included) {
+    issueCount pageInfo { hasNextPage endCursor } nodes { ${node} }
+  }`;
+  return `query($authoredQuery: String!, $reviewQuery: String!, $assignedQuery: String!, $authoredIncluded: Boolean!, $reviewRequestedIncluded: Boolean!, $assignedIncluded: Boolean!, $authoredAfter: String, $reviewRequestedAfter: String, $assignedAfter: String) {
   viewer { login }
   rateLimit { cost remaining resetAt }
-  authored: search(query: $authoredQuery, type: ISSUE, first: ${GITHUB_INBOX_PAGE_SIZE}) {
-    issueCount nodes { ${node} }
-  }
-  reviewRequested: search(query: $reviewQuery, type: ISSUE, first: ${GITHUB_INBOX_PAGE_SIZE}) {
-    issueCount nodes { ${node} }
-  }
-  assigned: search(query: $assignedQuery, type: ISSUE, first: ${GITHUB_INBOX_PAGE_SIZE}) {
-    issueCount nodes { ${node} }
-  }
+  ${search("authored", "authored")}
+  ${search("reviewRequested", "review")}
+  ${search("assigned", "assigned")}
 }
 ${githubInboxFragments(options)}`;
 }
 
-/** `gh api graphql` variables for {@link buildGitHubViewerInboxQuery}. */
+/** `gh api graphql` variables for {@link buildGitHubViewerInboxQuery}. With `after`, only the
+ * searches it names are read, each from its cursor. */
 export function githubViewerInboxQueryVariables(
   state: "open" | "closed",
   sort: GitHubInboxSort = "updated",
+  after?: GitHubViewerInboxCursors,
 ): string[] {
   const order = `sort:${sort}-desc`;
   return [
@@ -1092,6 +1096,14 @@ export function githubViewerInboxQueryVariables(
     `reviewQuery=is:pr is:${state} review-requested:@me archived:false ${order}`,
     "-f",
     `assignedQuery=is:${state} assignee:@me archived:false ${order}`,
+    ...GITHUB_VIEWER_INBOX_SEARCHES.flatMap((alias) => {
+      const cursor = after?.[alias] ?? null;
+      return [
+        "-F",
+        `${alias}Included=${after === undefined || cursor !== null ? "true" : "false"}`,
+        ...(cursor !== null ? ["-f", `${alias}After=${cursor}`] : []),
+      ];
+    }),
   ];
 }
 
@@ -1101,13 +1113,23 @@ export function githubInboxInvolvementQueryVariables(
   repository: string,
   state: "open" | "closed",
   sort: GitHubInboxSort = "updated",
+  after?: string,
 ): string[] {
-  return ["-f", `mineQuery=repo:${repository} is:${state} involves:@me sort:${sort}-desc`];
+  return [
+    "-f",
+    `mineQuery=repo:${repository} is:${state} involves:@me sort:${sort}-desc`,
+    ...(after ? ["-f", `mineAfter=${after}`] : []),
+  ];
 }
 
 /** `gh api graphql` variables for {@link buildGitHubInboxQuery}. The repository must already be
- * validated, since it is interpolated into GitHub search syntax. */
-export function githubInboxQueryVariables(repository: string, state: "open" | "closed"): string[] {
+ * validated, since it is interpolated into GitHub search syntax. With `after`, only the lists it
+ * gives a cursor for are read, each from that cursor. */
+export function githubInboxQueryVariables(
+  repository: string,
+  state: "open" | "closed",
+  after?: { readonly pullRequests: string | null; readonly issues: string | null },
+): string[] {
   const [owner = "", name = ""] = repository.split("/");
   const statesArgs =
     state === "open"
@@ -1121,9 +1143,16 @@ export function githubInboxQueryVariables(repository: string, state: "open" | "c
     ...statesArgs,
     "-f",
     `reviewQuery=repo:${repository} is:pr is:open review-requested:@me`,
-    // Closed and merged pull requests cannot have a pending review request.
+    // Closed and merged pull requests cannot have a pending review request, and a later page
+    // repeats nothing the first one answered.
     "-F",
-    `includeReview=${state === "open" ? "true" : "false"}`,
+    `includeReview=${state === "open" && after === undefined ? "true" : "false"}`,
+    "-F",
+    `includePullRequests=${after === undefined || after.pullRequests !== null ? "true" : "false"}`,
+    "-F",
+    `includeIssues=${after === undefined || after.issues !== null ? "true" : "false"}`,
+    ...(after?.pullRequests ? ["-f", `pullRequestsAfter=${after.pullRequests}`] : []),
+    ...(after?.issues ? ["-f", `issuesAfter=${after.issues}`] : []),
   ];
 }
 
@@ -1209,10 +1238,42 @@ const RawNodeList = Schema.optional(
     Schema.Struct({
       totalCount: Schema.optional(Schema.NullOr(Schema.Number)),
       issueCount: Schema.optional(Schema.NullOr(Schema.Number)),
+      pageInfo: Schema.optional(
+        Schema.NullOr(
+          Schema.Struct({
+            hasNextPage: Schema.optional(Schema.NullOr(Schema.Boolean)),
+            endCursor: Schema.optional(Schema.NullOr(Schema.String)),
+          }),
+        ),
+      ),
       nodes: Schema.optional(Schema.NullOr(Schema.Array(Schema.Unknown))),
     }),
   ),
 );
+
+function inboxListEnd(
+  item: { readonly createdAt: string; readonly updatedAt: string } | undefined,
+): GitHubInboxListEnd | null {
+  return item ? { createdAt: item.createdAt, updatedAt: item.updatedAt } : null;
+}
+
+/** Where a list continues, or null when GitHub has no more of it. */
+function graphQlNextCursor(
+  list:
+    | {
+        readonly pageInfo?:
+          | {
+              readonly hasNextPage?: boolean | null | undefined;
+              readonly endCursor?: string | null | undefined;
+            }
+          | null
+          | undefined;
+      }
+    | null
+    | undefined,
+): string | null {
+  return list?.pageInfo?.hasNextPage === true ? list.pageInfo.endCursor?.trim() || null : null;
+}
 
 const RawRepositoryInboxResponseSchema = Schema.Struct({
   errors: Schema.optional(Schema.NullOr(Schema.Array(Schema.NullOr(RawGraphQlPathErrorSchema)))),
@@ -1507,12 +1568,10 @@ export function decodeRepositoryInboxJson(
         viewer,
         pullRequests: [...pullRequests.values()],
         issues: [...issues.values()],
-        // Measured against the raw node count, before tolerant decoding drops malformed rows.
-        truncatedPullRequests:
-          graphQlCount(repository.pullRequests?.totalCount, rawPullRequests.length) >
-          rawPullRequests.length,
-        truncatedIssues:
-          graphQlCount(repository.issues?.totalCount, rawIssues.length) > rawIssues.length,
+        pullRequestsCursor: graphQlNextCursor(repository.pullRequests),
+        issuesCursor: graphQlNextCursor(repository.issues),
+        lastPullRequest: inboxListEnd([...pullRequests.values()].at(-1)),
+        lastIssue: inboxListEnd([...issues.values()].at(-1)),
         totalPullRequests: graphQlCount(
           repository.pullRequests?.totalCount,
           rawPullRequests.length,
@@ -1568,6 +1627,8 @@ export function decodeRepositoryInvolvementJson(
       return Effect.succeed({
         items,
         involvedNumbers: [...involvedNumbers],
+        cursor: graphQlNextCursor(data.mine),
+        last: inboxListEnd(items.at(-1)?.item),
         rateLimit: normalizeGraphQlRateLimit(data.rateLimit),
       } satisfies GitHubRepositoryInboxInvolvement);
     }),
@@ -1584,10 +1645,11 @@ function viewerInboxNodeRepository(node: unknown): string | null {
     : null;
 }
 
-/** Decode {@link buildGitHubViewerInboxQuery}. Malformed nodes are dropped; a missing search
- * alias or viewer fails the call. */
+/** Decode {@link buildGitHubViewerInboxQuery}. Malformed nodes are dropped; a missing viewer or
+ * a missing search among those `searches` asked for fails the call. */
 export function decodeViewerInboxJson(
   raw: string,
+  searches: ReadonlyArray<GitHubViewerInboxSearch> = GITHUB_VIEWER_INBOX_SEARCHES,
 ): Effect.Effect<GitHubViewerInbox, GitHubCliError> {
   return decodeGitHubJson(
     raw.trim(),
@@ -1600,7 +1662,7 @@ export function decodeViewerInboxJson(
       if (failure) return Effect.fail(failure);
       const data = response.data;
       const viewer = data?.viewer?.login?.trim();
-      if (!data || !viewer || !data.authored || !data.reviewRequested || !data.assigned) {
+      if (!data || !viewer || searches.some((alias) => !data[alias])) {
         return Effect.fail(
           new GitHubCliError({
             operation: "listViewerInbox",
@@ -1612,35 +1674,39 @@ export function decodeViewerInboxJson(
       const entries = new Map<string, GitHubViewerInboxEntry>();
       const involvedKeys = new Set<string>();
       const reviewRequestedKeys = new Set<string>();
-      let truncated = false;
-      const collect = (
-        list: NonNullable<typeof data.authored>,
-        role: "involved" | "review-requested",
-      ) => {
-        const nodes = list.nodes ?? [];
-        if (graphQlCount(list.issueCount, nodes.length) > nodes.length) truncated = true;
-        for (const node of nodes) {
+      const collect = (list: typeof data.authored, role: "involved" | "review-requested") => {
+        let last: GitHubInboxListEnd | null = null;
+        for (const node of list?.nodes ?? []) {
           const repository = viewerInboxNodeRepository(node);
           const item = repository ? decodeInboxNode(node) : null;
           if (!repository || !item) continue;
+          last = inboxListEnd(item.item);
           const key = `${repository.toLowerCase()}#${item.item.number}`;
           (role === "involved" ? involvedKeys : reviewRequestedKeys).add(key);
           if (!entries.has(key)) entries.set(key, { repository, item });
         }
+        return last;
       };
-      collect(data.authored, "involved");
-      collect(data.reviewRequested, "review-requested");
-      collect(data.assigned, "involved");
+      const ends = {
+        authored: collect(data.authored, "involved"),
+        reviewRequested: collect(data.reviewRequested, "review-requested"),
+        assigned: collect(data.assigned, "involved"),
+      };
       return Effect.succeed({
         viewer,
         entries: [...entries.values()],
         involvedKeys: [...involvedKeys],
         reviewRequestedKeys: [...reviewRequestedKeys],
         reviewRequestedCount: graphQlCount(
-          data.reviewRequested.issueCount,
+          data.reviewRequested?.issueCount,
           reviewRequestedKeys.size,
         ),
-        truncated,
+        cursors: {
+          authored: graphQlNextCursor(data.authored),
+          reviewRequested: graphQlNextCursor(data.reviewRequested),
+          assigned: graphQlNextCursor(data.assigned),
+        },
+        ends,
         rateLimit: normalizeGraphQlRateLimit(data.rateLimit),
       } satisfies GitHubViewerInbox);
     }),
@@ -2489,6 +2555,59 @@ const makeGitHubCli = Effect.gen(function* () {
     );
   };
 
+  const getPullRequestReviewCommentsPage = (input: {
+    readonly cwd: string;
+    readonly host: string;
+    readonly owner: string;
+    readonly repo: string;
+    readonly number: number;
+    readonly after?: string;
+  }) =>
+    Effect.gen(function* () {
+      const raw = yield* execute({
+        cwd: input.cwd,
+        args: [
+          "api",
+          "graphql",
+          "--hostname",
+          input.host,
+          "-f",
+          `query=${PULL_REQUEST_REVIEW_THREADS_QUERY}`,
+          "-F",
+          `owner=${input.owner}`,
+          "-F",
+          `repo=${input.repo}`,
+          "-F",
+          `number=${input.number}`,
+          "-F",
+          `first=${PULL_REQUEST_REVIEW_THREAD_PAGE_SIZE}`,
+          ...(input.after ? ["-f", `after=${input.after}`] : []),
+        ],
+      }).pipe(Effect.map((result) => result.stdout.trim()));
+      const decoded = yield* decodeGitHubJson(
+        raw,
+        RawReviewThreadsResponseSchema,
+        "getPullRequestReviewComments",
+        "GitHub CLI returned invalid review threads JSON.",
+      );
+      const errorDetail = getGraphQlErrorDetail(decoded);
+      if (errorDetail) {
+        return yield* Effect.fail(
+          new GitHubCliError({
+            operation: "getPullRequestReviewComments",
+            detail: errorDetail,
+          }),
+        );
+      }
+      const pageInfo = getPullRequestReviewThreadsPageInfo(decoded);
+      return {
+        comments: normalizePullRequestReviewComments(decoded),
+        // hasNextPage with a null endCursor still means threads remain, with no way to them.
+        hasNextPage: pageInfo.hasNextPage,
+        nextCursor: pageInfo.hasNextPage ? pageInfo.endCursor : null,
+      };
+    });
+
   const service: Omit<GitHubCliShape, "withRead"> = {
     execute,
     getViewerLogin: (input) =>
@@ -2516,7 +2635,7 @@ const makeGitHubCli = Effect.gen(function* () {
             input.cwd,
             (includeStacks) => [
               `query=${buildGitHubInboxQuery({ includeStacks, sort: input.sort ?? "updated" })}`,
-              ...githubInboxQueryVariables(repository, input.state),
+              ...githubInboxQueryVariables(repository, input.state, input.after),
             ],
             decodeRepositoryInboxJson,
           ),
@@ -2527,9 +2646,15 @@ const makeGitHubCli = Effect.gen(function* () {
         input.cwd,
         (includeStacks) => [
           `query=${buildGitHubViewerInboxQuery({ includeStacks })}`,
-          ...githubViewerInboxQueryVariables(input.state, input.sort ?? "updated"),
+          ...githubViewerInboxQueryVariables(input.state, input.sort ?? "updated", input.after),
         ],
-        decodeViewerInboxJson,
+        (stdout) =>
+          decodeViewerInboxJson(
+            stdout,
+            GITHUB_VIEWER_INBOX_SEARCHES.filter(
+              (alias) => input.after === undefined || input.after[alias] !== null,
+            ),
+          ),
         GITHUB_VIEWER_INBOX_TIMEOUT_MS,
       ),
     listRepositoryInboxInvolvement: (input) =>
@@ -2539,7 +2664,12 @@ const makeGitHubCli = Effect.gen(function* () {
             input.cwd,
             (includeStacks) => [
               `query=${buildGitHubInboxInvolvementQuery({ includeStacks })}`,
-              ...githubInboxInvolvementQueryVariables(repository, input.state, input.sort),
+              ...githubInboxInvolvementQueryVariables(
+                repository,
+                input.state,
+                input.sort,
+                input.after,
+              ),
             ],
             decodeRepositoryInvolvementJson,
           ),
@@ -3027,72 +3157,35 @@ const makeGitHubCli = Effect.gen(function* () {
           headSha: decoded.headRefOid?.trim() || null,
         })),
       ),
+    getPullRequestReviewCommentsPage,
     getPullRequestReviewComments: (input) =>
       Effect.gen(function* () {
         const comments: GitPullRequestComment[] = [];
-        let after: string | null = null;
+        let after: string | undefined;
         let fetchedPages = 0;
         let truncated = false;
 
         do {
           fetchedPages += 1;
-          const args = [
-            "api",
-            "graphql",
-            "--hostname",
-            input.host,
-            "-f",
-            `query=${PULL_REQUEST_REVIEW_THREADS_QUERY}`,
-            "-F",
-            `owner=${input.owner}`,
-            "-F",
-            `repo=${input.repo}`,
-            "-F",
-            `number=${input.number}`,
-            "-F",
-            `first=${PULL_REQUEST_REVIEW_THREAD_PAGE_SIZE}`,
-            ...(after ? ["-F", `after=${after}`] : []),
-          ];
-
-          const raw = yield* execute({ cwd: input.cwd, args }).pipe(
-            Effect.map((result) => result.stdout.trim()),
-          );
-          const decoded = yield* decodeGitHubJson(
-            raw,
-            RawReviewThreadsResponseSchema,
-            "getPullRequestReviewComments",
-            "GitHub CLI returned invalid review threads JSON.",
-          );
-          const errorDetail = getGraphQlErrorDetail(decoded);
-          if (errorDetail) {
-            return yield* Effect.fail(
-              new GitHubCliError({
-                operation: "getPullRequestReviewComments",
-                detail: errorDetail,
-              }),
-            );
-          }
-
+          const page = yield* getPullRequestReviewCommentsPage({
+            ...input,
+            ...(after ? { after } : {}),
+          });
           const remaining = PULL_REQUEST_REVIEW_COMMENT_LIMIT - comments.length;
-          const pageComments = normalizePullRequestReviewComments(decoded);
-          if (pageComments.length > remaining) {
+          if (page.comments.length > remaining) {
             truncated = true;
           }
-          comments.push(...pageComments.slice(0, Math.max(remaining, 0)));
+          comments.push(...page.comments.slice(0, Math.max(remaining, 0)));
 
-          const pageInfo = getPullRequestReviewThreadsPageInfo(decoded);
           const canFetchNextPage =
-            pageInfo.hasNextPage &&
-            pageInfo.endCursor !== null &&
+            page.nextCursor !== null &&
             comments.length < PULL_REQUEST_REVIEW_COMMENT_LIMIT &&
             fetchedPages < PULL_REQUEST_REVIEW_THREAD_PAGE_LIMIT;
-          // hasNextPage alone marks truncation: a null endCursor still means threads remain,
-          // we just cannot page to them.
-          if (!canFetchNextPage && pageInfo.hasNextPage) {
+          if (!canFetchNextPage && page.hasNextPage) {
             truncated = true;
           }
-          after = canFetchNextPage ? pageInfo.endCursor : null;
-        } while (after !== null);
+          after = canFetchNextPage ? (page.nextCursor ?? undefined) : undefined;
+        } while (after !== undefined);
 
         return { comments, truncated };
       }),

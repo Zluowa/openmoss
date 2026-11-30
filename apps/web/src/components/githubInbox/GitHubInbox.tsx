@@ -25,6 +25,7 @@ import {
   type ReactNode,
   type RefObject,
   useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -46,13 +47,12 @@ import type { PullRequestListGroupKey } from "~/components/pullRequest/pullReque
 import { PullRequestDetailPanel } from "~/components/pullRequest/PullRequestDetailPanel";
 import { pullRequestDetailInputKey } from "~/components/pullRequest/pullRequestDetail.logic";
 import { focusPullRequestRow } from "~/components/pullRequest/pullRequestFocus";
-import { PullRequestList } from "~/components/pullRequest/PullRequestList";
+import { PullRequestList, PullRequestListMore } from "~/components/pullRequest/PullRequestList";
 import { pullRequestPinToggleInputs } from "~/components/pullRequest/pullRequestList.logic";
 import {
   isPullRequestsUnavailableError,
   PullRequestsUnavailableState,
 } from "~/components/pullRequest/PullRequestsUnavailableState";
-import { PR_FINE_TEXT_CLASS_NAME } from "~/components/pullRequest/pullRequestText";
 import { PullRequestWarningNote } from "~/components/pullRequest/PullRequestWarningNote";
 import { Button } from "~/components/ui/button";
 import {
@@ -71,6 +71,10 @@ import {
   createPanelResizeOverlay,
   removePanelResizeOverlay,
 } from "~/lib/panelResize";
+import {
+  forgetGitHubInboxListDepth,
+  githubInboxListMoreMutationOptions,
+} from "~/lib/githubInboxQueryOptions";
 import {
   githubInboxListQueryOptions,
   pullRequestMutationKeys,
@@ -103,13 +107,14 @@ import {
   DEFAULT_EXPANDED_INBOX_SECTIONS,
   countActiveGitHubInboxFilters,
   countInboxItemsByKind,
-  countTruncatedInboxRepositories,
   githubInboxListState,
   githubInboxSelection,
   githubInboxSelectionForItem,
   githubInboxSendTargets,
   groupVisibleInboxItems,
   inboxErrorsInScope,
+  inboxNextPage,
+  inboxRowsReadThrough,
   isGitHubInboxItemSelected,
   resolveInboxItemReference,
   resolveGitHubInboxFilters,
@@ -452,12 +457,19 @@ export function GitHubInbox({
   // lower-priority render. Virtualization can wait for measured need.
   const query = search.q ?? "";
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
-  const entries = selectVisibleInboxItems(listData?.items ?? [], filters, {
-    viewer: listData?.viewer,
-    sort: settings.githubInboxSort,
-    normalizedQuery: deferredQuery,
-    preferredProjectId: selection?.projectId,
-  });
+  const pageAfter = listData?.nextCursor
+    ? inboxNextPage(listData.repositoryBatches, filters)
+    : null;
+  const entries = inboxRowsReadThrough(
+    selectVisibleInboxItems(listData?.items ?? [], filters, {
+      viewer: listData?.viewer,
+      sort: settings.githubInboxSort,
+      normalizedQuery: deferredQuery,
+      preferredProjectId: selection?.projectId,
+    }),
+    pageAfter?.through ?? null,
+    settings.githubInboxSort,
+  );
   const groups = groupVisibleInboxItems(entries);
 
   // Linear and Jira issues sit under the GitHub rows while issues are in view.
@@ -489,10 +501,20 @@ export function GitHubInbox({
   };
   const labelOptions = collectInboxLabelOptions(listData?.items ?? [], filters);
   const activeFilterCount = countActiveGitHubInboxFilters(filters, query);
-  const truncatedRepositoryCount = countTruncatedInboxRepositories(
-    listData?.repositoryBatches ?? [],
-    filters,
-  );
+  const listMoreMutation = useMutation(githubInboxListMoreMutationOptions(queryClient));
+  useEffect(() => () => forgetGitHubInboxListDepth(queryClient), [queryClient]);
+  const nextPage = pageAfter
+    ? {
+        onLoadMore: () =>
+          listMoreMutation.mutate({
+            state: listState,
+            sort: settings.githubInboxSort,
+            request: pageAfter.request,
+          }),
+        loading: listMoreMutation.isPending,
+        failed: listMoreMutation.isError,
+      }
+    : null;
   const scopedErrors = inboxErrorsInScope(listData?.errors ?? [], filters);
   const rateLimitedError = scopedErrors.find((error) => error.reason === "rate-limited");
   const unavailableErrorCount = scopedErrors.filter(
@@ -670,10 +692,10 @@ export function GitHubInbox({
         issues={source.listed}
         selectedId={externalSelection?.source === source.source ? externalSelection.id : null}
         failedTeamCount={source.result?.failedTeamIds.length ?? 0}
-        truncated={source.result?.truncated ?? false}
+        more={source.more}
         forceOpen={deferredQuery.length > 0}
-        error={source.error}
-        onRetry={source.refetch}
+        error={source.error ?? source.more?.error ?? null}
+        onRetry={source.error ? source.refetch : source.more?.onLoadMore}
         onSelect={selectExternalIssue}
       />
     ) : null,
@@ -770,7 +792,9 @@ export function GitHubInbox({
                 )
               ) : (
                 <>
-                  {entries.length === 0 && !hasVisibleExternalContent ? (
+                  {entries.length === 0 && nextPage ? (
+                    <PullRequestListMore rows={0} {...nextPage} />
+                  ) : entries.length === 0 && !hasVisibleExternalContent ? (
                     <Empty className="py-12">
                       <EmptyHeader>
                         <EmptyTitle>
@@ -841,6 +865,7 @@ export function GitHubInbox({
                         filters.projectIds.length !== 1 && projectOptions.length > 1
                       }
                       projectIconFor={projectIconFor}
+                      nextPage={nextPage}
                       onSelect={selectItem}
                       onTogglePinned={togglePinned}
                     />
@@ -848,22 +873,6 @@ export function GitHubInbox({
                   {externalSectionNodes}
                 </>
               )}
-              {truncatedRepositoryCount > 0 ? (
-                <p className={cn(PR_FINE_TEXT_CLASS_NAME, "text-muted-foreground")}>
-                  {format(
-                    filters.state === "merged"
-                      ? "codeReview.truncated.merged"
-                      : "codeReview.truncated.items",
-                    {
-                      order: t(
-                        settings.githubInboxSort === "created"
-                          ? "codeReview.truncated.order.created"
-                          : "codeReview.truncated.order.updated",
-                      ),
-                    },
-                  )}
-                </p>
-              ) : null}
               {rateLimitedError ? (
                 <PullRequestWarningNote shape="callout" role="status">
                   {rateLimitedWarningText(rateLimitedError, settings.timestampFormat, {
@@ -882,7 +891,7 @@ export function GitHubInbox({
                   )}
                 </PullRequestWarningNote>
               ) : null}
-              {backgroundError ? (
+              {backgroundError || nextPage?.failed ? (
                 <PullRequestWarningNote shape="callout" role="status">
                   {t("codeReview.backgroundFailed")}
                 </PullRequestWarningNote>

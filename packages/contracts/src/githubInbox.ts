@@ -165,8 +165,19 @@ export type GitHubInboxListError = typeof GitHubInboxListError.Type;
 export const GitHubInboxRepositoryBatch = Schema.Struct({
   repository: TrimmedNonEmptyString,
   projectIds: Schema.Array(ProjectId),
+  /** The repository has more of this kind than the rows read so far; `githubInbox.listMore`
+   *  continues from the list's `nextCursor`. */
   truncatedPullRequests: Schema.Boolean,
   truncatedIssues: Schema.Boolean,
+  /** The search for what involves the viewer in this repository has more than was read. */
+  truncatedInvolvement: Schema.optional(Schema.Boolean),
+  /**
+   * How far down each truncated list has been read: the timestamp, in the list's sort, of its
+   * last row. Rows older than that may still have newer neighbours GitHub has not returned.
+   */
+  pullRequestsThrough: Schema.optional(Schema.NullOr(IsoDateTime)),
+  issuesThrough: Schema.optional(Schema.NullOr(IsoDateTime)),
+  involvementThrough: Schema.optional(Schema.NullOr(IsoDateTime)),
   /** How many pull requests and issues the repository has in the listed state, which can be more
    *  than the rows returned. Absent from servers that predate the fields. */
   totalPullRequests: Schema.optional(Schema.Number),
@@ -199,8 +210,34 @@ export const GitHubInboxListResult = Schema.Struct({
   reviewRequestedCount: NonNegativeInt,
   /** True when a repository could not be counted, so the count is a lower bound. */
   reviewRequestedCountIncomplete: Schema.Boolean,
+  /** Where the truncated batches continue; null or absent once every list is read to its end. */
+  nextCursor: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
 });
 export type GitHubInboxListResult = typeof GitHubInboxListResult.Type;
+
+/** One of the lists a batch is read from. */
+export const GitHubInboxListName = Schema.Literals(["pullRequests", "issues", "involvement"]);
+export type GitHubInboxListName = typeof GitHubInboxListName.Type;
+
+/** The next page of the lists named, read from where `cursor` left each of them. */
+export const GitHubInboxListMoreInput = Schema.Struct({
+  state: GitHubInboxState,
+  sort: GitHubInboxSort,
+  cursor: TrimmedNonEmptyString,
+  /** The lists to continue, by their batch's `repository`; the others keep their place. */
+  lists: Schema.Array(
+    Schema.Struct({ repository: TrimmedNonEmptyString, list: GitHubInboxListName }),
+  ),
+});
+export type GitHubInboxListMoreInput = typeof GitHubInboxListMoreInput.Type;
+
+export const GitHubInboxListMoreResult = Schema.Struct({
+  items: Schema.Array(GitHubInboxItem),
+  /** The batches that were continued, as they stand now. */
+  repositoryBatches: Schema.Array(GitHubInboxRepositoryBatch),
+  nextCursor: Schema.NullOr(TrimmedNonEmptyString),
+});
+export type GitHubInboxListMoreResult = typeof GitHubInboxListMoreResult.Type;
 
 export const GitHubIssueDetailInput = PullRequestDetailInput;
 export type GitHubIssueDetailInput = typeof GitHubIssueDetailInput.Type;

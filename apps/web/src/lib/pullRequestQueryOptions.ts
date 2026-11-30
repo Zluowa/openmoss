@@ -1,5 +1,5 @@
-import type { PullRequestDetailInput, ThreadId } from "@moss/contracts";
-import { queryOptions } from "@tanstack/react-query";
+import type { PullRequestDetail, PullRequestDetailInput, ThreadId } from "@moss/contracts";
+import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { ensureNativeApi } from "~/nativeApi";
 import {
@@ -41,6 +41,52 @@ export function pullRequestQueryErrorState<TData, TError>(
     : { initialError: null, backgroundError: query.error };
 }
 
+/** The detail as cached: with every later page of review comments read so far. */
+export type PullRequestDetailData = PullRequestDetail & {
+  /** Later pages held, so reading the detail again reaches the same depth. */
+  readonly reviewCommentPagesRead?: number;
+};
+
+async function readReviewCommentsPage(
+  detail: PullRequestDetailData,
+): Promise<PullRequestDetailData> {
+  if (!detail.reviewCommentsCursor) return detail;
+  const page = await ensureNativeApi().pullRequests.reviewComments({
+    projectId: detail.projectId,
+    repository: detail.repository,
+    number: detail.number,
+    cursor: detail.reviewCommentsCursor,
+  });
+  const comments = new Map(detail.comments.map((comment) => [comment.id, comment]));
+  for (const comment of page.comments) comments.set(comment.id, comment);
+  return {
+    ...detail,
+    comments: [...comments.values()].toSorted((left, right) =>
+      left.createdAt.localeCompare(right.createdAt),
+    ),
+    commentsTruncated: page.nextCursor !== null,
+    reviewCommentsCursor: page.nextCursor,
+    reviewCommentPagesRead: (detail.reviewCommentPagesRead ?? 0) + 1,
+  };
+}
+
+/** Reads the next page of review comments into the cached detail, unless the detail moved on
+ * while it was read. */
+export function pullRequestReviewCommentsMoreMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    networkMode: "always",
+    mutationFn: async (input: PullRequestDetailInput) => {
+      const queryKey = pullRequestQueryKeys.detail(input);
+      const held = queryClient.getQueryData<PullRequestDetailData>(queryKey);
+      if (!held?.reviewCommentsCursor) return;
+      const next = await readReviewCommentsPage(held);
+      queryClient.setQueryData<PullRequestDetailData>(queryKey, (latest) =>
+        latest === held ? next : latest,
+      );
+    },
+  });
+}
+
 export function pullRequestDetailQueryOptions(
   input: PullRequestDetailInput | null,
   behavior: { pollingEnabled?: boolean } = {},
@@ -48,9 +94,14 @@ export function pullRequestDetailQueryOptions(
   const pollingEnabled = behavior.pollingEnabled ?? true;
   return queryOptions({
     queryKey: pullRequestQueryKeys.detail(input),
-    queryFn: () => {
+    queryFn: async ({ client, queryKey }) => {
       if (!input) throw new Error("Pull request detail is unavailable.");
-      return ensureNativeApi().pullRequests.detail(input);
+      const held = client.getQueryData<PullRequestDetailData>(queryKey);
+      let detail: PullRequestDetailData = await ensureNativeApi().pullRequests.detail(input);
+      for (let page = 0; page < (held?.reviewCommentPagesRead ?? 0); page += 1) {
+        detail = await readReviewCommentsPage(detail);
+      }
+      return detail;
     },
     enabled: input !== null,
     staleTime: GITHUB_ITEM_DETAIL_STALE_TIME_MS,

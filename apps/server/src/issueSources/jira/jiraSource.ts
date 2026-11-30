@@ -13,11 +13,14 @@ import { Effect } from "effect";
 
 import {
   type CachedEntry,
+  decodePageCursors,
+  encodePageCursors,
   freshEntry,
   IssueSourceError,
   type IssueSourceConnectors,
   type IssueSourceDriver,
   makeConnectorToolbox,
+  nextPageCursor,
 } from "../issueSource";
 import {
   ATLASSIAN_PRESET_ID,
@@ -47,7 +50,7 @@ interface JiraSite {
 
 interface SiteIssues {
   readonly issues: ReadonlyArray<ExternalIssue>;
-  readonly truncated: boolean;
+  readonly nextCursor: string | null;
 }
 
 type ArgKey = keyof typeof JIRA_ARGS;
@@ -151,6 +154,26 @@ export function makeJiraSource(deps: {
         );
   };
 
+  /** One page of a site's issues, newest first, from `cursor` when given. */
+  const siteIssuesPage = (cloudId: string, state: "open" | "closed", cursor: string | null) =>
+    Effect.gen(function* () {
+      const where = yield* site(cloudId);
+      const { json } = yield* run(JIRA_TOOLS.search, [
+        ["cloudId", cloudId],
+        ["jql", jiraListJql(state)],
+        ["maxResults", JIRA_PAGE_SIZE],
+        ["fields", [...JIRA_LIST_FIELDS]],
+        ...(cursor ? [["nextPageToken", cursor] as const] : []),
+      ]);
+      return {
+        issues: jiraRecords(json).flatMap((record) => {
+          const issue = normalizeJiraIssue(record, where);
+          return issue ? [issue] : [];
+        }),
+        nextCursor: nextPageCursor(json),
+      } satisfies SiteIssues;
+    });
+
   const siteIssues = (cloudId: string, state: "open" | "closed", forceRefresh: boolean) =>
     Effect.gen(function* () {
       const owner = yield* toolbox.cacheKey;
@@ -160,21 +183,7 @@ export function makeJiraSource(deps: {
         ? null
         : freshEntry(listCache.get(cacheKey), now(), LIST_CACHE_TTL_MS);
       if (cached) return cached;
-      const where = yield* site(cloudId);
-      const { json } = yield* run(JIRA_TOOLS.search, [
-        ["cloudId", cloudId],
-        ["jql", jiraListJql(state)],
-        ["maxResults", JIRA_PAGE_SIZE],
-        ["fields", [...JIRA_LIST_FIELDS]],
-      ]);
-      const raw = jiraRecords(json);
-      const value: SiteIssues = {
-        issues: raw.flatMap((record) => {
-          const issue = normalizeJiraIssue(record, where);
-          return issue ? [issue] : [];
-        }),
-        truncated: raw.length >= JIRA_PAGE_SIZE,
-      };
+      const value = yield* siteIssuesPage(cloudId, state, null);
       if (activeCacheKey === owner) {
         listCache.set(cacheKey, { at: now(), value });
         siteLabelsSeeded.add(`${owner}\u0000${cloudId}`);
@@ -213,15 +222,20 @@ export function makeJiraSource(deps: {
     Effect.gen(function* () {
       const owner = yield* toolbox.cacheKey;
       ensureCacheOwner(owner);
+      const places = input.cursor ? yield* decodePageCursors(input.cursor) : null;
       const results = yield* Effect.forEach(
-        input.teamIds,
+        places ? input.teamIds.filter((cloudId) => places.has(cloudId)) : input.teamIds,
         (cloudId) =>
-          siteIssues(cloudId, input.state, input.forceRefresh === true).pipe(
-            Effect.map((found) => ({ cloudId, ...found, failed: false })),
-            Effect.catch(() =>
-              Effect.succeed({ cloudId, issues: [], truncated: false, failed: true }),
-            ),
-          ),
+          places
+            ? siteIssuesPage(cloudId, input.state, places.get(cloudId) ?? null).pipe(
+                Effect.map((found) => ({ cloudId, ...found, failed: false })),
+              )
+            : siteIssues(cloudId, input.state, input.forceRefresh === true).pipe(
+                Effect.map((found) => ({ cloudId, ...found, failed: false })),
+                Effect.catch(() =>
+                  Effect.succeed({ cloudId, issues: [], nextCursor: null, failed: true }),
+                ),
+              ),
         { concurrency: 3 },
       );
       const seen = new Set<string>();
@@ -237,7 +251,9 @@ export function makeJiraSource(deps: {
         items: items.toSorted((left, right) =>
           (right.updatedAt ?? "").localeCompare(left.updatedAt ?? ""),
         ),
-        truncated: results.some((result) => result.truncated),
+        nextCursor: encodePageCursors(
+          results.map((result) => [result.cloudId, result.nextCursor] as const),
+        ),
         failedTeamIds: results.filter((result) => result.failed).map((result) => result.cloudId),
       };
     });

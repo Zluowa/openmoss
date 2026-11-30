@@ -3,8 +3,11 @@ import {
   type GitHubInboxItem,
   type GitHubInboxListError,
   type GitHubInboxListInput,
+  type GitHubInboxListName,
   type GitHubInboxListResult,
   type GitHubInboxRepositoryBatch,
+  type GitHubInboxSort,
+  type GitHubInboxState,
   type OrchestrationProject,
 } from "@moss/contracts";
 import { pullRequestListProjectContexts } from "@moss/shared/githubRepository";
@@ -18,6 +21,8 @@ import {
   type GitHubCliShape,
   type GitHubIssueDetailData,
   type GitHubInboxRemoteItem,
+  type GitHubRepositoryInboxInvolvement,
+  type GitHubRepositoryInboxLists,
   type GitHubRepositoryInboxLookup,
   type GitHubViewerInbox,
 } from "../../git/Services/GitHubCli";
@@ -53,11 +58,18 @@ import {
 import { ServerConfig } from "../../config";
 import { ServerSettingsService } from "../../serverSettings";
 import {
+  GITHUB_INBOX_MAX_PROBE_EXTENSION_MS,
   GITHUB_INBOX_SNAPSHOT_TTL_MS,
   GITHUB_ITEM_DETAIL_CACHE_TTL_MS,
   buildGitHubInboxItem,
+  decodeGitHubInboxCursor,
+  encodeGitHubInboxCursor,
+  githubInboxListPlace,
   githubItemCacheKey,
+  personalInboxProgress,
   summarizeGitHubInboxError,
+  type GitHubInboxPersonalCursor,
+  type GitHubInboxRepositoryCursor,
   type GitHubInboxRowContext,
 } from "../githubInbox.logic";
 import {
@@ -75,6 +87,9 @@ const GITHUB_REPOSITORY_CACHE_MAX_ENTRIES = 256;
 /** Local git config rarely changes; project add/remove/edit events invalidate it explicitly. */
 const GITHUB_REPOSITORY_CACHE_TTL_MS = 5 * 60_000;
 const PIN_RECOVERY_CACHE_MAX_ENTRIES = 64;
+const LIST_PAGE_CACHE_MAX_ENTRIES = 256;
+/** The batch that holds the viewer's own search, which belongs to no repository. */
+const PERSONAL_BATCH_KEY = "github.com";
 const ISSUE_DETAIL_CACHE_MAX_ENTRIES = 64;
 
 export interface GitHubInboxServiceDependencies {
@@ -132,11 +147,13 @@ function describePersonalSearchFailure(error: unknown): { reason: string; detail
   return { reason, detail: raw.replace(/\s+/gu, " ").trim().slice(0, 300) };
 }
 
-/** Search rows already listed under a project stay there; the rest join "My GitHub". */
+/** Search rows already listed under a project stay there; the rest join "My GitHub". A later
+ * page leaves every row of a listed repository to that repository's own later pages. */
 function personalInboxRows(input: {
   readonly inbox: GitHubViewerInbox;
   readonly project: OrchestrationProject;
   readonly listed: ReadonlySet<string>;
+  readonly listedRepositories?: ReadonlySet<string>;
   readonly pinnedKeys: ReadonlySet<string>;
 }): { readonly items: GitHubInboxItem[]; readonly pullRequests: number; readonly issues: number } {
   const involved = new Set(input.inbox.involvedKeys);
@@ -148,6 +165,7 @@ function personalInboxRows(input: {
   for (const entry of input.inbox.entries) {
     const key = `${entry.repository.toLowerCase()}#${entry.item.item.number}`;
     if (input.listed.has(key)) continue;
+    if (input.listedRepositories?.has(entry.repository.toLowerCase())) continue;
     const group = byRepository.get(entry.repository.toLowerCase()) ?? {
       repository: entry.repository,
       items: [],
@@ -201,6 +219,55 @@ function scopeInboxRepositories(
   }));
 }
 
+function repositoryBatchProgress(at: GitHubInboxRepositoryCursor) {
+  return {
+    truncatedPullRequests: at.pullRequests !== null,
+    truncatedIssues: at.issues !== null,
+    truncatedInvolvement: at.involvement !== null,
+    pullRequestsThrough: at.pullRequests?.through ?? null,
+    issuesThrough: at.issues?.through ?? null,
+    involvementThrough: at.involvement?.through ?? null,
+  };
+}
+
+function personalBatch(
+  cursor: GitHubInboxPersonalCursor,
+  fetchedAt: number,
+): GitHubInboxRepositoryBatch {
+  const { truncated, through } = personalInboxProgress(cursor);
+  return {
+    repository: PERSONAL_BATCH_KEY,
+    projectIds: [GITHUB_PERSONAL_PROJECT_ID],
+    truncatedPullRequests: truncated,
+    truncatedIssues: truncated,
+    truncatedInvolvement: truncated,
+    pullRequestsThrough: through,
+    issuesThrough: through,
+    involvementThrough: through,
+    totalPullRequests: cursor.pullRequests,
+    totalIssues: cursor.issues,
+    fetchedAt: new Date(fetchedAt).toISOString(),
+  };
+}
+
+function personalCursor(
+  inbox: GitHubViewerInbox,
+  sort: GitHubInboxSort,
+  listed: { readonly pullRequests: number; readonly issues: number },
+): GitHubInboxPersonalCursor {
+  return {
+    authored: githubInboxListPlace(inbox.cursors.authored, inbox.ends.authored, sort),
+    reviewRequested: githubInboxListPlace(
+      inbox.cursors.reviewRequested,
+      inbox.ends.reviewRequested,
+      sort,
+    ),
+    assigned: githubInboxListPlace(inbox.cursors.assigned, inbox.ends.assigned, sort),
+    pullRequests: listed.pullRequests,
+    issues: listed.issues,
+  };
+}
+
 function toIso(epochMs: number | null): string | null {
   return epochMs === null ? null : new Date(epochMs).toISOString();
 }
@@ -244,6 +311,16 @@ export const makeGitHubInboxService = (
       GitHubIssueDetailData,
       GitHubCliError
     >({ maxEntries: ISSUE_DETAIL_CACHE_MAX_ENTRIES, ttlMs: GITHUB_ITEM_DETAIL_CACHE_TTL_MS });
+    // Later pages, keyed by repository, state, sort, snapshot read time, and the cursors read
+    // from: a client that reads the list again to the same depth costs nothing until the
+    // snapshot itself is read again.
+    const listPageCache = yield* makeKeyedSingleFlightCache<
+      {
+        readonly lists: GitHubRepositoryInboxLists | null;
+        readonly involvement: GitHubRepositoryInboxInvolvement | null;
+      },
+      GitHubCliError
+    >({ maxEntries: LIST_PAGE_CACHE_MAX_ENTRIES, ttlMs: GITHUB_INBOX_MAX_PROBE_EXTENSION_MS });
 
     const resolveProjectRepositories = (project: OrchestrationProject) =>
       repositoryCache.get(project.workspaceRoot, dependencies.resolveRepositories(project));
@@ -267,6 +344,7 @@ export const makeGitHubInboxService = (
           [
             snapshots.invalidateRepository(repository),
             pinRecoveryCache.invalidateWhere((key) => belongsToRepository(key, repository)),
+            listPageCache.invalidateWhere((key) => belongsToRepository(key, repository)),
             issueDetailCache.invalidateWhere((key) => belongsToRepository(key, repository)),
             // A change to any repository can move one of the person's own items.
             personalCache.invalidateAll,
@@ -275,12 +353,11 @@ export const makeGitHubInboxService = (
         ),
       );
 
-    const listProjectItems = (input: GitHubInboxListInput) =>
+    /** The live projects, their repositories and their pins: what every page is read against. */
+    const resolveInboxScope = (forceRefresh: boolean) =>
       Effect.gen(function* () {
-        const forceRefresh = input.forceRefresh === true;
         const includeUpstreams = yield* dependencies.includeUpstreams();
         const projects = (yield* dependencies.listProjects()).filter(isLiveRepositoryProject);
-        const projectById = new Map(projects.map((project) => [project.id, project]));
         if (forceRefresh) {
           yield* Effect.forEach(
             projects,
@@ -307,11 +384,20 @@ export const makeGitHubInboxService = (
             }),
           ),
         );
-        const { errors: inventoryErrors, repositoryKeysByProject } =
-          indexProjectRepositoryInventories(resolved);
         const { uniqueRepositories } = indexProjectRepositoryInventories(
           scopeInboxRepositories(resolved, includeUpstreams),
         );
+        return { projects, resolved, pinnedRows, pinnedKeys, uniqueRepositories };
+      });
+
+    const listProjectItems = (input: GitHubInboxListInput) =>
+      Effect.gen(function* () {
+        const forceRefresh = input.forceRefresh === true;
+        const { projects, resolved, pinnedRows, pinnedKeys, uniqueRepositories } =
+          yield* resolveInboxScope(forceRefresh);
+        const projectById = new Map(projects.map((project) => [project.id, project]));
+        const { errors: inventoryErrors, repositoryKeysByProject } =
+          indexProjectRepositoryInventories(resolved);
         const cleanupErrors = yield* cleanupUnconfiguredPullRequestPins({
           pins: dependencies.pins,
           pinnedRows,
@@ -325,15 +411,18 @@ export const makeGitHubInboxService = (
         );
         if (uniqueRepositories.size === 0) {
           return {
-            repositoryState: inventoryIncomplete ? "incomplete" : "none",
-            viewer: null,
-            items: [],
-            errors,
-            repositoryBatches: [],
-            rateLimit: snapshots.rateLimit(),
-            reviewRequestedCount: 0,
-            reviewRequestedCountIncomplete: inventoryIncomplete,
-          } satisfies GitHubInboxListResult;
+            result: {
+              repositoryState: inventoryIncomplete ? "incomplete" : "none",
+              viewer: null,
+              items: [],
+              errors,
+              repositoryBatches: [],
+              rateLimit: snapshots.rateLimit(),
+              reviewRequestedCount: 0,
+              reviewRequestedCountIncomplete: inventoryIncomplete,
+            } satisfies GitHubInboxListResult,
+            cursors: {},
+          };
         }
 
         const loads: ReadonlyArray<RepositoryLoad> = yield* Effect.forEach(
@@ -377,6 +466,7 @@ export const makeGitHubInboxService = (
         const rowContexts = new Map<string, GitHubInboxRowContext>();
         const items: GitHubInboxItem[] = [];
         const repositoryBatches: GitHubInboxRepositoryBatch[] = [];
+        const cursors: Record<string, GitHubInboxRepositoryCursor> = {};
         let viewer: string | null = null;
         let reviewRequestedCount = 0;
         let reviewRequestedCountIncomplete = inventoryIncomplete;
@@ -414,11 +504,25 @@ export const makeGitHubInboxService = (
           for (const issue of snapshot.issues) {
             items.push(buildGitHubInboxItem(context, { kind: "issue", item: issue }));
           }
+          const sort = input.sort ?? "updated";
+          const at: GitHubInboxRepositoryCursor = {
+            pullRequests: githubInboxListPlace(
+              snapshot.pullRequestsCursor,
+              snapshot.lastPullRequest,
+              sort,
+            ),
+            issues: githubInboxListPlace(snapshot.issuesCursor, snapshot.lastIssue, sort),
+            involvement: githubInboxListPlace(
+              snapshot.involvementCursor,
+              snapshot.lastInvolved,
+              sort,
+            ),
+          };
+          cursors[repository.toLowerCase()] = at;
           repositoryBatches.push({
             repository,
             projectIds: repositoryProjects.map((project) => project.id),
-            truncatedPullRequests: snapshot.truncatedPullRequests,
-            truncatedIssues: snapshot.truncatedIssues,
+            ...repositoryBatchProgress(at),
             totalPullRequests: snapshot.totalPullRequests,
             totalIssues: snapshot.totalIssues,
             fetchedAt: new Date(entry.fetchedAt).toISOString(),
@@ -451,7 +555,8 @@ export const makeGitHubInboxService = (
                     repository,
                     projects: repositoryProjects,
                     truncated:
-                      entry.snapshot.truncatedPullRequests || entry.snapshot.truncatedIssues,
+                      entry.snapshot.pullRequestsCursor !== null ||
+                      entry.snapshot.issuesCursor !== null,
                     fetchedAt: entry.fetchedAt,
                   },
                 ]
@@ -482,15 +587,18 @@ export const makeGitHubInboxService = (
         });
 
         return {
-          repositoryState: inventoryIncomplete ? "incomplete" : "configured",
-          viewer,
-          items: orderPullRequestListEntries([...items, ...recovery.items]),
-          errors: [...errors, ...recovery.errors],
-          repositoryBatches,
-          rateLimit: snapshots.rateLimit(),
-          reviewRequestedCount,
-          reviewRequestedCountIncomplete,
-        } satisfies GitHubInboxListResult;
+          result: {
+            repositoryState: inventoryIncomplete ? "incomplete" : "configured",
+            viewer,
+            items: orderPullRequestListEntries([...items, ...recovery.items]),
+            errors: [...errors, ...recovery.errors],
+            repositoryBatches,
+            rateLimit: snapshots.rateLimit(),
+            reviewRequestedCount,
+            reviewRequestedCountIncomplete,
+          } satisfies GitHubInboxListResult,
+          cursors,
+        };
       });
 
     /** The person's own search, or null where it is not offered. Failures stay out of the
@@ -555,13 +663,18 @@ export const makeGitHubInboxService = (
 
     const list: GitHubInboxServiceShape["list"] = (input) =>
       Effect.gen(function* () {
-        const [result, personal] = yield* Effect.all(
+        const [{ result, cursors }, personal] = yield* Effect.all(
           [listProjectItems(input), loadPersonal(input)],
           { concurrency: 2 },
         );
-        if (!personal || !personalProject) return result;
+        const projectCursor = encodeGitHubInboxCursor({ repositories: cursors, personal: null });
+        if (!personal || !personalProject) return { ...result, nextCursor: projectCursor };
         if (personal._tag === "unavailable")
-          return { ...result, personalState: "unavailable" } satisfies GitHubInboxListResult;
+          return {
+            ...result,
+            personalState: "unavailable",
+            nextCursor: projectCursor,
+          } satisfies GitHubInboxListResult;
         const pins = yield* dependencies.pins
           .listByProjectIds({ projectIds: [GITHUB_PERSONAL_PROJECT_ID] })
           .pipe(Effect.catch(() => Effect.succeed([])));
@@ -581,15 +694,8 @@ export const makeGitHubInboxService = (
             ),
           ),
         });
-        const batch: GitHubInboxRepositoryBatch = {
-          repository: "github.com",
-          projectIds: [GITHUB_PERSONAL_PROJECT_ID],
-          truncatedPullRequests: personal.inbox.truncated,
-          truncatedIssues: personal.inbox.truncated,
-          totalPullRequests: rows.pullRequests,
-          totalIssues: rows.issues,
-          fetchedAt: new Date((dependencies.now ?? Date.now)()).toISOString(),
-        };
+        const personalAt = personalCursor(personal.inbox, input.sort ?? "updated", rows);
+        const batch = personalBatch(personalAt, (dependencies.now ?? Date.now)());
         return {
           ...result,
           personalState: "loaded",
@@ -604,7 +710,212 @@ export const makeGitHubInboxService = (
           reviewRequestedCountIncomplete:
             result.reviewRequestedCountIncomplete &&
             result.reviewRequestedCount >= personal.inbox.reviewRequestedCount,
+          nextCursor: encodeGitHubInboxCursor({ repositories: cursors, personal: personalAt }),
         } satisfies GitHubInboxListResult;
+      });
+
+    const readRepositoryPage = (input: {
+      readonly cwd: string;
+      readonly repository: string;
+      readonly projects: ReadonlyArray<OrchestrationProject>;
+      readonly state: GitHubInboxState;
+      readonly sort: GitHubInboxSort;
+      readonly pinnedKeys: ReadonlySet<string>;
+      readonly at: GitHubInboxRepositoryCursor;
+      readonly lists: ReadonlySet<GitHubInboxListName>;
+    }) =>
+      Effect.gen(function* () {
+        const { cwd, repository, state, sort, at } = input;
+        const load = yield* snapshots.load({ cwd, repository, state, sort, forceRefresh: false });
+        const { snapshot, fetchedAt } =
+          load._tag === "fresh" ? load.entry : (load.entry ?? (yield* Effect.fail(load.error)));
+        const after = {
+          pullRequests: input.lists.has("pullRequests") ? (at.pullRequests?.after ?? null) : null,
+          issues: input.lists.has("issues") ? (at.issues?.after ?? null) : null,
+        };
+        const involvementAfter = input.lists.has("involvement")
+          ? (at.involvement?.after ?? null)
+          : null;
+        const page = yield* listPageCache.get(
+          [
+            repository.toLowerCase(),
+            state,
+            sort,
+            String(fetchedAt),
+            after.pullRequests ?? "",
+            after.issues ?? "",
+            involvementAfter ?? "",
+          ].join("\u0000"),
+          Effect.all(
+            {
+              lists:
+                after.pullRequests !== null || after.issues !== null
+                  ? withGitHubRead(
+                      dependencies.github.listRepositoryInbox({
+                        cwd,
+                        repository,
+                        state,
+                        sort,
+                        after,
+                      }),
+                    )
+                  : Effect.succeed(null),
+              involvement:
+                involvementAfter !== null
+                  ? withGitHubRead(
+                      dependencies.github.listRepositoryInboxInvolvement({
+                        cwd,
+                        repository,
+                        state,
+                        sort,
+                        after: involvementAfter,
+                      }),
+                    )
+                  : Effect.succeed(null),
+            },
+            { concurrency: 2 },
+          ),
+        );
+        const context: GitHubInboxRowContext = {
+          repository,
+          projects: input.projects,
+          viewer: snapshot.viewer,
+          involvedNumbers: new Set([
+            ...snapshot.involvedNumbers,
+            ...(page.involvement?.involvedNumbers ?? []),
+          ]),
+          reviewRequestedNumbers: new Set(snapshot.reviewRequestedNumbers),
+          pinnedKeys: input.pinnedKeys,
+        };
+        const remotes = new Map<number, GitHubInboxRemoteItem>();
+        for (const item of page.lists?.pullRequests ?? []) {
+          remotes.set(item.number, { kind: "pullRequest", item });
+        }
+        for (const item of page.lists?.issues ?? []) {
+          remotes.set(item.number, { kind: "issue", item });
+        }
+        for (const remote of page.involvement?.items ?? []) {
+          if (!remotes.has(remote.item.number)) remotes.set(remote.item.number, remote);
+        }
+        const next: GitHubInboxRepositoryCursor = {
+          pullRequests:
+            page.lists && after.pullRequests !== null
+              ? githubInboxListPlace(
+                  page.lists.pullRequestsCursor,
+                  page.lists.lastPullRequest,
+                  sort,
+                )
+              : at.pullRequests,
+          issues:
+            page.lists && after.issues !== null
+              ? githubInboxListPlace(page.lists.issuesCursor, page.lists.lastIssue, sort)
+              : at.issues,
+          involvement: page.involvement
+            ? githubInboxListPlace(page.involvement.cursor, page.involvement.last, sort)
+            : at.involvement,
+        };
+        return {
+          items: [...remotes.values()].map((remote) => buildGitHubInboxItem(context, remote)),
+          next,
+          batch: {
+            repository,
+            projectIds: input.projects.map((project) => project.id),
+            ...repositoryBatchProgress(next),
+            totalPullRequests: snapshot.totalPullRequests,
+            totalIssues: snapshot.totalIssues,
+            fetchedAt: new Date(fetchedAt).toISOString(),
+          } satisfies GitHubInboxRepositoryBatch,
+        };
+      });
+
+    const listMore: GitHubInboxServiceShape["listMore"] = (input) =>
+      Effect.gen(function* () {
+        const cursor = decodeGitHubInboxCursor(input.cursor);
+        if (!cursor) return yield* Effect.fail(new Error("The list position is not readable."));
+        const wanted = new Map<string, Set<GitHubInboxListName>>();
+        for (const { repository, list } of input.lists) {
+          const key = repository.trim().toLowerCase();
+          wanted.set(key, (wanted.get(key) ?? new Set<GitHubInboxListName>()).add(list));
+        }
+        const { pinnedKeys, uniqueRepositories } = yield* resolveInboxScope(false);
+
+        const requested = Object.entries(cursor.repositories).filter(([key]) => wanted.has(key));
+        const repositoryPages = yield* Effect.forEach(
+          requested.flatMap(([key, at]) => {
+            const found = uniqueRepositories.get(key);
+            return found ? [{ key, at, found }] : [];
+          }),
+          ({ key, at, found }) =>
+            readRepositoryPage({
+              cwd: found.projects[0]!.workspaceRoot,
+              repository: found.repository.nameWithOwner,
+              projects: found.projects,
+              state: input.state,
+              sort: input.sort,
+              pinnedKeys,
+              at,
+              lists: wanted.get(key) ?? new Set<GitHubInboxListName>(),
+            }).pipe(Effect.map((page) => ({ key, page }))),
+          { concurrency: GITHUB_READ_SLOTS },
+        );
+        const items: GitHubInboxItem[] = [];
+        const repositoryBatches: GitHubInboxRepositoryBatch[] = [];
+        const repositories: Record<string, GitHubInboxRepositoryCursor> = {
+          ...cursor.repositories,
+        };
+        // A repository that left the inbox since the cursor was made has nothing to continue.
+        for (const [key] of requested) delete repositories[key];
+        for (const { key, page } of repositoryPages) {
+          repositories[key] = page.next;
+          items.push(...page.items);
+          repositoryBatches.push(page.batch);
+        }
+
+        let personal = cursor.personal;
+        if (personal && personalProject && wanted.has(PERSONAL_BATCH_KEY)) {
+          const inbox = yield* withGitHubRead(
+            dependencies.github.listViewerInbox({
+              cwd: personalProject.workspaceRoot,
+              state: input.state,
+              sort: input.sort,
+              after: {
+                authored: personal.authored?.after ?? null,
+                reviewRequested: personal.reviewRequested?.after ?? null,
+                assigned: personal.assigned?.after ?? null,
+              },
+            }),
+          );
+          const pins = yield* dependencies.pins
+            .listByProjectIds({ projectIds: [GITHUB_PERSONAL_PROJECT_ID] })
+            .pipe(Effect.catch(() => Effect.succeed([])));
+          const rows = personalInboxRows({
+            inbox,
+            project: personalProject,
+            listed: new Set(),
+            listedRepositories: new Set(uniqueRepositories.keys()),
+            pinnedKeys: new Set(
+              pins.map((row) =>
+                projectPullRequestIdentityKey({
+                  projectId: row.projectId,
+                  repository: row.repositoryKey,
+                  number: row.number,
+                }),
+              ),
+            ),
+          });
+          personal = personalCursor(inbox, input.sort, {
+            pullRequests: personal.pullRequests + rows.pullRequests,
+            issues: personal.issues + rows.issues,
+          });
+          items.push(...rows.items);
+          repositoryBatches.push(personalBatch(personal, (dependencies.now ?? Date.now)()));
+        }
+
+        return {
+          items: orderPullRequestListEntries(items),
+          repositoryBatches,
+          nextCursor: encodeGitHubInboxCursor({ repositories, personal }),
+        };
       });
 
     const issueDetail: GitHubInboxServiceShape["issueDetail"] = (input) =>
@@ -710,6 +1021,7 @@ export const makeGitHubInboxService = (
 
     return {
       list,
+      listMore,
       issueDetail,
       issueComment,
       issueUpdate,
@@ -722,6 +1034,7 @@ export const makeGitHubInboxService = (
         [
           snapshots.clearAccount,
           pinRecoveryCache.invalidateAll,
+          listPageCache.invalidateAll,
           issueDetailCache.invalidateAll,
           personalCache.invalidateAll,
         ],

@@ -7,13 +7,14 @@
 // Exports: issueSourcesQueryKeys, issueSourceStatusQueryOptions, issueSourceListQueryOptions,
 //          issueSourceDetailQueryOptions, issueSourceCandidatesQueryOptions,
 //          issueSourceUpdateMutationOptions, issueSourceCommentMutationOptions,
-//          issueSourcesForceRefreshMutationOptions, ExternalIssueUpdateVariables,
-//          ExternalIssueForceRefreshTarget
+//          issueSourcesForceRefreshMutationOptions, issueSourceListMoreMutationOptions,
+//          ExternalIssueUpdateVariables, ExternalIssueForceRefreshTarget, ExternalIssueListData
 
 import type {
   ExternalIssueCandidatesInput,
   ExternalIssueCommentInput,
   ExternalIssueDetail,
+  ExternalIssueListResult,
   ExternalIssueListState,
   ExternalIssueSource,
   ExternalIssueUpdateInput,
@@ -38,6 +39,78 @@ export const issueSourcesQueryKeys = {
     ["issue-sources", source, "candidates", teamId, issueId] as const,
 };
 
+/** The list as cached: the first page and every later page read so far. */
+export type ExternalIssueListData = ExternalIssueListResult & {
+  /** Later pages held, so reading the list again reaches the same depth. */
+  readonly pagesRead?: number;
+};
+
+interface ExternalIssueListTarget {
+  readonly source: ExternalIssueSource;
+  readonly state: ExternalIssueListState;
+  readonly teamIds: ReadonlyArray<string>;
+}
+
+async function readExternalIssuePage(
+  target: ExternalIssueListTarget,
+  list: ExternalIssueListData,
+): Promise<ExternalIssueListData> {
+  if (!list.nextCursor) return list;
+  const page = await ensureNativeApi().issueSources.list({
+    source: target.source,
+    teamIds: [...target.teamIds],
+    state: target.state,
+    cursor: list.nextCursor,
+  });
+  const items = new Map(list.items.map((issue) => [issue.id, issue]));
+  for (const issue of page.items) items.set(issue.id, issue);
+  return {
+    ...list,
+    items: [...items.values()].toSorted((left, right) =>
+      (right.updatedAt ?? "").localeCompare(left.updatedAt ?? ""),
+    ),
+    nextCursor: page.nextCursor,
+    pagesRead: (list.pagesRead ?? 0) + 1,
+  };
+}
+
+/** The first page, then as many later pages as the list held before. */
+async function readExternalIssueList(
+  queryClient: QueryClient,
+  target: ExternalIssueListTarget,
+  options: { forceRefresh?: boolean } = {},
+): Promise<ExternalIssueListData> {
+  const held = queryClient.getQueryData<ExternalIssueListData>(
+    issueSourcesQueryKeys.list(target.source, target.state, target.teamIds),
+  );
+  let list: ExternalIssueListData = await ensureNativeApi().issueSources.list({
+    source: target.source,
+    teamIds: [...target.teamIds],
+    state: target.state,
+    ...(options.forceRefresh ? { forceRefresh: true } : {}),
+  });
+  for (let page = 0; page < (held?.pagesRead ?? 0); page += 1) {
+    list = await readExternalIssuePage(target, list);
+  }
+  return list;
+}
+
+/** Reads the next page into the cached list, unless the list moved on while it was read. */
+export function issueSourceListMoreMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    networkMode: "always",
+    mutationFn: async (target: ExternalIssueListTarget) => {
+      const queryKey = issueSourcesQueryKeys.list(target.source, target.state, target.teamIds);
+      const held = queryClient.getQueryData<ExternalIssueListData>(queryKey);
+      if (!held?.nextCursor) return;
+      const next = await readExternalIssuePage(target, held);
+      queryClient.setQueryData<ExternalIssueListData>(queryKey, (latest) =>
+        latest === held ? next : latest,
+      );
+    },
+  });
+}
+
 /** Each read costs one MCP session; poll gently, like GitHub detail. */
 const LIST_POLL_INTERVAL_MS = 5 * 60_000;
 const DETAIL_POLL_INTERVAL_MS = 2 * 60_000;
@@ -59,7 +132,7 @@ export function issueSourceListQueryOptions(
 ) {
   return queryOptions({
     queryKey: issueSourcesQueryKeys.list(source, state, teamIds),
-    queryFn: () => ensureNativeApi().issueSources.list({ source, teamIds: [...teamIds], state }),
+    queryFn: ({ client }) => readExternalIssueList(client, { source, state, teamIds }),
     enabled: behavior.enabled && teamIds.length > 0,
     staleTime: 60_000,
     gcTime: 30 * 60_000,
@@ -157,11 +230,7 @@ export function issueSourceCommentMutationOptions(queryClient: QueryClient) {
   });
 }
 
-export interface ExternalIssueForceRefreshTarget {
-  readonly source: ExternalIssueSource;
-  readonly state: ExternalIssueListState;
-  readonly teamIds: ReadonlyArray<string>;
-}
+export type ExternalIssueForceRefreshTarget = ExternalIssueListTarget;
 
 /**
  * Forces a fresh read for every active external source, bypassing the 60s server list cache and
@@ -176,12 +245,7 @@ export function issueSourcesForceRefreshMutationOptions(queryClient: QueryClient
         targets.map(async (target) => {
           const queryKey = issueSourcesQueryKeys.list(target.source, target.state, target.teamIds);
           await queryClient.cancelQueries({ queryKey, exact: true });
-          const result = await ensureNativeApi().issueSources.list({
-            source: target.source,
-            teamIds: [...target.teamIds],
-            state: target.state,
-            forceRefresh: true,
-          });
+          const result = await readExternalIssueList(queryClient, target, { forceRefresh: true });
           queryClient.setQueryData(queryKey, result);
           return result;
         }),

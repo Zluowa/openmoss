@@ -3611,6 +3611,11 @@ const makeWsRpcHandlersLayer = () =>
             githubInbox.list(input),
             "Failed to load GitHub pull requests and issues",
           ),
+        [WS_METHODS.githubInboxListMore]: (input) =>
+          pullRequestsEffect(
+            githubInbox.listMore(input),
+            "Failed to load more GitHub pull requests and issues",
+          ),
         [WS_METHODS.githubInboxIssueDetail]: (input) =>
           pullRequestsEffect(githubInbox.issueDetail(input), "Failed to load issue"),
         [WS_METHODS.githubInboxIssueComment]: (input) =>
@@ -3631,6 +3636,11 @@ const makeWsRpcHandlersLayer = () =>
           ),
         [WS_METHODS.pullRequestsDetail]: (input) =>
           pullRequestsEffect(pullRequests.detail(input), "Failed to load pull request"),
+        [WS_METHODS.pullRequestsReviewComments]: (input) =>
+          pullRequestsEffect(
+            pullRequests.reviewComments(input),
+            "Failed to load more review comments",
+          ),
         [WS_METHODS.pullRequestsDiff]: (input) =>
           pullRequestsEffect(pullRequests.diff(input), "Failed to load pull request diff"),
         [WS_METHODS.pullRequestsAction]: (input) =>

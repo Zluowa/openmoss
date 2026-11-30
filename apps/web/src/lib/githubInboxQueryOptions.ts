@@ -14,6 +14,11 @@ import type {
 import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { ensureNativeApi } from "~/nativeApi";
+import {
+  mergeGitHubInboxPage,
+  type GitHubInboxListData,
+  type GitHubInboxMoreRequest,
+} from "./githubInboxPages";
 
 export const GITHUB_INBOX_STATES: readonly GitHubInboxState[] = ["open", "closed"];
 
@@ -44,8 +49,77 @@ export const GITHUB_INBOX_BADGE_POLL_INTERVAL_MS = 15 * 60_000;
 export const GITHUB_ITEM_DETAIL_POLL_INTERVAL_MS = 2 * 60_000;
 export const GITHUB_ITEM_DETAIL_STALE_TIME_MS = 60_000;
 
-function fetchGitHubInboxList(state: GitHubInboxState, sort: GitHubInboxSort) {
-  return ensureNativeApi().githubInbox.list({ state, sort });
+async function readGitHubInboxPage(
+  list: GitHubInboxListData,
+  state: GitHubInboxState,
+  sort: GitHubInboxSort,
+  request: GitHubInboxMoreRequest,
+): Promise<GitHubInboxListData> {
+  if (!list.nextCursor) return list;
+  const page = await ensureNativeApi().githubInbox.listMore({
+    state,
+    sort,
+    cursor: list.nextCursor,
+    lists: [...request.lists],
+  });
+  return mergeGitHubInboxPage(list, page, request);
+}
+
+/** The first page, then every later page the list held before, in the order they were asked. */
+export async function readGitHubInboxList(
+  queryClient: QueryClient,
+  state: GitHubInboxState,
+  sort: GitHubInboxSort,
+  options: { forceRefresh?: boolean } = {},
+): Promise<GitHubInboxListData> {
+  const held = queryClient.getQueryData<GitHubInboxListData>(
+    githubInboxQueryKeys.list(state, sort),
+  );
+  let list: GitHubInboxListData = await ensureNativeApi().githubInbox.list({
+    state,
+    sort,
+    ...(options.forceRefresh ? { forceRefresh: true } : {}),
+  });
+  for (const request of held?.moreRequests ?? []) {
+    list = await readGitHubInboxPage(list, state, sort, request);
+  }
+  return list;
+}
+
+/**
+ * Once the list is off screen only the sidebar badge still reads it, and that needs the first
+ * page alone: the next read stops there.
+ */
+export function forgetGitHubInboxListDepth(queryClient: QueryClient) {
+  queryClient.setQueriesData<GitHubInboxListData>(
+    { queryKey: [...githubInboxQueryKeys.all, "list"] },
+    (list) => {
+      if (!list?.moreRequests) return list;
+      const { moreRequests: _forgotten, ...firstPageDepth } = list;
+      return firstPageDepth;
+    },
+  );
+}
+
+/** Reads the next page into the cached list, unless the list moved on while it was read. */
+export function githubInboxListMoreMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    mutationKey: ["github-inbox", "list-more"] as const,
+    networkMode: "always",
+    mutationFn: async (input: {
+      state: GitHubInboxState;
+      sort: GitHubInboxSort;
+      request: GitHubInboxMoreRequest;
+    }) => {
+      const queryKey = githubInboxQueryKeys.list(input.state, input.sort);
+      const held = queryClient.getQueryData<GitHubInboxListData>(queryKey);
+      if (!held?.nextCursor) return;
+      const next = await readGitHubInboxPage(held, input.state, input.sort, input.request);
+      queryClient.setQueryData<GitHubInboxListData>(queryKey, (latest) =>
+        latest === held ? next : latest,
+      );
+    },
+  });
 }
 
 export function githubInboxListQueryOptions(
@@ -54,7 +128,7 @@ export function githubInboxListQueryOptions(
 ) {
   return queryOptions({
     queryKey: githubInboxQueryKeys.list(state, sort),
-    queryFn: () => fetchGitHubInboxList(state, sort),
+    queryFn: ({ client }): Promise<GitHubInboxListData> => readGitHubInboxList(client, state, sort),
     staleTime: 60_000,
     gcTime: 30 * 60_000,
     refetchInterval: GITHUB_INBOX_POLL_INTERVAL_MS,
@@ -82,7 +156,8 @@ export function selectGitHubReviewRequestBadgeCount(
 export function githubInboxReviewBadgeQueryOptions(sort: GitHubInboxSort = "created") {
   return queryOptions({
     queryKey: githubInboxQueryKeys.list("open", sort),
-    queryFn: () => fetchGitHubInboxList("open", sort),
+    queryFn: ({ client }): Promise<GitHubInboxListData> =>
+      readGitHubInboxList(client, "open", sort),
     staleTime: GITHUB_INBOX_BADGE_POLL_INTERVAL_MS,
     gcTime: 30 * 60_000,
     refetchInterval: GITHUB_INBOX_BADGE_POLL_INTERVAL_MS,

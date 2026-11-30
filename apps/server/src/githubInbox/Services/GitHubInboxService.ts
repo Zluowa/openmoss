@@ -1,5 +1,7 @@
 import type {
   GitHubInboxListInput,
+  GitHubInboxListMoreInput,
+  GitHubInboxListMoreResult,
   GitHubInboxListResult,
   GitHubIssueCandidates,
   GitHubIssueCandidatesInput,
@@ -45,6 +47,9 @@ export interface GitHubInboxSharedReads {
 export interface GitHubInboxServiceShape extends GitHubInboxSharedReads {
   readonly clearAccount: Effect.Effect<void>;
   readonly list: (input: GitHubInboxListInput) => Effect.Effect<GitHubInboxListResult, unknown>;
+  readonly listMore: (
+    input: GitHubInboxListMoreInput,
+  ) => Effect.Effect<GitHubInboxListMoreResult, unknown>;
   readonly issueDetail: (
     input: GitHubIssueDetailInput,
   ) => Effect.Effect<GitHubIssueDetail, unknown>;

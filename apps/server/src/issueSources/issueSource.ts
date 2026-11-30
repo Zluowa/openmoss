@@ -6,7 +6,8 @@
 //          v2), picks the names the server itself lists.
 // Layer: Server service
 // Exports: IssueSourceError, IssueSourceDriver, IssueSourceConnectors, makeConnectorToolbox,
-//          ConnectorToolbox, freshEntry, CachedEntry
+//          ConnectorToolbox, freshEntry, CachedEntry, nextPageCursor, encodePageCursors,
+//          decodePageCursors
 
 import type {
   ExternalIssueCandidates,
@@ -68,6 +69,62 @@ export const freshEntry = <T>(
   now: number,
   ttlMs: number,
 ): T | null => (entry && now - entry.at < ttlMs ? entry.value : null);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const CURSOR_KEYS = ["nextPageToken", "nextCursor", "endCursor", "cursor"] as const;
+const CURSOR_HOLDER_KEYS = ["pageInfo", "issues", "results", "data"] as const;
+
+/**
+ * Where a list answer says the list continues, or null at its end: Linear names a `cursor` (or a
+ * `pageInfo.endCursor`) beside `hasNextPage`, Jira a `nextPageToken` beside `isLast`.
+ */
+export function nextPageCursor(json: unknown): string | null {
+  const visit = (value: unknown, depth: number): string | null => {
+    if (!isRecord(value) || depth > 3) return null;
+    if (value.hasNextPage === false || value.isLast === true) return null;
+    for (const key of CURSOR_KEYS) {
+      const cursor = value[key];
+      if (typeof cursor === "string" && cursor.trim()) return cursor.trim();
+    }
+    for (const key of CURSOR_HOLDER_KEYS) {
+      const found = visit(value[key], depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  return visit(json, 0);
+}
+
+/** One cursor for a list read from several teams or sites: each one's own place in it, by id.
+ * Null when none of them continues. */
+export function encodePageCursors(
+  places: ReadonlyArray<readonly [id: string, cursor: string | null]>,
+): string | null {
+  const continuing = places.filter(([, cursor]) => cursor !== null);
+  return continuing.length === 0
+    ? null
+    : Buffer.from(JSON.stringify(Object.fromEntries(continuing)), "utf8").toString("base64url");
+}
+
+export function decodePageCursors(
+  raw: string,
+): Effect.Effect<Map<string, string>, IssueSourceError> {
+  return Effect.try({
+    try: () => {
+      const parsed: unknown = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+      if (!isRecord(parsed)) throw new Error("Not a cursor.");
+      return new Map(
+        Object.entries(parsed).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      );
+    },
+    catch: () =>
+      new IssueSourceError({ reason: "unreadable", message: "The list position is not readable." }),
+  });
+}
 
 const TOOL_INPUTS_TTL_MS = 10 * 60_000;
 

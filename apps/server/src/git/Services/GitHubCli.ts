@@ -73,6 +73,13 @@ export interface GitHubPullRequestReviewCommentsResult {
   readonly truncated: boolean;
 }
 
+/** One page of a pull request's review threads: the unresolved ones, and where the threads
+ * continue (null once GitHub has no more). */
+export interface GitHubPullRequestReviewCommentsPage {
+  readonly comments: ReadonlyArray<GitPullRequestComment>;
+  readonly nextCursor: string | null;
+}
+
 export interface GitHubPullRequestListItem {
   readonly number: number;
   readonly title: string;
@@ -119,6 +126,12 @@ export type GitHubInboxRemoteItem =
   | { readonly kind: "pullRequest"; readonly item: GitHubInboxPullRequest }
   | { readonly kind: "issue"; readonly item: GitHubInboxIssue };
 
+/** The timestamps of the last row a list returned: how far down the list has been read. */
+export interface GitHubInboxListEnd {
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 /** GitHub's GraphQL budget as reported by the `rateLimit` field of the same request. */
 export interface GitHubGraphQlRateLimit {
   readonly cost: number;
@@ -127,18 +140,23 @@ export interface GitHubGraphQlRateLimit {
 }
 
 /**
- * Everything the inbox needs from one repository and state: `listRepositoryInbox` and
+ * One page of what the inbox needs from one repository and state: `listRepositoryInbox` and
  * `listRepositoryInboxInvolvement` merged by the snapshot store. Items that involve the viewer
- * but fall outside the 50 most recently updated come from the involvement search, so
- * `pullRequests`/`issues` may hold more than 50 rows.
+ * but fall outside the page of the lists come from the involvement search, so
+ * `pullRequests`/`issues` may hold more rows than one page.
  */
 export interface GitHubRepositoryInboxSnapshot {
   readonly viewer: string;
   readonly pullRequests: ReadonlyArray<GitHubInboxPullRequest>;
   readonly issues: ReadonlyArray<GitHubInboxIssue>;
-  /** More pull requests or issues match the state than the repository lists returned. */
-  readonly truncatedPullRequests: boolean;
-  readonly truncatedIssues: boolean;
+  /** Where each list and the involvement search continue; null once GitHub has no more. */
+  readonly pullRequestsCursor: string | null;
+  readonly issuesCursor: string | null;
+  readonly involvementCursor: string | null;
+  /** The last row each list and the involvement search returned; null when it returned none. */
+  readonly lastPullRequest: GitHubInboxListEnd | null;
+  readonly lastIssue: GitHubInboxListEnd | null;
+  readonly lastInvolved: GitHubInboxListEnd | null;
   /** GitHub's own counts for the state, which can exceed the rows returned. */
   readonly totalPullRequests: number;
   readonly totalIssues: number;
@@ -150,6 +168,11 @@ export interface GitHubRepositoryInboxSnapshot {
   readonly reviewRequestedCount: number;
   readonly rateLimit: GitHubGraphQlRateLimit | null;
 }
+
+export const GITHUB_VIEWER_INBOX_SEARCHES = ["authored", "reviewRequested", "assigned"] as const;
+export type GitHubViewerInboxSearch = (typeof GITHUB_VIEWER_INBOX_SEARCHES)[number];
+/** Where each of the viewer's searches continues; null once GitHub has no more of it. */
+export type GitHubViewerInboxCursors = Readonly<Record<GitHubViewerInboxSearch, string | null>>;
 
 /** One row of the viewer's own GitHub search, with the repository it belongs to. */
 export interface GitHubViewerInboxEntry {
@@ -171,19 +194,25 @@ export interface GitHubViewerInbox {
   readonly reviewRequestedKeys: ReadonlyArray<string>;
   /** GitHub's uncapped count of pull requests awaiting the viewer's review in this state. */
   readonly reviewRequestedCount: number;
-  /** A search matched more rows than the page returned. */
-  readonly truncated: boolean;
+  readonly cursors: GitHubViewerInboxCursors;
+  /** The last row each search returned; null when it returned none. */
+  readonly ends: Readonly<Record<GitHubViewerInboxSearch, GitHubInboxListEnd | null>>;
   readonly rateLimit: GitHubGraphQlRateLimit | null;
 }
 
 /** The lists document alone, before the involvement search is merged in. */
-export type GitHubRepositoryInboxLists = Omit<GitHubRepositoryInboxSnapshot, "involvedNumbers">;
+export type GitHubRepositoryInboxLists = Omit<
+  GitHubRepositoryInboxSnapshot,
+  "involvedNumbers" | "involvementCursor" | "lastInvolved"
+>;
 
 /** The `involves:@me` search for one repository and state, with full row fields. */
 export interface GitHubRepositoryInboxInvolvement {
   readonly items: ReadonlyArray<GitHubInboxRemoteItem>;
   /** Every matched number, including any whose node could not be decoded into `items`. */
   readonly involvedNumbers: ReadonlyArray<number>;
+  readonly cursor: string | null;
+  readonly last: GitHubInboxListEnd | null;
   readonly rateLimit: GitHubGraphQlRateLimit | null;
 }
 
@@ -269,30 +298,34 @@ export interface GitHubCliShape {
   }) => Effect.Effect<string, GitHubCliError>;
 
   /**
-   * Read a repository's first 50 pull requests and issues for one state and sort, the
+   * Read one page of a repository's pull requests and issues for one state and sort, the
    * review-requested numbers and count, and the GraphQL budget in one `gh api graphql` call.
-   * A full inbox read sends it together with `listRepositoryInboxInvolvement`.
+   * A full inbox read sends it together with `listRepositoryInboxInvolvement`. With `after`,
+   * only the lists it gives a cursor for are read, each from that cursor.
    */
   readonly listRepositoryInbox: (input: {
     readonly cwd: string;
     readonly repository: string;
     readonly state: GitHubInboxState;
     readonly sort?: GitHubInboxSort;
+    readonly after?: { readonly pullRequests: string | null; readonly issues: string | null };
   }) => Effect.Effect<GitHubRepositoryInboxLists, GitHubCliError>;
 
   /**
    * The viewer's own pull requests and issues across GitHub for one state (authored,
-   * review-requested and assigned; first 50 each, full row fields) in one `gh api graphql`
-   * call. Needs no repository or project; `cwd` is only where gh runs.
+   * review-requested and assigned; one page each, full row fields) in one `gh api graphql`
+   * call. Needs no repository or project; `cwd` is only where gh runs. With `after`, only the
+   * searches it gives a cursor for are read, each from that cursor.
    */
   readonly listViewerInbox: (input: {
     readonly cwd: string;
     readonly state: GitHubInboxState;
     readonly sort?: GitHubInboxSort;
+    readonly after?: GitHubViewerInboxCursors;
   }) => Effect.Effect<GitHubViewerInbox, GitHubCliError>;
 
   /**
-   * Read the items matching `involves:@me` for one repository and state (first 50, full row
+   * Read one page of the items matching `involves:@me` for one repository and state (full row
    * fields) and the GraphQL budget in one `gh api graphql` call.
    */
   readonly listRepositoryInboxInvolvement: (input: {
@@ -300,6 +333,7 @@ export interface GitHubCliShape {
     readonly repository: string;
     readonly state: GitHubInboxState;
     readonly sort?: GitHubInboxSort;
+    readonly after?: string;
   }) => Effect.Effect<GitHubRepositoryInboxInvolvement, GitHubCliError>;
 
   /**
@@ -455,6 +489,16 @@ export interface GitHubCliShape {
     readonly repo: string;
     readonly number: number;
   }) => Effect.Effect<GitHubPullRequestReviewCommentsResult, GitHubCliError>;
+
+  /** One page of a pull request's review threads, from `after` when given. */
+  readonly getPullRequestReviewCommentsPage: (input: {
+    readonly cwd: string;
+    readonly host: string;
+    readonly owner: string;
+    readonly repo: string;
+    readonly number: number;
+    readonly after?: string;
+  }) => Effect.Effect<GitHubPullRequestReviewCommentsPage, GitHubCliError>;
 
   /**
    * Resolve clone URLs for a GitHub repository.

@@ -18,7 +18,7 @@ import {
   rollbackPullRequestGitCaches,
   type GitPullRequestActionRollback,
 } from "./pullRequestGitCache";
-import { githubInboxQueryKeys } from "./githubInboxQueryOptions";
+import { githubInboxQueryKeys, readGitHubInboxList } from "./githubInboxQueryOptions";
 import {
   cancelPullRequestListScopes,
   githubInboxStateForPullRequestState,
@@ -380,9 +380,7 @@ export function pullRequestsForceRefreshMutationOptions(queryClient: QueryClient
     scope: { id: PULL_REQUEST_ACTION_REFRESH_SCOPE_ID },
     networkMode: "always",
     mutationFn: (input: { state: GitHubInboxState; sort?: GitHubInboxSort }) =>
-      ensureNativeApi().githubInbox.list({
-        state: input.state,
-        sort: input.sort ?? "created",
+      readGitHubInboxList(queryClient, input.state, input.sort ?? "created", {
         forceRefresh: true,
       }),
     onMutate: async (input) => {

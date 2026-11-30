@@ -1950,8 +1950,6 @@ const EN_TRANSLATIONS = {
   "pullRequests.summary.description": "Description",
   "pullRequests.summary.noDescription": "No description provided.",
   "issueSources.empty": "No {source} issues match.",
-  "issueSources.truncated.linear": "Showing the 100 most recently updated issues per team.",
-  "issueSources.truncated.jira": "Showing the 50 most recently updated issues per site.",
   "issueSources.failedTeams.linear":
     "Some Linear teams did not answer ({count}). Their issues are not shown.",
   "issueSources.failedTeams.jira":
@@ -2243,12 +2241,6 @@ const EN_TRANSLATIONS = {
     "Add a project with a GitHub.com remote, or configure a remote in an existing project.",
   "codeReview.empty.reviewOnlyOpenHint": "Select Open to see pull requests awaiting your review.",
   "codeReview.empty.retry": "Try again",
-  "codeReview.truncated.order.created": "newest",
-  "codeReview.truncated.order.updated": "most recently updated",
-  "codeReview.truncated.items":
-    "Each repository shows only its {order} 50; the rest are on GitHub.",
-  "codeReview.truncated.merged":
-    "Each repository shows only the merged ones among its {order} 50 closed pull requests; the rest are on GitHub.",
   "codeReview.unavailable.one":
     "{count} project repository was unavailable. Healthy repositories are still shown.",
   "codeReview.unavailable.many":
@@ -2290,7 +2282,6 @@ const EN_TRANSLATIONS = {
   "codeReview.info.commentsMany": "{count} comments",
   "codeReview.comments.incomplete":
     "Some unresolved review comments could not be loaded. Check GitHub for the complete review.",
-  "codeReview.comments.truncated": "Some unresolved comments may not be shown here; see GitHub.",
   "codeReview.comment.failed": "Could not post comment",
   "codeReview.comment.failedDetail": "Your comment is still in the box. Try again.",
   "codeReview.comment.asAccount": "Commenting as your GitHub account",
@@ -6960,8 +6951,6 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "pullRequests.summary.description": "描述",
   "pullRequests.summary.noDescription": "暂无描述。",
   "issueSources.empty": "没有匹配的 {source} 议题。",
-  "issueSources.truncated.linear": "每个团队只显示最近更新的 100 条议题。",
-  "issueSources.truncated.jira": "每个站点只显示最近更新的 50 条议题。",
   "issueSources.failedTeams.linear": "有 {count} 个 Linear 团队暂时读不到，它们的议题没有显示。",
   "issueSources.failedTeams.jira": "有 {count} 个 Jira 站点暂时读不到，它们的议题没有显示。",
   "issueSources.error.state": "没能在 {source} 修改状态，请重试。",
@@ -7234,11 +7223,6 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "codeReview.empty.noRemoteHint": "添加一个关联 GitHub.com 远端的项目，或给现有项目配置远端。",
   "codeReview.empty.reviewOnlyOpenHint": "选择“开启中”可查看等待你审查的拉取请求。",
   "codeReview.empty.retry": "重试",
-  "codeReview.truncated.order.created": "最新",
-  "codeReview.truncated.order.updated": "最近更新",
-  "codeReview.truncated.items": "每个仓库只显示{order}的 50 个，其余在 GitHub 上。",
-  "codeReview.truncated.merged":
-    "每个仓库只显示{order}的 50 个已关闭拉取请求中已合并的，其余在 GitHub 上。",
   "codeReview.unavailable.one": "{count} 个项目的仓库不可用；正常仓库仍会显示。",
   "codeReview.unavailable.many": "{count} 个项目的仓库不可用；正常仓库仍会显示。",
   "codeReview.backgroundFailed": "最近一次后台刷新失败，正在显示上次加载的内容。",
@@ -7276,7 +7260,6 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "codeReview.info.commentsOne": "{count} 条评论",
   "codeReview.info.commentsMany": "{count} 条评论",
   "codeReview.comments.incomplete": "部分未解决的审查评论无法加载，请前往 GitHub 查看完整审查。",
-  "codeReview.comments.truncated": "可能还有未解决的评论没有显示，请到 GitHub 查看。",
   "codeReview.comment.failed": "无法发布评论",
   "codeReview.comment.failedDetail": "评论仍在输入框中，请重试。",
   "codeReview.comment.asAccount": "将使用你的 GitHub 账号发表评论",

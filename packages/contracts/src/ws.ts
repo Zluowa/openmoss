@@ -354,12 +354,14 @@ import {
   PullRequestActionInput,
   PullRequestCommentInput,
   PullRequestDetailInput,
+  PullRequestReviewCommentsInput,
   PullRequestSetPinnedInput,
 } from "./pullRequests";
 import { PullRequestAutoFixGetInput, PullRequestAutoFixSetInput } from "./pullRequestAutoFix";
 import {
   GitHubConnectionInput,
   GitHubInboxListInput,
+  GitHubInboxListMoreInput,
   GitHubIssueCandidatesInput,
   GitHubIssueCommentInput,
   GitHubIssueUpdateInput,
@@ -464,6 +466,7 @@ export const WS_METHODS = {
   // GitHub inbox and global pull request methods
   githubInboxConnection: "githubInbox.connection",
   githubInboxList: "githubInbox.list",
+  githubInboxListMore: "githubInbox.listMore",
   githubInboxIssueDetail: "githubInbox.issueDetail",
   githubInboxIssueComment: "githubInbox.issueComment",
   githubInboxIssueUpdate: "githubInbox.issueUpdate",
@@ -475,6 +478,7 @@ export const WS_METHODS = {
   issueSourcesComment: "issueSources.comment",
   issueSourcesCandidates: "issueSources.candidates",
   pullRequestsDetail: "pullRequests.detail",
+  pullRequestsReviewComments: "pullRequests.reviewComments",
   pullRequestsDiff: "pullRequests.diff",
   pullRequestsAction: "pullRequests.action",
   pullRequestsComment: "pullRequests.comment",
@@ -967,6 +971,7 @@ const WebSocketRequestBody = Schema.Union([
 
   // Global pull requests
   tagRequestBody(WS_METHODS.pullRequestsDetail, PullRequestDetailInput),
+  tagRequestBody(WS_METHODS.pullRequestsReviewComments, PullRequestReviewCommentsInput),
   tagRequestBody(WS_METHODS.pullRequestsDiff, PullRequestDetailInput),
   tagRequestBody(WS_METHODS.pullRequestsAction, PullRequestActionInput),
   tagRequestBody(WS_METHODS.pullRequestsComment, PullRequestCommentInput),
@@ -979,6 +984,7 @@ const WebSocketRequestBody = Schema.Union([
     Tuple.map(Schema.fieldsAssign({ _tag: Schema.tag(WS_METHODS.githubInboxConnection) })),
   ),
   tagRequestBody(WS_METHODS.githubInboxList, GitHubInboxListInput),
+  tagRequestBody(WS_METHODS.githubInboxListMore, GitHubInboxListMoreInput),
   tagRequestBody(WS_METHODS.githubInboxIssueDetail, GitHubIssueDetailInput),
   tagRequestBody(WS_METHODS.githubInboxIssueComment, GitHubIssueCommentInput),
   tagRequestBody(WS_METHODS.githubInboxIssueUpdate, GitHubIssueUpdateInput),

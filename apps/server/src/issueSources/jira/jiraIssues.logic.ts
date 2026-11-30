@@ -43,6 +43,7 @@ export const JIRA_ARGS = {
   issue: ["issueIdOrKey", "issueKey", "issueId"],
   jql: ["jql"],
   maxResults: ["maxResults", "limit"],
+  nextPageToken: ["nextPageToken"],
   fields: ["fields"],
   commentBody: ["commentBody", "body", "comment"],
   transition: ["transition", "transitionId"],

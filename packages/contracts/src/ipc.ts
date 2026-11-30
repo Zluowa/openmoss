@@ -269,6 +269,8 @@ import type {
   PullRequestCommentInput,
   PullRequestDetail,
   PullRequestDetailInput,
+  PullRequestReviewCommentsInput,
+  PullRequestReviewCommentsResult,
   PullRequestDiffResult,
   PullRequestSetPinnedInput,
   PullRequestSetPinnedResult,
@@ -283,6 +285,8 @@ import type {
   GitHubConnectionInput,
   GitHubConnectionResult,
   GitHubInboxListInput,
+  GitHubInboxListMoreInput,
+  GitHubInboxListMoreResult,
   GitHubInboxListResult,
   GitHubIssueCandidates,
   GitHubIssueCandidatesInput,
@@ -2119,6 +2123,7 @@ export interface NativeApi {
   githubInbox: {
     connection: (input: GitHubConnectionInput) => Promise<GitHubConnectionResult>;
     list: (input: GitHubInboxListInput) => Promise<GitHubInboxListResult>;
+    listMore: (input: GitHubInboxListMoreInput) => Promise<GitHubInboxListMoreResult>;
     issueDetail: (input: GitHubIssueDetailInput) => Promise<GitHubIssueDetail>;
     issueComment: (input: GitHubIssueCommentInput) => Promise<GitHubIssueCommentResult>;
     issueUpdate: (input: GitHubIssueUpdateInput) => Promise<GitHubIssueUpdateResult>;
@@ -2134,6 +2139,9 @@ export interface NativeApi {
   };
   pullRequests: {
     detail: (input: PullRequestDetailInput) => Promise<PullRequestDetail>;
+    reviewComments: (
+      input: PullRequestReviewCommentsInput,
+    ) => Promise<PullRequestReviewCommentsResult>;
     diff: (input: PullRequestDetailInput) => Promise<PullRequestDiffResult>;
     action: (input: PullRequestActionInput) => Promise<PullRequestActionResult>;
     comment: (input: PullRequestCommentInput) => Promise<PullRequestActionResult>;

@@ -13,11 +13,12 @@ import type {
   ExternalIssueSource,
   ExternalIssueSourceStatus,
 } from "@moss/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAppSettings } from "~/appSettings";
 import type { GitHubInboxFilters } from "~/components/githubInbox/githubInbox.logic";
 import {
+  issueSourceListMoreMutationOptions,
   issueSourceListQueryOptions,
   issueSourceStatusQueryOptions,
 } from "~/lib/issueSourcesQueryOptions";
@@ -39,6 +40,12 @@ export interface ExternalIssuesView {
   readonly listed: ReadonlyArray<ExternalIssue>;
   readonly showSection: boolean;
   readonly result: ExternalIssueListResult | undefined;
+  /** The list has a next page: how to read it, and how the last try went. Null at its end. */
+  readonly more: {
+    readonly onLoadMore: () => void;
+    readonly loading: boolean;
+    readonly error: unknown;
+  } | null;
 }
 
 export function useExternalIssues(
@@ -47,6 +54,7 @@ export function useExternalIssues(
   normalizedQuery: string,
 ): ExternalIssuesView {
   const { settings } = useAppSettings();
+  const queryClient = useQueryClient();
   const statusQuery = useQuery(issueSourceStatusQueryOptions(source));
   const statusData = statusQuery.data;
   const statusState = statusData?.state ?? null;
@@ -69,6 +77,7 @@ export function useExternalIssues(
       enabled: countable,
     }),
   );
+  const listMoreMutation = useMutation(issueSourceListMoreMutationOptions(queryClient));
   const matching = countable
     ? (listQuery.data?.items ?? []).filter(
         (issue) =>
@@ -93,5 +102,12 @@ export function useExternalIssues(
     listed: applies ? matching : [],
     showSection: applies && (listQuery.data !== undefined || listQuery.isError),
     result: listQuery.data,
+    more: listQuery.data?.nextCursor
+      ? {
+          onLoadMore: () => listMoreMutation.mutate({ source, state: listState, teamIds }),
+          loading: listMoreMutation.isPending,
+          error: listMoreMutation.isError ? listMoreMutation.error : null,
+        }
+      : null,
   };
 }

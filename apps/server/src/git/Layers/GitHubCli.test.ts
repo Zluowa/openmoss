@@ -842,8 +842,8 @@ layer("GitHubCliLive", (it) => {
           baseBranch: "main",
         });
         assert.equal(snapshot.issues[0]?.commentCount, 5);
-        assert.equal(snapshot.truncatedPullRequests, true);
-        assert.equal(snapshot.truncatedIssues, false);
+        assert.equal(snapshot.pullRequestsCursor, "pullRequests:2");
+        assert.equal(snapshot.issuesCursor, null);
         assert.deepStrictEqual(snapshot.reviewRequestedNumbers, [9]);
         assert.equal(snapshot.reviewRequestedCount, 60);
         assert.deepStrictEqual(snapshot.rateLimit, {
@@ -917,7 +917,7 @@ layer("GitHubCliLive", (it) => {
       const args = mockedRunProcess.mock.calls[0]?.[1] as string[];
       const query = args.find((arg) => arg.startsWith("query=")) ?? "";
       expect(query).toContain(
-        "issueCount nodes { __typename ...InboxPullRequestFields ...InboxIssueFields }",
+        "issueCount pageInfo { hasNextPage endCursor } nodes { __typename ...InboxPullRequestFields ...InboxIssueFields }",
       );
       expect(query).not.toContain("repository(");
       expect(args).toEqual(

@@ -19,6 +19,8 @@ import {
 } from "~/components/pullRequest/pullRequestText";
 import { SidebarCollapsibleSection } from "~/components/SidebarListSection";
 import { Button } from "~/components/ui/button";
+import { LoadMore } from "~/components/ui/load-more";
+import { Skeleton } from "~/components/ui/skeleton";
 import { IssueClosedIcon, IssueNotPlannedIcon, IssueOpenedIcon } from "~/lib/icons";
 import { formatTimeAgo } from "~/lib/timeFormat";
 import { cn } from "~/lib/utils";
@@ -125,7 +127,7 @@ export function ExternalIssueListSection({
   issues,
   selectedId,
   failedTeamCount,
-  truncated,
+  more,
   forceOpen,
   error,
   onRetry,
@@ -135,12 +137,13 @@ export function ExternalIssueListSection({
   issues: ReadonlyArray<ExternalIssue>;
   selectedId: string | null;
   failedTeamCount: number;
-  truncated: boolean;
+  /** The list has a next page, read when the section's end comes into view. */
+  more: { onLoadMore: () => void; loading: boolean; error: unknown } | null;
   /** While searching, the section opens so a match is never hidden behind a fold. */
   forceOpen: boolean;
   /** List query failure for this source, shown with source-aware copy (never blaming GitHub). */
   error?: unknown;
-  onRetry?: () => void;
+  onRetry?: (() => void) | undefined;
   onSelect: (issue: ExternalIssue) => void;
 }) {
   const { t, format } = useTranslation();
@@ -189,17 +192,27 @@ export function ExternalIssueListSection({
                 </span>
               </PullRequestWarningNote>
             </div>
-          ) : issues.length === 0 ? (
+          ) : issues.length === 0 && !more ? (
             <p className={cn(PR_FINE_TEXT_CLASS_NAME, "m-0 px-3 py-2 text-muted-foreground")}>
               {format("issueSources.empty", { source: name })}
             </p>
           ) : null}
-          {truncated ? (
-            <p className={cn(PR_FINE_TEXT_CLASS_NAME, "m-0 px-3 py-1 text-muted-foreground")}>
-              {t(
-                source === "jira" ? "issueSources.truncated.jira" : "issueSources.truncated.linear",
-              )}
-            </p>
+          {more ? (
+            <LoadMore
+              rows={issues.length}
+              onLoadMore={more.onLoadMore}
+              loading={more.loading}
+              failed={more.error !== null}
+              label={t("codeReview.list.loading")}
+              className="flex min-h-px flex-col gap-0.5"
+            >
+              {more.error === null ? (
+                <>
+                  <Skeleton className="h-[3.25rem] w-full rounded-row" />
+                  <Skeleton className="h-[3.25rem] w-full rounded-row" />
+                </>
+              ) : null}
+            </LoadMore>
           ) : null}
         </div>
       </SidebarCollapsibleSection>

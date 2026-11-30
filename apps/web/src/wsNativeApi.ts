@@ -856,6 +856,7 @@ export function createWsNativeApi(): WsNativeApi {
     githubInbox: {
       connection: (input) => transport.request(WS_METHODS.githubInboxConnection, input),
       list: (input) => transport.request(WS_METHODS.githubInboxList, input),
+      listMore: (input) => transport.request(WS_METHODS.githubInboxListMore, input),
       issueDetail: (input) => transport.request(WS_METHODS.githubInboxIssueDetail, input),
       issueComment: (input) => transport.request(WS_METHODS.githubInboxIssueComment, input),
       issueUpdate: (input) => transport.request(WS_METHODS.githubInboxIssueUpdate, input),
@@ -871,6 +872,7 @@ export function createWsNativeApi(): WsNativeApi {
     },
     pullRequests: {
       detail: (input) => transport.request(WS_METHODS.pullRequestsDetail, input),
+      reviewComments: (input) => transport.request(WS_METHODS.pullRequestsReviewComments, input),
       diff: (input) => transport.request(WS_METHODS.pullRequestsDiff, input),
       action: (input) =>
         transport.request(WS_METHODS.pullRequestsAction, input, { timeoutMs: null }),

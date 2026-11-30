@@ -3,6 +3,7 @@
 
 import type {
   GitHubInboxItem,
+  GitHubInboxSort,
   GitHubInboxState,
   GitHubIssueListEntry,
   GitHubViewerInvolvement,
@@ -10,11 +11,13 @@ import type {
   PullRequestActor,
 } from "@moss/contracts";
 import { coalescePullRequestListEntries } from "@moss/shared/githubRepository";
+import { Schema } from "effect";
 
 import type { GitHubCliError } from "../git/Errors";
 import type {
   GitHubInboxIssue,
   GitHubInboxPullRequest,
+  GitHubInboxListEnd,
   GitHubInboxRemoteItem,
 } from "../git/Services/GitHubCli";
 import {
@@ -48,6 +51,88 @@ export function githubInboxFailureBackoffMs(consecutiveFailures: number): number
     GITHUB_INBOX_FAILURE_BACKOFF_MAX_MS,
     GITHUB_INBOX_FAILURE_BACKOFF_BASE_MS * 2 ** Math.min(exponent, 16),
   );
+}
+
+/** A list that continues: GitHub's cursor after its last row, and that row's timestamp in the
+ * list's sort. Null once the list has been read to its end. */
+const GitHubInboxListPlaceSchema = Schema.NullOr(
+  Schema.Struct({ after: Schema.String, through: Schema.NullOr(Schema.String) }),
+);
+export type GitHubInboxListPlace = typeof GitHubInboxListPlaceSchema.Type;
+
+const GitHubInboxCursorSchema = Schema.Struct({
+  repositories: Schema.Record(
+    Schema.String,
+    Schema.Struct({
+      pullRequests: GitHubInboxListPlaceSchema,
+      issues: GitHubInboxListPlaceSchema,
+      involvement: GitHubInboxListPlaceSchema,
+    }),
+  ),
+  personal: Schema.NullOr(
+    Schema.Struct({
+      authored: GitHubInboxListPlaceSchema,
+      reviewRequested: GitHubInboxListPlaceSchema,
+      assigned: GitHubInboxListPlaceSchema,
+      pullRequests: Schema.Number,
+      issues: Schema.Number,
+    }),
+  ),
+});
+
+/**
+ * Where every list of one inbox read continues: per repository (keyed by the lowercased
+ * `owner/name`) and for the viewer's searches, with how many of the viewer's rows are already
+ * listed. The client hands it back unread to get the next page.
+ */
+export type GitHubInboxCursor = typeof GitHubInboxCursorSchema.Type;
+export type GitHubInboxRepositoryCursor = GitHubInboxCursor["repositories"][string];
+export type GitHubInboxPersonalCursor = NonNullable<GitHubInboxCursor["personal"]>;
+
+const decodeGitHubInboxCursorJson = Schema.decodeUnknownOption(
+  Schema.fromJsonString(GitHubInboxCursorSchema),
+);
+
+export function githubInboxListPlace(
+  after: string | null,
+  last: GitHubInboxListEnd | null,
+  sort: GitHubInboxSort,
+): GitHubInboxListPlace {
+  if (after === null) return null;
+  return { after, through: last ? last[sort === "created" ? "createdAt" : "updatedAt"] : null };
+}
+
+/** The viewer's searches as one list: it is read as far as its least-read search. */
+export function personalInboxProgress(cursor: GitHubInboxPersonalCursor): {
+  readonly truncated: boolean;
+  readonly through: string | null;
+} {
+  const places = [cursor.authored, cursor.reviewRequested, cursor.assigned].filter(
+    (place) => place !== null,
+  );
+  const throughs = places.flatMap((place) => (place.through ? [place.through] : []));
+  return {
+    truncated: places.length > 0,
+    through: throughs.toSorted((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null,
+  };
+}
+
+/** Null when no list continues. */
+export function encodeGitHubInboxCursor(cursor: GitHubInboxCursor): string | null {
+  const repositories = Object.fromEntries(
+    Object.entries(cursor.repositories).filter(
+      ([, at]) => at.pullRequests !== null || at.issues !== null || at.involvement !== null,
+    ),
+  );
+  const personal =
+    cursor.personal && personalInboxProgress(cursor.personal).truncated ? cursor.personal : null;
+  if (Object.keys(repositories).length === 0 && personal === null) return null;
+  return Buffer.from(JSON.stringify({ repositories, personal }), "utf8").toString("base64url");
+}
+
+export function decodeGitHubInboxCursor(raw: string): GitHubInboxCursor | null {
+  const decoded = decodeGitHubInboxCursorJson(Buffer.from(raw, "base64url").toString("utf8"));
+  return decoded._tag === "Some" ? decoded.value : null;
 }
 
 /** The inbox has two lists: open, and closed (which holds merged pull requests too). */

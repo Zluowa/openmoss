@@ -100,8 +100,8 @@ describe("makePullRequestOperations", () => {
             github: {
               ...base,
               getPullRequestDetail: () => waitForRelease(detailStarted, detail),
-              getPullRequestReviewComments: () =>
-                waitForRelease(commentsStarted, { comments: [], truncated: false }),
+              getPullRequestReviewCommentsPage: () =>
+                waitForRelease(commentsStarted, { comments: [], nextCursor: null }),
             },
             pins,
             findProject: () => Effect.succeed(project),

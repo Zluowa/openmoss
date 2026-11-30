@@ -93,7 +93,9 @@ export function mergeRepositoryInbox(
   lists: GitHubRepositoryInboxLists,
   involvement: GitHubRepositoryInboxInvolvement | null,
 ): GitHubRepositoryInboxSnapshot {
-  if (!involvement) return { ...lists, involvedNumbers: [] };
+  if (!involvement) {
+    return { ...lists, involvedNumbers: [], involvementCursor: null, lastInvolved: null };
+  }
   const present = new Set<number>();
   for (const item of lists.pullRequests) present.add(item.number);
   for (const item of lists.issues) present.add(item.number);
@@ -110,6 +112,8 @@ export function mergeRepositoryInbox(
     pullRequests,
     issues,
     involvedNumbers: involvement.involvedNumbers,
+    involvementCursor: involvement.cursor,
+    lastInvolved: involvement.last,
     rateLimit: lowerRemaining(lists.rateLimit, involvement.rateLimit),
   };
 }

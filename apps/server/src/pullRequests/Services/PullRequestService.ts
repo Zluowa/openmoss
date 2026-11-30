@@ -5,6 +5,8 @@ import type {
   PullRequestDetail,
   PullRequestDetailInput,
   PullRequestDiffResult,
+  PullRequestReviewCommentsInput,
+  PullRequestReviewCommentsResult,
   PullRequestSetPinnedInput,
   PullRequestSetPinnedResult,
 } from "@moss/contracts";
@@ -15,6 +17,9 @@ import type { Effect } from "effect";
 export interface PullRequestServiceShape {
   readonly clearAccount: Effect.Effect<void>;
   readonly detail: (input: PullRequestDetailInput) => Effect.Effect<PullRequestDetail, unknown>;
+  readonly reviewComments: (
+    input: PullRequestReviewCommentsInput,
+  ) => Effect.Effect<PullRequestReviewCommentsResult, unknown>;
   readonly diff: (input: PullRequestDetailInput) => Effect.Effect<PullRequestDiffResult, unknown>;
   readonly action: (
     input: PullRequestActionInput,

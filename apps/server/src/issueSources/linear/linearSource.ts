@@ -12,11 +12,14 @@ import { Effect } from "effect";
 
 import {
   type CachedEntry,
+  decodePageCursors,
+  encodePageCursors,
   freshEntry,
   IssueSourceError,
   type IssueSourceConnectors,
   type IssueSourceDriver,
   makeConnectorToolbox,
+  nextPageCursor,
 } from "../issueSource";
 import {
   isLinearOpenState,
@@ -39,7 +42,7 @@ const STATES_CACHE_TTL_MS = 10 * 60_000;
 
 interface TeamIssues {
   readonly issues: ReadonlyArray<ExternalIssue>;
-  readonly truncated: boolean;
+  readonly nextCursor: string | null;
 }
 
 export function makeLinearSource(deps: {
@@ -63,7 +66,7 @@ export function makeLinearSource(deps: {
   };
   const fresh = <T>(entry: CachedEntry<T> | undefined, ttl: number): T | null =>
     freshEntry(entry, now(), ttl);
-  const { cacheKey, call } = makeConnectorToolbox({
+  const { cacheKey, call, arg } = makeConnectorToolbox({
     connectors: deps.connectors,
     presetId: LINEAR_PRESET_ID,
     displayName: "Linear",
@@ -82,6 +85,28 @@ export function makeLinearSource(deps: {
       return states;
     });
 
+  /** One page of a team's issues, newest first, from `cursor` when given. */
+  const teamIssuesPage = (teamId: string, cursor: string | null) =>
+    Effect.gen(function* () {
+      // State categories are optional: issue rows that carry their own type still read fine.
+      const states = yield* teamStates(teamId).pipe(
+        Effect.catch(() => Effect.succeed(new Map<string, ExternalIssueState>())),
+      );
+      const json = yield* call(LINEAR_TOOLS.listIssues, {
+        team: teamId,
+        limit: LINEAR_PAGE_SIZE,
+        orderBy: "updatedAt",
+        ...(cursor ? { [yield* arg(LINEAR_TOOLS.listIssues, ["cursor", "after"])]: cursor } : {}),
+      });
+      return {
+        issues: linearRecords(json).flatMap((record) => {
+          const issue = normalizeLinearIssue(record, states);
+          return issue ? [issue] : [];
+        }),
+        nextCursor: nextPageCursor(json),
+      } satisfies TeamIssues;
+    });
+
   const teamIssues = (teamId: string, forceRefresh: boolean) =>
     Effect.gen(function* () {
       const owner = yield* cacheKey;
@@ -89,24 +114,7 @@ export function makeLinearSource(deps: {
       const key = `${owner}\u0000${teamId}`;
       const cached = forceRefresh ? null : fresh(listCache.get(key), LIST_CACHE_TTL_MS);
       if (cached) return cached;
-      // State categories are optional: issue rows that carry their own type still read fine.
-      const states = yield* teamStates(teamId).pipe(
-        Effect.catch(() => Effect.succeed(new Map<string, ExternalIssueState>())),
-      );
-      const raw = linearRecords(
-        yield* call(LINEAR_TOOLS.listIssues, {
-          team: teamId,
-          limit: LINEAR_PAGE_SIZE,
-          orderBy: "updatedAt",
-        }),
-      );
-      const value: TeamIssues = {
-        issues: raw.flatMap((record) => {
-          const issue = normalizeLinearIssue(record, states);
-          return issue ? [issue] : [];
-        }),
-        truncated: raw.length >= LINEAR_PAGE_SIZE,
-      };
+      const value = yield* teamIssuesPage(teamId, null);
       if (activeCacheKey === owner) listCache.set(key, { at: now(), value });
       return value;
     });
@@ -140,15 +148,20 @@ export function makeLinearSource(deps: {
     Effect.gen(function* () {
       const owner = yield* cacheKey;
       ensureCacheOwner(owner);
+      const places = input.cursor ? yield* decodePageCursors(input.cursor) : null;
       const results = yield* Effect.forEach(
-        input.teamIds,
+        places ? input.teamIds.filter((teamId) => places.has(teamId)) : input.teamIds,
         (teamId) =>
-          teamIssues(teamId, input.forceRefresh === true).pipe(
-            Effect.map((team) => ({ teamId, ...team, failed: false })),
-            Effect.catch(() =>
-              Effect.succeed({ teamId, issues: [], truncated: false, failed: true }),
-            ),
-          ),
+          places
+            ? teamIssuesPage(teamId, places.get(teamId) ?? null).pipe(
+                Effect.map((team) => ({ teamId, ...team, failed: false })),
+              )
+            : teamIssues(teamId, input.forceRefresh === true).pipe(
+                Effect.map((team) => ({ teamId, ...team, failed: false })),
+                Effect.catch(() =>
+                  Effect.succeed({ teamId, issues: [], nextCursor: null, failed: true }),
+                ),
+              ),
         { concurrency: 3 },
       );
       const wantOpen = input.state === "open";
@@ -165,7 +178,9 @@ export function makeLinearSource(deps: {
         items: items.toSorted((left, right) =>
           (right.updatedAt ?? "").localeCompare(left.updatedAt ?? ""),
         ),
-        truncated: results.some((result) => result.truncated),
+        nextCursor: encodePageCursors(
+          results.map((result) => [result.teamId, result.nextCursor] as const),
+        ),
         failedTeamIds: results.filter((result) => result.failed).map((result) => result.teamId),
       };
     });

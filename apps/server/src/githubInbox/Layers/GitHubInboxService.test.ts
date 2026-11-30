@@ -1323,3 +1323,98 @@ describe("GitHubInboxService issues", () => {
     expect(String(exit)).toContain("does not belong to the selected project");
   });
 });
+
+const on = (day: number) => ({ updatedAt: `2026-07-${String(day).padStart(2, "0")}T00:00:00Z` });
+
+describe("GitHubInboxService.listMore", () => {
+  const project = makeProject("project-paged", "App");
+  const repositories = new Map([[project.id, ["acme/app"]]]);
+
+  it("continues only the lists asked for, each from where it ended, and says how far each is read", async () => {
+    const { service: github, ghCalls } = createGitHubCliWithFakeGh({
+      repositoryInboxJson: {
+        "acme/app:open": fakeInboxGraphQlJson({
+          pullRequests: [fakeInboxPullRequestNode(30, on(30))],
+          pullRequestsEndCursor: "pr-1",
+          issues: [fakeInboxIssueNode(20, on(20))],
+          issuesEndCursor: "issue-1",
+          mine: [fakeInboxIssueNode(20, on(20))],
+          mineEndCursor: "mine-1",
+        }),
+        "acme/app:open:pr-1": fakeInboxGraphQlJson({
+          pullRequests: [fakeInboxPullRequestNode(29, on(29))],
+          pullRequestsEndCursor: "pr-2",
+        }),
+        "acme/app:open:pr-2": fakeInboxGraphQlJson({
+          pullRequests: [fakeInboxPullRequestNode(28, on(28))],
+        }),
+        "acme/app:open:issue-1": fakeInboxGraphQlJson({ issues: [fakeInboxIssueNode(19, on(19))] }),
+        "acme/app:open:mine-1": fakeInboxGraphQlJson({
+          mine: [fakeInboxPullRequestNode(29, on(29))],
+        }),
+      },
+    });
+
+    const pages = await runInbox({ projects: [project], repositories, github }, (service) =>
+      Effect.gen(function* () {
+        const first = yield* service.list({ state: "open", sort: "updated" });
+        const more = (
+          cursor: string | null | undefined,
+          ...lists: Array<"pullRequests" | "issues" | "involvement">
+        ) =>
+          service.listMore({
+            state: "open",
+            sort: "updated",
+            cursor: cursor!,
+            lists: lists.map((list) => ({ repository: "acme/app", list })),
+          });
+        const second = yield* more(first.nextCursor, "pullRequests");
+        const third = yield* more(second.nextCursor, "pullRequests");
+        const fourth = yield* more(third.nextCursor, "issues", "involvement");
+        return { first, second, third, fourth };
+      }),
+    );
+
+    expect(pages.first.items.map((item) => item.number)).toEqual([30, 20]);
+    expect(pages.first.repositoryBatches[0]).toMatchObject({
+      truncatedPullRequests: true,
+      truncatedIssues: true,
+      truncatedInvolvement: true,
+      pullRequestsThrough: "2026-07-30T00:00:00Z",
+      issuesThrough: "2026-07-20T00:00:00Z",
+      involvementThrough: "2026-07-20T00:00:00Z",
+    });
+    expect(pages.second.items.map((item) => item.number)).toEqual([29]);
+    expect(pages.second.repositoryBatches[0]).toMatchObject({
+      truncatedPullRequests: true,
+      pullRequestsThrough: "2026-07-29T00:00:00Z",
+      truncatedIssues: true,
+      issuesThrough: "2026-07-20T00:00:00Z",
+    });
+    expect(pages.third.items.map((item) => item.number)).toEqual([28]);
+    expect(pages.third.repositoryBatches[0]).toMatchObject({
+      truncatedPullRequests: false,
+      truncatedIssues: true,
+      truncatedInvolvement: true,
+    });
+    // The involvement search marks the row it matched when it is read on.
+    expect(
+      pages.fourth.items.map((item) => [item.number, item.viewerInvolvement?.involved]),
+    ).toEqual([
+      [29, true],
+      [19, false],
+    ]);
+    expect(pages.fourth.repositoryBatches[0]).toMatchObject({
+      truncatedPullRequests: false,
+      truncatedIssues: false,
+      truncatedInvolvement: false,
+    });
+    expect(pages.fourth.nextCursor).toBeNull();
+    expect(ghCalls.filter((call) => call.includes(" after "))).toEqual([
+      "api graphql inbox acme/app open after pr-1",
+      "api graphql inbox acme/app open after pr-2",
+      "api graphql inbox acme/app open after issue-1",
+      "api graphql inbox-involvement acme/app open after mine-1",
+    ]);
+  });
+});

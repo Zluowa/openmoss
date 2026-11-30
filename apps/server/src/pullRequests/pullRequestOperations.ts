@@ -1,4 +1,9 @@
-import type { OrchestrationProject, PullRequestDetail } from "@moss/contracts";
+import type {
+  GitPullRequestComment,
+  OrchestrationProject,
+  PullRequestComment,
+  PullRequestDetail,
+} from "@moss/contracts";
 import { githubAvatarUrlForLogin } from "@moss/shared/githubAvatar";
 import { Effect } from "effect";
 
@@ -9,8 +14,29 @@ import type { PullRequestServiceShape } from "./Services/PullRequestService";
 
 type PullRequestOperations = Pick<
   PullRequestServiceShape,
-  "detail" | "diff" | "action" | "comment" | "setPinned"
+  "detail" | "reviewComments" | "diff" | "action" | "comment" | "setPinned"
 >;
+
+function reviewThreadComment(comment: GitPullRequestComment, fallbackCreatedAt: string) {
+  return {
+    id: comment.id,
+    kind: "review-comment",
+    author: comment.author
+      ? {
+          login: comment.author,
+          name: null,
+          avatarUrl: githubAvatarUrlForLogin(comment.author),
+          url: null,
+        }
+      : null,
+    body: comment.body,
+    createdAt: comment.createdAt ?? fallbackCreatedAt,
+    updatedAt: null,
+    url: comment.url,
+    path: comment.path,
+    reviewState: null,
+  } satisfies PullRequestComment;
+}
 
 export function makePullRequestOperations(dependencies: {
   github: GitHubCliShape;
@@ -56,7 +82,7 @@ export function makePullRequestOperations(dependencies: {
           dependencies.loadMergeCapabilities(project.workspaceRoot, repository),
           dependencies
             .withGitHubRead(
-              dependencies.github.getPullRequestReviewComments({
+              dependencies.github.getPullRequestReviewCommentsPage({
                 cwd: project.workspaceRoot,
                 host: "github.com",
                 owner,
@@ -67,7 +93,7 @@ export function makePullRequestOperations(dependencies: {
             .pipe(
               Effect.map((result) => ({ ...result, incomplete: false })),
               Effect.catch(() =>
-                Effect.succeed({ comments: [], truncated: false, incomplete: true }),
+                Effect.succeed({ comments: [], nextCursor: null, incomplete: true }),
               ),
             ),
           dependencies
@@ -87,24 +113,9 @@ export function makePullRequestOperations(dependencies: {
       );
       const comments = [
         ...detail.comments,
-        ...reviewCommentsResult.comments.map((comment) => ({
-          id: comment.id,
-          kind: "review-comment" as const,
-          author: comment.author
-            ? {
-                login: comment.author,
-                name: null,
-                avatarUrl: githubAvatarUrlForLogin(comment.author),
-                url: null,
-              }
-            : null,
-          body: comment.body,
-          createdAt: comment.createdAt ?? detail.updatedAt,
-          updatedAt: null,
-          url: comment.url,
-          path: comment.path,
-          reviewState: null,
-        })),
+        ...reviewCommentsResult.comments.map((comment) =>
+          reviewThreadComment(comment, detail.updatedAt),
+        ),
       ].toSorted((left, right) => left.createdAt.localeCompare(right.createdAt));
       return {
         projectId: project.id,
@@ -113,8 +124,9 @@ export function makePullRequestOperations(dependencies: {
         repository,
         ...detail,
         comments,
-        commentsTruncated: reviewCommentsResult.truncated,
+        commentsTruncated: reviewCommentsResult.nextCursor !== null,
         commentsIncomplete: reviewCommentsResult.incomplete,
+        reviewCommentsCursor: reviewCommentsResult.nextCursor,
         mergeCapabilities,
         stack: stackResult.stack,
         stackMetadataIncomplete: stackResult.incomplete,
@@ -135,6 +147,28 @@ export function makePullRequestOperations(dependencies: {
         },
         loadDetail(project, repository, input.number),
       );
+    });
+
+  const reviewComments: PullRequestServiceShape["reviewComments"] = (input) =>
+    Effect.gen(function* () {
+      const project = yield* dependencies.findProject(input.projectId);
+      const repository = yield* dependencies.validateProjectRepository(project, input.repository);
+      const [owner = "", repo = ""] = repository.split("/");
+      const page = yield* dependencies.withGitHubRead(
+        dependencies.github.getPullRequestReviewCommentsPage({
+          cwd: project.workspaceRoot,
+          host: "github.com",
+          owner,
+          repo,
+          number: input.number,
+          after: input.cursor,
+        }),
+      );
+      const readAt = new Date().toISOString();
+      return {
+        comments: page.comments.map((comment) => reviewThreadComment(comment, readAt)),
+        nextCursor: page.nextCursor,
+      };
     });
 
   const diff: PullRequestServiceShape["diff"] = (input) =>
@@ -244,5 +278,5 @@ export function makePullRequestOperations(dependencies: {
       };
     });
 
-  return { detail, diff, action, comment, setPinned };
+  return { detail, reviewComments, diff, action, comment, setPinned };
 }

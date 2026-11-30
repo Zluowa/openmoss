@@ -11,6 +11,7 @@ import {
   type GitHubInboxItem,
   type GitHubInboxItemKind,
   type GitHubInboxListError,
+  type GitHubInboxListName,
   type GitHubInboxRepositoryBatch,
   type GitHubInboxState,
   type GitHubInboxSort,
@@ -28,6 +29,7 @@ import type {
   GitHubInboxKindFilter,
   GitHubInboxStateFilter,
 } from "~/appSettings";
+import type { GitHubInboxMoreRequest } from "~/lib/githubInboxPages";
 import {
   filterInboxItemsByInvolvement,
   matchesPullRequestSearchQuery,
@@ -547,17 +549,90 @@ function inProjectScope(projectIds: ReadonlyArray<ProjectId>, filter: ReadonlyAr
   return filter.length === 0 || projectIds.some((projectId) => filter.includes(projectId));
 }
 
-/** Repositories in scope whose list for the shown kind was cut at the per-repository cap. */
-export function countTruncatedInboxRepositories(
+/** The next page of the view, and how far down the view is read without it. */
+export interface GitHubInboxNextPage {
+  readonly request: GitHubInboxMoreRequest;
+  /**
+   * Timestamp, in the list's sort, down to which every list in view has been read. An older row
+   * may still get newer neighbours from a list that has not reached it. Null when unknown.
+   */
+  readonly through: string | null;
+}
+
+/** The lists a view is read from: the kind's own, or the search for what involves the viewer. */
+function inboxListsInView(
+  filters: Pick<GitHubInboxFilters, "kind" | "state" | "involvement">,
+): GitHubInboxListName[] {
+  // Review requests come from their own search, which is read whole.
+  if (filters.involvement === "reviewRequested") return [];
+  if (filters.involvement !== "everything") return ["involvement"];
+  return [
+    ...(filters.kind !== "issue" ? (["pullRequests"] as const) : []),
+    ...(filters.state !== "merged" && filters.kind !== "pullRequest" ? (["issues"] as const) : []),
+  ];
+}
+
+const LIST_PROGRESS: Record<
+  GitHubInboxListName,
+  (batch: GitHubInboxRepositoryBatch) => { truncated: boolean; through: string | null }
+> = {
+  pullRequests: (batch) => ({
+    truncated: batch.truncatedPullRequests,
+    through: batch.pullRequestsThrough ?? null,
+  }),
+  issues: (batch) => ({ truncated: batch.truncatedIssues, through: batch.issuesThrough ?? null }),
+  involvement: (batch) => ({
+    truncated: batch.truncatedInvolvement === true,
+    through: batch.involvementThrough ?? null,
+  }),
+};
+
+/**
+ * What to read next for the view in scope, or null once it holds everything GitHub has for it.
+ * Of the lists in view that continue, the one read the least far holds every other list's older
+ * rows back, so it alone is read on: pages then only ever add rows below the ones shown.
+ */
+export function inboxNextPage(
   batches: ReadonlyArray<GitHubInboxRepositoryBatch>,
-  filters: Pick<GitHubInboxFilters, "kind" | "state" | "projectIds">,
-): number {
-  return batches.filter(
-    (batch) =>
-      inProjectScope(batch.projectIds, filters.projectIds) &&
-      ((filters.kind !== "issue" && batch.truncatedPullRequests) ||
-        (filters.state !== "merged" && filters.kind !== "pullRequest" && batch.truncatedIssues)),
-  ).length;
+  filters: Pick<GitHubInboxFilters, "kind" | "state" | "projectIds" | "involvement">,
+): GitHubInboxNextPage | null {
+  const lists = inboxListsInView(filters);
+  const continuing = batches
+    .filter((batch) => inProjectScope(batch.projectIds, filters.projectIds))
+    .flatMap((batch) =>
+      lists.flatMap((list) => {
+        const { truncated, through } = LIST_PROGRESS[list](batch);
+        return truncated
+          ? [
+              {
+                repository: batch.repository,
+                list,
+                through,
+                at: through ? Date.parse(through) : Infinity,
+              },
+            ]
+          : [];
+      }),
+    );
+  if (continuing.length === 0) return null;
+  const leastFar = Math.max(...continuing.map((entry) => entry.at));
+  const behind = continuing.filter((entry) => entry.at === leastFar);
+  return {
+    request: { lists: behind.map(({ repository, list }) => ({ repository, list })) },
+    through: behind[0]?.through ?? null,
+  };
+}
+
+/** The rows the view can show in their final order: pins, and everything read through. */
+export function inboxRowsReadThrough(
+  items: ReadonlyArray<GitHubInboxItem>,
+  through: string | null,
+  sort: GitHubInboxSort,
+): GitHubInboxItem[] {
+  if (through === null) return [...items];
+  const limit = Date.parse(through);
+  const timestamp = sort === "updated" ? "updatedAt" : "createdAt";
+  return items.filter((item) => item.isPinned === true || Date.parse(item[timestamp]) >= limit);
 }
 
 export function inboxErrorsInScope(

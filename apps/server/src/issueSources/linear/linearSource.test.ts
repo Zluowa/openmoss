@@ -77,6 +77,40 @@ describe("Linear issue source", () => {
     expect(fake.calls.filter((call) => call.tool === "list_issues")).toHaveLength(2);
   });
 
+  it("reads each team on from where its page before ended, until Linear has no more", async () => {
+    const issue = (id: string) => ({ id, identifier: id, title: id, status: "Todo" });
+    const fake = fakeConnectors((tool, args) => {
+      if (tool !== "list_issues") return json([]);
+      if (args.team === "t2") return json({ issues: [issue("B-1")], hasNextPage: false });
+      if (args.cursor === undefined) {
+        return json({ issues: [issue("A-1")], hasNextPage: true, cursor: "a-2" });
+      }
+      return args.cursor === "a-2"
+        ? json({ issues: [issue("A-2")], pageInfo: { hasNextPage: true, endCursor: "a-3" } })
+        : json({ issues: [issue("A-3")], pageInfo: { hasNextPage: false, endCursor: "a-4" } });
+    });
+    const service = makeLinearSource({ connectors: fake.connectors });
+    const page = (cursor?: string | null) =>
+      run(service.list({ teamIds: ["t1", "t2"], state: "open", ...(cursor ? { cursor } : {}) }));
+
+    const first = await page();
+    const second = await page(first.nextCursor);
+    const third = await page(second.nextCursor);
+
+    expect(first.items.map((item) => item.identifier).toSorted()).toEqual(["A-1", "B-1"]);
+    expect(second.items.map((item) => item.identifier)).toEqual(["A-2"]);
+    expect(third.items.map((item) => item.identifier)).toEqual(["A-3"]);
+    expect(third.nextCursor).toBeNull();
+    expect(
+      fake.calls.filter((call) => call.tool === "list_issues").map((call) => call.args),
+    ).toEqual([
+      { team: "t1", limit: 100, orderBy: "updatedAt" },
+      { team: "t2", limit: 100, orderBy: "updatedAt" },
+      { team: "t1", limit: 100, orderBy: "updatedAt", cursor: "a-2" },
+      { team: "t1", limit: 100, orderBy: "updatedAt", cursor: "a-3" },
+    ]);
+  });
+
   it("names a team Linear did not answer for instead of failing the list", async () => {
     const fake = fakeConnectors((tool, args) =>
       tool === "list_issues" && args.team === "broken"

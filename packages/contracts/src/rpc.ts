@@ -365,6 +365,8 @@ import {
   PullRequestActionResult,
   PullRequestDetail,
   PullRequestDetailInput,
+  PullRequestReviewCommentsInput,
+  PullRequestReviewCommentsResult,
   PullRequestDiffResult,
   PullRequestSetPinnedInput,
   PullRequestSetPinnedResult,
@@ -473,6 +475,8 @@ import {
   GitHubConnectionInput,
   GitHubConnectionResult,
   GitHubInboxListInput,
+  GitHubInboxListMoreInput,
+  GitHubInboxListMoreResult,
   GitHubInboxListResult,
   GitHubIssueCandidates,
   GitHubIssueCandidatesInput,
@@ -1535,6 +1539,12 @@ export const WsGitHubInboxListRpc = Rpc.make(WS_METHODS.githubInboxList, {
   error: PullRequestsRpcError,
 });
 
+export const WsGitHubInboxListMoreRpc = Rpc.make(WS_METHODS.githubInboxListMore, {
+  payload: GitHubInboxListMoreInput,
+  success: GitHubInboxListMoreResult,
+  error: PullRequestsRpcError,
+});
+
 export const WsGitHubInboxIssueDetailRpc = Rpc.make(WS_METHODS.githubInboxIssueDetail, {
   payload: GitHubIssueDetailInput,
   success: GitHubIssueDetail,
@@ -1598,6 +1608,12 @@ export const WsIssueSourcesCandidatesRpc = Rpc.make(WS_METHODS.issueSourcesCandi
 export const WsPullRequestsDetailRpc = Rpc.make(WS_METHODS.pullRequestsDetail, {
   payload: PullRequestDetailInput,
   success: PullRequestDetail,
+  error: PullRequestsRpcError,
+});
+
+export const WsPullRequestsReviewCommentsRpc = Rpc.make(WS_METHODS.pullRequestsReviewComments, {
+  payload: PullRequestReviewCommentsInput,
+  success: PullRequestReviewCommentsResult,
   error: PullRequestsRpcError,
 });
 
@@ -3545,6 +3561,7 @@ export const WsFeatureRpcGroup: RpcGroup.RpcGroup<WsFeatureRpc> = RpcGroup.make(
   WsGitPreparePullRequestThreadRpc,
   WsGitHubInboxConnectionRpc,
   WsGitHubInboxListRpc,
+  WsGitHubInboxListMoreRpc,
   WsGitHubInboxIssueDetailRpc,
   WsGitHubInboxIssueCommentRpc,
   WsGitHubInboxIssueUpdateRpc,
@@ -3556,6 +3573,7 @@ export const WsFeatureRpcGroup: RpcGroup.RpcGroup<WsFeatureRpc> = RpcGroup.make(
   WsIssueSourcesCommentRpc,
   WsIssueSourcesCandidatesRpc,
   WsPullRequestsDetailRpc,
+  WsPullRequestsReviewCommentsRpc,
   WsPullRequestsDiffRpc,
   WsPullRequestsActionRpc,
   WsPullRequestsCommentRpc,

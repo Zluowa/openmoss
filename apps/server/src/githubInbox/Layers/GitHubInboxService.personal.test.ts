@@ -53,6 +53,10 @@ function viewerInboxJson(input: {
 }) {
   const list = (nodes: Record<string, unknown>[] = [], count?: number) => ({
     issueCount: count ?? nodes.length,
+    pageInfo:
+      count !== undefined && count > nodes.length
+        ? { hasNextPage: true, endCursor: `after:${nodes.length}` }
+        : { hasNextPage: false, endCursor: null },
     nodes,
   });
   return JSON.stringify({
@@ -402,10 +406,35 @@ describe("the viewer inbox document", () => {
       "reviewQuery=is:pr is:closed review-requested:@me archived:false sort:created-desc",
       "-f",
       "assignedQuery=is:closed assignee:@me archived:false sort:created-desc",
+      "-F",
+      "authoredIncluded=true",
+      "-F",
+      "reviewRequestedIncluded=true",
+      "-F",
+      "assignedIncluded=true",
     ]);
   });
 
-  it("dedupes across searches, drops nodes without a repository, and reports truncation", async () => {
+  it("reads a later page only from the searches that continue", () => {
+    expect(
+      githubViewerInboxQueryVariables("open", "updated", {
+        authored: "cursor-a",
+        reviewRequested: null,
+        assigned: null,
+      }).slice(6),
+    ).toEqual([
+      "-F",
+      "authoredIncluded=true",
+      "-f",
+      "authoredAfter=cursor-a",
+      "-F",
+      "reviewRequestedIncluded=false",
+      "-F",
+      "assignedIncluded=false",
+    ]);
+  });
+
+  it("dedupes across searches, drops nodes without a repository, and reports where each continues", async () => {
     const decoded = await Effect.runPromise(
       decodeViewerInboxJson(
         viewerInboxJson({
@@ -423,7 +452,7 @@ describe("the viewer inbox document", () => {
     );
     expect(decoded.involvedKeys).toEqual(["acme/api#12"]);
     expect(decoded.reviewRequestedKeys).toEqual(["acme/api#12"]);
-    expect(decoded.truncated).toBe(true);
+    expect(decoded.cursors).toEqual({ authored: "after:2", reviewRequested: null, assigned: null });
   });
 
   it("fails on an answer without the viewer", async () => {

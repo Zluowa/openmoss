@@ -8,6 +8,8 @@
 // Exports: PullRequestSummaryTab, PullRequestPageSummary, GitHubItemPageSummary, GitHubItemComments
 
 import { HitArea } from "~/components/ui/hit-area";
+import { LoadMore } from "~/components/ui/load-more";
+import { Skeleton } from "~/components/ui/skeleton";
 import type { PullRequestComment, PullRequestDetail } from "@moss/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -20,6 +22,7 @@ import {
   withStableCheckKeys,
 } from "~/components/chat/environment/environmentPullRequest.logic";
 import { ChatBubbleIcon, GitBranchIcon, UsersIcon } from "~/lib/icons";
+import { pullRequestReviewCommentsMoreMutationOptions } from "~/lib/pullRequestQueryOptions";
 import { pullRequestCommentMutationOptions } from "~/lib/pullRequestReactQuery";
 import { formatTimeAgo } from "~/lib/timeFormat";
 import { ensureNativeApi } from "~/nativeApi";
@@ -104,6 +107,7 @@ export function GitHubItemComments({
   itemUrl,
   workspaceRoot,
   warning,
+  more = null,
   target,
   mutation,
   post,
@@ -115,6 +119,8 @@ export function GitHubItemComments({
   workspaceRoot: string;
   /** Why some comments are missing, when they are. */
   warning: string | null;
+  /** The comments have a next page, read when their end comes into view. */
+  more?: { onLoadMore: () => void; loading: boolean; failed: boolean } | null;
   /** A GitHub item's comment mutation; or `post` for another source. */
   target?: GitHubCommentTarget;
   mutation: { isPending: boolean } & Partial<GitHubCommentMutation>;
@@ -128,9 +134,11 @@ export function GitHubItemComments({
     <div className="space-y-2">
       {warning ? <PullRequestWarningNote>{warning}</PullRequestWarningNote> : null}
       {comments.length === 0 ? (
-        <p className={cn(PR_BODY_TEXT_CLASS_NAME, "py-4 text-center text-muted-foreground")}>
-          {t("codeReview.info.noComments")}
-        </p>
+        more ? null : (
+          <p className={cn(PR_BODY_TEXT_CLASS_NAME, "py-4 text-center text-muted-foreground")}>
+            {t("codeReview.info.noComments")}
+          </p>
+        )
       ) : (
         <div>
           {comments.map((comment, index) => (
@@ -145,6 +153,23 @@ export function GitHubItemComments({
           ))}
         </div>
       )}
+      {more ? (
+        <LoadMore
+          rows={comments.length}
+          onLoadMore={more.onLoadMore}
+          loading={more.loading}
+          failed={more.failed}
+          label={t("codeReview.list.loading")}
+          className="min-h-px space-y-2"
+        >
+          {more.failed ? null : (
+            <>
+              <Skeleton className="h-12 w-full rounded-card" />
+              <Skeleton className="h-12 w-full rounded-card" />
+            </>
+          )}
+        </LoadMore>
+      ) : null}
       <PullRequestCommentComposer
         post={
           post ??
@@ -168,17 +193,31 @@ export function GitHubItemComments({
 function PullRequestComments({ detail }: { detail: PullRequestDetail }) {
   const { t } = useTranslation();
   const commentMutation = usePullRequestCommentMutation();
+  const queryClient = useQueryClient();
+  const moreMutation = useMutation(pullRequestReviewCommentsMoreMutationOptions(queryClient));
   return (
     <GitHubItemComments
       comments={detail.comments}
       itemUrl={detail.url}
       workspaceRoot={detail.workspaceRoot}
       warning={
-        detail.commentsIncomplete
+        detail.commentsIncomplete || moreMutation.isError
           ? t("codeReview.comments.incomplete")
-          : detail.commentsTruncated
-            ? t("codeReview.comments.truncated")
-            : null
+          : null
+      }
+      more={
+        detail.reviewCommentsCursor
+          ? {
+              onLoadMore: () =>
+                moreMutation.mutate({
+                  projectId: detail.projectId,
+                  repository: detail.repository,
+                  number: detail.number,
+                }),
+              loading: moreMutation.isPending,
+              failed: moreMutation.isError,
+            }
+          : null
       }
       target={detail}
       mutation={commentMutation}

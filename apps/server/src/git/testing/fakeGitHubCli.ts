@@ -55,11 +55,15 @@ export interface FakeGhScenario {
   pullRequestHeadSha?: string;
   pullRequestReviewComments?: GitPullRequestComment[];
   pullRequestReviewCommentsTruncated?: boolean;
+  /** Review threads page by page; the cursor to a page is its index. Defaults to one page of
+   * `pullRequestReviewComments`. */
+  pullRequestReviewCommentPages?: GitPullRequestComment[][];
   failWith?: GitHubCliError;
   reviewCommentsError?: GitHubCliError;
   createPullRequestError?: GitHubCliError;
   viewerLogin?: string;
-  /** Raw `gh api graphql` inbox JSON, keyed by `owner/repo:state` (see {@link fakeInboxGraphQlJson}). */
+  /** Raw `gh api graphql` inbox JSON, keyed by `owner/repo:state` (see {@link fakeInboxGraphQlJson}).
+   * A later page is keyed by `owner/repo:state:cursor`, the cursor being the one it is read from. */
   repositoryInboxJson?: Record<string, string>;
   /** Change-probe answer; defaults to "changed" with a fresh ETag per call. */
   repositoryChangeProbe?: GitHubRepositoryChangeProbe;
@@ -290,9 +294,10 @@ export function createGitHubCliWithFakeGh(scenario: FakeGhScenario = {}): {
       ],
     }).pipe(Effect.flatMap((result) => decodePullRequestListJson(result.stdout)));
 
-  const fakeInboxFixture = (input: { repository: string; state: string }) =>
-    scenario.repositoryInboxJson?.[`${input.repository}:${input.state}`] ??
-    fakeInboxGraphQlJson({ viewer: scenario.viewerLogin ?? "viewer" });
+  const fakeInboxFixture = (input: { repository: string; state: string }, cursor?: string | null) =>
+    scenario.repositoryInboxJson?.[
+      `${input.repository}:${input.state}${cursor ? `:${cursor}` : ""}`
+    ] ?? fakeInboxGraphQlJson({ viewer: scenario.viewerLogin ?? "viewer" });
 
   // Queue only: tests drive rate-limit pauses with their own clocks, which the live gate's
   // wall-clock pause would outlast.
@@ -309,9 +314,12 @@ export function createGitHubCliWithFakeGh(scenario: FakeGhScenario = {}): {
           : Effect.succeed(scenario.viewerLogin ?? "viewer");
       },
       listRepositoryInbox: (input) => {
-        ghCalls.push(`api graphql inbox ${input.repository} ${input.state}`);
+        const cursor = input.after?.pullRequests ?? input.after?.issues;
+        ghCalls.push(
+          `api graphql inbox ${input.repository} ${input.state}${cursor ? ` after ${cursor}` : ""}`,
+        );
         if (scenario.failWith) return Effect.fail(scenario.failWith);
-        return decodeRepositoryInboxJson(fakeInboxFixture(input));
+        return decodeRepositoryInboxJson(fakeInboxFixture(input, cursor));
       },
       // The one fixture answers both documents; each decoder reads only its own fields.
       listViewerInbox: (input) => {
@@ -325,16 +333,19 @@ export function createGitHubCliWithFakeGh(scenario: FakeGhScenario = {}): {
             involvedKeys: [],
             reviewRequestedKeys: [],
             reviewRequestedCount: 0,
-            truncated: false,
+            cursors: { authored: null, reviewRequested: null, assigned: null },
+            ends: { authored: null, reviewRequested: null, assigned: null },
             rateLimit: null,
           },
         );
       },
       listRepositoryInboxInvolvement: (input) => {
-        ghCalls.push(`api graphql inbox-involvement ${input.repository} ${input.state}`);
+        ghCalls.push(
+          `api graphql inbox-involvement ${input.repository} ${input.state}${input.after ? ` after ${input.after}` : ""}`,
+        );
         const failure = scenario.failWith ?? scenario.repositoryInvolvementError;
         if (failure) return Effect.fail(failure);
-        return decodeRepositoryInvolvementJson(fakeInboxFixture(input));
+        return decodeRepositoryInvolvementJson(fakeInboxFixture(input, input.after));
       },
       probeRepositoryInboxChanges: (input) => {
         ghCalls.push(`api -i repos/${input.repository}/issues (etag=${input.etag ?? "none"})`);
@@ -500,6 +511,20 @@ export function createGitHubCliWithFakeGh(scenario: FakeGhScenario = {}): {
               truncated: scenario.pullRequestReviewCommentsTruncated ?? false,
             });
       },
+      getPullRequestReviewCommentsPage: (input) => {
+        ghCalls.push(
+          `api graphql reviewThreads ${input.host}/${input.owner}/${input.repo}#${input.number}${input.after ? ` after ${input.after}` : ""}`,
+        );
+        if (scenario.reviewCommentsError) return Effect.fail(scenario.reviewCommentsError);
+        const pages = scenario.pullRequestReviewCommentPages ?? [
+          scenario.pullRequestReviewComments ?? [],
+        ];
+        const index = input.after ? Number(input.after) : 0;
+        return Effect.succeed({
+          comments: pages[index] ?? [],
+          nextCursor: index + 1 < pages.length ? String(index + 1) : null,
+        });
+      },
     },
     ghCalls,
   };
@@ -571,6 +596,10 @@ export function fakeInboxGraphQlJson(input: {
   /** Items matching `involves:@me`; read by the involvement document only. */
   mine?: FakeInboxNode[];
   mineIssueCount?: number;
+  /** Where each list continues. Defaults to a cursor whenever the count exceeds the nodes. */
+  pullRequestsEndCursor?: string;
+  issuesEndCursor?: string;
+  mineEndCursor?: string;
   reviewRequested?: number[] | null;
   reviewRequestedCount?: number;
   rateLimit?: { cost?: number; remaining: number; resetAt: string } | null;
@@ -580,6 +609,13 @@ export function fakeInboxGraphQlJson(input: {
   const issues = input.issues ?? [];
   const mine = input.mine ?? [];
   const reviewRequested = input.reviewRequested === undefined ? [] : input.reviewRequested;
+  const pageInfo = (name: string, count: number, total: number, endCursor: string | undefined) => {
+    const cursor = endCursor ?? (total > count ? `${name}:${count}` : null);
+    return { hasNextPage: cursor !== null, endCursor: cursor };
+  };
+  const pullRequestTotal = input.pullRequestTotalCount ?? pullRequests.length;
+  const issueTotal = input.issueTotalCount ?? issues.length;
+  const mineTotal = input.mineIssueCount ?? mine.length;
   return JSON.stringify({
     data: {
       viewer: { login: input.viewer ?? "viewer" },
@@ -589,12 +625,26 @@ export function fakeInboxGraphQlJson(input: {
           : input.rateLimit,
       repository: {
         pullRequests: {
-          totalCount: input.pullRequestTotalCount ?? pullRequests.length,
+          totalCount: pullRequestTotal,
+          pageInfo: pageInfo(
+            "pullRequests",
+            pullRequests.length,
+            pullRequestTotal,
+            input.pullRequestsEndCursor,
+          ),
           nodes: pullRequests,
         },
-        issues: { totalCount: input.issueTotalCount ?? issues.length, nodes: issues },
+        issues: {
+          totalCount: issueTotal,
+          pageInfo: pageInfo("issues", issues.length, issueTotal, input.issuesEndCursor),
+          nodes: issues,
+        },
       },
-      mine: { issueCount: input.mineIssueCount ?? mine.length, nodes: mine },
+      mine: {
+        issueCount: mineTotal,
+        pageInfo: pageInfo("mine", mine.length, mineTotal, input.mineEndCursor),
+        nodes: mine,
+      },
       ...(reviewRequested === null
         ? {}
         : {

@@ -79,13 +79,15 @@ export const ExternalIssueListInput = Schema.Struct({
   teamIds: Schema.Array(ExternalIssueId).check(Schema.isMaxLength(50)),
   state: ExternalIssueListState,
   forceRefresh: Schema.optional(Schema.Boolean),
+  /** `nextCursor` of the page before; the result then holds only the page after it. */
+  cursor: Schema.optional(TrimmedNonEmptyString),
 });
 export type ExternalIssueListInput = typeof ExternalIssueListInput.Type;
 
 export const ExternalIssueListResult = Schema.Struct({
   items: Schema.Array(ExternalIssue),
-  /** A team has more issues in this state than one page returned. */
-  truncated: Schema.Boolean,
+  /** Where the teams with more issues continue; null once every team is read to its end. */
+  nextCursor: Schema.NullOr(TrimmedNonEmptyString),
   /** Teams Linear did not answer for; their issues are missing from `items`. */
   failedTeamIds: Schema.Array(Schema.String),
 });

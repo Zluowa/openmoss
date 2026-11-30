@@ -242,8 +242,12 @@ export const PullRequestDetail = Schema.Struct({
   labels: Schema.Array(PullRequestLabel),
   checks: Schema.Array(PullRequestCheck),
   comments: Schema.Array(PullRequestComment),
+  /** The pull request has more review threads than `comments` holds. */
   commentsTruncated: Schema.Boolean,
   commentsIncomplete: Schema.Boolean,
+  /** Where the review threads continue (`pullRequests.reviewComments`); null or absent once
+   *  every thread is read. */
+  reviewCommentsCursor: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   commits: Schema.Array(PullRequestCommit),
   mergeCapabilities: PullRequestMergeCapabilities,
   // A missing field is a standalone PR or a brief older-server/newer-client version skew.
@@ -257,6 +261,21 @@ export const PullRequestDetail = Schema.Struct({
   ),
 });
 export type PullRequestDetail = typeof PullRequestDetail.Type;
+
+/** The next page of a pull request's unresolved review comments, read from `cursor`. */
+export const PullRequestReviewCommentsInput = Schema.Struct({
+  projectId: ProjectId,
+  repository: TrimmedNonEmptyString,
+  number: PositiveInt,
+  cursor: TrimmedNonEmptyString,
+});
+export type PullRequestReviewCommentsInput = typeof PullRequestReviewCommentsInput.Type;
+
+export const PullRequestReviewCommentsResult = Schema.Struct({
+  comments: Schema.Array(PullRequestComment),
+  nextCursor: Schema.NullOr(TrimmedNonEmptyString),
+});
+export type PullRequestReviewCommentsResult = typeof PullRequestReviewCommentsResult.Type;
 
 export const PullRequestDiffResult = Schema.Struct({
   patch: Schema.String,
