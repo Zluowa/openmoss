@@ -1,4 +1,5 @@
 import { Button } from "~/components/ui/button";
+import { Tabs } from "~/components/ui/tabs";
 import {
   useCallback,
   useEffect,
@@ -494,28 +495,13 @@ export function WorkbookPreview({
         </div>
       </div>
       <div className="flex h-9 shrink-0 items-center gap-2 border-y border-border/60 px-2 text-ui-sm">
-        <div
-          role="tablist"
-          aria-label="Worksheets"
-          className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
-        >
-          {visibleSheets.map((item, index) => (
-            <button
-              role="tab"
-              type="button"
-              key={item.name}
-              aria-selected={item === sheet}
-              onClick={() => changeSheet(index)}
-              className={cn(
-                "h-7 max-w-52 shrink-0 truncate rounded-control px-2 py-1 text-ui-lg",
-                item === sheet
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:bg-muted/60",
-              )}
-            >
-              {item.name}
-            </button>
-          ))}
+        <div className="min-w-0 flex-1">
+          <Tabs
+            ariaLabel="Worksheets"
+            selected={String(Math.max(0, visibleSheets.indexOf(sheet)))}
+            onSelect={(id) => changeSheet(Number(id))}
+            tabs={visibleSheets.map((item, index) => ({ id: String(index), label: item.name }))}
+          />
         </div>
         <span className="shrink-0 text-muted-foreground" aria-live="polite">
           {normalized.end.row - normalized.start.row + 1}R ×{" "}

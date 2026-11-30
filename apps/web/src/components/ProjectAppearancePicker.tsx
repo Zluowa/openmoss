@@ -4,7 +4,7 @@
 // Exports: ProjectAppearancePicker
 // Depends on: projectAppearance (icon set, palette) and projectEmoji (bundled emoji).
 
-import { useId, useMemo, useState, type KeyboardEvent, type RefObject } from "react";
+import { useId, useMemo, useState, type RefObject } from "react";
 
 import { CentralIcon } from "~/lib/central-icons";
 import {
@@ -23,7 +23,7 @@ import { cn } from "~/lib/utils";
 import { FolderIcon } from "~/lib/icons";
 import { ProjectEmojiGlyph } from "./ProjectSidebarIcon";
 import { Input } from "./ui/input";
-import { toggleVariants } from "./ui/toggle";
+import { Tabs } from "./ui/tabs";
 
 const PICKER_TABS = ["emoji", "icons"] as const;
 type PickerTab = (typeof PICKER_TABS)[number];
@@ -98,27 +98,6 @@ export function ProjectAppearancePicker({
     setQuery("");
   };
 
-  // Tabs follow the WAI-ARIA pattern: one tab stop, arrows move and select, focus stays on
-  // the tabs. A click instead jumps to search, since that is where a pointer user goes next.
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = PICKER_TABS.indexOf(tab);
-    const nextIndex =
-      event.key === "ArrowLeft"
-        ? (index - 1 + PICKER_TABS.length) % PICKER_TABS.length
-        : event.key === "ArrowRight"
-          ? (index + 1) % PICKER_TABS.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? PICKER_TABS.length - 1
-              : null;
-    const next = nextIndex === null ? undefined : PICKER_TABS[nextIndex];
-    if (!next) return;
-    event.preventDefault();
-    selectTab(next);
-    event.currentTarget.querySelector<HTMLElement>(`[data-picker-tab="${next}"]`)?.focus();
-  };
-
   const pickColor = (next: ProjectColor | null) => {
     setColor(next);
     if (value?.kind !== "emoji") {
@@ -130,39 +109,26 @@ export function ProjectAppearancePicker({
 
   return (
     <div className="flex w-full flex-col gap-3">
+      {/* Arrows move and select, focus stays on the tabs; a pointer click instead jumps to
+          search, since that is where a pointer user goes next. */}
       <div
-        role="tablist"
-        aria-label="Project icon type"
-        onKeyDown={handleTabKeyDown}
-        className="flex gap-1"
+        onClick={(event) => {
+          if (event.detail > 0 && (event.target as HTMLElement).closest('[role="tab"]')) {
+            searchInputRef.current?.focus();
+          }
+        }}
       >
-        {PICKER_TABS.map((option) => {
-          const active = tab === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              role="tab"
-              id={`${fieldId}-${option}-tab`}
-              aria-selected={active}
-              aria-controls={`${fieldId}-panel`}
-              data-picker-tab={option}
-              data-pressed={active ? "" : undefined}
-              tabIndex={active ? 0 : -1}
-              onClick={() => {
-                selectTab(option);
-                searchInputRef.current?.focus();
-              }}
-              className={cn(
-                toggleVariants({ size: "sm" }),
-                "rounded-full px-3 font-normal",
-                !active && "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option === "emoji" ? "Emoji" : "Icons"}
-            </button>
-          );
-        })}
+        <Tabs
+          ariaLabel="Project icon type"
+          selected={tab}
+          onSelect={selectTab}
+          tabs={PICKER_TABS.map((option) => ({
+            id: option,
+            label: option === "emoji" ? "Emoji" : "Icons",
+            domId: `${fieldId}-${option}-tab`,
+            controls: `${fieldId}-panel`,
+          }))}
+        />
       </div>
 
       <div

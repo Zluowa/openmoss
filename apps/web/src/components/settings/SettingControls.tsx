@@ -8,8 +8,8 @@ import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
 import { Select, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { Tabs } from "~/components/ui/tabs";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
-import { useRadioGroupKeyboardNav } from "~/hooks/useRadioGroupKeyboardNav";
 import { Undo2Icon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
 import { translateZhCnPresentationText } from "~/localization/zhCN";
@@ -98,9 +98,8 @@ export type SettingsSegmentedOption<T extends string> = {
   label: string;
 };
 
-/** Inline row of toggle buttons used in place of a select when there are only a
- *  handful of mutually exclusive options (e.g. UI density, follow-up behavior).
- *  The active option reads as a filled pill; the rest stay quiet until hovered. */
+/** Choosing one of a handful of mutually exclusive options (UI density, follow-up behaviour):
+ *  the shared segmented control as a radio group. */
 export function SettingsSegmentedControl<T extends string>({
   value,
   onValueChange,
@@ -112,38 +111,14 @@ export function SettingsSegmentedControl<T extends string>({
   options: readonly SettingsSegmentedOption<T>[];
   ariaLabel: string;
 }) {
-  const radioItemProps = useRadioGroupKeyboardNav({
-    values: options.map((option) => option.value),
-    value,
-    onValueChange,
-  });
   return (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className="inline-flex w-full items-center gap-1 sm:w-auto"
-    >
-      {options.map((option) => {
-        const isActive = option.value === value;
-        return (
-          <Button
-            key={option.value}
-            role="radio"
-            aria-checked={isActive}
-            size="sm"
-            variant={isActive ? "secondary" : "ghost"}
-            className={cn(
-              SETTINGS_CONTROL_RADIUS_CLASS_NAME,
-              "flex-1 sm:flex-none",
-              !isActive && "text-muted-foreground",
-            )}
-            onClick={() => onValueChange(option.value)}
-            {...radioItemProps(option.value)}
-          >
-            {option.label}
-          </Button>
-        );
-      })}
-    </div>
+    <Tabs
+      variant="segmented"
+      semantics="radio"
+      ariaLabel={ariaLabel}
+      selected={value}
+      onSelect={onValueChange}
+      tabs={options.map((option) => ({ id: option.value, label: option.label }))}
+    />
   );
 }

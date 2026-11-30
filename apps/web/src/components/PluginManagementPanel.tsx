@@ -11,19 +11,12 @@ import type {
   ProviderPluginMarketplaceLoadError,
   ProviderSkillDescriptor,
 } from "@moss/contracts";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "./ui/button";
 import { Spinner } from "./ui/spinner";
 import { Switch } from "./ui/switch";
+import { Tabs } from "./ui/tabs";
 import {
   AddPlusIcon,
   AppsIcon,
@@ -146,55 +139,6 @@ interface ManageTabItem {
   readonly count: number;
   /** Still reading this tab's list: a spinner stands in for a count that would read 0. */
   readonly loading?: boolean;
-}
-
-function SubTabButton({
-  id,
-  label,
-  count,
-  loading,
-  active,
-  onKeyDown,
-  onClick,
-}: {
-  id: PluginLibraryManageTab;
-  label: string;
-  count: number;
-  loading?: boolean | undefined;
-  active: boolean;
-  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      data-testid={`plugin-manage-tab-${id}`}
-      id={`plugin-manage-tab-${id}`}
-      role="tab"
-      tabIndex={active ? 0 : -1}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      aria-selected={active}
-      aria-controls="plugin-manage-tabpanel"
-      className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1 rounded-control border border-transparent px-2 text-ui-lg leading-[18px] font-[445] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        active
-          ? "bg-[color-mix(in_srgb,var(--color-text-foreground)_5%,transparent)] text-foreground hover:bg-[color-mix(in_srgb,var(--color-text-foreground)_10%,transparent)]"
-          : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {label}
-      {loading && count === 0 ? (
-        <Spinner
-          data-testid={`plugin-manage-tab-${id}-loading`}
-          aria-hidden="true"
-          className="ml-0.5 size-3 text-muted-foreground"
-        />
-      ) : (
-        <span className="ml-0.5 text-muted-foreground">{count}</span>
-      )}
-    </button>
-  );
 }
 
 function ManagementArtwork({ row }: { readonly row: ManagementRow }) {
@@ -733,27 +677,6 @@ export function PluginManagementPanel(props: PluginManagementPanelProps) {
     skillRows.length,
     t,
   ]);
-  const handleTabKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLButtonElement>, id: PluginLibraryManageTab) => {
-      const currentIndex = tabItems.findIndex((item) => item.id === id);
-      if (currentIndex < 0) return;
-      let nextIndex: number | null = null;
-      if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabItems.length;
-      if (event.key === "ArrowLeft")
-        nextIndex = (currentIndex - 1 + tabItems.length) % tabItems.length;
-      if (event.key === "Home") nextIndex = 0;
-      if (event.key === "End") nextIndex = tabItems.length - 1;
-      if (nextIndex === null || tabItems.length === 0) return;
-      event.preventDefault();
-      const nextTab = tabItems[nextIndex];
-      if (!nextTab) return;
-      updateViewState({ tab: nextTab.id });
-      window.requestAnimationFrame(() => {
-        document.getElementById(`plugin-manage-tab-${nextTab.id}`)?.focus();
-      });
-    },
-    [tabItems, updateViewState],
-  );
   // A restored tab that has no rows (and so no tab) shows the first shown tab
   // instead, unless its own data is still loading — Codex resolves the visible
   // tab the same way on every render.
@@ -1026,22 +949,28 @@ export function PluginManagementPanel(props: PluginManagementPanelProps) {
         </header>
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label={t("plugins.manage.tabsAria")}
-              aria-orientation="horizontal"
-              className="inline-flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto overflow-y-hidden"
-            >
-              {tabItems.map((item) => (
-                <SubTabButton
-                  key={item.id}
-                  {...item}
-                  active={tab === item.id}
-                  onKeyDown={(event) => handleTabKeyDown(event, item.id)}
-                  onClick={() => updateViewState({ tab: item.id })}
-                />
-              ))}
-            </div>
+            <Tabs
+              ariaLabel={t("plugins.manage.tabsAria")}
+              selected={tab}
+              onSelect={(id) => updateViewState({ tab: id })}
+              tabs={tabItems.map((item) => ({
+                id: item.id,
+                label: item.label,
+                trailing:
+                  item.loading && item.count === 0 ? (
+                    <Spinner
+                      data-testid={`plugin-manage-tab-${item.id}-loading`}
+                      aria-hidden="true"
+                      className="size-3"
+                    />
+                  ) : (
+                    item.count
+                  ),
+                domId: `plugin-manage-tab-${item.id}`,
+                controls: "plugin-manage-tabpanel",
+                dataAttributes: { "data-testid": `plugin-manage-tab-${item.id}` },
+              }))}
+            />
             <div className="flex h-8 w-56 min-w-0 items-center gap-2 rounded-lg bg-[var(--color-background-control)] pr-[9px] pl-[11px] text-ui-lg leading-[18px] shadow-none ring-1 ring-border ring-inset">
               <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
               <label className="sr-only" htmlFor="plugins-page-manage-search">

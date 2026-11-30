@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
+import { Tabs } from "~/components/ui/tabs";
 import {
   mossServerQueryKeys,
   serverMossPayCatalogQueryOptions,
@@ -419,35 +420,18 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
                 ) : null}
               </div>
             </div>
-            <div
-              aria-label={t("mossPay.catalog.tabsLabel")}
-              className="mt-5 inline-flex max-w-full rounded-row border bg-background p-1"
-              role="tablist"
-            >
-              {(["plans", "usage"] as const).map((tab) => {
-                const selected = commerceTab === tab;
-                return (
-                  <button
-                    aria-selected={selected}
-                    className={cn(
-                      "min-h-9 rounded-control px-4 text-ui-sm transition-colors",
-                      selected
-                        ? "bg-foreground font-medium text-background"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                    data-testid={`moss-commerce-tab-${tab}`}
-                    key={tab}
-                    onClick={() => setCommerceTab(tab)}
-                    role="tab"
-                    type="button"
-                  >
-                    {tab === "plans"
-                      ? t("mossPay.catalog.plansTab")
-                      : t("mossPay.catalog.usageTab")}
-                  </button>
-                );
-              })}
-            </div>
+            <Tabs
+              ariaLabel={t("mossPay.catalog.tabsLabel")}
+              className="mt-5"
+              selected={commerceTab}
+              onSelect={setCommerceTab}
+              tabs={(["plans", "usage"] as const).map((tab) => ({
+                id: tab,
+                label:
+                  tab === "plans" ? t("mossPay.catalog.plansTab") : t("mossPay.catalog.usageTab"),
+                dataAttributes: { "data-testid": `moss-commerce-tab-${tab}` },
+              }))}
+            />
           </>
         ) : null}
       </div>

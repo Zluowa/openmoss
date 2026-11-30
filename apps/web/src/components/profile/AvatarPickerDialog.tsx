@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from "~/components/ui/dialog";
-import { PillTabs } from "~/components/ui/pill-tabs";
+import { Tabs } from "~/components/ui/tabs";
 import { CentralIcon } from "~/lib/central-icons";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
@@ -181,7 +181,7 @@ function AvatarPickerDialogBody({
           )}
         </div>
 
-        <PillTabs
+        <Tabs
           ariaLabel={copy.avatarPicker.title}
           selected={tab}
           onSelect={(next) => {
@@ -199,27 +199,20 @@ function AvatarPickerDialogBody({
       {/* Presets grid */}
       {tab === "presets" ? (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {(["all", "moss", "people", "friends"] as const).map((filter) => {
-              const active = category === filter;
-              const label =
-                filter === "all"
-                  ? copy.avatarPicker.categoryAll
-                  : copy.avatarPicker.categories[filter];
-              return (
-                <Button
-                  key={filter}
-                  type="button"
-                  size="xs"
-                  shape="capsule"
-                  variant={active ? "secondary" : "ghost"}
-                  aria-pressed={active}
-                  onClick={() => setCategory(filter)}
-                >
-                  {label}
-                </Button>
-              );
-            })}
+          <div className="flex justify-center">
+            <Tabs
+              variant="segmented"
+              ariaLabel={copy.avatarPicker.tabPresets}
+              selected={category}
+              onSelect={setCategory}
+              tabs={(["all", "moss", "people", "friends"] as const).map((filter) => ({
+                id: filter,
+                label:
+                  filter === "all"
+                    ? copy.avatarPicker.categoryAll
+                    : copy.avatarPicker.categories[filter],
+              }))}
+            />
           </div>
 
           <div className="max-h-96 overflow-y-auto p-1">

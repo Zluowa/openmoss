@@ -3,7 +3,6 @@ import type {
   ServerProviderStatus,
   UnifiedModelProviderConfig,
 } from "@moss/contracts";
-import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { ProviderBrandTile } from "~/components/ProviderBrandIcons";
 import { ProviderIcon } from "~/components/ProviderIcon";
@@ -13,11 +12,11 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "~/components/
 import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
 import { SelectItem } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
+import { Tabs } from "~/components/ui/tabs";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { agentSettingsAnchorId } from "~/lib/agentInstall";
 import { ExternalLinkIcon, SlidersIcon } from "~/lib/icons";
 import { providerReadinessDescriptionKey } from "~/lib/providerReadinessCopy";
-import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import {
   isProviderLatestVersionKnowable,
@@ -31,8 +30,6 @@ import { SettingResetButton, SettingsSelectControl } from "../SettingControls";
 import { SettingsCard, SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
 import { CLI_AGENT_TONE_DOT_CLASS, resolveCliAgentState } from "./cliAgentState";
 import { cliBrandIconId } from "./providerWorkbenchTypes";
-
-const SOURCE_PILL_EASE = [0.32, 0.72, 0, 1] as const;
 
 export function CliAgentDetailPane(props: {
   readonly provider: ProviderKind;
@@ -66,7 +63,6 @@ export function CliAgentDetailPane(props: {
 }) {
   const { locale, t, format } = useTranslation();
   const isZh = locale === "zh-CN";
-  const reducedMotion = useReducedMotion();
   const providerStatus = props.providerStatus;
   const agentState = resolveCliAgentState({
     provider: props.provider,
@@ -247,50 +243,20 @@ export function CliAgentDetailPane(props: {
           title={isZh ? "模型来源" : "Model source"}
           control={
             enabledUnifiedProviders.length <= 2 ? (
-              <div
-                role="group"
-                aria-label={isZh ? `${props.title} 模型来源` : `${props.title} model source`}
-                className="inline-flex flex-wrap items-center gap-0.5 rounded-control bg-foreground/[0.045] p-0.5"
-              >
-                {segmentedOptions.map((option) => {
-                  const active = effectiveSourceId === option.id;
-                  return (
-                    <Button
-                      key={option.id}
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      aria-pressed={active}
-                      onClick={() => props.onRouteChange(option.id)}
-                      className={cn(
-                        "relative h-7 rounded-control px-2.5 font-normal transition-colors duration-150",
-                        active
-                          ? "text-foreground hover:bg-transparent"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {active ? (
-                        <motion.span
-                          layoutId={`cli-source-pill-${props.provider}`}
-                          aria-hidden="true"
-                          transition={
-                            reducedMotion
-                              ? { duration: 0 }
-                              : { duration: 0.16, ease: SOURCE_PILL_EASE }
-                          }
-                          className="pointer-events-none absolute inset-0 rounded-control border border-border/65 bg-background shadow-xs"
-                        />
-                      ) : null}
-                      <span className="relative z-10 flex items-center gap-1.5">
-                        {option.iconId ? (
-                          <ProviderBrandTile variant="bare" iconId={option.iconId} size="sm" />
-                        ) : null}
-                        <span className="max-w-24 truncate">{option.label}</span>
-                      </span>
-                    </Button>
-                  );
-                })}
-              </div>
+              <Tabs
+                variant="segmented"
+                semantics="radio"
+                ariaLabel={isZh ? `${props.title} 模型来源` : `${props.title} model source`}
+                selected={effectiveSourceId}
+                onSelect={props.onRouteChange}
+                tabs={segmentedOptions.map((option) => ({
+                  id: option.id,
+                  label: option.label,
+                  leading: option.iconId ? (
+                    <ProviderBrandTile variant="bare" iconId={option.iconId} size="sm" />
+                  ) : undefined,
+                }))}
+              />
             ) : (
               <SettingsSelectControl
                 value={effectiveSourceId}

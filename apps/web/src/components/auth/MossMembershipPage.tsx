@@ -24,6 +24,7 @@ import {
 } from "~/components/auth/MossMembershipPage.logic";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
+import { Tabs } from "~/components/ui/tabs";
 import { MossPayOrderDialog as MembershipOrderStatus } from "./MossPayOrderDialog";
 import {
   ArrowLeftIcon,
@@ -349,35 +350,21 @@ export function MossMembershipPage({
           <h1 className="text-center text-[28px] leading-9 font-semibold tracking-[-0.035em]">
             {t("mossPay.membership.title")}
           </h1>
-          <div
-            aria-label={t("mossPay.membership.audienceLabel")}
-            className="mx-auto mt-6 grid h-11 w-full max-w-[352px] grid-cols-2 rounded-full bg-muted p-1"
-            role="tablist"
-          >
-            {(["personal", "business"] as const).map((value) => {
-              const selected = audience === value;
-              return (
-                <button
-                  aria-controls={`moss-membership-${value}`}
-                  aria-selected={selected}
-                  className={cn(
-                    "rounded-full text-ui-lg font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    selected
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                  data-testid={`moss-membership-audience-${value}`}
-                  key={value}
-                  onClick={() => setAudience(value)}
-                  role="tab"
-                  type="button"
-                >
-                  {value === "personal"
+          <div className="mt-6 flex justify-center">
+            <Tabs
+              ariaLabel={t("mossPay.membership.audienceLabel")}
+              selected={audience}
+              onSelect={setAudience}
+              tabs={(["personal", "business"] as const).map((value) => ({
+                id: value,
+                label:
+                  value === "personal"
                     ? t("mossPay.membership.personal")
-                    : t("mossPay.membership.business")}
-                </button>
-              );
-            })}
+                    : t("mossPay.membership.business"),
+                controls: `moss-membership-${value}`,
+                dataAttributes: { "data-testid": `moss-membership-audience-${value}` },
+              }))}
+            />
           </div>
           {membershipLoading && !rail ? (
             <Skeleton

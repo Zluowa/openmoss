@@ -14,6 +14,7 @@ import type { AuthClientSession, AuthPairingLink, NativeApi } from "@moss/contra
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { QrCode } from "~/components/ui/qr-code";
+import { Tabs } from "~/components/ui/tabs";
 import { toastManager } from "~/components/ui/toast";
 import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { CopyIcon, DeviceMobileIcon, RefreshCwIcon } from "~/lib/icons";
@@ -246,23 +247,17 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
             {origins.length > 1 ? (
               <div className="space-y-2">
                 <p className="text-ui-sm text-muted-foreground">{t("settings.phone.address")}</p>
-                <div className="flex flex-wrap gap-2" role="radiogroup">
-                  {origins.map((candidate) => (
-                    <Button
-                      key={candidate}
-                      type="button"
-                      role="radio"
-                      aria-checked={candidate === origin}
-                      onClick={() => setOrigin(candidate)}
-                      shape="capsule"
-                      size="sm"
-                      variant={candidate === origin ? "default" : "outline"}
-                      className="font-mono"
-                    >
-                      {phoneOriginLabel(candidate)}
-                    </Button>
-                  ))}
-                </div>
+                <Tabs
+                  variant="segmented"
+                  semantics="radio"
+                  ariaLabel={t("settings.phone.address")}
+                  selected={origin}
+                  onSelect={setOrigin}
+                  tabs={origins.map((candidate) => ({
+                    id: candidate,
+                    label: phoneOriginLabel(candidate),
+                  }))}
+                />
               </div>
             ) : null}
             {link && shown ? (

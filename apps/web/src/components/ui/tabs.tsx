@@ -5,6 +5,9 @@
 //          A tab may carry a quieter trailing count. It switches views inside a page; things a
 //          person opens and closes (the dock's panes, open chats) are the pane strip
 //          (`SurfaceContentTabs`) instead.
+//          `segmented` is also the one control for choosing one option among a few (a setting, a
+//          chart's range): `semantics="radio"` makes it a radio group for screen readers, with the
+//          same look, keys and motion. `SettingsSegmentedControl` and `SegmentedPicker` wrap it.
 //          It replaces `PillTabs` (now an alias of this part) and keeps its API; arrow keys, Home
 //          and End move the selection like any tablist. Each tab is UI SDK's button with Moss's look.
 // Layer: UI primitive
@@ -39,6 +42,12 @@ export interface TabItem<TId extends string> {
   readonly leading?: ReactNode;
   /** `data-*` hooks for tests and agent bridges that find a tab by its own name. */
   readonly dataAttributes?: Readonly<Record<`data-${string}`, string | undefined>>;
+  /** The tab's own element id, for a panel's `aria-labelledby`. */
+  readonly domId?: string;
+  /** The id of the panel this tab shows (`aria-controls`). */
+  readonly controls?: string;
+  readonly disabled?: boolean;
+  readonly title?: string;
 }
 
 export function Tabs<TId extends string>({
@@ -47,14 +56,23 @@ export function Tabs<TId extends string>({
   selected,
   onSelect,
   variant = "tabs",
+  semantics = "tabs",
+  disabled = false,
+  fill = false,
   testId,
   className,
 }: {
   readonly ariaLabel: string;
   readonly tabs: ReadonlyArray<TabItem<TId>>;
-  readonly selected: TId;
+  /** `null` when nothing is chosen yet; the first tab then takes the keyboard focus. */
+  readonly selected: TId | null;
   readonly onSelect: (id: TId) => void;
   readonly variant?: "tabs" | "segmented";
+  /** `radio` for choosing a value (a radio group); `tabs` for switching what a page shows. */
+  readonly semantics?: "tabs" | "radio";
+  readonly disabled?: boolean;
+  /** Segmented only: the track fills its row and the segments share it evenly. */
+  readonly fill?: boolean;
   readonly testId?: string;
   readonly className?: string;
 }) {
@@ -63,6 +81,11 @@ export function Tabs<TId extends string>({
   const { locale } = useTranslation();
   const [overflow, setOverflow] = useState({ left: false, right: false });
   const segmented = variant === "segmented";
+  const radio = semantics === "radio";
+  const enabledTabs = disabled ? [] : tabs.filter((tab) => !tab.disabled);
+  const focusableId = enabledTabs.some((tab) => tab.id === selected)
+    ? selected
+    : (enabledTabs[0]?.id ?? null);
   useHorizontalWheelScroll(stripRef);
 
   const updateOverflow = useCallback(() => {
@@ -99,7 +122,7 @@ export function Tabs<TId extends string>({
   useEffect(() => {
     if (segmented) return;
     const strip = stripRef.current;
-    const activeButton = refs.current.get(selected);
+    const activeButton = selected === null ? undefined : refs.current.get(selected);
     if (strip && activeButton) {
       scrollTabIntoView(strip, activeButton);
     }
@@ -113,31 +136,38 @@ export function Tabs<TId extends string>({
     strip.scrollBy({ left: direction * step, behavior: "smooth" });
   };
 
-  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLElement>) => {
-    const last = tabs.length - 1;
-    const nextIndex =
-      event.key === "ArrowRight"
-        ? index === last
+  const handleKeyDown = (id: TId, event: KeyboardEvent<HTMLElement>) => {
+    const last = enabledTabs.length - 1;
+    if (last < 0) return;
+    const index = Math.max(
+      0,
+      enabledTabs.findIndex((tab) => tab.id === id),
+    );
+    const forward = event.key === "ArrowRight" || (radio && event.key === "ArrowDown");
+    const backward = event.key === "ArrowLeft" || (radio && event.key === "ArrowUp");
+    const nextIndex = forward
+      ? index === last
+        ? 0
+        : index + 1
+      : backward
+        ? index === 0
+          ? last
+          : index - 1
+        : event.key === "Home"
           ? 0
-          : index + 1
-        : event.key === "ArrowLeft"
-          ? index === 0
+          : event.key === "End"
             ? last
-            : index - 1
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? last
-              : null;
-    const next = nextIndex === null ? undefined : tabs[nextIndex];
+            : null;
+    const next = nextIndex === null ? undefined : enabledTabs[nextIndex];
     if (!next) return;
     event.preventDefault();
     refs.current.get(next.id)?.focus();
-    onSelect(next.id);
+    if (next.id !== selected) onSelect(next.id);
   };
 
-  const tabButtons = tabs.map((tab, index) => {
+  const tabButtons = tabs.map((tab) => {
     const active = tab.id === selected;
+    const tabDisabled = disabled || tab.disabled === true;
     return (
       <ButtonPrimitive
         key={tab.id}
@@ -146,18 +176,24 @@ export function Tabs<TId extends string>({
           else refs.current.delete(tab.id);
         }}
         type="button"
-        role="tab"
-        aria-selected={active}
+        {...(radio
+          ? { role: "radio", "aria-checked": active }
+          : { role: "tab", "aria-selected": active })}
         {...(tab.accessibleLabel ? { "aria-label": tab.accessibleLabel } : {})}
+        {...(tab.domId ? { id: tab.domId } : {})}
+        {...(tab.controls ? { "aria-controls": tab.controls } : {})}
+        {...(tab.title ? { title: tab.title } : {})}
         {...tab.dataAttributes}
-        tabIndex={active ? 0 : -1}
+        disabled={tabDisabled}
+        tabIndex={tab.id === focusableId ? 0 : -1}
         onClick={() => {
           onSelect(tab.id);
         }}
-        onKeyDown={(event: KeyboardEvent<HTMLElement>) => handleKeyDown(index, event)}
+        onKeyDown={(event: KeyboardEvent<HTMLElement>) => handleKeyDown(tab.id, event)}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap text-ui outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring",
+          "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap text-ui outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64",
           segmented ? "h-6 rounded-control-xs px-2" : "h-7 rounded-control px-2.5",
+          segmented && fill && "min-w-0 flex-1",
           active ? TAB_SELECTED_SURFACE_CLASS_NAME : TAB_IDLE_SURFACE_CLASS_NAME,
         )}
         data-slot="tab"
@@ -180,11 +216,13 @@ export function Tabs<TId extends string>({
   if (segmented) {
     return (
       <div
-        role="tablist"
+        role={radio ? "radiogroup" : "tablist"}
         aria-label={ariaLabel}
+        {...(disabled ? { "aria-disabled": true } : {})}
         className={cn(
           "flex min-w-0 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          "h-7 w-fit gap-px rounded-control border border-[color:var(--color-border)] p-px",
+          "h-7 gap-px rounded-control border border-[color:var(--color-border)] p-px",
+          fill ? "w-full" : "w-fit",
           className,
         )}
         data-slot="tabs"
@@ -218,7 +256,7 @@ export function Tabs<TId extends string>({
       ) : null}
       <div
         ref={stripRef}
-        role="tablist"
+        role={radio ? "radiogroup" : "tablist"}
         aria-label={ariaLabel}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-contain [scrollbar-width:none] scroll-fade-x [--scroll-fade-size:1.5rem] [&::-webkit-scrollbar]:hidden",

@@ -27,6 +27,7 @@ import type { DevsReportSubmitInput } from "@moss/contracts";
 import { Button } from "./ui/button";
 import { Dialog, DialogHeader, DialogPopup, DialogTitle } from "./ui/dialog";
 import { Spinner } from "./ui/spinner";
+import { Tabs } from "./ui/tabs";
 import { Textarea } from "./ui/textarea";
 import { toastManager } from "./ui/toast";
 
@@ -239,30 +240,21 @@ function FeedbackDialogForm({
       }}
       onDrop={handleDrop}
     >
-      <div className="flex flex-wrap gap-1.5" aria-label={t("feedback.category.aria")}>
-        {FEEDBACK_CATEGORIES.map((option) => {
-          const selected = category === option.value;
-          return (
-            <Button
-              key={option.value}
-              type="button"
-              variant={selected ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={selected}
-              // Reference pills breathe at ~14px per side; the default `sm`
-              // padding (10px) crams the label against the pill wall.
-              className="rounded-full px-3.5 font-normal"
-              disabled={isSending}
-              // Keeps the caret (and the field's focus ring) in the details
-              // textarea, so picking a category never interrupts typing.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setCategory(selected ? null : option.value)}
-            >
-              <span aria-hidden="true">{selected ? "−" : "+"}</span>
-              {t(`feedback.category.${option.value}`)}
-            </Button>
-          );
-        })}
+      {/* Picking a category keeps the caret (and the field's focus ring) in the details
+          textarea, so it never interrupts typing; picking it again clears it. */}
+      <div className="flex" onMouseDown={(event) => event.preventDefault()}>
+        <Tabs
+          variant="segmented"
+          semantics="radio"
+          ariaLabel={t("feedback.category.aria")}
+          disabled={isSending}
+          selected={category}
+          onSelect={(value) => setCategory(category === value ? null : value)}
+          tabs={FEEDBACK_CATEGORIES.map((option) => ({
+            id: option.value,
+            label: t(`feedback.category.${option.value}`),
+          }))}
+        />
       </div>
 
       <Textarea

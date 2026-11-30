@@ -40,6 +40,7 @@ import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from "./ui/menu";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "./ui/input-group";
 import { PageHeader } from "./ui/page-header";
+import { Tabs } from "./ui/tabs";
 
 export type PluginLibraryBrowseTab = "plugins" | "skills";
 export type PluginLibraryHeaderMode = "browse" | "manage";
@@ -98,44 +99,6 @@ interface HeaderAction {
   readonly label: string;
   readonly icon: ReactNode;
   readonly onSelect?: (() => void) | undefined;
-}
-
-function BrowseTabButton({
-  tab,
-  active,
-  label,
-  buttonRef,
-  onKeyDown,
-  onClick,
-}: {
-  readonly tab: PluginLibraryBrowseTab;
-  readonly active: boolean;
-  readonly label: string;
-  readonly buttonRef: (button: HTMLButtonElement | null) => void;
-  readonly onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  readonly onClick: () => void;
-}) {
-  return (
-    <button
-      id={`plugins-tab-${tab}`}
-      type="button"
-      role="tab"
-      aria-selected={active}
-      aria-controls="plugins-page-results"
-      tabIndex={active ? 0 : -1}
-      ref={buttonRef}
-      className={cn(
-        "inline-flex h-7 items-center rounded-control px-2.5 text-ui-sm font-medium transition-colors plugin-library-motion",
-        active
-          ? "bg-[var(--color-background-button-secondary)] text-foreground"
-          : "text-muted-foreground hover:text-foreground",
-      )}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-    >
-      {label}
-    </button>
-  );
 }
 
 const ADD_BUTTON_CLASS_NAME = "h-8 gap-1 rounded-full px-3 text-ui-lg font-medium sm:h-8";
@@ -506,29 +469,6 @@ export function PluginLibraryHeader({
   hideActions = false,
   ...createCallbacks
 }: PluginLibraryHeaderProps) {
-  const browseTabRefs = useRef<Record<PluginLibraryBrowseTab, HTMLButtonElement | null>>({
-    plugins: null,
-    skills: null,
-  });
-  const handleBrowseTabKeyDown = (
-    tab: PluginLibraryBrowseTab,
-    event: KeyboardEvent<HTMLButtonElement>,
-  ) => {
-    const currentIndex = BROWSE_TABS.indexOf(tab);
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % BROWSE_TABS.length;
-    if (event.key === "ArrowLeft") {
-      nextIndex = (currentIndex - 1 + BROWSE_TABS.length) % BROWSE_TABS.length;
-    }
-    if (event.key === "Home") nextIndex = 0;
-    if (event.key === "End") nextIndex = BROWSE_TABS.length - 1;
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const nextTab = BROWSE_TABS[nextIndex];
-    if (!nextTab) return;
-    browseTabRefs.current[nextTab]?.focus();
-    onTabChange(nextTab);
-  };
   return (
     <div
       className="plugin-library-header flex w-full shrink-0 items-center gap-3"
@@ -537,26 +477,17 @@ export function PluginLibraryHeader({
       {leading}
       {mode === "browse" ? (
         hideBrowseTabs ? null : (
-          <div
-            role="tablist"
-            aria-label={labels.browseAria}
-            aria-orientation="horizontal"
-            className="inline-flex h-8 items-center rounded-control bg-[var(--color-background-elevated-secondary)] p-0.5"
-          >
-            {BROWSE_TABS.map((tab) => (
-              <BrowseTabButton
-                key={tab}
-                tab={tab}
-                label={tab === "plugins" ? labels.plugins : labels.skills}
-                active={selectedTab === tab}
-                buttonRef={(button) => {
-                  browseTabRefs.current[tab] = button;
-                }}
-                onKeyDown={(event) => handleBrowseTabKeyDown(tab, event)}
-                onClick={() => onTabChange(tab)}
-              />
-            ))}
-          </div>
+          <Tabs
+            ariaLabel={labels.browseAria}
+            selected={selectedTab}
+            onSelect={onTabChange}
+            tabs={BROWSE_TABS.map((tab) => ({
+              id: tab,
+              label: tab === "plugins" ? labels.plugins : labels.skills,
+              domId: `plugins-tab-${tab}`,
+              controls: "plugins-page-results",
+            }))}
+          />
         )
       ) : (
         <nav aria-label={labels.manage} className="flex min-w-0 items-center gap-1 text-ui">

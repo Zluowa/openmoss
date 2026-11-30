@@ -29,13 +29,13 @@ import { ProviderIcon } from "~/components/ProviderIcon";
 import { fallbackMossPlanName, maskPhoneNumber } from "~/components/SidebarAccountMenu";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
+import { Tabs } from "~/components/ui/tabs";
 import { CentralIcon } from "~/lib/central-icons";
 import { resolveMossPayQuotaAccountIdentity } from "~/lib/mossPayQuotaIdentity";
 import {
   serverProfileStatsQueryOptions,
   serverProfileTokenStatsQueryOptions,
 } from "~/lib/serverReactQuery";
-import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import { closeSettings, navigateSettings } from "~/settingsDialogStore";
 import { ActivityHeatmap, type ProfileActivityView } from "../profile/ActivityHeatmap";
@@ -451,26 +451,18 @@ export function ProfileContent({
       <section className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-ui">
           <h3 className="text-ui-lg font-medium text-foreground">{copy.heatmap.title}</h3>
-          <div className="flex items-center gap-1" role="group" aria-label={copy.heatmap.title}>
-            <ActivityViewButton
-              active={activityView === "daily"}
-              onSelect={() => setActivityView("daily")}
-            >
-              {copy.heatmap.daily}
-            </ActivityViewButton>
-            <ActivityViewButton
-              active={activityView === "weekly"}
-              onSelect={() => setActivityView("weekly")}
-            >
-              {copy.heatmap.weekly}
-            </ActivityViewButton>
-            <ActivityViewButton
-              active={activityView === "cumulative"}
-              onSelect={() => setActivityView("cumulative")}
-            >
-              {copy.heatmap.cumulative}
-            </ActivityViewButton>
-          </div>
+          <Tabs
+            variant="segmented"
+            semantics="radio"
+            ariaLabel={copy.heatmap.title}
+            selected={activityView}
+            onSelect={setActivityView}
+            tabs={[
+              { id: "daily", label: copy.heatmap.daily },
+              { id: "weekly", label: copy.heatmap.weekly },
+              { id: "cumulative", label: copy.heatmap.cumulative },
+            ]}
+          />
         </div>
         {stats.providerModels.some((entry) => entry.provider === "claudeAgent") ||
         tokenStats?.providers.includes("claudeAgent") ? (
@@ -683,35 +675,6 @@ export function ProfileContent({
 }
 
 // ── Small pieces ───────────────────────────────────────────────────────
-
-function ActivityViewButton({
-  active,
-  children,
-  onSelect,
-}: {
-  active: boolean;
-  children: ReactNode;
-  onSelect: () => void;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      shape="capsule"
-      aria-pressed={active}
-      className={cn(
-        "px-2.5 text-ui-sm font-normal",
-        active
-          ? "bg-[color-mix(in_srgb,var(--color-text-foreground)_7%,transparent)] text-foreground"
-          : "text-muted-foreground hover:text-foreground",
-      )}
-      onClick={onSelect}
-    >
-      {children}
-    </Button>
-  );
-}
 
 function formatHour(hour: number, locale: "zh-CN" | "en"): string {
   const normalized = ((hour % 24) + 24) % 24;

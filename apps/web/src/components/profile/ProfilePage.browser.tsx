@@ -340,9 +340,9 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
 
       // Token activity heatmap shows Chinese labels and daily/weekly/cumulative toggles.
       await expect.element(page.getByRole("heading", { name: "Token 活动" })).toBeVisible();
-      await expect.element(page.getByRole("button", { name: "每天" })).toBeVisible();
-      await expect.element(page.getByRole("button", { name: "每周" })).toBeVisible();
-      await expect.element(page.getByRole("button", { name: "累计总量" })).toBeVisible();
+      await expect.element(page.getByRole("radio", { name: "每天" })).toBeVisible();
+      await expect.element(page.getByRole("radio", { name: "每周" })).toBeVisible();
+      await expect.element(page.getByRole("radio", { name: "累计总量" })).toBeVisible();
 
       // Recent project and popular plugins rendered from Moss data.
       await expect.element(page.getByText("Moss Desktop")).toBeVisible();
