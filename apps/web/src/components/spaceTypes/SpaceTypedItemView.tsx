@@ -1,5 +1,5 @@
 // FILE: SpaceTypedItemView.tsx
-// Purpose: Opens a typed 资料空间 item (幻灯片, 电子表格, 白板, 数据看板, 应用页, 设计): loads its payload,
+// Purpose: Opens a typed 资料空间 item (幻灯片, 电子表格, 画布, 数据看板, 应用页, 设计): loads its payload,
 //          shows the editor for its kind, and saves edits against the item's revision.
 // Layer: 资料空间 types stream. space-ui's page view renders this for typed kinds.
 // Why: Every typed editor is a plain value editor; saving, retry, conflicts, the title and

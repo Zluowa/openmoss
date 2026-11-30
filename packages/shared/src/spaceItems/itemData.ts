@@ -15,7 +15,7 @@ export type TypedItemKind = (typeof TYPED_ITEM_KINDS)[number];
 export const isTypedItemKind = (kind: unknown): kind is TypedItemKind =>
   typeof kind === "string" && (TYPED_ITEM_KINDS as readonly string[]).includes(kind);
 
-/** 白板: the item only names the Moss Canvas project that holds the drawing. */
+/** 画布: the item only names the Moss Canvas project that holds the drawing. */
 export interface BoardItem {
   readonly version: 1 | 2;
   readonly storage?: "isolated";

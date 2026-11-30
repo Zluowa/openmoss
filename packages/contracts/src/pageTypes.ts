@@ -1,5 +1,5 @@
 // FILE: pageTypes.ts
-// Purpose: Wire contract for typed 资料空间 items (幻灯片 / 电子表格 / 白板 / 应用页 / 设计 payloads)
+// Purpose: Wire contract for typed 资料空间 items (幻灯片 / 电子表格 / 画布 / 应用页 / 设计 payloads)
 //          and for 从模板开始 templates (built-in and personal).
 // Layer: Contracts
 // Why: A typed item is an ordinary page row (title, placement, trash, versions) plus a payload

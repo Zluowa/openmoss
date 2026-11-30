@@ -5,7 +5,7 @@
 //          its item revision a moment after it changes.
 // Layer: Server pages. Plain TypeScript; the route adapts sockets and the typed-item service.
 // Why: A design canvas is one shared document that several people and Moss edit at once. The
-//      same pattern as the 白板 room (load, merge, save 600 ms later, agents flush first), with
+//      same pattern as the 画布 room (load, merge, save 600 ms later, agents flush first), with
 //      a protocol made of the design's own ops instead of tldraw records.
 //
 // Protocol (JSON text frames):

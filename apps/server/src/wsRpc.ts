@@ -6359,7 +6359,7 @@ const designRoomRouteLayer = makeDesignRoomRouteLayer({
   authorizeUpgrade: authorizeRoomSocketUpgrade,
 });
 
-/** 白板 rooms: live room for presence, ops relay, and revision-safe saves. */
+/** 画布 rooms: live room for presence, ops relay, and revision-safe saves. */
 const boardRoomRouteLayer = makeBoardRoomRouteLayer({
   authorizeUpgrade: authorizeRoomSocketUpgrade,
 });

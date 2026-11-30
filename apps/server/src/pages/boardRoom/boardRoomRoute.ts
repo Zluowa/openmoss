@@ -1,6 +1,6 @@
 // FILE: boardRoomRoute.ts
 // Purpose: Mounts `GET /ws/board-room?pageId=…&scope=…&sessionId=…`, the WebSocket endpoint
-//          of a live 白板 (`kind: "board"`) room. Validates upgrade authentication and board scope
+//          of a live 画布 (`kind: "board"`) room. Validates upgrade authentication and board scope
 //          against `PageTypesService` before joining a shared `BoardRooms` instance.
 // Layer: Server pages. Zero `@tldraw/*` or synchronous FS dependencies.
 

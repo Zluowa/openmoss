@@ -1,7 +1,7 @@
 // FILE: SpaceItemViewers.tsx
 // Purpose: What opens when a 资料空间 item that is not a plain page is opened: a file an agent
 //          wrote in a chat, an 应用页, or a kind whose editor ships with another stream of this
-//          build (幻灯片, 电子表格, 站点, 白板, 模板, 插件).
+//          build (幻灯片, 电子表格, 站点, 画布, 模板, 插件).
 // Layer: Space UI
 // Ownership: each stream replaces its own stub here with one line (types: slides / sheet /
 //            board / template; sharing: site; apps-runtime: AppPageFrame for `app`).

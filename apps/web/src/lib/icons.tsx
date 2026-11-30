@@ -444,7 +444,7 @@ export const VolumeIcon: LucideIcon = centralIconWrapper("volume-full");
 export const MicrophoneOffIcon: LucideIcon = centralIconWrapper("microphone-off");
 export const VolumeOffIcon: LucideIcon = centralIconWrapper("volume-off");
 
-// 资料空间 typed items (幻灯片 / 电子表格 / 白板 / 仪表盘 / 模板) and the deck editor's tools.
+// 资料空间 typed items (幻灯片 / 电子表格 / 画布 / 仪表盘 / 模板) and the deck editor's tools.
 // Named apart from space-ui's kind glyphs so both branches merge without duplicate exports.
 export const SlideDeckIcon: LucideIcon = centralIconWrapper("slides-wide");
 export const SlideAddIcon: LucideIcon = centralIconWrapper("slides-wide-add");

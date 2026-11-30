@@ -1,5 +1,5 @@
 // FILE: BoardItemView.tsx
-// Purpose: 白板 (kind `board`): opens Moss Canvas's whiteboard inside the 资料空间.
+// Purpose: 画布 (kind `board`): opens Moss Canvas inside the 资料空间.
 // Layer: 资料空间 types stream. Drawing, storage and the tldraw license stay inside Moss Canvas;
 //        this file only hosts the existing Canvas surface.
 

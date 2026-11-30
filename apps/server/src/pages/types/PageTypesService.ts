@@ -1,5 +1,5 @@
 // FILE: PageTypesService.ts
-// Purpose: Typed 资料空间 items (幻灯片, 电子表格, 白板, 应用页) and 从模板开始 templates.
+// Purpose: Typed 资料空间 items (幻灯片, 电子表格, 画布, 应用页) and 从模板开始 templates.
 // Layer: Server pages stream `types`
 // Why: A typed item is an ordinary page (placement, trash, history, comments all come from
 //      PagesService) plus a payload stored per page revision in pages_item_data. Saving goes

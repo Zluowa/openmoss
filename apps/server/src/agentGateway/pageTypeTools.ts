@@ -290,7 +290,7 @@ export function makePageTypeTools({
     ),
     write(
       "moss_space_create_item",
-      "Create a 资料空间 item: page, slides (16:9 deck), sheet (spreadsheet), board (whiteboard), app (runnable app page) or design (a canvas of HTML artboards). For designs use moss_design_create (read moss_design_guide first). For slides decks use moss_slides_create (outlines, templates, themes, .pptx import; read moss_slides_guide). Optionally start from templateId (see moss_space_templates) or pass data: sheet = {version:1,sheets:[{id,name,cells:[{r,c,v,f?}]}]}; app = {version:1,html,capabilities:['db'|'ai'|'downloads'|'user'|'permissions']}. requestId is idempotent.",
+      "Create a 资料空间 item: page, slides (16:9 deck), sheet (spreadsheet), board (画布, an infinite canvas), app (runnable app page) or design (a canvas of HTML artboards). For designs use moss_design_create (read moss_design_guide first). For slides decks use moss_slides_create (outlines, templates, themes, .pptx import; read moss_slides_guide). Optionally start from templateId (see moss_space_templates) or pass data: sheet = {version:1,sheets:[{id,name,cells:[{r,c,v,f?}]}]}; app = {version:1,html,capabilities:['db'|'ai'|'downloads'|'user'|'permissions']}. requestId is idempotent.",
       {
         kind: { type: "string", enum: ["page", "slides", "sheet", "board", "app", "design"] },
         title: { type: "string", maxLength: 256 },

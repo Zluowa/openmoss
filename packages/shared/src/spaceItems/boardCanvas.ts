@@ -1,5 +1,5 @@
 // FILE: boardCanvas.ts
-// Purpose: Pure TypeScript Whiteboard (白板) canvas schema, op types, shape summary, and
+// Purpose: Pure TypeScript Canvas (画布) canvas schema, op types, shape summary, and
 //          lightweight snapshot helpers shared across Moss web and server without requiring
 //          `@tldraw/*` packages inside the Moss workspace.
 // Layer: Shared model (pure TS, zero DOM or tldraw runtime imports).

@@ -1123,7 +1123,7 @@ function DataSpaceWorkspace({
       setOpen({ type: "stub", kind: "image" });
       return;
     }
-    // 幻灯片, 电子表格, 白板 and 从模板开始 / 仪表盘 (types stream).
+    // 幻灯片, 电子表格, 画布 and 从模板开始 / 仪表盘 (types stream).
     if (action === "slides") {
       await createDeck();
       return;

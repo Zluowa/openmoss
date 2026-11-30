@@ -547,7 +547,7 @@ export function makeAgentGatewayMediaTools(
       definition: {
         name: "moss_canvas_mutate",
         description:
-          "Draw, organize, update, connect, or clear items directly on this conversation's Moss Whiteboard/Canvas (白板/画布) and optionally open/refresh it in the right panel. Supports addFrame, addNote, addText, addShape, connect (assign key strings to shapes in the same ops batch to connect or place notes inside a frame), update, delete (by shape id from moss_canvas_read), and clear. Never use moss_pages_* for conversation Whiteboard/Canvas.",
+          "Draw, organize, update, connect, or clear items directly on this conversation's Moss Canvas (画布) and optionally open/refresh it in the right panel. Supports addFrame, addNote, addText, addShape, connect (assign key strings to shapes in the same ops batch to connect or place notes inside a frame), update, delete (by shape id from moss_canvas_read), and clear. Never use moss_pages_* for conversation Whiteboard/Canvas.",
         inputSchema: {
           type: "object",
           properties: {
@@ -594,8 +594,7 @@ export function makeAgentGatewayMediaTools(
             title: { type: "string", minLength: 1, maxLength: 120 },
             open: {
               type: "boolean",
-              description:
-                "Whether to open/focus the Whiteboard panel beside the chat (default true).",
+              description: "Whether to open/focus the 画布 panel beside the chat (default true).",
             },
           },
           required: ["ops"],

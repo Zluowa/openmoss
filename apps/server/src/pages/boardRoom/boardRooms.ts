@@ -1,5 +1,5 @@
 // FILE: boardRooms.ts
-// Purpose: Pure-TypeScript live 白板 (kind `board`) rooms for `/ws/board-room`. Relays peer
+// Purpose: Pure-TypeScript live 画布 (kind `board`) rooms for `/ws/board-room`. Relays peer
 //          identity, rich presence, incremental record-level deltas, AI working claims, shared
 //          workshop countdown timers, emoji sticker votes, and board state updates across
 //          connected sessions on the same board, debouncing validated saves back to
