@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer, ServiceMap } from "effect";
 import { HttpRouter } from "effect/unstable/http";
 import { outboundHttp } from "@moss/shared/outboundHttp";
+import { createDesignCanvas, designCanvasProjectKey } from "@moss/shared/spaceItems/designCanvas";
 import { MossMediaAssetStore } from "./mossMediaAssets";
 import { mediaAccountScope } from "./mossMediaJobsService";
 import * as canvasStorage from "./mossCanvasStorage";
@@ -1881,5 +1882,113 @@ describe("Canvas board route identity boundaries", () => {
     expect(storageResponse.status).toBe(200);
     expect(store.request).toHaveBeenCalledOnce();
     expect(neverNetwork).not.toHaveBeenCalled();
+  });
+});
+
+describe("Canvas design route identity boundaries", () => {
+  const pageId = "design-one";
+  const validKey = designCanvasProjectKey(pageId);
+  const scopeSpaceId = "space-alpha";
+  const queryFor = (overrides?: {
+    readonly pageId?: string;
+    readonly key?: string;
+    readonly space?: string;
+  }) =>
+    new URLSearchParams({
+      canvasBoard: overrides?.pageId ?? pageId,
+      canvasBoardKey: overrides?.key ?? validKey,
+      canvasBoardSpace: overrides?.space ?? scopeSpaceId,
+    }).toString();
+
+  const designRead =
+    (options?: {
+      readonly trashedAt?: string | null;
+      readonly scopeSpaceId?: string | null;
+      readonly data?: string | null;
+    }): PageTypesServiceShape["read"] =>
+    () =>
+      Effect.succeed({
+        kind: "design",
+        page: {
+          id: pageId,
+          kind: "design",
+          scopeSpaceId: options?.scopeSpaceId !== undefined ? options.scopeSpaceId : scopeSpaceId,
+          trashedAt: options?.trashedAt ?? null,
+        },
+        data: options?.data !== undefined ? options.data : JSON.stringify(createDesignCanvas()),
+        dataRevision: 1,
+      } as never);
+
+  it("allows valid space-design-<pageId> scope and binds X-Moss-Canvas-Board header", async () => {
+    const app = harness({ boardRead: designRead() });
+    const response = await app.request(`/api/moss/media/canvas/account?${queryFor()}`);
+    expect(response.status).toBe(200);
+    const expectedScope = { pageId, canvasProjectKey: validKey, scopeSpaceId };
+    expect(await response.json()).toMatchObject({ boardScope: expectedScope });
+    expect(JSON.parse(decodeURIComponent(response.headers.get("X-Moss-Canvas-Board")!))).toEqual(
+      expectedScope,
+    );
+  });
+
+  it("rejects trashed design, wrong scopeSpaceId, null data, and mismatched or copied cross-item keys without opening storage", async () => {
+    const stores = vi.spyOn(canvasStorage, "mossCanvasStorageFor");
+
+    // 1. Trashed design -> 409 canvas_board_changed
+    const trashedApp = harness({
+      boardRead: designRead({ trashedAt: "2026-11-29T00:00:00.000Z" }),
+    });
+    const trashedRes = await trashedApp.request(`/api/moss/media/canvas/account?${queryFor()}`);
+    expect(trashedRes.status).toBe(409);
+    expect(await trashedRes.json()).toMatchObject({ error: { code: "canvas_board_changed" } });
+
+    // 2. Wrong scopeSpaceId -> 409 canvas_board_changed
+    const wrongSpaceApp = harness({
+      boardRead: designRead({ scopeSpaceId: "space-other" }),
+    });
+    const wrongSpaceRes = await wrongSpaceApp.request(
+      `/api/moss/media/canvas/account?${queryFor()}`,
+    );
+    expect(wrongSpaceRes.status).toBe(409);
+    expect(await wrongSpaceRes.json()).toMatchObject({ error: { code: "canvas_board_changed" } });
+
+    // 3. Mismatched / cross-item canvasProjectKey -> 409 canvas_board_changed
+    const mismatchApp = harness({ boardRead: designRead() });
+    const mismatchRes = await mismatchApp.request(
+      `/api/moss/media/canvas/account?${queryFor({ key: designCanvasProjectKey("design-two") })}`,
+    );
+    expect(mismatchRes.status).toBe(409);
+    expect(await mismatchRes.json()).toMatchObject({ error: { code: "canvas_board_changed" } });
+
+    // 4. Duplicated/template design carrying foreign canvasMigration.canvasProjectKey:
+    //    copied foreign key DENIED (409), own designCanvasProjectKey(pageId) ALLOWED (200)
+    const copiedForeignKey = designCanvasProjectKey("source-design");
+    const copiedData = JSON.stringify({
+      ...createDesignCanvas(),
+      canvasMigration: {
+        version: 1,
+        canvasProjectKey: copiedForeignKey,
+        backupRevision: 3,
+        migratedAt: "2026-11-29T00:00:00.000Z",
+      },
+    });
+    const copiedApp = harness({ boardRead: designRead({ data: copiedData }) });
+    const copiedForeignRes = await copiedApp.request(
+      `/api/moss/media/canvas/account?${queryFor({ key: copiedForeignKey })}`,
+    );
+    expect(copiedForeignRes.status).toBe(409);
+    expect(await copiedForeignRes.json()).toMatchObject({
+      error: { code: "canvas_board_changed" },
+    });
+
+    const copiedOwnRes = await copiedApp.request(`/api/moss/media/canvas/account?${queryFor()}`);
+    expect(copiedOwnRes.status).toBe(200);
+
+    // 5. Design item with item.data === null -> 409 canvas_board_changed
+    const nullDataApp = harness({ boardRead: designRead({ data: null }) });
+    const nullDataRes = await nullDataApp.request(`/api/moss/media/canvas/account?${queryFor()}`);
+    expect(nullDataRes.status).toBe(409);
+    expect(await nullDataRes.json()).toMatchObject({ error: { code: "canvas_board_changed" } });
+
+    expect(stores).not.toHaveBeenCalled();
   });
 });

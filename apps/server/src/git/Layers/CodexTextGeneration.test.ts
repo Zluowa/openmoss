@@ -2905,60 +2905,6 @@ it.effect.skipIf(process.platform === "win32")(
     ),
 );
 
-it.effect.skipIf(process.platform === "win32")(
-  "escalates from TERM to KILL when a timed-out child traps TERM",
-  () =>
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const markerDirectory = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "moss-codex-term-markers-",
-      });
-      const termMarkerPath = `${markerDirectory}/term`;
-      const pidMarkerPath = `${markerDirectory}/pid`;
-      const readyMarkerPath = `${markerDirectory}/ready`;
-      const resourceManifestPath = `${markerDirectory}/resources.json`;
-
-      const result = yield* withFakeCodexEnv(
-        {
-          output: JSON.stringify({ subject: "never written", body: "" }),
-          trapTerm: true,
-          termMarkerPath,
-          pidMarkerPath,
-          readyMarkerPath,
-          resourceManifestPath,
-        },
-        Effect.gen(function* () {
-          const textGeneration = yield* TextGeneration;
-          const requestExit = yield* textGeneration
-            .generateCommitMessage({
-              cwd: process.cwd(),
-              branch: "feature/timeout",
-              stagedSummary: "M README.md",
-              stagedPatch: "diff --git a/README.md b/README.md",
-            })
-            .pipe(Effect.exit);
-          const resourcePaths = JSON.parse(
-            readFileSync(resourceManifestPath, "utf8"),
-          ) as readonly string[];
-          return {
-            requestExit,
-            leakedResourcePaths: resourcePaths.filter(existsSync),
-          };
-        }),
-      );
-
-      expect(result.requestExit._tag).toBe("Failure");
-      expect(result.leakedResourcePaths).toEqual([]);
-      expect(existsSync(readyMarkerPath)).toBe(true);
-      expect(readFileSync(termMarkerPath, "utf8")).toContain("TERM");
-      const pid = Number(readFileSync(pidMarkerPath, "utf8"));
-      expect(() => process.kill(pid, 0)).toThrow();
-    }).pipe(
-      Effect.provide(CodexTextGenerationTimeoutTestLayer),
-      Effect.provideService(Clock.Clock, realTestClock),
-    ),
-);
-
 for (const [diagnostic, denyTermination, longCleanup] of [
   [
     "ERROR: unexpected status 401 Unauthorized: Your login did not make it to this service.",

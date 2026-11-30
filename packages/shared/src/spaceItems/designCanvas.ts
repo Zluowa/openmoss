@@ -185,6 +185,19 @@ export interface DesignSystemRef {
   readonly components?: readonly DesignComponent[];
 }
 
+export interface DesignCanvasMigrationMeta {
+  readonly version: 1;
+  readonly canvasProjectKey: string;
+  readonly backupRevision: number;
+  readonly migratedAt: string;
+}
+
+/** Stable isolated Canvas project key for a unified `kind: "design"` item. */
+export function designCanvasProjectKey(pageId: string): string {
+  const clean = pageId.replace(/[^A-Za-z0-9_-]/gu, "").slice(0, 100) || "new";
+  return `space-design-${clean}`;
+}
+
 export interface DesignCanvas {
   readonly version: 1;
   readonly pages: readonly DesignPage[];
@@ -203,6 +216,8 @@ export interface DesignCanvas {
   readonly ownSystem?: DesignSystemTokens;
   /** This design's own components (a design system offers them to the designs that install it). */
   readonly components?: readonly DesignComponent[];
+  /** Lossless unified-canvas migration metadata preserving the pre-migration backup revision. */
+  readonly canvasMigration?: DesignCanvasMigrationMeta;
 }
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/u;
@@ -528,6 +543,25 @@ export function parseDesignCanvas(input: string | unknown): DesignCanvas {
     }
   }
   const components = parseComponents(value.components);
+  let canvasMigration: DesignCanvasMigrationMeta | undefined;
+  if (value.canvasMigration && typeof value.canvasMigration === "object") {
+    const mig = value.canvasMigration as Record<string, unknown>;
+    if (
+      mig.version === 1 &&
+      typeof mig.canvasProjectKey === "string" &&
+      /^[A-Za-z0-9:_-]{1,128}$/u.test(mig.canvasProjectKey) &&
+      typeof mig.backupRevision === "number" &&
+      Number.isInteger(mig.backupRevision) &&
+      mig.backupRevision >= 1
+    ) {
+      canvasMigration = {
+        version: 1,
+        canvasProjectKey: mig.canvasProjectKey,
+        backupRevision: mig.backupRevision,
+        migratedAt: typeof mig.migratedAt === "string" ? mig.migratedAt.slice(0, 40) : "",
+      };
+    }
+  }
   return {
     version: 1,
     pages,
@@ -542,6 +576,7 @@ export function parseDesignCanvas(input: string | unknown): DesignCanvas {
     system,
     ...(value.ownSystem ? { ownSystem: parseDesignSystemTokens(value.ownSystem) } : {}),
     ...(components.length ? { components } : {}),
+    ...(canvasMigration ? { canvasMigration } : {}),
   };
 }
 
@@ -665,7 +700,8 @@ export type DesignOp =
   | { readonly op: "upsertComponent"; readonly component: DesignComponent }
   | { readonly op: "deleteComponent"; readonly id: string }
   | { readonly op: "setSystem"; readonly system: DesignSystemRef | null }
-  | { readonly op: "setOwnSystem"; readonly tokens: DesignSystemTokens | null };
+  | { readonly op: "setOwnSystem"; readonly tokens: DesignSystemTokens | null }
+  | { readonly op: "setCanvasMigration"; readonly canvasMigration: DesignCanvasMigrationMeta };
 
 function withoutUndefined<T extends object>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
@@ -686,6 +722,7 @@ export function applyDesignOps(canvas: DesignCanvas, ops: readonly DesignOp[]): 
     ...(canvas.thumbnailBoardId ? { thumbnailBoardId: canvas.thumbnailBoardId } : {}),
     ...(canvas.theme ? { theme: canvas.theme } : {}),
     ...(canvas.ownSystem ? { ownSystem: canvas.ownSystem } : {}),
+    ...(canvas.canvasMigration ? { canvasMigration: canvas.canvasMigration } : {}),
   };
   const current = (): DesignCanvas => ({
     version: 1,
@@ -834,6 +871,9 @@ export function applyDesignOps(canvas: DesignCanvas, ops: readonly DesignOp[]): 
         rest = op.tokens ? { ...others, ownSystem: op.tokens } : others;
         break;
       }
+      case "setCanvasMigration":
+        rest = { ...rest, canvasMigration: op.canvasMigration };
+        break;
     }
   }
   return parseDesignCanvas(current());
@@ -875,6 +915,8 @@ export function designOpKey(op: DesignOp): string {
       return "system";
     case "setOwnSystem":
       return "ownSystem";
+    case "setCanvasMigration":
+      return "canvasMigration";
   }
 }
 
@@ -933,6 +975,8 @@ export function diffDesignCanvas(from: DesignCanvas, to: DesignCanvas): DesignOp
   if (!same(from.system, to.system)) ops.push({ op: "setSystem", system: to.system });
   if (!same(from.ownSystem ?? null, to.ownSystem ?? null))
     ops.push({ op: "setOwnSystem", tokens: to.ownSystem ?? null });
+  if (to.canvasMigration && !same(from.canvasMigration ?? null, to.canvasMigration))
+    ops.push({ op: "setCanvasMigration", canvasMigration: to.canvasMigration });
   return ops;
 }
 

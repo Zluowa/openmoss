@@ -1,12 +1,13 @@
 // FILE: DesignDockIntegration.browser.tsx
-// Purpose: Verifies Design bottom floating pill, host chrome hiding, dock.ask routing, live
-//          artboard shimmer, gliding blue Moss caret, and standalone ask fallback.
+// Purpose: Verifies unified DesignEditor hostChrome hiding, MossCanvasWebSurface mount with
+//          Design kit enabled by default, zero duplicate bottom pill or comment overlay,
+//          live dock busy presence indicator, and Export/Play integration.
 // Layer: Web design browser tests
 
 import "../../../index.css";
 
-import { ProjectId, ThreadId, type NativeApi, type PageTypedItem } from "@moss/contracts";
-import { parseDesignCanvas } from "@moss/shared/spaceItems/designCanvas";
+import { ThreadId, type NativeApi, type PageTypedItem } from "@moss/contracts";
+import { designCanvasProjectKey, parseDesignCanvas } from "@moss/shared/spaceItems/designCanvas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -14,12 +15,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 
 import type { SpaceCanvasDockController } from "~/components/space/spaceCanvasDockContract";
+import { resetEmbeddedBundleChecks } from "~/lib/embeddedBundleCheck";
 import { MossLocalizationProvider } from "~/localization";
 import { useStore } from "~/store";
 import { createDataSpaceFixture, pageDocument } from "~/test/mossDataSpaceFixture";
@@ -81,20 +83,35 @@ async function mountWithProviders(node: ReactNode) {
 }
 
 let previousApi: NativeApi | undefined;
+let originalFetch: typeof window.fetch;
 const initialStoreSnapshot = useStore.getState();
 
 beforeEach(() => {
+  resetEmbeddedBundleChecks();
+  originalFetch = window.fetch;
+  window.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("/canvas/")) {
+      return new Response("<!doctype html><html><body></body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+    }
+    return originalFetch(input, init);
+  });
   previousApi = window.nativeApi;
 });
 
 afterEach(async () => {
   await cleanup();
+  window.fetch = originalFetch;
+  resetEmbeddedBundleChecks();
   useStore.setState(initialStoreSnapshot);
   (window as { nativeApi?: NativeApi | undefined }).nativeApi = previousApi;
 });
 
-describe("DesignEditor dock & floating pill", () => {
-  it("hides top bar under hostChrome, routes bottom pill 问 Moss to dock.ask, and draws presence caret", async () => {
+describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
+  it("hides standalone top bar under hostChrome, mounts unified canvas with design kit, and renders zero duplicate bottom pills", async () => {
     await page.viewport(1360, 840);
     const fixture = createDataSpaceFixture();
     window.nativeApi = fixture.api;
@@ -130,151 +147,21 @@ describe("DesignEditor dock & floating pill", () => {
 
     expect(document.querySelector("[data-design-topbar]")).toBeNull();
     expect(onHostActionsChange).toHaveBeenCalled();
-    await expect.element(page.getByTestId("design-tool-select")).toBeVisible();
-    await expect.element(page.getByTestId("design-tool-frame")).toBeVisible();
-    expect(document.querySelector("[data-design-bottom-pill]")).not.toBeNull();
 
-    // With a dock, 问 Moss is the one entry in the header; no second one floats over the work.
-    await expect.element(page.getByTestId("design-ask")).not.toBeInTheDocument();
+    // Mounts the ONE unified MossCanvasWebSurface with design kit enabled by default.
+    await expect
+      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+      .not.toBeNull();
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')!;
+    const srcUrl = new URL(frame.src);
+    expect(srcUrl.searchParams.get("moss_default_kits")).toBe("design");
+    expect(srcUrl.searchParams.get("moss_board")).toBe("design-page-1");
+
+    // Zero duplicate bottom toolbar or ask overlay.
+    expect(document.querySelector("[data-design-bottom-pill]")).toBeNull();
     expect(document.querySelector("[data-design-ask]")).toBeNull();
 
     await mounted.unmount();
-
-    await mountWithProviders(
-      <div style={{ width: 1200, height: 760, display: "flex" }}>
-        <DesignEditor
-          account={fixture.state.account}
-          scopeSpaceId={null}
-          item={item}
-          canvas={fixtureCanvas}
-          title="移动端设计"
-          readOnly={false}
-          epoch={0}
-          onChange={() => {}}
-          flush={async () => true}
-          revision={() => 1}
-          dock={createDock(true)}
-          hostChrome={{ hideTopBar: true }}
-        />
-      </div>,
-    );
-    await vi.waitFor(() => {
-      const el = document.querySelector("[data-design-moss-presence='true']");
-      expect(el?.textContent).toContain("Moss · 正在思考...");
-      expect(document.querySelector("[data-design-artboard-shimmer='true']")).not.toBeNull();
-    });
-  });
-
-  it("falls back to compact standalone ask popover when dock is null", async () => {
-    await page.viewport(1360, 840);
-    const fixture = createDataSpaceFixture();
-    window.nativeApi = fixture.api;
-    const projectId = ProjectId.makeUnsafe("design-standalone-proj");
-    const threadId = ThreadId.makeUnsafe("design-standalone-thread");
-    useStore.setState({
-      threadsHydrated: true,
-      threadIds: [threadId],
-      projects: [
-        {
-          id: projectId,
-          kind: "project",
-          name: "Standalone",
-          remoteName: "Standalone",
-          folderName: "Standalone",
-          localName: "Standalone",
-          cwd: "/tmp/standalone",
-          defaultModelSelection: { provider: "codex", model: "gpt-5.4" },
-          expanded: false,
-          spaceId: null,
-          scripts: [],
-        },
-      ],
-      threadShellById: {
-        [threadId]: {
-          id: threadId,
-          codexThreadId: null,
-          projectId,
-          title: "Design AI",
-          modelSelection: { provider: "codex", model: "gpt-5.4" },
-          runtimeMode: "approval-required",
-          interactionMode: "default",
-          error: null,
-          branch: null,
-          worktreePath: null,
-          createdAt: "2026-11-22T00:00:00.000Z",
-          archivedAt: null,
-        },
-      },
-    });
-    const doc = pageDocument("design-page-2", "独立设计", "");
-    const item: PageTypedItem = {
-      page: { ...doc.page, kind: "design", sourceThreadId: threadId },
-      kind: "design",
-      data: JSON.stringify(fixtureCanvas),
-      dataRevision: 1,
-    };
-
-    await mountWithProviders(
-      <div style={{ width: 1200, height: 760, display: "flex" }}>
-        <DesignEditor
-          account={fixture.state.account}
-          scopeSpaceId={null}
-          item={item}
-          canvas={fixtureCanvas}
-          title="独立设计"
-          readOnly={false}
-          epoch={0}
-          onChange={() => {}}
-          flush={async () => true}
-          revision={() => 1}
-          dock={null}
-        />
-      </div>,
-    );
-
-    expect(document.querySelector("[data-design-topbar]")).not.toBeNull();
-    await page.getByTestId("design-ask").click();
-    expect(document.querySelector("[data-design-ask]")).not.toBeNull();
-    const askPrompt = page.getByRole("textbox", { name: "告诉 Moss 要怎么改", exact: true });
-    await expect.element(askPrompt).toBeVisible();
-    expect(askPrompt.element().closest('[data-slot="textarea-control"]')).not.toBeNull();
-  });
-
-  it("renders empty-canvas prompt with ui/textarea", async () => {
-    await page.viewport(1360, 840);
-    const fixture = createDataSpaceFixture();
-    window.nativeApi = fixture.api;
-    const emptyCanvas = { ...fixtureCanvas, boards: [] };
-    const doc = pageDocument("design-page-empty", "空白设计", "");
-    const item: PageTypedItem = {
-      page: { ...doc.page, kind: "design" },
-      kind: "design",
-      data: JSON.stringify(emptyCanvas),
-      dataRevision: 1,
-    };
-
-    await mountWithProviders(
-      <div style={{ width: 1200, height: 760, display: "flex" }}>
-        <DesignEditor
-          account={fixture.state.account}
-          scopeSpaceId={null}
-          item={item}
-          canvas={emptyCanvas}
-          title="空白设计"
-          readOnly={false}
-          epoch={0}
-          onChange={() => {}}
-          flush={async () => true}
-          revision={() => 1}
-          dock={createDock(false)}
-          hostChrome={{ hideTopBar: true }}
-        />
-      </div>,
-    );
-
-    const prompt = page.getByRole("textbox", { name: "描述你想要的设计", exact: true });
-    await expect.element(prompt).toBeVisible();
-    expect(prompt.element().closest('[data-slot="textarea-control"]')).not.toBeNull();
   });
 
   it("wires live canvas and view into designGeneratePrompt for queued blank-artboard generation", async () => {
@@ -336,5 +223,182 @@ describe("DesignEditor dock & floating pill", () => {
     expect(firstCall?.prompt).toContain("“画板 1”(id: board-1, 1280×800，空白画板)");
     expect(firstCall?.prompt).toContain('优先匹配现有画板 id "board-1"');
     expect(firstCall?.prompt).toContain("moss_design_write_boards");
+  });
+
+  it("preserves canvasMigration across immediate room welcome and routes handleUndoAi through live room ops", async () => {
+    await page.viewport(1360, 840);
+    const fixture = createDataSpaceFixture();
+    window.nativeApi = fixture.api;
+
+    const sentMessages: Array<Record<string, unknown>> = [];
+    const sockets: Array<{
+      onopen: (() => void) | null;
+      onmessage: ((event: { data: string }) => void) | null;
+      onclose: (() => void) | null;
+      readyState: number;
+      send: (raw: string) => void;
+      close: () => void;
+    }> = [];
+    const OriginalWebSocket = window.WebSocket;
+    class FakeWebSocket {
+      static readonly OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onmessage: ((event: { data: string }) => void) | null = null;
+      onclose: (() => void) | null = null;
+      constructor(public readonly url: string) {
+        sockets.push(this);
+        queueMicrotask(() => this.onopen?.());
+      }
+      send(raw: string) {
+        sentMessages.push(JSON.parse(raw) as Record<string, unknown>);
+      }
+      close() {
+        this.readyState = 3;
+      }
+    }
+    (window as unknown as { WebSocket: typeof WebSocket }).WebSocket =
+      FakeWebSocket as unknown as typeof WebSocket;
+
+    try {
+      const doc = pageDocument("design-live-room-1", "协作设计", "");
+      const onChange = vi.fn();
+      let setHarnessState!: (next: {
+        busy: boolean;
+        revision: number;
+        epoch: number;
+        canvas: typeof fixtureCanvas;
+      }) => void;
+
+      function LiveRoomHarness() {
+        const [state, setState] = useState({
+          busy: false,
+          revision: 3,
+          epoch: 0,
+          canvas: fixtureCanvas,
+        });
+        setHarnessState = setState;
+        const item: PageTypedItem = {
+          page: { ...doc.page, kind: "design", revision: state.revision },
+          kind: "design",
+          data: JSON.stringify(state.canvas),
+          dataRevision: state.revision,
+        };
+        return (
+          <div style={{ width: 1200, height: 760, display: "flex" }}>
+            <DesignEditor
+              account={fixture.state.account}
+              scopeSpaceId={null}
+              item={item}
+              canvas={state.canvas}
+              title="协作设计"
+              readOnly={false}
+              epoch={state.epoch}
+              onChange={onChange}
+              flush={async () => true}
+              revision={() => state.revision}
+              dock={createDock(state.busy)}
+            />
+          </div>
+        );
+      }
+
+      await mountWithProviders(<LiveRoomHarness />);
+      await expect.poll(() => sockets.length).toBe(1);
+
+      // Immediate room welcome with un-migrated server doc must preserve canvasMigration and send setCanvasMigration op.
+      sockets[0]!.onmessage?.({
+        data: JSON.stringify({
+          t: "welcome",
+          self: "peer-self",
+          seq: 0,
+          revision: 3,
+          doc: fixtureCanvas,
+          peers: [],
+          readOnly: false,
+        }),
+      });
+
+      await expect
+        .poll(() =>
+          sentMessages.find(
+            (m) =>
+              m.t === "ops" &&
+              Array.isArray(m.ops) &&
+              (m.ops as Array<{ op: string }>).some((o) => o.op === "setCanvasMigration"),
+          ),
+        )
+        .toBeDefined();
+      const migrationOpMsg = sentMessages.find(
+        (m) =>
+          m.t === "ops" &&
+          Array.isArray(m.ops) &&
+          (m.ops as Array<{ op: string }>).some((o) => o.op === "setCanvasMigration"),
+      ) as {
+        ops: Array<{
+          op: string;
+          canvasMigration?: { canvasProjectKey: string; backupRevision: number };
+        }>;
+      };
+      const migrationOp = migrationOpMsg.ops.find((o) => o.op === "setCanvasMigration")!;
+      expect(migrationOp.canvasMigration?.canvasProjectKey).toBe(
+        designCanvasProjectKey("design-live-room-1"),
+      );
+      expect(migrationOp.canvasMigration?.backupRevision).toBe(3);
+
+      // Simulate an AI edit while live: dock busy captures preAiCanvas, then new revision arrives.
+      const aiEditedCanvas = parseDesignCanvas({
+        ...fixtureCanvas,
+        boards: [
+          {
+            ...fixtureCanvas.boards[0]!,
+            name: "AI 改版首页",
+            html: '<div style="width:390px;height:844px"><h1>AI 改版</h1></div>',
+          },
+        ],
+        canvasMigration: {
+          version: 1,
+          canvasProjectKey: designCanvasProjectKey("design-live-room-1"),
+          backupRevision: 3,
+          migratedAt: "2026-11-29T00:00:00.000Z",
+        },
+      });
+      setHarnessState({ busy: true, revision: 3, epoch: 0, canvas: fixtureCanvas });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      // Server pushes AI doc & revision bumps.
+      sockets[0]!.onmessage?.({
+        data: JSON.stringify({
+          t: "doc",
+          seq: 1,
+          revision: 4,
+          doc: aiEditedCanvas,
+        }),
+      });
+      setHarnessState({ busy: false, revision: 4, epoch: 1, canvas: aiEditedCanvas });
+
+      await expect
+        .poll(() => document.querySelector<HTMLButtonElement>('[data-testid="design-undo-moss"]'))
+        .not.toBeNull();
+
+      const onChangeCallsBeforeUndo = onChange.mock.calls.length;
+      const opsCountBeforeUndo = sentMessages.filter((m) => m.t === "ops").length;
+
+      document.querySelector<HTMLButtonElement>('[data-testid="design-undo-moss"]')!.click();
+
+      // handleUndoAi must route through live room ops instead of falling back to onChange.
+      await expect
+        .poll(() => sentMessages.filter((m) => m.t === "ops").length)
+        .toBeGreaterThan(opsCountBeforeUndo);
+      expect(onChange.mock.calls.length).toBe(onChangeCallsBeforeUndo);
+      const undoOps = sentMessages.filter((m) => m.t === "ops").at(-1) as {
+        ops: Array<{ op: string; board?: { id: string; name?: string } }>;
+      };
+      expect(undoOps.ops.some((o) => o.op === "upsertBoard" && o.board?.name === "首页")).toBe(
+        true,
+      );
+    } finally {
+      (window as unknown as { WebSocket: typeof WebSocket }).WebSocket = OriginalWebSocket;
+    }
   });
 });

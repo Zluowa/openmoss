@@ -6,6 +6,7 @@
 
 import type { SpaceId, ThreadId } from "@moss/contracts";
 
+import { designCanvasRoutingRules } from "../spaceTypes/design/designAiPrompt";
 import {
   SPACE_DOCK_PERSIST_KEYS,
   type SpaceArtifactKind,
@@ -176,6 +177,17 @@ export function buildSpaceDockCompanionContext(
   }
   if (selection?.summary?.trim()) {
     lines.push(`summary: ${selection.summary.trim()}`);
+  }
+  if (target.kind === "design") {
+    lines.push(
+      "",
+      designCanvasRoutingRules({
+        pageId: target.itemId,
+        scopeSpaceId: target.scopeSpaceId,
+        revision: target.revision ?? 0,
+        targetBoardId: selection?.boardIds?.[0],
+      }),
+    );
   }
   if (extraContext?.trim()) {
     lines.push("", extraContext.trim());

@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { AuthSessionId, SpaceId } from "@moss/contracts";
 import { createBoardAssistParser } from "@moss/shared/spaceItems/boardAssist";
+import { createDesignCanvas, designCanvasProjectKey } from "@moss/shared/spaceItems/designCanvas";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import * as SqlClient from "effect/unstable/sql/SqlClient";
 import { HttpRouter } from "effect/unstable/http";
@@ -28,8 +29,12 @@ import {
   type ServerConfigShape,
 } from "./config";
 import { PagesServiceLive } from "./pages/Layers/PagesService";
-import { LOCAL_PAGES_PRINCIPAL } from "./pages/Services/PagesService";
-import { PageTypesService, PageTypesServiceLive } from "./pages/types/PageTypesService";
+import { LOCAL_PAGES_PRINCIPAL, PagesService } from "./pages/Services/PagesService";
+import {
+  PageTypesService,
+  PageTypesServiceLive,
+  type PageTypesServiceShape,
+} from "./pages/types/PageTypesService";
 import { TextGeneration, type TextGenerationShape } from "./git/Services/TextGeneration";
 import { SqlitePersistenceMemory } from "./persistence/Layers/Sqlite";
 import { ServerSettingsService } from "./serverSettings";
@@ -112,6 +117,7 @@ async function createRouteHarness(options?: {
     readonly model: string;
   } | null;
   readonly generateBoardAssistLines?: TextGenerationShape["generateBoardAssistLines"];
+  readonly pageTypesReadOverride?: PageTypesServiceShape["read"];
 }) {
   const config = makeTestConfig();
   const pageTypesLayer = PageTypesServiceLive.pipe(
@@ -144,7 +150,11 @@ async function createRouteHarness(options?: {
   });
   const runtime = ManagedRuntime.make(pageTypesLayer);
   const sql = await runtime.runPromise(Effect.service(SqlClient.SqlClient));
+  const pages = await runtime.runPromise(Effect.service(PagesService));
   const types = await runtime.runPromise(Effect.service(PageTypesService));
+  const effectiveTypes: PageTypesServiceShape = options?.pageTypesReadOverride
+    ? { ...types, read: options.pageTypesReadOverride }
+    : types;
   const settingsLayer = ServerSettingsService.layerTest(
     options?.boardAssistCustomModel
       ? { boardAssistCustomModel: options.boardAssistCustomModel }
@@ -156,7 +166,7 @@ async function createRouteHarness(options?: {
       } as Partial<TextGenerationShape> as TextGenerationShape)
     : Layer.empty;
   const routeServices = Layer.mergeAll(
-    Layer.succeed(PageTypesService, types),
+    Layer.succeed(PageTypesService, effectiveTypes),
     authLayer,
     Layer.succeed(ServerConfig, config),
     settingsLayer,
@@ -195,7 +205,7 @@ async function createRouteHarness(options?: {
       LOCAL_PAGES_PRINCIPAL,
     ),
   );
-  return { web, scopeSpaceId, createdBoard, config };
+  return { web, scopeSpaceId, createdBoard, config, runtime, sql, pages, types };
 }
 
 describe("POST /api/moss/board/assist", () => {
@@ -441,5 +451,174 @@ describe("POST /api/moss/board/assist", () => {
     expect(events[0]).toEqual({ type: "start", tier: "cli" });
     expect(events.at(-1)).toEqual({ type: "done", model: "codex/gpt-5.3-codex" });
     expect(receivedPrompt).toContain("addHtml");
+  });
+
+  it("enforces strict per-page scope isolation for kind='design' (valid, trashed, wrong space, copied key, and null data)", async () => {
+    const stubUrl = await startStubSseServer();
+    vi.stubEnv("MOSS_PAGE_APPS_AI_STUB_URL", stubUrl);
+    const h = await createRouteHarness();
+
+    const createDesign = (title: string, data: Record<string, unknown>) =>
+      h.runtime.runPromise(
+        h.types.create(
+          {
+            requestId: randomUUID(),
+            scopeSpaceId: h.scopeSpaceId,
+            kind: "design",
+            title,
+            spaceId: null,
+            parentPageId: null,
+            data: JSON.stringify(data),
+          },
+          LOCAL_PAGES_PRINCIPAL,
+        ),
+      );
+
+    const postForDesign = (
+      web: typeof h.web,
+      scope: {
+        readonly pageId: string;
+        readonly scopeSpaceId: string | null;
+        readonly canvasProjectKey: string;
+      },
+    ) => {
+      const query = new URLSearchParams({
+        canvasBoard: scope.pageId,
+        canvasBoardKey: scope.canvasProjectKey,
+        canvasBoardSpace: scope.scopeSpaceId ?? "",
+      }).toString();
+      return web.handler(
+        new Request(`http://127.0.0.1:3000${MOSS_BOARD_ASSIST_ROUTE_PATH}?${query}`, {
+          method: "POST",
+          headers: {
+            authorization: "Bearer owner-token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            board: { shapes: [], truncated: false },
+            ask: { text: "优化首屏排版", via: "composer" },
+            expectedBoard: scope,
+          }),
+        }),
+      );
+    };
+
+    // 1. Valid kind="design" with its exact space-design-<pageId> key -> ALLOWED (200)
+    const validDesign = await createDesign(
+      "主设计",
+      createDesignCanvas() as unknown as Record<string, unknown>,
+    );
+    const validKey = designCanvasProjectKey(validDesign.page.id);
+    const okRes = await postForDesign(h.web, {
+      pageId: validDesign.page.id,
+      scopeSpaceId: h.scopeSpaceId,
+      canvasProjectKey: validKey,
+    });
+    expect(okRes.status).toBe(200);
+    await okRes.text();
+
+    // 2. Mismatched / cross-item canvasProjectKey -> DENIED (403)
+    const wrongKeyRes = await postForDesign(h.web, {
+      pageId: validDesign.page.id,
+      scopeSpaceId: h.scopeSpaceId,
+      canvasProjectKey: designCanvasProjectKey("some-other-design"),
+    });
+    expect(wrongKeyRes.status).toBe(403);
+
+    // 3. Duplicated/template design carrying another page's canvasMigration.canvasProjectKey:
+    //    using the copied foreign key -> DENIED (403); using this page's own key -> ALLOWED (200)
+    const copiedForeignKey = designCanvasProjectKey("original-source-page");
+    const duplicatedDesign = await createDesign("复制设计", {
+      ...createDesignCanvas(),
+      canvasMigration: {
+        version: 1,
+        canvasProjectKey: copiedForeignKey,
+        backupRevision: 5,
+        migratedAt: "2026-11-29T00:00:00.000Z",
+      },
+    });
+    const copiedKeyDenied = await postForDesign(h.web, {
+      pageId: duplicatedDesign.page.id,
+      scopeSpaceId: h.scopeSpaceId,
+      canvasProjectKey: copiedForeignKey,
+    });
+    expect(copiedKeyDenied.status).toBe(403);
+
+    const ownKeyAllowed = await postForDesign(h.web, {
+      pageId: duplicatedDesign.page.id,
+      scopeSpaceId: h.scopeSpaceId,
+      canvasProjectKey: designCanvasProjectKey(duplicatedDesign.page.id),
+    });
+    expect(ownKeyAllowed.status).toBe(200);
+    await ownKeyAllowed.text();
+
+    // 4. Trashed kind="design" -> DENIED (403)
+    const trashedDesign = await createDesign(
+      "已删除设计",
+      createDesignCanvas() as unknown as Record<string, unknown>,
+    );
+    await h.runtime.runPromise(
+      h.pages.mutate(
+        {
+          op: "trash",
+          requestId: randomUUID(),
+          scopeSpaceId: h.scopeSpaceId,
+          pageId: trashedDesign.page.id,
+          expectedRevision: trashedDesign.page.revision,
+        },
+        LOCAL_PAGES_PRINCIPAL,
+      ),
+    );
+    const trashedRes = await postForDesign(h.web, {
+      pageId: trashedDesign.page.id,
+      scopeSpaceId: h.scopeSpaceId,
+      canvasProjectKey: designCanvasProjectKey(trashedDesign.page.id),
+    });
+    expect(trashedRes.status).toBe(403);
+
+    // 5. Design item with item.data === null -> mismatched key DENIED (403), exact key ALLOWED (200)
+    const nullDataDesign = await createDesign(
+      "空数据设计",
+      createDesignCanvas() as unknown as Record<string, unknown>,
+    );
+    await h.runtime.runPromise(
+      h.sql`DELETE FROM pages_item_data WHERE page_id = ${nullDataDesign.page.id}`,
+    );
+    const nullDataWrongKey = await postForDesign(h.web, {
+      pageId: nullDataDesign.page.id,
+      scopeSpaceId: h.scopeSpaceId,
+      canvasProjectKey: designCanvasProjectKey("cross-item-key"),
+    });
+    expect(nullDataWrongKey.status).toBe(403);
+
+    const nullDataValidKey = await postForDesign(h.web, {
+      pageId: nullDataDesign.page.id,
+      scopeSpaceId: h.scopeSpaceId,
+      canvasProjectKey: designCanvasProjectKey(nullDataDesign.page.id),
+    });
+    expect(nullDataValidKey.status).toBe(200);
+    await nullDataValidKey.text();
+
+    // 6. Wrong scopeSpaceId -> DENIED (403) by route scope check even if read returns the item
+    const otherSpaceId = SpaceId.makeUnsafe(randomUUID());
+    const wrongSpaceHarness = await createRouteHarness({
+      pageTypesReadOverride: () =>
+        Effect.succeed({
+          kind: "design",
+          page: {
+            ...validDesign.page,
+            scopeSpaceId: h.scopeSpaceId,
+            trashedAt: null,
+          },
+          data: validDesign.data,
+          dataRevision: 1,
+        }),
+    });
+    const wrongSpaceRes = await postForDesign(wrongSpaceHarness.web, {
+      pageId: validDesign.page.id,
+      scopeSpaceId: otherSpaceId,
+      canvasProjectKey: validKey,
+    });
+    expect(wrongSpaceRes.status).toBe(403);
   });
 });

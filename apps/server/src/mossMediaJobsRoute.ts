@@ -1,5 +1,6 @@
 import { Cause, Effect, FileSystem } from "effect";
 import { PageId, SpaceId } from "@moss/contracts";
+import { designCanvasProjectKey, parseDesignCanvas } from "@moss/shared/spaceItems/designCanvas";
 import { parseBoardItem } from "@moss/shared/spaceItems/itemData";
 import { PageTypesService } from "./pages/types/PageTypesService";
 import { LOCAL_PAGES_PRINCIPAL } from "./pages/Services/PagesService";
@@ -152,12 +153,25 @@ export const mossMediaJobsEffectRouteLayer = HttpRouter.add(
           )
           .pipe(Effect.mapError(() => new MossMediaJobsError("canvas_board_not_found", 404)));
         if (
-          item.kind !== "board" ||
+          (item.kind !== "board" && item.kind !== "design") ||
           item.page.trashedAt !== null ||
           item.page.scopeSpaceId !== boardScope.scopeSpaceId ||
           !item.data
         )
           return yield* Effect.fail(new MossMediaJobsError("canvas_board_changed", 409));
+        if (item.kind === "design") {
+          if (
+            boardScope.canvasProjectKey !== designCanvasProjectKey(boardScope.pageId) ||
+            (canvasBoard && canvasBoard.version !== 2)
+          )
+            return yield* Effect.fail(new MossMediaJobsError("canvas_board_changed", 409));
+          yield* Effect.try({
+            try: () => parseDesignCanvas(item.data!),
+            catch: () => new MossMediaJobsError("canvas_board_changed", 409),
+          });
+          canvasBoard = { ...boardScope, version: 2 };
+          return;
+        }
         const b = yield* Effect.try({
           try: () => parseBoardItem(item.data!),
           catch: () => new MossMediaJobsError("canvas_board_changed", 409),

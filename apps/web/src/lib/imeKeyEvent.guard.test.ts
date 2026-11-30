@@ -137,16 +137,6 @@ const ALLOWED_SITES: readonly AllowedSite[] = [
     reason: MODIFIER,
   },
   {
-    file: "components/spaceTypes/design/DesignCanvasView.tsx",
-    line: '(event.key === "Enter" && (event.metaKey || event.ctrlKey))',
-    reason: MODIFIER,
-  },
-  {
-    file: "components/spaceTypes/design/DesignInspector.tsx",
-    line: '"Enter" && (event.metaKey || event.ctrlKey)',
-    reason: MODIFIER,
-  },
-  {
     file: "routes/-automations.shared.tsx",
     line: '(event.metaKey || event.ctrlKey) && event.key === "Enter"',
     reason: MODIFIER,
@@ -195,11 +185,6 @@ const ALLOWED_SITES: readonly AllowedSite[] = [
     file: "components/settings/ShortcutRecorderDialog.tsx",
     line: 'event.key === "Enter"',
     reason: "records keys; the dialog has no text field",
-  },
-  {
-    file: "components/spaceTypes/design/DesignEditor.tsx",
-    line: 'event.key === "Enter" && selection.',
-    reason: "global handler that returns on input, textarea and contenteditable targets",
   },
   {
     file: "confirmDialogFallback.ts",

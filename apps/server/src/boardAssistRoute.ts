@@ -5,6 +5,7 @@
 // Layer: Server HTTP route.
 
 import { PageId, SpaceId } from "@moss/contracts";
+import { designCanvasProjectKey, parseDesignCanvas } from "@moss/shared/spaceItems/designCanvas";
 import { parseBoardItem } from "@moss/shared/spaceItems/itemData";
 import { Effect, FileSystem, Option, Stream } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/unstable/http";
@@ -98,11 +99,24 @@ const verifyCanvasBoardScope = (boardScope: CanvasBoardScope | null, expectedBoa
         Effect.catch(() => Effect.fail(new BoardAssistHttpError(404, "Board item was not found."))),
       );
     if (
-      item.kind !== "board" ||
+      (item.kind !== "board" && item.kind !== "design") ||
       item.page.trashedAt !== null ||
       item.page.scopeSpaceId !== boardScope.scopeSpaceId
     ) {
       return yield* Effect.fail(new BoardAssistHttpError(403, "Board scope rejected."));
+    }
+    if (item.kind === "design") {
+      if (boardScope.canvasProjectKey !== designCanvasProjectKey(boardScope.pageId)) {
+        return yield* Effect.fail(new BoardAssistHttpError(403, "Board project mismatch."));
+      }
+      if (item.data !== null) {
+        try {
+          parseDesignCanvas(item.data);
+        } catch {
+          return yield* Effect.fail(new BoardAssistHttpError(403, "Board metadata mismatch."));
+        }
+      }
+      return;
     }
     if (item.data !== null) {
       try {

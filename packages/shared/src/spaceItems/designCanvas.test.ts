@@ -4,7 +4,10 @@ import {
   applyDesignOps,
   boardsInReadingOrder,
   createDesignCanvas,
+  designCanvasProjectKey,
+  designOpKey,
   DESIGN_ROW_GAP,
+  diffDesignCanvas,
   nextBoardPosition,
   parseDesignCanvas,
   projectDesignCanvas,
@@ -128,6 +131,41 @@ describe("design canvas", () => {
       "b",
       "c",
     ]);
+  });
+
+  it("preserves canvasMigration (backupRevision + canvasProjectKey) across applyDesignOps and syncs via diffDesignCanvas", () => {
+    const migration = {
+      version: 1 as const,
+      canvasProjectKey: designCanvasProjectKey("design-page-77"),
+      backupRevision: 4,
+      migratedAt: "2026-11-29T12:00:00.000Z",
+    };
+    const migrated = parseDesignCanvas({
+      ...createDesignCanvas(),
+      canvasMigration: migration,
+    });
+
+    const edited = applyDesignOps(migrated, [
+      { op: "upsertBoard", board: { id: "hero", name: "首屏", x: 0, y: 0, html: "<h1>Hi</h1>" } },
+      { op: "moveBoard", id: "hero", x: 120, y: 40 },
+      { op: "upsertNote", note: { id: "n1", text: "说明" } },
+      { op: "setTheme", theme: "dark" },
+      { op: "setLaunch", launch: { view: "focused", boardId: "hero" } },
+      { op: "setThumbnail", id: "hero" },
+      { op: "deleteBoard", id: "hero" },
+      { op: "setLaunch", launch: null },
+      { op: "setOwnSystem", tokens: null },
+    ]);
+    expect(edited.canvasMigration).toEqual(migration);
+
+    // diffDesignCanvas emits setCanvasMigration when attaching or re-binding, and never strips it.
+    const unmigrated = createDesignCanvas();
+    const attachOps = diffDesignCanvas(unmigrated, migrated);
+    expect(attachOps.map(designOpKey)).toContain("canvasMigration");
+    expect(applyDesignOps(unmigrated, attachOps).canvasMigration).toEqual(migration);
+
+    const noStripOps = diffDesignCanvas(migrated, unmigrated);
+    expect(noStripOps).toEqual([]);
   });
 });
 

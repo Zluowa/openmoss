@@ -248,7 +248,16 @@ describe("board assist server", () => {
     const parsed = readBoardAssistBody({
       board: {
         shapes: [
-          { id: "shape:h1", type: "moss-html", text: "实时看板", x: 0, y: 0, w: 800, h: 500 },
+          {
+            id: "shape:h1",
+            type: "moss-html",
+            text: "实时看板",
+            html: "<!doctype html><html><body><h1>Spring Menu</h1></body></html>",
+            x: 0,
+            y: 0,
+            w: 800,
+            h: 500,
+          },
         ],
         truncated: false,
       },
@@ -256,11 +265,12 @@ describe("board assist server", () => {
         text: "创建一个可交互 HTML demo",
         via: "composer",
         tierOverride: "custom",
-        capabilities: ["html", "drawing", "relativePlace"],
+        capabilities: ["html", "updateHtml", "drawing", "relativePlace"],
       },
     })!;
     expect(parsed.ask.tierOverride).toBe("custom");
-    expect(parsed.ask.capabilities).toEqual(["html", "drawing", "relativePlace"]);
+    expect(parsed.ask.capabilities).toEqual(["html", "updateHtml", "drawing", "relativePlace"]);
+    expect(parsed.board.shapes[0]?.html).toContain("Spring Menu");
 
     const events = [];
     for await (const event of streamBoardAssistViaCli(
@@ -269,19 +279,23 @@ describe("board assist server", () => {
       async (prompt) => {
         capturedPrompt = prompt;
         return {
-          lines: '{"op":"addHtml","title":"Demo","html":"<h1>Hi</h1>"}\n{"say":"已生成"}\n',
+          lines:
+            '{"op":"updateHtml","id":"shape:h1","title":"Demo","html":"<h1>Hi</h1>"}\n{"say":"已生成"}\n',
         };
       },
     )) {
       events.push(event);
     }
     expect(capturedPrompt).toContain("addHtml");
+    expect(capturedPrompt).toContain("updateHtml");
+    expect(capturedPrompt).toContain("Spring Menu");
     expect(capturedPrompt).toContain("NATIVELY renders live interactive HTML");
     expect(events).toEqual([
       { type: "start", tier: "cli" },
       {
         type: "text",
-        delta: '{"op":"addHtml","title":"Demo","html":"<h1>Hi</h1>"}\n{"say":"已生成"}\n',
+        delta:
+          '{"op":"updateHtml","id":"shape:h1","title":"Demo","html":"<h1>Hi</h1>"}\n{"say":"已生成"}\n',
       },
       { type: "done", model: "codex/gpt-5.3-codex" },
     ]);

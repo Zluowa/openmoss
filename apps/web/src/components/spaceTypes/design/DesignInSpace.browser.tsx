@@ -1,8 +1,9 @@
 // FILE: DesignInSpace.browser.tsx
-// Purpose: The 设计 kind inside the real 资料空间: the 创建 menu offers 设计 next to the other kinds,
-//          picking it creates a design and opens the editor in the space's page view (layout
-//          unchanged), a template design shows its artboards, and the panel edits them.
-//          With VITE_MOSS_DESIGN_SHOTS=1 it also saves walk screenshots (light and dark).
+// Purpose: Verifies the unified 设计 kind inside the real 资料空间: the 创建 menu offers 设计 next
+//          to 白板, opening it mounts ONE unified MossCanvasWebSurface with Design kit enabled by
+//          default (moss_default_kits=design), migrates DesignCanvas losslessly with backupRevision,
+//          renders zero duplicate bottom toolbars/comments, streams edits back via
+//          moss-canvas-design-changed, exposes Export, and plays prototypes via DesignPlayer.
 // Layer: Browser tests (headless Chromium); only the NativeApi boundary is a fixture.
 
 import "../../../index.css";
@@ -15,6 +16,8 @@ import {
   type PageTypesCreateInput,
   type PageTypesSaveInput,
 } from "@moss/contracts";
+import { designCanvasProjectKey, parseDesignCanvas } from "@moss/shared/spaceItems/designCanvas";
+import { BUILT_IN_DESIGN_SYSTEMS } from "@moss/shared/spaceItems/designSystems";
 import { emptyItemData, parseItemData, type TypedItemKind } from "@moss/shared/spaceItems/itemData";
 import { findBuiltInTemplate } from "@moss/shared/spaceItems/templates";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,11 +27,12 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 
 import { resetThemeSnapshotCacheForTests, useTheme } from "~/hooks/useTheme";
+import { resetEmbeddedBundleChecks } from "~/lib/embeddedBundleCheck";
 import { MossLocalizationProvider } from "~/localization";
 import { readMossImagesAccountIdentity } from "~/lib/mossImagesAccountBoundary";
 import { serverQueryKeys } from "~/lib/serverReactQuery";
@@ -39,14 +43,10 @@ import { MossDataSpaceDestination } from "../../MossDataSpaceDestination";
 import { markWelcomeOffered } from "../../space/welcome/spaceWelcome";
 import { TooltipProvider } from "../../ui/tooltip";
 
-const SHOTS = import.meta.env.VITE_MOSS_DESIGN_SHOTS === "1";
-async function shot(name: string) {
-  if (SHOTS)
-    await page.screenshot({ path: `../../../../node_modules/.cache/design-walk/${name}.png` });
-}
-
 let fixture: ReturnType<typeof createDataSpaceFixture>;
 let previousApi: NativeApi | undefined;
+let originalFetch: typeof window.fetch;
+let originalWebSocket: typeof window.WebSocket;
 const items = new Map<string, PageTypedItem>();
 
 function typedItems(api: NativeApi) {
@@ -107,14 +107,12 @@ function typedItems(api: NativeApi) {
   };
 }
 
-/** The app shell applies the stored theme through useTheme; this test mounts only the space. */
 function ThemeRoot() {
   useTheme();
   return null;
 }
 
 async function mount(theme: "light" | "dark" = "light") {
-  // The theme comes from storage in its stored form; the cache is cleared so this mount reads it.
   window.localStorage.setItem(
     "moss:theme",
     serializeThemeState({ ...DEFAULT_THEME_STATE, mode: theme }),
@@ -159,7 +157,6 @@ async function mount(theme: "light" | "dark" = "light") {
   await expect
     .element(page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }))
     .toBeVisible();
-  // useTheme listens only while mounted, so the theme is announced after the first render.
   window.dispatchEvent(new StorageEvent("storage", { key: "moss:theme" }));
   await expect
     .poll(() => window.document.documentElement.classList.contains("dark"))
@@ -168,76 +165,90 @@ async function mount(theme: "light" | "dark" = "light") {
 
 beforeEach(async () => {
   await page.viewport(1440, 900);
+  resetEmbeddedBundleChecks();
+  originalFetch = window.fetch;
+  // Stub /canvas/ probe so MossCanvasWebSurface mounts its iframe deterministically without a live backend.
+  window.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("/canvas/")) {
+      return new Response("<!doctype html><html><body></body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+    }
+    return originalFetch(input, init);
+  });
+  // No design room server here: the room closes at once and the editor saves over HTTP.
+  originalWebSocket = window.WebSocket;
+  window.WebSocket = class {
+    onclose: (() => void) | null = null;
+    constructor() {
+      queueMicrotask(() => this.onclose?.());
+    }
+    send() {}
+    close() {}
+  } as unknown as typeof WebSocket;
   previousApi = window.nativeApi;
   fixture = createDataSpaceFixture();
   items.clear();
   typedItems(fixture.api);
   window.nativeApi = fixture.api;
 });
+
 afterEach(async () => {
   await cleanup();
+  window.fetch = originalFetch;
+  window.WebSocket = originalWebSocket;
   (window as { nativeApi?: NativeApi | undefined }).nativeApi = previousApi;
   window.localStorage.clear();
   resetThemeSnapshotCacheForTests();
+  resetEmbeddedBundleChecks();
   window.document.documentElement.classList.remove("dark");
 });
 
 const createTrigger = () => document.querySelector<HTMLElement>("[data-space-create-trigger]")!;
 
-describe("设计 in the 资料空间", () => {
+describe("设计 in the 资料空间 (unified canvas host)", () => {
   for (const theme of ["light", "dark"] as const) {
-    it(`offers 设计 in the 创建 menu and opens a new design in the space (${theme})`, async () => {
+    it(`offers 设计 in the 创建 menu and opens on ONE unified MossCanvasWebSurface with Design kit enabled (${theme})`, async () => {
       await mount(theme);
-      await shot(`01-space-home-${theme}`);
       createTrigger().click();
       const entry = page.getByRole("menuitem", { name: "设计", exact: true });
       await expect.element(entry).toBeVisible();
-      // Same list and look as the other kinds: 设计 comes right after 白板.
       const kinds = [...document.querySelectorAll("[data-space-create]")].map((element) =>
         element.getAttribute("data-space-create"),
       );
       expect(kinds.indexOf("design")).toBe(kinds.indexOf("board") + 1);
-      await shot(`02-create-menu-${theme}`);
+
       await entry.click();
-      // The empty page's heading (the play button's tooltip says the same words).
+      await expect.poll(() => document.querySelector('[data-typed-item="design"]')).not.toBeNull();
       await expect
-        .element(page.getByRole("heading", { name: "这一页还没有画板", exact: true }))
-        .toBeVisible();
-      expect([...items.values()].map((item) => item.kind)).toEqual(["design"]);
-      expect(document.querySelector('[data-typed-item="design"]')).not.toBeNull();
-      await shot(`03-new-design-empty-${theme}`);
-      await page.getByRole("button", { name: "手机 390×844", exact: true }).click();
-      await expect
-        .poll(() => document.querySelectorAll("iframe[data-design-frame]").length)
-        .toBe(1);
-      // The new artboard is shown whole, inside the visible canvas (WALK-1 S-14).
-      await expect
-        .poll(() => {
-          const canvas = document.querySelector("[data-design-canvas]")!.getBoundingClientRect();
-          const frame = document
-            .querySelector("iframe[data-design-frame]")!
-            .getBoundingClientRect();
-          return (
-            frame.width > 0 &&
-            frame.left >= canvas.left &&
-            frame.top >= canvas.top &&
-            frame.right <= canvas.right &&
-            frame.bottom <= canvas.bottom
-          );
-        })
-        .toBe(true);
+        .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+        .not.toBeNull();
+
+      const canvasFrame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')!;
+      const frameUrl = new URL(canvasFrame.src);
+      expect(frameUrl.searchParams.get("moss_default_kits")).toBe("design");
+      expect(frameUrl.searchParams.get("moss_board_key")).toMatch(/^space-design-typed-/u);
+
+      // Zero duplicate bottom toolbars or legacy canvas viewports.
+      expect(document.querySelector("[data-design-bottom-pill]")).toBeNull();
+      expect(document.querySelector("[data-design-canvas]")).toBeNull();
+
+      // Lossless migration persists canvasMigration with backupRevision=1.
       await expect
         .poll(() => document.querySelector("[data-save-state]")?.getAttribute("data-save-state"), {
           timeout: 5_000,
         })
         .toBe("saved");
       const saved = [...items.values()][0]!;
+      expect(saved.kind).toBe("design");
       expect(saved.page.revision).toBeGreaterThan(1);
-      expect(saved.data).toContain('"w":390');
+      expect(saved.data).toContain('"backupRevision":1');
     });
   }
 
-  it("opens a template design with its artboards, selects one and edits it from the panel", async () => {
+  it("migrates a template design onto the unified canvas host, exposes Export, and plays via DesignPlayer", async () => {
     await mount();
     const created = await fixture.api.pageTypes.create({
       requestId: "walk-template",
@@ -248,134 +259,277 @@ describe("设计 in the 资料空间", () => {
       parentPageId: null,
       templateId: "builtin:design-phone-app",
     });
-    // Leave and come back so the list shows it, then open it from 最近.
+
     await page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }).click();
     await page.getByRole("button", { name: "点餐应用", exact: true }).first().click();
-    await expect.poll(() => document.querySelectorAll("iframe[data-design-frame]").length).toBe(3);
+
     await expect
-      .poll(() => document.querySelector('[data-design-strip="home"]')?.textContent ?? "")
-      .toContain("首页");
-    await shot("04-template-canvas-light");
-    const strip = document.querySelector<HTMLElement>('[data-design-strip="detail"]')!;
-    const box = strip.getBoundingClientRect();
-    const at = {
-      bubbles: true,
-      clientX: box.left + 4,
-      clientY: box.top + 4,
-      button: 0,
-      pointerId: 3,
-    };
-    strip.dispatchEvent(new PointerEvent("pointerdown", at));
-    strip.dispatchEvent(new PointerEvent("pointerup", at));
+      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+      .not.toBeNull();
+
+    // Verify zero duplicate bottom toolbar and Export menu is intact.
+    expect(document.querySelector("[data-design-bottom-pill]")).toBeNull();
+    await page.getByRole("button", { name: "导出", exact: true }).click();
+    await expect.element(page.getByRole("menuitem", { name: "SVG", exact: true })).toBeVisible();
     await expect
-      .element(page.getByRole("textbox", { name: "画板名称", exact: true }))
-      .toHaveValue("详情");
-    await shot("05-artboard-selected-light");
-    const frame = document.querySelector<HTMLIFrameElement>('iframe[data-design-frame="detail"]')!;
+      .element(page.getByRole("menuitem", { name: "HTML 网页（.zip）", exact: true }))
+      .toBeVisible();
+    await userEvent.keyboard("{Escape}");
     await expect
-      .poll(() => frame.contentDocument?.querySelector("h1")?.textContent)
-      .toBe("[详情标题]");
-    // Select the heading inside the artboard: the panel shows its text section. The view may
-    // still settle after the frames load, so each try measures where the heading is now.
-    const canvas = document.querySelector<HTMLElement>("[data-design-canvas]")!;
-    const clickHeading = () => {
-      const target = document.querySelector<HTMLIFrameElement>(
-        'iframe[data-design-frame="detail"]',
-      );
-      const heading = target?.contentDocument?.querySelector("h1")?.getBoundingClientRect();
-      if (!target || !heading) return false;
-      const frameBox = target.getBoundingClientRect();
-      const scale = frameBox.width / 390;
-      const point = {
-        bubbles: true,
-        clientX: frameBox.left + (heading.x + 4) * scale,
-        clientY: frameBox.top + (heading.y + 4) * scale,
-        button: 0,
-        pointerId: 4,
-      };
-      canvas.dispatchEvent(new PointerEvent("pointerdown", point));
-      canvas.dispatchEvent(new PointerEvent("pointerup", point));
-      return document.querySelector('input[aria-label="字号"]') !== null;
-    };
-    await expect.poll(clickHeading, { interval: 250, timeout: 10_000 }).toBe(true);
-    await expect.element(page.getByRole("textbox", { name: "字号", exact: true })).toBeVisible();
-    await shot("06-element-selected-light");
-    // Play the prototype full window, then leave with Escape.
+      .element(page.getByRole("menuitem", { name: "SVG", exact: true }))
+      .not.toBeInTheDocument();
+
+    // Play prototype full window, then exit cleanly with Escape.
     await page.getByRole("button", { name: "播放原型", exact: true }).click();
     await expect.poll(() => document.querySelector("[data-design-player]")).not.toBeNull();
     await expect
       .poll(() => document.querySelector("[data-design-player] iframe")?.getAttribute("sandbox"))
       .toBe("allow-scripts allow-forms");
-    await shot("07-play-full-window");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await expect.poll(() => document.querySelector("[data-design-player]")).toBeNull();
     expect(created.kind).toBe("design");
   });
 
-  // Walk pictures only (VITE_MOSS_DESIGN_SHOTS=1): the editor in dark with its menus, panels
-  // and a comment. Nothing here is asserted beyond what the pictures need.
-  it.skipIf(!SHOTS)("walk shots: the editor in dark, menus, panels and a comment", async () => {
-    await mount("dark");
-    await fixture.api.pageTypes.create({
-      requestId: "walk-dark",
+  it("exercises moss-canvas-design-ready -> sync, lossless moss-canvas-design-changed persistence, and moss-canvas-design-play", async () => {
+    await mount();
+    const mossSystem = BUILT_IN_DESIGN_SYSTEMS[0]!;
+    const initialCanvas = parseDesignCanvas({
+      version: 1,
+      pages: [{ id: "page-1", name: "页面 1" }],
+      boards: [
+        {
+          id: "hero",
+          name: "首屏",
+          page: "page-1",
+          x: 0,
+          y: 0,
+          w: 1280,
+          h: 800,
+          html: "<div><h1>旧标题</h1></div>",
+          radius: 16,
+          print: "flow",
+          paper: "a4",
+          guides: [{ kind: "columns", count: 12, gutter: 16, margin: 24 }],
+          tweaks: [{ name: "accent", label: "主色", editor: "color", default: "#111111" }],
+          tweakValues: { accent: "#257DE0" },
+        },
+      ],
+      notes: [
+        {
+          id: "sticky-1",
+          page: "page-1",
+          kind: "sticky",
+          x: 20,
+          y: 30,
+          text: "便签",
+          color: "yellow",
+          bold: true,
+        },
+        {
+          id: "title-1",
+          page: "page-1",
+          kind: "title",
+          x: 0,
+          y: -80,
+          text: "分组标题",
+          bold: true,
+        },
+        {
+          id: "link-1",
+          page: "page-1",
+          kind: "link",
+          x: 40,
+          y: 860,
+          text: "产品方案",
+          subtitle: "V2 草案",
+          href: "https://example.com/spec",
+        },
+      ],
+      system: {
+        source: `builtin:${mossSystem.id}`,
+        name: mossSystem.name,
+        tokens: mossSystem.tokens,
+        copiedAt: "2026-11-29T00:00:00.000Z",
+      },
+      // Simulate a duplicated/template design carrying another page's canvasProjectKey.
+      canvasMigration: {
+        version: 1,
+        canvasProjectKey: designCanvasProjectKey("copied-source-page"),
+        backupRevision: 9,
+        migratedAt: "2026-11-20T00:00:00.000Z",
+      },
+    });
+
+    const created = await fixture.api.pageTypes.create({
+      requestId: "bridge-e2e-design",
       scopeSpaceId: null,
       kind: "design",
-      title: "点餐应用",
+      title: "桥接验证设计",
       spaceId: null,
       parentPageId: null,
-      templateId: "builtin:design-phone-app",
+      data: JSON.stringify(initialCanvas),
     });
+
     await page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }).click();
-    await page.getByRole("button", { name: "点餐应用", exact: true }).first().click();
-    await expect.poll(() => document.querySelectorAll("iframe[data-design-frame]").length).toBe(3);
+    await page.getByRole("button", { name: "桥接验证设计", exact: true }).first().click();
+
     await expect
-      .poll(() =>
-        [...document.querySelectorAll<HTMLIFrameElement>("iframe[data-design-frame]")].every(
-          (frame) => frame.contentDocument?.querySelector("h1") !== null,
-        ),
-      )
-      .toBe(true);
-    await shot("08-editor-dark");
-    await page.getByRole("button", { name: "形状：选择工具", exact: true }).click();
-    await expect.poll(() => document.querySelector("[data-design-tool-option]")).not.toBeNull();
-    await shot("09-shape-tools-menu-dark");
-    await userEvent.keyboard("{Escape}");
-    await expect.poll(() => document.querySelector("[data-design-tool-option]")).toBeNull();
-    await page.getByRole("button", { name: "导出", exact: true }).click();
-    await expect.element(page.getByRole("menuitem", { name: "SVG", exact: true })).toBeVisible();
-    await shot("10-export-menu-dark");
-    await userEvent.keyboard("{Escape}");
-    await page.getByRole("tab", { name: "图层", exact: true }).click();
-    await shot("11-layers-panel-dark");
-    await page.getByRole("tab", { name: "属性", exact: true }).click();
-    // A comment on the detail artboard's heading.
-    document.querySelector<HTMLElement>('[data-testid="design-tool-comment"]')!.click();
-    const canvas = document.querySelector<HTMLElement>("[data-design-canvas]")!;
-    const commentOnHeading = () => {
-      const target = document.querySelector<HTMLIFrameElement>(
-        'iframe[data-design-frame="detail"]',
-      );
-      const heading = target?.contentDocument?.querySelector("h1")?.getBoundingClientRect();
-      if (!target || !heading) return false;
-      const frameBox = target.getBoundingClientRect();
-      const scale = frameBox.width / 390;
-      const point = {
-        bubbles: true,
-        clientX: frameBox.left + (heading.x + 4) * scale,
-        clientY: frameBox.top + (heading.y + 4) * scale,
-        button: 0,
-        pointerId: 5,
-      };
-      if (!document.querySelector("textarea")) {
-        canvas.dispatchEvent(new PointerEvent("pointerdown", point));
-        canvas.dispatchEvent(new PointerEvent("pointerup", point));
+      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+      .not.toBeNull();
+    const canvasFrame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')!;
+    const frameOrigin = new URL(canvasFrame.src).origin;
+    const expectedKey = designCanvasProjectKey(created.page.id);
+    // Strict per-page canvasProjectKey even when item.data carried a copied source key.
+    expect(new URL(canvasFrame.src).searchParams.get("moss_board_key")).toBe(expectedKey);
+
+    await expect.poll(() => canvasFrame.contentWindow).not.toBeNull();
+    const frameWindow = canvasFrame.contentWindow!;
+    await expect.poll(() => canvasFrame.contentDocument?.readyState === "complete").toBe(true);
+
+    // Wait for initial migration re-bind save to finish so subsequent changed save is clean.
+    await expect
+      .poll(() => document.querySelector("[data-save-state]")?.getAttribute("data-save-state"), {
+        timeout: 5_000,
+      })
+      .toBe("saved");
+    const afterMigrate = parseDesignCanvas(items.get(created.page.id)!.data!);
+    expect(afterMigrate.canvasMigration?.canvasProjectKey).toBe(expectedKey);
+    expect(afterMigrate.canvasMigration?.backupRevision).toBe(1);
+
+    // 1. Capture postMessage sent to iframe and emit moss-canvas-design-ready -> expect moss-canvas-design-sync.
+    const hostMessages: Array<Record<string, unknown>> = [];
+    frameWindow.addEventListener("message", (event: MessageEvent) => {
+      if (event.data && typeof event.data === "object") {
+        hostMessages.push(event.data as Record<string, unknown>);
       }
-      return document.querySelector("textarea") !== null;
+    });
+    const emitFromIframe = (data: Record<string, unknown>) => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data,
+          origin: frameOrigin,
+          source: frameWindow,
+        }),
+      );
     };
-    await expect.poll(commentOnHeading, { interval: 250, timeout: 10_000 }).toBe(true);
-    await page
-      .elementLocator(document.querySelector<HTMLTextAreaElement>("textarea")!)
-      .fill("标题再大一点，和首页统一。");
-    await shot("12-comment-dark");
+
+    emitFromIframe({ type: "moss-canvas-design-ready", version: 1 });
+    await expect
+      .poll(() => hostMessages.find((m) => m.type === "moss-canvas-design-sync"))
+      .toBeDefined();
+    const syncMsg = hostMessages.find((m) => m.type === "moss-canvas-design-sync") as {
+      type: string;
+      version: number;
+      syncId: string;
+      canvas: {
+        pages: Array<{ id: string; name: string }>;
+        boards: Array<{ id: string; name: string; tweakCss?: string }>;
+        notes: Array<{ id: string; bold?: boolean }>;
+        systemCss?: string;
+        defaultKits: string[];
+      };
+    };
+    expect(syncMsg.version).toBe(1);
+    expect(syncMsg.canvas.defaultKits).toEqual(["design"]);
+    expect(syncMsg.canvas.systemCss).toContain("--ds-");
+    expect(syncMsg.canvas.boards[0]?.id).toBe("hero");
+    expect(syncMsg.canvas.boards[0]?.tweakCss).toContain("--tweak-accent: #257DE0;");
+    expect(syncMsg.canvas.notes.find((n) => n.id === "sticky-1")?.bold).toBe(true);
+
+    // 2. Emit moss-canvas-design-changed (twice!) clearing radius/print/guides & sending link subtitle text.
+    const revisionBeforeEdit = items.get(created.page.id)!.page.revision;
+    const changedPayload = {
+      pages: [{ id: "page-1", name: "首页流程" }],
+      boards: [
+        {
+          id: "hero",
+          name: "新版首屏",
+          page: "page-1",
+          x: 40,
+          y: 20,
+          w: 1280,
+          h: 800,
+          html: "<div><h1>桥接更新标题</h1></div>",
+          radius: 0,
+          print: "fixed",
+          guides: [],
+        },
+      ],
+      notes: [
+        { id: "sticky-1", page: "page-1", kind: "sticky", x: 30, y: 40, text: "已改便签" },
+        { id: "title-1", page: "page-1", kind: "title", x: 0, y: -80, text: "已改标题" },
+        {
+          id: "link-1",
+          page: "page-1",
+          kind: "link",
+          x: 50,
+          y: 880,
+          text: "产品方案\nV2 草案",
+          subtitle: "V2 草案",
+        },
+      ],
+    };
+    emitFromIframe({
+      type: "moss-canvas-design-changed",
+      version: 1,
+      canvas: changedPayload,
+    });
+    emitFromIframe({
+      type: "moss-canvas-design-changed",
+      version: 1,
+      canvas: {
+        ...changedPayload,
+        boards: [{ ...changedPayload.boards[0]!, x: 48 }],
+      },
+    });
+
+    await expect
+      .poll(() => items.get(created.page.id)!.page.revision, { timeout: 5_000 })
+      .toBeGreaterThan(revisionBeforeEdit);
+    await expect
+      .poll(() => document.querySelector("[data-save-state]")?.getAttribute("data-save-state"), {
+        timeout: 5_000,
+      })
+      .toBe("saved");
+
+    const persisted = parseDesignCanvas(items.get(created.page.id)!.data!);
+    expect(persisted.pages[0]?.name).toBe("首页流程");
+    expect(persisted.boards[0]).toMatchObject({
+      id: "hero",
+      name: "新版首屏",
+      x: 48,
+      y: 20,
+      html: "<div><h1>桥接更新标题</h1></div>",
+      tweaks: initialCanvas.boards[0]?.tweaks,
+      tweakValues: { accent: "#257DE0" },
+    });
+    expect(persisted.boards[0]?.radius).toBeUndefined();
+    expect(persisted.boards[0]?.print).toBeUndefined();
+    expect(persisted.boards[0]?.guides).toBeUndefined();
+    expect(persisted.system?.source).toBe(`builtin:${mossSystem.id}`);
+    expect(persisted.canvasMigration?.canvasProjectKey).toBe(expectedKey);
+    expect(persisted.canvasMigration?.backupRevision).toBe(1);
+    expect(persisted.notes.find((n) => n.id === "sticky-1")).toMatchObject({
+      text: "已改便签",
+      bold: true,
+    });
+    expect(persisted.notes.find((n) => n.id === "title-1")).toMatchObject({
+      text: "已改标题",
+      bold: true,
+    });
+    expect(persisted.notes.find((n) => n.id === "link-1")).toMatchObject({
+      text: "产品方案",
+      subtitle: "V2 草案",
+      href: "https://example.com/spec",
+    });
+
+    // 3. Emit moss-canvas-design-play -> opens DesignPlayer overlay, Escape closes it.
+    emitFromIframe({ type: "moss-canvas-design-play", version: 1, boardId: "hero" });
+    await expect.poll(() => document.querySelector("[data-design-player]")).not.toBeNull();
+    await expect
+      .poll(() => document.querySelector("[data-design-player] iframe")?.getAttribute("sandbox"))
+      .toBe("allow-scripts allow-forms");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await expect.poll(() => document.querySelector("[data-design-player]")).toBeNull();
   });
 });

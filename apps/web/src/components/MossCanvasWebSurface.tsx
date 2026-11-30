@@ -185,6 +185,20 @@ interface MossCanvasWebSurfaceProps {
     selectionText?: string;
     origin?: "toolbar" | "selection" | "comment";
   }) => void;
+  /** Default component kits offered by a newly opened document (e.g. `["design"]` for `kind: "design"`). */
+  readonly defaultKits?: readonly ("content" | "design")[];
+  /** Lossless DesignCanvas sync payload streamed into the unified canvas when hosting `kind: "design"`. */
+  readonly designSync?: {
+    readonly syncId: string;
+    readonly canvas: unknown;
+  } | null;
+  /** Live debounced snapshot emitted by the unified canvas after user edits on a `kind: "design"` item. */
+  readonly onDesignChange?: (snapshot: unknown) => void;
+  /** Triggered when the user clicks Play inside a `kind: "design"` unified canvas. */
+  readonly onDesignPlay?: (request: {
+    readonly shapeId?: string;
+    readonly boardId?: string;
+  }) => void;
 }
 
 function canvasFrame(
@@ -194,6 +208,7 @@ function canvasFrame(
   boardScope?: MossCanvasWebSurfaceProps["boardScope"],
   image?: MossCanvasImageFocus,
   returnSurface?: "images",
+  defaultKits?: readonly ("content" | "design")[],
 ): { src: string; token: string } | null {
   if (typeof window === "undefined") return null;
   const bridgeWsUrl = window.desktopBridge?.getWsUrl?.();
@@ -241,6 +256,7 @@ function canvasFrame(
     url.searchParams.set("moss_image_action", image.action ?? "edit");
   }
   if (returnSurface) url.searchParams.set("moss_return_surface", returnSurface);
+  if (defaultKits) url.searchParams.set("moss_default_kits", defaultKits.join(","));
   return { src: url.toString(), token };
 }
 
@@ -263,6 +279,10 @@ export function MossCanvasWebSurface({
   onImportStateChange,
   hostChrome,
   onAskDock,
+  defaultKits,
+  designSync,
+  onDesignChange,
+  onDesignPlay,
 }: MossCanvasWebSurfaceProps) {
   const boundary = useMossImagesAccountBoundary();
   const desktopTopBarWindowControlsGutterClassName =
@@ -299,6 +319,7 @@ export function MossCanvasWebSurface({
       cancelled = true;
     };
   }, [threadId, prepareThread]);
+  const defaultKitsKey = defaultKits ? defaultKits.join(",") : "";
   const connection = useMemo(
     () =>
       prepared
@@ -309,8 +330,10 @@ export function MossCanvasWebSurface({
             boardScope,
             image,
             returnSurface,
+            defaultKits,
           )
         : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       prepared,
       resolvedThread,
@@ -321,6 +344,7 @@ export function MossCanvasWebSurface({
       boardScope?.scopeSpaceId,
       image,
       returnSurface,
+      defaultKitsKey,
     ],
   );
   const src = connection?.src ?? null;
@@ -537,10 +561,30 @@ export function MossCanvasWebSurface({
   imageOpenCallback.current = onImageOpen;
   const askDockCallback = useRef(onAskDock);
   askDockCallback.current = onAskDock;
+  const designChangeCallback = useRef(onDesignChange);
+  designChangeCallback.current = onDesignChange;
+  const designPlayCallback = useRef(onDesignPlay);
+  designPlayCallback.current = onDesignPlay;
+  const [designBridgeReadyKey, setDesignBridgeReadyKey] = useState<string | null>(null);
+  useEffect(() => {
+    const target = frame.current;
+    if (!target || !src || !designSync) return;
+    if (!surfaceReady && designBridgeReadyKey !== frameKey) return;
+    target.contentWindow?.postMessage(
+      {
+        type: "moss-canvas-design-sync",
+        version: 1,
+        syncId: designSync.syncId,
+        canvas: designSync.canvas,
+      },
+      new URL(src).origin,
+    );
+  }, [frameKey, surfaceReady, designBridgeReadyKey, src, designSync]);
   // Told to the Canvas with its bootstrap: what this host handles itself.
   const hostCapabilities = [
     ...(onImageOpen ? [MOSS_CANVAS_IMAGE_OPEN_CAPABILITY] : []),
     ...(onAskDock ? ["ask-dock"] : []),
+    ...(onDesignPlay ? ["design-play"] : []),
   ];
   const hostCapabilitiesRef = useRef(hostCapabilities);
   hostCapabilitiesRef.current = hostCapabilities;
@@ -601,6 +645,7 @@ export function MossCanvasWebSurface({
   useEffect(() => {
     setReadyFrameKey(null);
     setBootstrappedFrameKey(null);
+    setDesignBridgeReadyKey(null);
     binding.current = null;
     latestSelection.current = null;
     selectionSequence.current = 0;
@@ -967,6 +1012,26 @@ export function MossCanvasWebSurface({
           ...(selectedShapeIds.length ? { selectedShapeIds } : {}),
           ...(selectionText ? { selectionText } : {}),
           ...(origin ? { origin } : {}),
+        });
+        return;
+      }
+      if (event.data?.type === "moss-canvas-design-ready" && event.data.version === 1) {
+        setDesignBridgeReadyKey(frameKey);
+        return;
+      }
+      if (
+        event.data?.type === "moss-canvas-design-changed" &&
+        event.data.version === 1 &&
+        event.data.canvas &&
+        typeof event.data.canvas === "object"
+      ) {
+        designChangeCallback.current?.(event.data.canvas);
+        return;
+      }
+      if (event.data?.type === "moss-canvas-design-play" && event.data.version === 1) {
+        designPlayCallback.current?.({
+          ...(typeof event.data.shapeId === "string" ? { shapeId: event.data.shapeId } : {}),
+          ...(typeof event.data.boardId === "string" ? { boardId: event.data.boardId } : {}),
         });
         return;
       }
