@@ -7,6 +7,7 @@ import "katex/dist/katex.min.css";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { z } from "zod/v4";
+import { IconButton } from "~/components/ui/icon-button";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon } from "~/lib/icons";
 import { inline } from "./oiuMarkdown";
 import { children, cx } from "./oiuStyle";
@@ -66,24 +67,24 @@ export const Carousel = defineComponent({
           ))}
         </div>
         {!edges.start && (
-          <button
-            type="button"
+          <IconButton
+            label="Previous"
+            size="icon-sm"
             className="iui-carousel-nav is-prev"
-            aria-label="Previous"
             onClick={() => page(-1)}
           >
-            <ChevronLeftIcon className="size-4" />
-          </button>
+            <ChevronLeftIcon />
+          </IconButton>
         )}
         {!edges.end && (
-          <button
-            type="button"
+          <IconButton
+            label="Next"
+            size="icon-sm"
             className="iui-carousel-nav is-next"
-            aria-label="Next"
             onClick={() => page(1)}
           >
-            <ChevronRightIcon className="size-4" />
-          </button>
+            <ChevronRightIcon />
+          </IconButton>
         )}
       </div>
     );

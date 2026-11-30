@@ -247,7 +247,7 @@ export function OnboardingDialog(props: {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup
-        showCloseButton
+        showCloseButton={false}
         initialFocus={primaryRef}
         className="h-[min(calc(600px*var(--app-ui-scale,1)),100%)] max-h-full max-w-[800px] has-[[data-onboarding-step=welcome]]:h-auto has-[[data-onboarding-step=done]]:h-auto"
       >

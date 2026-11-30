@@ -9,7 +9,8 @@ import type { BrowserTabState, ThreadId } from "@moss/contracts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { isBlankBrowserTabUrl } from "@moss/shared/browserSession";
 
-import { GlobeIcon, LoaderCircleIcon } from "~/lib/icons";
+import { GlobeIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { scrollTabIntoView } from "~/lib/tabStrip";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
@@ -31,7 +32,7 @@ function BrowserTabGlyph({ tab }: { tab: BrowserTabState }) {
   // A site without an icon (most dev servers) answers 404: fall back to the globe.
   const [failedIconUrl, setFailedIconUrl] = useState<string | null>(null);
   if (tab.isLoading) {
-    return <LoaderCircleIcon aria-hidden className="size-4 animate-spin text-muted-foreground" />;
+    return <Spinner decorative className="size-4 text-muted-foreground" />;
   }
   if (tab.faviconUrl && tab.faviconUrl !== failedIconUrl) {
     return (

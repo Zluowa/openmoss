@@ -12,6 +12,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "~/components/ui/dialog";
+import { Empty } from "~/components/ui/empty";
 import { useTranslation } from "~/localization";
 import type { MossRelease, MossReleaseGroupKind } from "~/whatsNew/mossReleases";
 import { useMossWhatsNew } from "~/whatsNew/useMossWhatsNew";
@@ -48,9 +49,7 @@ export function MossWhatsNewDialog({ open, onOpenChange, releases }: MossWhatsNe
         </DialogHeader>
         <DialogPanel className="!pt-4">
           {releases.length === 0 ? (
-            <p className="py-8 text-center text-ui text-muted-foreground">
-              {t("whatsNew.dialog.empty")}
-            </p>
+            <Empty>{t("whatsNew.dialog.empty")}</Empty>
           ) : (
             <div className="flex flex-col gap-5">
               {releases.map((release) => (

@@ -23,6 +23,7 @@ import {
   visibleMossMembershipPlans,
 } from "~/components/auth/MossMembershipPage.logic";
 import { Button } from "~/components/ui/button";
+import { Empty } from "~/components/ui/empty";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Tabs } from "~/components/ui/tabs";
 import { MossPayOrderDialog as MembershipOrderStatus } from "./MossPayOrderDialog";
@@ -420,9 +421,7 @@ export function MossMembershipPage({
                   ))}
                 </div>
               ) : (
-                <p className="py-20 text-center text-ui-lg text-muted-foreground" role="status">
-                  {t("mossPay.membership.noPlans")}
-                </p>
+                <Empty role="status">{t("mossPay.membership.noPlans")}</Empty>
               )}
             </section>
           ) : membershipLoading ? (

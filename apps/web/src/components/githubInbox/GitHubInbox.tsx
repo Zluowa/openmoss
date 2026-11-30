@@ -65,7 +65,6 @@ import {
 import { Skeleton } from "~/components/ui/skeleton";
 import { toastManager } from "~/components/ui/toast";
 import { useIsMobile } from "~/hooks/useMediaQuery";
-import { GitPullRequestIcon } from "~/lib/icons";
 import {
   attachPanelPointerOverlaySession,
   createPanelResizeOverlay,
@@ -319,13 +318,7 @@ function GitHubInlineUnavailableNotice({
 
 function DetailEmptyState() {
   const { t } = useTranslation();
-  // Quiet and centered; not a card.
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-1.5 px-6 text-center">
-      <GitPullRequestIcon aria-hidden className="mb-2 size-6 text-muted-foreground/60" />
-      <p className="m-0 text-ui-lg text-foreground">{t("codeReview.detail.emptyTitle")}</p>
-    </div>
-  );
+  return <Empty className="h-full">{t("codeReview.detail.emptyTitle")}</Empty>;
 }
 
 function GitHubInboxDetail({

@@ -22,6 +22,7 @@ import {
   useThreadPullRequests,
 } from "~/hooks/useThreadPullRequests";
 import { TerminalIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { isNewTaskShortcut } from "~/lib/newTaskShortcut";
 import { cn } from "~/lib/utils";
 import {
@@ -300,7 +301,13 @@ export default function TasksView() {
           {/* The page header names the page; the list starts right under it. */}
           <div className={cn("flex flex-col gap-ui-gap-lg pb-20", TASKS_LIST_COLUMN_CLASS_NAME)}>
             {isLoading && hasNoVisibleTasks ? (
-              <p className="px-3 text-ui-sm text-muted-foreground">Loading…</p>
+              <p
+                role="status"
+                className="flex items-center gap-2 px-3 text-ui-sm text-muted-foreground"
+              >
+                <Spinner decorative className="size-4" />
+                Loading…
+              </p>
             ) : null}
 
             {isError && hasNoVisibleTasks ? (

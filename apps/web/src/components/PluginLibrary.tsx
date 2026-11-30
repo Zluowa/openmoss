@@ -138,7 +138,6 @@ import {
   FolderIcon,
   MessageCircleIcon,
   PluginIcon,
-  RefreshCwIcon,
   Trash2,
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
@@ -157,6 +156,8 @@ import {
 } from "~/hooks/useDesktopTopBarGutter";
 import { Skeleton } from "./ui/skeleton";
 import { Spinner } from "./ui/spinner";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "./ui/alert";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Button } from "./ui/button";
 import {
   Menu as DropdownMenu,
@@ -947,12 +948,12 @@ function McpGlyph({ server }: { server: ProviderMcpServerDescriptor }) {
 
 function EmptyPanel({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-border/60 bg-background/40 px-5 py-6 text-center">
-      <div className="max-w-sm space-y-1">
-        <p className="text-ui-lg font-medium text-foreground">{title}</p>
-        {description ? <p className="text-ui-sm text-muted-foreground">{description}</p> : null}
-      </div>
-    </div>
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        {description ? <EmptyDescription>{description}</EmptyDescription> : null}
+      </EmptyHeader>
+    </Empty>
   );
 }
 
@@ -966,22 +967,20 @@ export function PluginBrowseEmptyState({
 
   if (onSignIn) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex items-center justify-between gap-3 text-base text-token-text-secondary"
-      >
-        <p>{t("skills.appsPage.empty.pluginsSignedOut")}</p>
-        <Button variant="outline" size="sm" onClick={onSignIn}>
-          {t("sidebar.accountMenu.signIn")}
-        </Button>
-      </div>
+      <Empty role="status" aria-live="polite">
+        {t("skills.appsPage.empty.pluginsSignedOut")}
+        <EmptyContent>
+          <Button variant="outline" size="sm" onClick={onSignIn}>
+            {t("sidebar.accountMenu.signIn")}
+          </Button>
+        </EmptyContent>
+      </Empty>
     );
   }
   return (
-    <div role="status" aria-live="polite" className="text-base text-token-text-secondary">
+    <Empty role="status" aria-live="polite">
       {t("skills.appsPage.empty.plugins")}
-    </div>
+    </Empty>
   );
 }
 
@@ -1000,16 +999,11 @@ function QueryErrorPanel({
   const description = pluginLibraryErrorMessage(error) ?? t("plugins.error.description");
 
   return (
-    <div
-      role="alert"
-      className="flex min-h-40 items-center justify-center rounded-xl border border-destructive/20 bg-destructive/5 px-5 py-6 text-center"
-    >
-      <div className="flex max-w-sm flex-col items-center gap-3">
-        <CircleAlertIcon className="size-5 text-destructive" />
-        <div className="space-y-1">
-          <p className="text-ui-lg font-medium text-foreground">{title}</p>
-          <p className="text-ui-sm text-muted-foreground">{description}</p>
-        </div>
+    <Alert variant="error">
+      <CircleAlertIcon aria-hidden="true" />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>{description}</AlertDescription>
+      <AlertAction>
         <Button
           variant="outline"
           size="sm"
@@ -1017,11 +1011,10 @@ function QueryErrorPanel({
           aria-busy={retrying || undefined}
           onClick={onRetry}
         >
-          <RefreshCwIcon className={cn("size-4", retrying && "animate-spin")} />
           {t("plugins.action.retry")}
         </Button>
-      </div>
-    </div>
+      </AlertAction>
+    </Alert>
   );
 }
 
@@ -1034,13 +1027,10 @@ function InlineWarning({
   title?: string | undefined;
 }) {
   return (
-    <div
-      title={title}
-      className="flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/6 px-3 py-2.5 text-ui-sm text-muted-foreground"
-    >
-      <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-500" />
-      <div>{children}</div>
-    </div>
+    <Alert variant="warning" role="status" title={title}>
+      <CircleAlertIcon aria-hidden="true" />
+      <AlertTitle>{children}</AlertTitle>
+    </Alert>
   );
 }
 
@@ -1060,27 +1050,21 @@ function PluginSourcesNotice({
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      role="status"
-      data-testid="plugin-sources-notice"
-      className="flex min-h-9 items-center gap-2 rounded-xl bg-foreground/[0.03] px-3 py-1.5 text-ui-sm text-muted-foreground"
-    >
-      {state === "loading" || retrying ? (
-        <Spinner className="size-3.5 shrink-0" />
-      ) : (
-        <CircleAlertIcon className="size-4 shrink-0" />
-      )}
-      <span className="min-w-0 flex-1">
+    <Alert role="status" data-testid="plugin-sources-notice">
+      {state === "loading" || retrying ? <Spinner /> : <CircleAlertIcon aria-hidden="true" />}
+      <AlertTitle>
         {state === "loading"
           ? t("plugins.catalog.loadingMore")
           : t("plugins.catalog.partialFailed")}
-      </span>
+      </AlertTitle>
       {state === "failed" ? (
-        <Button size="xs" variant="ghost" disabled={retrying} onClick={onRetry}>
-          {t("plugins.action.retry")}
-        </Button>
+        <AlertAction>
+          <Button size="sm" variant="outline" disabled={retrying} onClick={onRetry}>
+            {t("plugins.action.retry")}
+          </Button>
+        </AlertAction>
       ) : null}
-    </div>
+    </Alert>
   );
 }
 

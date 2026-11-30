@@ -13,7 +13,9 @@ import type {
 } from "@moss/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { Spinner } from "./ui/spinner";
 import { Switch } from "./ui/switch";
 import { Tabs } from "./ui/tabs";
@@ -218,16 +220,15 @@ function Row({ row }: { row: ManagementRow }) {
           />
         )}
         {row.onOpen ? (
-          <button
-            type="button"
-            aria-label={moreActionsLabel}
-            title={moreActionsLabel}
+          <IconButton
+            label={moreActionsLabel}
+            tooltip={moreActionsLabel}
+            size="icon-sm"
             data-plugin-library-focus-key={`manage:${row.key}:overflow`}
             onClick={(event) => row.onOpen?.(event.currentTarget)}
-            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ChevronRightIcon aria-hidden="true" className="size-4" />
-          </button>
+            <ChevronRightIcon aria-hidden="true" />
+          </IconButton>
         ) : null}
       </div>
     </div>
@@ -311,28 +312,27 @@ function CenterState({
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      className="flex min-h-40 flex-col items-center justify-center gap-3 px-5 py-8 text-center"
-      {...(loading ? { role: "status" } : {})}
-    >
-      {loading ? <Spinner aria-hidden="true" className="size-4 text-muted-foreground" /> : null}
-      <div>
-        <p className="text-ui-lg font-medium text-foreground">{title}</p>
-        {description ? (
-          <p className="mt-1 text-ui-sm text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
-      {onRetry ? (
-        <Button variant="outline" size="sm" disabled={retrying} onClick={onRetry}>
-          {t("plugins.action.retry")}
-        </Button>
+    <Empty {...(loading ? { role: "status" } : {})}>
+      {loading ? <Spinner aria-hidden="true" className="size-4" /> : null}
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        {description ? <EmptyDescription>{description}</EmptyDescription> : null}
+      </EmptyHeader>
+      {onRetry || onSignIn ? (
+        <EmptyContent>
+          {onRetry ? (
+            <Button variant="outline" size="sm" disabled={retrying} onClick={onRetry}>
+              {t("plugins.action.retry")}
+            </Button>
+          ) : null}
+          {onSignIn ? (
+            <Button variant="outline" size="sm" onClick={onSignIn}>
+              {t("sidebar.accountMenu.signIn")}
+            </Button>
+          ) : null}
+        </EmptyContent>
       ) : null}
-      {onSignIn ? (
-        <Button variant="outline" size="sm" onClick={onSignIn}>
-          {t("sidebar.accountMenu.signIn")}
-        </Button>
-      ) : null}
-    </div>
+    </Empty>
   );
 }
 

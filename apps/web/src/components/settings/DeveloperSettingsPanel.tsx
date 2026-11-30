@@ -24,6 +24,7 @@ import {
   SettingsEmptyState,
   SettingsSectionShell,
 } from "~/components/settings/SettingsPanelPrimitives";
+import { Alert, AlertAction, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -372,19 +373,19 @@ export function DeveloperSettingsPanel({
 
   if (keysQuery.isError) {
     return (
-      <SettingsEmptyState layout="block" tone="destructive">
-        <div className="flex flex-col items-center gap-3">
-          <span>
-            {keysQuery.error instanceof Error
-              ? keysQuery.error.message
-              : t("settings.developer.creditsTitle")}
-          </span>
+      <Alert variant="error">
+        <CircleAlertIcon aria-hidden="true" />
+        <AlertTitle>
+          {keysQuery.error instanceof Error
+            ? keysQuery.error.message
+            : t("settings.developer.creditsTitle")}
+        </AlertTitle>
+        <AlertAction>
           <Button size="sm" variant="outline" onClick={() => void keysQuery.refetch()}>
-            <RotateCcwIcon className="size-3.5" />
             {t("settings.developer.refresh")}
           </Button>
-        </div>
-      </SettingsEmptyState>
+        </AlertAction>
+      </Alert>
     );
   }
 
@@ -480,13 +481,10 @@ export function DeveloperSettingsPanel({
           </div>
 
           {isExhausted ? (
-            <div
-              data-testid="developer-exhausted-alert"
-              className="mt-4 flex items-center gap-2 rounded-control border border-destructive/30 bg-destructive/5 px-3 py-2 text-caption text-destructive"
-            >
-              <CircleAlertIcon className="size-4 shrink-0" />
-              <span>{t("settings.developer.exhaustedAlert")}</span>
-            </div>
+            <Alert variant="error" className="mt-4" data-testid="developer-exhausted-alert">
+              <CircleAlertIcon aria-hidden="true" />
+              <AlertTitle>{t("settings.developer.exhaustedAlert")}</AlertTitle>
+            </Alert>
           ) : null}
 
           <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border/60 pt-4 sm:grid-cols-4">
@@ -555,7 +553,7 @@ export function DeveloperSettingsPanel({
         ) : null}
 
         {state.keys.length === 0 ? (
-          <SettingsEmptyState layout="block">
+          <SettingsEmptyState>
             <span data-testid="developer-empty-keys">{t("settings.developer.noKeys")}</span>
           </SettingsEmptyState>
         ) : (
@@ -742,9 +740,7 @@ export function DeveloperSettingsPanel({
 
       <SettingsSectionShell title={t("settings.developer.ledgerHeading")}>
         {state.recentLedger.length === 0 ? (
-          <SettingsEmptyState layout="status">
-            {t("settings.developer.noLedger")}
-          </SettingsEmptyState>
+          <SettingsEmptyState>{t("settings.developer.noLedger")}</SettingsEmptyState>
         ) : (
           <SettingsCard>
             {state.recentLedger.slice(0, 8).map((entry: MossDeveloperLedgerEntry) => (

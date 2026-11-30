@@ -3369,7 +3369,7 @@ const EN_TRANSLATIONS = {
   "settings.ssh.title": "SSH connections",
   "settings.ssh.add": "Add SSH connection",
   "settings.ssh.desktopOnly": "Available in the Moss desktop app",
-  "settings.ssh.empty": "Connect to a remote device over SSH.",
+  "settings.ssh.empty": "No SSH connections yet",
   "settings.ssh.loading": "Loading connections…",
   "settings.ssh.retry": "Retry",
   "settings.ssh.disconnected": "Not connected",
@@ -3682,8 +3682,7 @@ const EN_TRANSLATIONS = {
   "settings.usage.activity.sessionsCount": "{count} sessions",
   "settings.usage.personal.title": "Provider usage",
   "settings.usage.personal.emptyTitle": "No personal CLI accounts connected",
-  "settings.usage.personal.emptyDescription":
-    "Sign in to Codex, Claude, or another CLI in Settings → Models & agents to track its own limits here.",
+  "settings.usage.personal.emptyDescription": "Accounts you sign in to appear here",
   "settings.usage.personal.defaultAccount": "Default account",
   "settings.usage.rings.title": "Sidebar usage rings",
   "settings.usage.rings.toggleAria": "Show {name} usage at the bottom of the sidebar",
@@ -3699,7 +3698,7 @@ const EN_TRANSLATIONS = {
     "Open the details below the limits. When off, they stay behind the Details toggle; your last toggle also updates this preference.",
   "settings.usage.popovers.bankedResetsTitle": "Banked resets",
   "settings.usage.popovers.bankedResetsDescription": "Include Codex banked resets in the details.",
-  "settings.usage.popovers.creditsTokensTitle": "Credits and token totals",
+  "settings.usage.popovers.creditsTokensTitle": "Credits and totals",
   "settings.usage.popovers.creditsTokensDescription":
     "Include credit balances and recent token totals (24h, 7d, 30d) in the details.",
   "settings.usage.tabs.label": "Usage view",
@@ -3720,7 +3719,7 @@ const EN_TRANSLATIONS = {
   "settings.usage.analytics.retry": "Try again",
   "settings.usage.analytics.loading": "Loading usage…",
   "settings.usage.analytics.empty.title": "No usage in this period",
-  "settings.usage.analytics.empty.moss": "Chats you run in Moss show up here as they use tokens.",
+  "settings.usage.analytics.empty.moss": "Chats you run in Moss appear here",
   "settings.usage.analytics.empty.computer":
     "Chats in Moss and Claude Code or Codex sessions on this computer show up here.",
   "settings.usage.analytics.change": "{arrow} {percent}% vs previous period",
@@ -3983,8 +3982,6 @@ const EN_TRANSLATIONS = {
   "settings.resetSettingToDefault": "Reset {label} to default",
 
   "settings.general.composerPrediction.title": "Show predictions",
-  "settings.general.composerPrediction.description":
-    "Suggests your next message in gray; Tab puts it in.",
   "settings.general.composerPrediction.resetLabel": "show predictions",
   "settings.general.composerPrediction.aria": "Show predictions",
 
@@ -7594,7 +7591,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "settings.ssh.title": "SSH 连接",
   "settings.ssh.add": "添加 SSH 连接",
   "settings.ssh.desktopOnly": "在 Moss 桌面版中可用",
-  "settings.ssh.empty": "通过 SSH 连接到远程设备。",
+  "settings.ssh.empty": "还没有 SSH 连接",
   "settings.ssh.loading": "正在加载连接…",
   "settings.ssh.retry": "重试",
   "settings.ssh.disconnected": "未连接",
@@ -7874,7 +7871,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "settings.usage.analytics.retry": "重试",
   "settings.usage.analytics.loading": "正在加载用量…",
   "settings.usage.analytics.empty.title": "这段时间没有用量",
-  "settings.usage.analytics.empty.moss": "在 Moss 里运行的对话用到令牌后会显示在这里。",
+  "settings.usage.analytics.empty.moss": "在 Moss 里的对话会显示在这里",
   "settings.usage.analytics.empty.computer":
     "Moss 里的对话，以及这台电脑上的 Claude Code 和 Codex 会话，会显示在这里。",
   "settings.usage.analytics.change": "比上一段 {arrow} {percent}%",
@@ -7946,8 +7943,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "settings.usage.activity.sessionsCount": "{count} 次会话",
   "settings.usage.personal.title": "个人模型账号限额",
   "settings.usage.personal.emptyTitle": "尚未连接个人模型账号",
-  "settings.usage.personal.emptyDescription":
-    "在「设置 → 模型与智能体」登录个人 Codex、Claude 等账号后，这里会独立显示它们的剩余限额。",
+  "settings.usage.personal.emptyDescription": "登录的个人账号会显示在这里",
   "settings.usage.personal.defaultAccount": "默认账号",
   "settings.usage.rings.title": "侧边栏用量圆环",
   "settings.usage.rings.toggleAria": "在侧边栏底部显示 {name} 用量",
@@ -7962,7 +7958,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
     "打开用量浮窗时直接展开限额下方的详情；关闭后需点击「详情」展开。",
   "settings.usage.popovers.bankedResetsTitle": "已存重置次数",
   "settings.usage.popovers.bankedResetsDescription": "在详情中显示 Codex 已存储的限额重置次数。",
-  "settings.usage.popovers.creditsTokensTitle": "额度与令牌汇总",
+  "settings.usage.popovers.creditsTokensTitle": "额度与用量汇总",
   "settings.usage.popovers.creditsTokensDescription":
     "在详情中显示额度明细以及近 24 小时、7 天、30 天的令牌汇总。",
   "settings.account.entry.accountHeading": "Moss 账号",
@@ -8165,7 +8161,6 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "settings.resetSettingToDefault": "将{label}重置为默认值",
 
   "settings.general.composerPrediction.title": "显示预测消息",
-  "settings.general.composerPrediction.description": "用灰字预测下一条消息，按 Tab 填入。",
   "settings.general.composerPrediction.resetLabel": "显示预测消息",
   "settings.general.composerPrediction.aria": "显示预测消息",
 

@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { IconButton } from "../ui/icon-button";
 
 export type DeviceRailAction = "home" | "screenshot" | "record" | "rotate" | "shutdown" | "detach";
 
@@ -101,38 +101,28 @@ export function DeviceControlRail(props: {
                   : null;
 
             return (
-              <Tooltip key={item.id}>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      disabled={props.disabled}
-                      aria-label={label}
-                      {...(pressed === null ? {} : { "aria-pressed": pressed })}
-                      onClick={() => props.onAction(item.id)}
-                      className={cn(
-                        "flex size-7 cursor-interaction items-center justify-center rounded-control outline-none",
-                        "transition-colors duration-220 motion-reduce:transition-none",
-                        "hover:bg-[var(--color-background-button-secondary-hover)] hover:text-foreground",
-                        "focus-visible:ring-1 focus-visible:ring-ring/60",
-                        "disabled:pointer-events-none disabled:opacity-40",
-                        // A recording in progress is the one state worth
-                        // colouring: it keeps costing disk until it is stopped.
-                        isRecordStop
-                          ? "bg-destructive/12 text-destructive hover:bg-destructive/20 hover:text-destructive"
-                          : pressed
-                            ? "bg-[var(--color-background-button-secondary-hover)] text-foreground"
-                            : "text-muted-foreground",
-                      )}
-                    >
-                      <Icon className="size-4" />
-                    </button>
-                  }
-                />
-                <TooltipPopup side="top" sideOffset={6}>
-                  {item.shortcut ? `${label}  ${item.shortcut}` : label}
-                </TooltipPopup>
-              </Tooltip>
+              <IconButton
+                key={item.id}
+                label={label}
+                tooltip={item.shortcut ? `${label}  ${item.shortcut}` : label}
+                size="icon-sm"
+                disabled={props.disabled}
+                {...(pressed === null
+                  ? {}
+                  : {
+                      "aria-pressed": pressed,
+                      "data-pressed": pressed && !isRecordStop ? "" : undefined,
+                    })}
+                onClick={() => props.onAction(item.id)}
+                className={cn(
+                  // A recording in progress is the one state worth
+                  // colouring: it keeps costing disk until it is stopped.
+                  isRecordStop &&
+                    "bg-destructive/12 text-destructive [:hover,[data-pressed]]:bg-destructive/20 [:hover,[data-pressed]]:text-destructive",
+                )}
+              >
+                <Icon />
+              </IconButton>
             );
           })}
         </div>

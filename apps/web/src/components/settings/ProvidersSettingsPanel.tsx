@@ -1509,12 +1509,6 @@ function ProviderAccountsControl(props: {
           )}
         </div>
 
-        {status.detail && status.tone !== "ready" && status.tone !== "idle" ? (
-          <div className="border-b border-border/70 px-3 py-2 text-ui-sm text-muted-foreground">
-            {status.detail}
-          </div>
-        ) : null}
-
         <ProviderAccountEditorSection title="Identity">
           <div className="space-y-3">
             <div className="space-y-1">
@@ -2357,6 +2351,11 @@ export function ProvidersSettingsPanel({
         onOpenUnified={(id) => setSelection({ kind: "unified", id })}
         onOpenCli={(provider) => setSelection({ kind: "cli", provider })}
         onOpenPreferences={() => setSelection({ kind: "preferences" })}
+        onOpenGuide={(provider) => {
+          const option = providerVisibilityOptionsByProvider.get(provider);
+          if (option)
+            void openProviderGuide(option.setupDocsHref, t("settings.providers.setupGuideFailed"));
+        }}
       />
     );
   }

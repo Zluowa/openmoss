@@ -51,7 +51,7 @@ export function providerAccountStatusSummary(input: {
     return { tone: "error", headline: "Unavailable", detail };
   }
   if (status.authStatus === "unauthenticated") {
-    return { tone: "warning", headline: "Not authenticated", detail };
+    return { tone: "warning", headline: "Not signed in", detail };
   }
   if (status.status === "error") {
     return { tone: "error", headline: "Unavailable", detail };

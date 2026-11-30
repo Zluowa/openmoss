@@ -1,4 +1,5 @@
 import { Button } from "~/components/ui/button";
+import { IconButton } from "~/components/ui/icon-button";
 import {
   useCallback,
   useEffect,
@@ -310,28 +311,27 @@ export function PresentationReader({
           {fileName.replace(/\.pptx$/i, "")}
         </span>
         {onAnnotate ? (
-          <button
-            type="button"
-            className="presentation-toolbar-button"
-            aria-label="Annotate slide"
+          <IconButton
+            label="Annotate slide"
+            size="icon-sm"
             aria-pressed={annotationMode}
+            data-pressed={annotationMode ? "" : undefined}
             onClick={() => {
               setAnnotationMode((value) => !value);
               setAnnotation(null);
             }}
           >
-            <MessageCircleIcon className="size-4" />
-          </button>
+            <MessageCircleIcon />
+          </IconButton>
         ) : null}
         {!stacked ? <PresentationZoom zoom={zoom} fit={fit} onChange={setZoom} /> : null}
-        <a
-          className="presentation-toolbar-button"
-          href={downloadUrl}
-          download={fileName}
-          aria-label="Download presentation"
+        <IconButton
+          label="Download presentation"
+          size="icon-sm"
+          render={<a href={downloadUrl} download={fileName} />}
         >
-          <DownloadIcon className="size-4" />
-        </a>
+          <DownloadIcon />
+        </IconButton>
         <OpenInPicker
           openInTarget={openInTarget}
           labelMode="always"
@@ -537,13 +537,9 @@ export function PresentationReader({
           >
             <div className="flex items-center justify-between gap-2 text-ui-sm text-muted-foreground">
               <span>Slide {active + 1}</span>
-              <button
-                type="button"
-                aria-label="Close annotation"
-                onClick={() => setAnnotation(null)}
-              >
-                <XIcon className="size-4" />
-              </button>
+              <IconButton label="Close annotation" onClick={() => setAnnotation(null)}>
+                <XIcon />
+              </IconButton>
             </div>
             <textarea
               aria-label="Annotation"

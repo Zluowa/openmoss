@@ -19,7 +19,8 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
 import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
 import { Input } from "~/components/ui/input";
-import { CheckIcon, LoaderCircleIcon } from "~/lib/icons";
+import { CheckIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { isRpcCapacityExceededError, runWithRpcCapacityWait } from "~/lib/expensiveReadRetry";
 import { useReportRunningImport } from "~/lib/runningImportsStore";
 import { cn } from "~/lib/utils";
@@ -349,7 +350,7 @@ export function ProjectImportPanel(props: {
     <div className="flex min-h-0 flex-1 flex-col gap-3 text-ui sm:text-ui">
       {scanning && !catalog ? (
         <p aria-live="polite" className="flex items-center gap-2 text-muted-foreground">
-          <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
+          <Spinner decorative className="size-4" />
           Looking for conversations from your agents…
         </p>
       ) : null}
@@ -497,7 +498,7 @@ export function ProjectImportPanel(props: {
       ) : null}
       {running ? (
         <p role="status" aria-live="polite" className="flex items-center gap-2">
-          <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
+          <Spinner decorative className="size-4" />
           {`Importing ${progress?.current ?? 0} of ${progress?.total ?? 0}`}
           <button
             type="button"

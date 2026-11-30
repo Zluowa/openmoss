@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { type TimestampFormat } from "../appSettings";
+import { Empty } from "./ui/empty";
 import { DisclosureChevron } from "./ui/DisclosureChevron";
 import { DisclosureRegion } from "./ui/DisclosureRegion";
 import { ScrollArea } from "./ui/scroll-area";
 import ChatMarkdown from "./ChatMarkdown";
-import { CheckIcon, ListTodoIcon, LoaderIcon } from "~/lib/icons";
+import { CheckIcon, ListTodoIcon } from "~/lib/icons";
+import { LiveStatusSpinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 import type { ActiveTaskListState } from "../session-logic";
 import type { LatestProposedPlanState } from "../session-logic";
@@ -24,7 +26,7 @@ function stepStatusIcon(status: string): React.ReactNode {
   if (status === "inProgress") {
     return (
       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-accent-blue)_15%,transparent)] text-[var(--color-accent-blue)]">
-        <LoaderIcon className="size-3 animate-spin" />
+        <LiveStatusSpinner className="size-3" />
       </span>
     );
   }
@@ -161,12 +163,7 @@ const PlanSidebar = function PlanSidebar({
 
           {/* Empty state */}
           {!activeTaskList && !planMarkdown ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-ui-lg text-muted-foreground/40">No active plan yet.</p>
-              <p className="mt-1 text-ui-sm text-muted-foreground/30">
-                Plans will appear here when generated.
-              </p>
-            </div>
+            <Empty>Plans will appear here when generated.</Empty>
           ) : null}
         </div>
       </ScrollArea>

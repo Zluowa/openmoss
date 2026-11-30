@@ -13,6 +13,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "~/components/ui/dialog";
+import { Empty } from "~/components/ui/empty";
 import { Input } from "~/components/ui/input";
 import { cn } from "~/lib/utils";
 import { ShortcutKbd } from "./ui/kbd";
@@ -115,9 +116,7 @@ function ShortcutsDialogContent(props: {
             ))}
           </div>
         ) : (
-          <div className="px-6 py-10 text-center text-ui leading-snug text-muted-foreground">
-            No shortcuts match &ldquo;{query}&rdquo;.
-          </div>
+          <Empty>No shortcuts match &ldquo;{query}&rdquo;.</Empty>
         )}
       </DialogPanel>
     </>

@@ -21,7 +21,8 @@ type IconButtonProps = Omit<ComponentProps<typeof Button>, "aria-label" | "child
   children: ReactNode;
 };
 
-// Keeps the accessible label, optional browser title, and tooltip wiring identical everywhere.
+// Keeps the accessible label and tooltip wiring identical everywhere. A `title` is shown as the
+// shared tooltip, never as the browser's own hint box.
 const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   {
     label,
@@ -41,6 +42,9 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
   const tooltipSide = tooltipSideProp ?? "top";
   const size = sizeProp === undefined ? "icon-xs" : sizeProp;
   const variant = variantProp === undefined ? "ghost" : variantProp;
+  if (tooltip === undefined && typeof title === "string" && title) {
+    tooltip = title;
+  }
   if (tooltip === undefined || tooltip === null) {
     return (
       <Button
@@ -49,7 +53,6 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
         aria-label={label}
         className={cn("[&_svg,&_[data-slot=central-icon]]:mx-0", className)}
         size={size}
-        title={title}
         variant={variant}
       >
         {children}
@@ -69,7 +72,6 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
             aria-label={label}
             className={cn("[&_svg,&_[data-slot=central-icon]]:mx-0", className)}
             size={size}
-            title={title}
             variant={variant}
           />
         }

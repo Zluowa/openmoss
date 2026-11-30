@@ -12,6 +12,7 @@ import { useComposerThreadDraft, useComposerDraftStore } from "~/composerDraftSt
 import { useSidebar } from "~/components/ui/sidebar";
 import { Button } from "~/components/ui/button";
 import { ArrowLeftIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import ChatMarkdown from "~/components/ChatMarkdown";
 import type { TurnFileWindow } from "~/lib/threadOutputFileTimes";
 import { VisualFollowUpContext } from "~/lib/visualFollowUp";
@@ -208,7 +209,12 @@ export function MossbotRoomConversation({ roomId }: { roomId: string }) {
           onKeyDownCapture={scroll.onUserScrollIntent}
         >
           <div className="chat-messages mx-auto flex max-w-3xl flex-col gap-4">
-            {query.isPending && <p className="text-ui text-muted-foreground">{t("Loading…")}</p>}
+            {query.isPending && (
+              <p role="status" className="flex items-center gap-2 text-ui text-muted-foreground">
+                <Spinner decorative className="size-4" />
+                {t("Loading…")}
+              </p>
+            )}
             {query.isError && (
               <p role="alert" className="text-ui text-destructive">
                 {errorText(query.error)}

@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { RealtimeVoiceOrb } from "~/components/chat/RealtimeVoiceOrb";
+import { IconButton } from "~/components/ui/icon-button";
 import { realtimeVoiceDisplayName } from "~/lib/realtimeVoicePreferences";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
@@ -196,28 +197,26 @@ export function RealtimeVoicePreviewPicker({
       />
 
       <div className="mt-3 flex items-center gap-6">
-        <button
-          type="button"
-          aria-label="Previous voice"
-          className="inline-flex cursor-interaction items-center justify-center rounded-full p-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring/70 disabled:cursor-default disabled:opacity-40"
+        <IconButton
+          label="Previous voice"
+          size="icon"
           disabled={voices.length < 2}
           onClick={() => selectVoice(selectedIndex - 1)}
         >
-          <ChevronLeftIcon aria-hidden="true" className="size-4" />
-        </button>
+          <ChevronLeftIcon aria-hidden="true" />
+        </IconButton>
         <div className="flex w-56 flex-col gap-1">
           <p className="text-xl font-medium">{realtimeVoiceDisplayName(selectedVoice, locale)}</p>
           <p className="text-ui-lg text-muted-foreground">{selectedVoice.description}</p>
         </div>
-        <button
-          type="button"
-          aria-label="Next voice"
-          className="inline-flex cursor-interaction items-center justify-center rounded-full p-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring/70 disabled:cursor-default disabled:opacity-40"
+        <IconButton
+          label="Next voice"
+          size="icon"
           disabled={voices.length < 2}
           onClick={() => selectVoice(selectedIndex + 1)}
         >
-          <ChevronRightIcon aria-hidden="true" className="size-4" />
-        </button>
+          <ChevronRightIcon aria-hidden="true" />
+        </IconButton>
       </div>
 
       {previewMessage ? (

@@ -10,7 +10,8 @@ import type { ServerLocalServerProcess } from "@moss/contracts";
 import { localServerOpenUrl, localServerPrimaryLabel } from "@moss/shared/localServers";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
-import { LoaderCircleIcon, PlayOutlineIcon, ServerIcon, StopIcon } from "~/lib/icons";
+import { PlayOutlineIcon, ServerIcon, StopIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 
@@ -40,9 +41,9 @@ function RowStatus({ state }: { state: LaunchServerRow["state"] }) {
   const { t } = useTranslation();
   if (state === "starting") {
     return (
-      <LoaderCircleIcon
+      <Spinner
         aria-label={t("browser.servers.starting")}
-        className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+        className="size-3.5 shrink-0 text-muted-foreground"
       />
     );
   }
@@ -64,7 +65,7 @@ function rowActionLabel(
 
 function RowActionGlyph({ row }: { row: LaunchServerRow }) {
   if (row.state === "starting" && !row.run) {
-    return <LoaderCircleIcon aria-hidden className="size-4 animate-spin" />;
+    return <Spinner decorative className="size-4" />;
   }
   if (row.state !== "idle" && launchServerRowStoppable(row)) {
     return <StopIcon aria-hidden className="size-3.5" />;
@@ -185,9 +186,9 @@ export function LaunchServersPage(props: {
             ) : null}
           </div>
         ) : servers.loading ? (
-          <LoaderCircleIcon
+          <Spinner
             aria-label={t("environment.localServers.scanning")}
-            className="size-5 animate-spin text-muted-foreground/60"
+            className="size-5 text-muted-foreground/60"
           />
         ) : null}
       </div>

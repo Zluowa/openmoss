@@ -5,7 +5,9 @@ import { SSH_SETTINGS_TARGET } from "~/connectionSettingsNavigation";
 import type { SshConfigHost, SshConnection, SshConnectionState } from "@moss/contracts";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPopup";
+import { Alert, AlertAction, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { EmptyContent } from "~/components/ui/empty";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Spinner } from "~/components/ui/spinner";
 import { StatusDot } from "~/components/ui/status-chip";
@@ -35,14 +37,13 @@ import {
   InfoIcon,
   PencilIcon,
   RefreshCwIcon,
-  ServerIcon,
   SettingsIcon,
   TrashCanIcon,
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { useTranslation, type TranslationKey } from "~/localization";
 import { LARGE_DIALOG_TITLE_CLASS_NAME } from "~/surfaceStyles";
-import { SettingsCard } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
 import { SshConnectionEditor } from "./SshConnectionEditor";
 import {
   SSH_ERROR_KEYS,
@@ -363,43 +364,40 @@ export function SshConnectionsSettingsPanel({ active = true }: { readonly active
         <p className="text-ui text-muted-foreground">{t("settings.ssh.desktopOnly")}</p>
       ) : null}
       {notice ? (
-        <p role="status" className="text-ui text-muted-foreground">
-          {notice}
-        </p>
+        <Alert role="status">
+          <AlertTitle>{notice}</AlertTitle>
+        </Alert>
       ) : null}
       {visibleError ? (
-        <div role="alert" className="flex items-center gap-2 text-ui text-destructive">
-          <span>{t(visibleError)}</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              setError(null);
-              void refresh();
-            }}
-          >
-            {t("settings.ssh.refresh")}
-          </Button>
-        </div>
+        <Alert variant="error">
+          <AlertTitle>{t(visibleError)}</AlertTitle>
+          <AlertAction>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setError(null);
+                void refresh();
+              }}
+            >
+              {t("settings.ssh.refresh")}
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : null}
       {loading ? (
         <p role="status" className="text-ui text-muted-foreground">
           {t("settings.ssh.loading")}
         </p>
       ) : connections.length === 0 ? (
-        <SettingsCard>
-          <div className="flex min-h-44 flex-col items-center justify-center gap-4 p-7 text-center">
-            <div aria-hidden className="flex items-center gap-2 text-muted-foreground">
-              <DeviceLaptopIcon className="size-7" />
-              <EllipsisIcon className="size-4" />
-              <ServerIcon className="size-7" />
-            </div>
-            <p className="text-ui text-muted-foreground">{t("settings.ssh.empty")}</p>
+        <SettingsEmptyState>
+          {t("settings.ssh.empty")}
+          <EmptyContent>
             <Button size="sm" disabled={!api} onClick={openPicker}>
               {t("settings.ssh.addShort")}
             </Button>
-          </div>
-        </SettingsCard>
+          </EmptyContent>
+        </SettingsEmptyState>
       ) : (
         <SettingsCard>
           {connections.map((state) => {

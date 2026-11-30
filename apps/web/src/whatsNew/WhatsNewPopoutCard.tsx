@@ -10,6 +10,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { XIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { MossLogo } from "~/components/MossLogo";
+import { IconButton } from "~/components/ui/icon-button";
 
 import type { WhatsNewEntry } from "./logic";
 
@@ -121,22 +122,17 @@ export function WhatsNewPopoutCard({
       >
         {/* Close button. `stopPropagation` so dismissing doesn't also fire
             the card's onOpen handler. */}
-        <button
-          type="button"
-          aria-label="Dismiss What's new"
+        <IconButton
+          label="Dismiss What's new"
+          size="icon-sm"
           onClick={(event) => {
             event.stopPropagation();
             onDismiss();
           }}
-          className={cn(
-            "absolute end-2.5 top-2.5 z-10 inline-flex size-7 items-center justify-center rounded-full",
-            "text-muted-foreground/80 transition-colors",
-            "hover:bg-[var(--sidebar-accent)] hover:text-foreground",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-          )}
+          className="absolute end-2.5 top-2.5 z-10"
         >
-          <XIcon className="size-4" />
-        </button>
+          <XIcon />
+        </IconButton>
 
         {/* Hero band: screenshot when the entry supplies one, otherwise a
             branded gradient + icon so every release still gets a polished

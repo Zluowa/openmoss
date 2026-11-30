@@ -12,11 +12,11 @@ import {
   SETTINGS_CARD_ROW_CLASS_NAME,
   SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME,
   SETTINGS_CARD_ROW_TITLE_CLASS_NAME,
-  SETTINGS_EMPTY_STATE_CLASS_NAME,
   SETTINGS_PANEL_SECTION_CLASS_NAME,
   SETTINGS_SECTION_LABEL_CLASS_NAME,
   SETTINGS_STACKED_ROWS_DIVIDER_CLASS_NAME,
 } from "~/settingsPanelStyles";
+import { Empty } from "~/components/ui/empty";
 import { SelectPopup } from "~/components/ui/select";
 import { composerPickerMenuShellClassName } from "~/components/chat/composerPickerSize";
 
@@ -92,39 +92,19 @@ export function SettingsSection({ title, children }: { title: string; children: 
 }
 
 /**
- * Dashed placeholder block for "nothing here yet" / "nothing matched" / status copy.
- * `layout` picks the two shapes in use: a one-line left-aligned status strip, or a
- * taller centered empty block. `tone` switches to the destructive treatment for
- * failures (worktree load errors).
+ * The settings empty state is the shared {@link Empty}: one quiet line saying what will appear
+ * here (an action, if any, goes in `EmptyContent`). Failures are not empty states; they use
+ * `Alert`. `layout` is still accepted from older call sites and no longer changes the shape.
  */
 export function SettingsEmptyState({
-  layout: layoutProp,
-  tone: toneProp,
   className,
   children,
 }: {
   layout?: "block" | "status";
-  tone?: "muted" | "destructive";
   className?: string;
   children: ReactNode;
 }) {
-  const layout = layoutProp ?? "block";
-  const tone = toneProp ?? "muted";
-  return (
-    <div
-      className={cn(
-        SETTINGS_EMPTY_STATE_CLASS_NAME,
-        "px-4 text-ui leading-snug",
-        layout === "block" ? "py-10 text-center" : "py-6",
-        tone === "destructive"
-          ? "border-destructive/30 bg-destructive/5 text-destructive"
-          : "text-muted-foreground",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <Empty className={className}>{children}</Empty>;
 }
 
 /** Frosted select dropdown panel with settings `rounded-control` chrome. */

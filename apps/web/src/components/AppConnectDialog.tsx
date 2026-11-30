@@ -15,7 +15,8 @@ import {
   buildAppManageUrl,
   resolveStartedAppConnection,
 } from "~/lib/appToolsModel";
-import { AppsIcon, CircleCheckIcon, ExternalLinkIcon, RefreshCwIcon } from "~/lib/icons";
+import { AppsIcon, CircleCheckIcon, ExternalLinkIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { OpenAI } from "./Icons";
 import { Button } from "./ui/button";
 import {
@@ -144,7 +145,7 @@ export function AppConnectDialog({
   const approvedByAdmin = connector !== null && !disabledByAdmin;
   const connectionStatus = loading ? (
     <span className="flex items-center justify-center gap-2">
-      <RefreshCwIcon className="size-4 animate-spin" />
+      <Spinner decorative className="size-4" />
       {t("settings.mcp.appConnectModal.loading")}
     </span>
   ) : error !== null ? (

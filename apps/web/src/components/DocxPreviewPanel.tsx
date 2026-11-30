@@ -2,14 +2,8 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { isLocalAbsolutePath, joinWorkspaceRelativePath } from "@moss/shared/path";
 
 import { basenameOfPath } from "~/file-icons";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  DownloadIcon,
-  EyeIcon,
-  Loader2Icon,
-  TriangleAlertIcon,
-} from "~/lib/icons";
+import { CheckIcon, ChevronDownIcon, DownloadIcon, EyeIcon, TriangleAlertIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { buildLocalImageUrl } from "~/lib/localImageUrls";
 import { cn } from "~/lib/utils";
 
@@ -430,10 +424,7 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
       </div>
       {state === "loading" ? (
         <div className="absolute inset-0 flex items-center justify-center" role="status">
-          <Loader2Icon
-            className="size-5 animate-spin text-muted-foreground"
-            aria-label="Loading DOCX preview"
-          />
+          <Spinner className="size-5 text-muted-foreground" aria-label="Loading DOCX preview" />
         </div>
       ) : null}
       {state === "error" ? (

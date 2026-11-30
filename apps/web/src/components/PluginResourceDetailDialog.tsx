@@ -757,7 +757,8 @@ function PluginSkillPreviewDialog({
               data-testid="plugin-skill-preview-body"
             >
               {instructions.loading ? (
-                <p role="status" className="text-muted-foreground">
+                <p role="status" className="flex items-center gap-2 text-muted-foreground">
+                  <Spinner decorative className="size-4" />
                   {t("plugins.skillContent.loading")}
                 </p>
               ) : body.trim() ? (

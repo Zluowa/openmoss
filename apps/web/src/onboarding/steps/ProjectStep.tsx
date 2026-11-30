@@ -16,6 +16,7 @@ import {
 } from "~/projectImport/ProjectImportPanel";
 import { useAppSettings } from "~/appSettings";
 import { Button } from "~/components/ui/button";
+import { TextAction } from "~/components/ui/text-action";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { isElectron } from "~/env";
 import { useWindowFolderDrop } from "~/hooks/useWindowFolderDrop";
@@ -213,17 +214,17 @@ export function ProjectStep(props: {
           ) : null}
         </>
       )}
-      <button
-        type="button"
+      <TextAction
+        size="sm"
         disabled={busy}
-        className="w-fit text-ui-sm text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline disabled:opacity-60 motion-reduce:transition-none"
+        className="w-fit"
         onClick={() => {
           props.onImportActionChange?.(null);
           setShowImport((current) => !current);
         }}
       >
         {showImport ? "Add a folder instead" : "Import conversations from your agents"}
-      </button>
+      </TextAction>
       {/* The import panel reports its own progress; this list confirms added folders. */}
       {!showImport && props.results.length > 0 ? (
         <ul className="flex flex-col gap-1.5" aria-label="Added projects">

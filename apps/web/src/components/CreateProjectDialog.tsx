@@ -19,6 +19,7 @@ import { cn } from "~/lib/utils";
 import { DeviceLaptopIcon, FolderAddIcon, FolderIcon, PlusIcon, XIcon } from "~/lib/icons";
 import { describeAddProjectError } from "./Sidebar.logic";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import {
   Dialog,
   DialogFooter,
@@ -305,19 +306,18 @@ export function CreateProjectDialog(props: {
                   <span className="min-w-0 flex-1 truncate text-ui" title={pickedPath ?? undefined}>
                     {pickedFolderName}
                   </span>
-                  <button
-                    type="button"
-                    aria-label={t("projectSetup.createProject.removeFolder")}
+                  <IconButton
+                    label={t("projectSetup.createProject.removeFolder")}
                     disabled={submitting}
-                    className="-me-1 shrink-0 cursor-interaction rounded-inline p-1 text-muted-foreground/55 transition-colors hover:text-foreground disabled:opacity-50"
+                    className="-me-1 shrink-0"
                     onClick={() => {
                       setFolderPath("");
                       setPickedPath(null);
                       setFormError(null);
                     }}
                   >
-                    <XIcon className="size-4" aria-hidden="true" />
-                  </button>
+                    <XIcon aria-hidden="true" />
+                  </IconButton>
                 </div>
               ) : hasFolderPicker && !manualPath ? (
                 <div className="flex flex-col items-center gap-2.5 py-1">

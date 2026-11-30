@@ -15,10 +15,7 @@ import {
   type ServerProviderStatus,
   type ServerProviderUsageSnapshot,
 } from "@moss/contracts";
-import {
-  providerUsageDisplayName,
-  selectVisibleProviderUsageSnapshots,
-} from "@moss/shared/providerUsage";
+import { providerUsageDisplayName } from "@moss/shared/providerUsage";
 import { deriveProviderInstances } from "@moss/shared/providerInstances";
 import { useId, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,6 +68,7 @@ import {
   serverSettingsQueryOptions,
 } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
+import { StatusChip } from "~/components/ui/status-chip";
 import { supportsAgentSignIn } from "~/lib/agentSignIn";
 import { providerUsageStatusLineKey } from "~/lib/providerUsageStatusLine";
 import { AgentSignInButton } from "./AgentSignInButton";
@@ -93,17 +91,17 @@ function statusPill(
     case "needs-auth":
       return {
         label: t("settings.usage.status.notSignedIn"),
-        className: "bg-warning/12 text-warning-foreground",
+        className: "bg-warning",
       };
     case "unsupported":
       return {
         label: t("settings.usage.status.unsupported"),
-        className: "bg-foreground/[0.06] text-muted-foreground",
+        className: "bg-muted-foreground/45",
       };
     case "error":
       return {
         label: t("settings.usage.status.unavailable"),
-        className: "bg-destructive/12 text-destructive",
+        className: "bg-destructive",
       };
     default:
       return null;
@@ -268,25 +266,25 @@ function MossUsageCard({
         return {
           label: t("settings.usage.status.available"),
           description: enterpriseLabel,
-          className: "bg-success/12 text-success-foreground",
+          className: "bg-success",
         };
       case "ready":
         return {
           label: t("settings.usage.status.available"),
           description: t("settings.usage.moss.ready"),
-          className: "bg-success/12 text-success-foreground",
+          className: "bg-success",
         };
       case "signed-out":
         return {
           label: t("settings.usage.status.notSignedIn"),
           description: t("settings.usage.moss.signedOut"),
-          className: "bg-warning/12 text-warning-foreground",
+          className: "bg-warning",
         };
       case "unavailable":
         return {
           label: t("settings.usage.status.unavailable"),
           description: enterpriseNotice ?? t("settings.usage.moss.unavailable"),
-          className: "bg-destructive/12 text-destructive",
+          className: "bg-destructive",
         };
     }
   })();
@@ -308,8 +306,10 @@ function MossUsageCard({
               Moss
             </h3>
           </div>
-          <span id={statusId} className={cn(PILL_CLASS_NAME, presentation.className)}>
-            {presentation.label}
+          <span id={statusId} className="shrink-0">
+            <StatusChip dotClassName={presentation.className} className="text-muted-foreground">
+              {presentation.label}
+            </StatusChip>
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -444,8 +444,10 @@ function ProviderUsageCard({
               {snapshot.planName}
             </span>
           ) : pill ? (
-            <span id={statusId} className={cn(PILL_CLASS_NAME, pill.className)}>
-              {pill.label}
+            <span id={statusId} className="shrink-0">
+              <StatusChip dotClassName={pill.className} className="text-muted-foreground">
+                {pill.label}
+              </StatusChip>
             </span>
           ) : null}
         </div>
@@ -558,8 +560,11 @@ export function ProviderUsageSettingsPanel({
         return instance?.enabled === true && instance.driver === snapshot.provider;
       })
     : (usageQuery.data ?? []);
-  const cards = selectVisibleProviderUsageSnapshots(
-    activeSnapshots.filter((snapshot) => !settings.disabledProviders.includes(snapshot.provider)),
+  // Accounts that are not signed in have no usage to show; signing in happens in 模型与智能体.
+  const cards = activeSnapshots.filter(
+    (snapshot) =>
+      !settings.disabledProviders.includes(snapshot.provider) &&
+      (snapshot.status ?? "ok") !== "needs-auth",
   );
 
   const showInitialLoading = usageQuery.isPending && !usageQuery.data;
@@ -743,7 +748,6 @@ export function ProviderUsageSettingsPanel({
           })}
           <SettingsListRow
             title={t("settings.usage.rings.ringLabel")}
-            description={t("settings.usage.rings.ringDescription")}
             actions={
               <SettingsSegmentedControl
                 value={settings.railUsageWindow}
@@ -758,7 +762,6 @@ export function ProviderUsageSettingsPanel({
         <SettingsSection title={t("settings.usage.popovers.title")}>
           <SettingsListRow
             title={t("settings.usage.popovers.detailsTitle")}
-            description={t("settings.usage.popovers.detailsDescription")}
             actions={
               <Switch
                 checked={settings.usageDetailsDefaultOpen}
@@ -786,7 +789,6 @@ export function ProviderUsageSettingsPanel({
           ) : null}
           <SettingsListRow
             title={t("settings.usage.popovers.creditsTokensTitle")}
-            description={t("settings.usage.popovers.creditsTokensDescription")}
             actions={
               <Switch
                 checked={settings.usagePopoverShowUsageLines}

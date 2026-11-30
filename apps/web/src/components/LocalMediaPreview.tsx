@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 
 import { basenameOfPath } from "~/file-icons";
-import { DownloadIcon, Loader2Icon, PauseIcon, PlayIcon } from "~/lib/icons";
+import { DownloadIcon, PauseIcon, PlayIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { buildLocalImageUrl } from "~/lib/localImageUrls";
 
 import { Button } from "./ui/button";
@@ -136,7 +137,7 @@ function MediaPlayer({
           </div>
           <span className="flex shrink-0 items-center gap-1">
             {status === "loading" ? (
-              <Loader2Icon className="size-4 animate-spin" aria-label="Loading audio" />
+              <Spinner className="size-4" aria-label="Loading audio" />
             ) : status === "ready" ? (
               <Button
                 variant="secondary"

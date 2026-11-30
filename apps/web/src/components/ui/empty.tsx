@@ -1,8 +1,9 @@
 // FILE: empty.tsx
-// Purpose: The empty state: one quiet line where content will appear, and at most one action.
-//          No illustration. Spacing of the settings status empty state
-//          (`SettingsEmptyState layout="status"`: 14 px, 24 px above and below); the line reads
-//          like a settings row title and an optional second line like its description.
+// Purpose: The one empty state (design standard, 组件规则): one quiet sentence saying what will
+//          appear here, and at most one action. No illustration, icon or box. 14 px, 24 px above
+//          and below, centered. Short copy goes straight in `Empty`; `EmptyTitle` +
+//          `EmptyDescription` are for a lead line with a second one, `EmptyContent` holds the
+//          action. `SettingsEmptyState` and the plugin pages' empty panels are this component.
 // Layer: UI primitive
 // Exports: Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent
 
@@ -41,7 +42,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
+function EmptyDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(

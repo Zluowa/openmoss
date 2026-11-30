@@ -172,7 +172,7 @@ export function KeyboardShortcutsSettingsPanel() {
       </div>
 
       {isLoading ? (
-        <SettingsEmptyState layout="status">Loading shortcuts…</SettingsEmptyState>
+        <SettingsEmptyState>Loading shortcuts…</SettingsEmptyState>
       ) : filteredRows.length > 0 ? (
         <SettingsCard>
           {filteredRows.map((row) => (

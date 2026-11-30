@@ -129,7 +129,7 @@ export function MossEnterpriseKeyPage() {
       title="使用企业 API Key 登录"
       footer={
         <span>
-          <Link className={linkClassName} to="/login">
+          <Link className={linkClassName} to="/login" replace>
             使用其他方式登录
           </Link>
         </span>

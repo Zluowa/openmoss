@@ -196,11 +196,11 @@ export function MossCodexShellTopTabChrome({
         <Menu>
           <MenuTrigger
             render={
-              <button
+              <Button
                 type="button"
-                className={cn(
-                  "inline-flex size-6 shrink-0 items-center justify-center rounded-control-xs text-current/65 hover:bg-black/[0.08] hover:text-current dark:hover:bg-white/10",
-                )}
+                variant="ghost"
+                size="icon-sm"
+                className={cn("size-7 shrink-0 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
                 aria-label={`More actions for ${activeTitle}`}
                 data-moss-tab-action="more"
               />

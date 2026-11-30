@@ -16,6 +16,7 @@ import {
   AlertDialogClose,
 } from "~/components/ui/alert-dialog";
 import { CopyIcon, EyeIcon, RefreshCwIcon, TrashCanIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
@@ -196,7 +197,8 @@ export function IncomingComputerConnections({ active }: { readonly active: boole
         </Button>
       </div>
       {loading ? (
-        <p role="status" className="text-ui text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 text-ui text-muted-foreground">
+          <Spinner decorative className="size-4" />
           {t("settings.ssh.loading")}
         </p>
       ) : null}

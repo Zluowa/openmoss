@@ -19,6 +19,7 @@ import { RouteSurfaceHeader } from "~/components/RouteSurface";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
+import { Empty } from "~/components/ui/empty";
 import { HitArea } from "~/components/ui/hit-area";
 import { IconButton } from "~/components/ui/icon-button";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
@@ -471,9 +472,7 @@ export function AutomationsPage() {
             ) : (
               <div className="flex flex-col gap-3">
                 {filteredDefinitions.length === 0 ? (
-                  <p className="py-12 text-center text-ui text-muted-foreground">
-                    {text(SCHEDULED_PAGE_COPY.noSearchResults)}
-                  </p>
+                  <Empty>{text(SCHEDULED_PAGE_COPY.noSearchResults)}</Empty>
                 ) : (
                   filteredDefinitions.map((definition) => {
                     const latestRun = runsByAutomationId.get(definition.id)?.[0] ?? null;

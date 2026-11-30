@@ -1,4 +1,5 @@
 import { Button } from "~/components/ui/button";
+import { IconButton } from "~/components/ui/icon-button";
 import { Tabs } from "~/components/ui/tabs";
 import {
   useCallback,
@@ -290,24 +291,18 @@ export function WorkbookPreview({
             {basenameOfPath(filePath)}
           </span>
           {onReload ? (
-            <button
-              type="button"
-              aria-label="Reload file from disk"
-              onClick={onReload}
-              className="rounded p-1.5 hover:bg-muted"
-            >
-              <RefreshCwIcon className="size-4" />
-            </button>
+            <IconButton label="Reload file from disk" size="icon-sm" onClick={onReload}>
+              <RefreshCwIcon />
+            </IconButton>
           ) : null}
           {downloadUrl ? (
-            <a
-              aria-label="Download spreadsheet"
-              href={downloadUrl}
-              download={basenameOfPath(filePath)}
-              className="rounded p-1.5 hover:bg-muted"
+            <IconButton
+              label="Download spreadsheet"
+              size="icon-sm"
+              render={<a href={downloadUrl} download={basenameOfPath(filePath)} />}
             >
-              <DownloadIcon className="size-4" />
-            </a>
+              <DownloadIcon />
+            </IconButton>
           ) : null}
           <OpenInPicker openInTarget={openInTarget} defaultEditor="system-default" />
         </div>

@@ -12,7 +12,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ensureNativeApi } from "~/nativeApi";
 import { addWsTransportStateListener } from "~/wsTransportEvents";
 import type { DockPaneRuntimeMode } from "~/lib/dockPaneActivation";
-import { CheckIcon, ChevronDownIcon, LoaderCircleIcon } from "~/lib/icons";
+import { CheckIcon, ChevronDownIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 
 import { selectThreadDeviceState, useDeviceStateStore } from "../deviceStateStore";
@@ -901,7 +902,7 @@ function DeviceVideoOverlay(props: {
 
   return (
     <span className="flex items-center gap-1.5 text-ui-xs text-white/45">
-      <LoaderCircleIcon className="size-3 animate-spin motion-reduce:animate-none" />
+      <Spinner decorative className="size-3" />
       {props.label}
     </span>
   );

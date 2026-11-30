@@ -23,6 +23,7 @@ import { cn } from "~/lib/utils";
 import { FolderIcon } from "~/lib/icons";
 import { ProjectEmojiGlyph } from "./ProjectSidebarIcon";
 import { Input } from "./ui/input";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { Tabs } from "./ui/tabs";
 
 const PICKER_TABS = ["emoji", "icons"] as const;
@@ -198,29 +199,34 @@ export function ProjectAppearancePicker({
                 {icons.map((option, index) => {
                   const selected = selectedIcon === option.name;
                   return (
-                    <button
-                      key={option.name}
-                      type="button"
-                      role="radio"
-                      data-project-icon
-                      aria-checked={selected}
-                      aria-label={option.label}
-                      title={option.label}
-                      // Roving tabindex: the grid is one tab stop, entered at the selection.
-                      tabIndex={selected || (!selectedIconListed && index === 0) ? 0 : -1}
-                      onClick={() => onChange({ kind: "icon", icon: option.name, color })}
-                      className={cn(
-                        CELL_CLASS_NAME,
-                        "text-muted-foreground",
-                        selected && SELECTED_CELL_CLASS_NAME,
-                      )}
-                    >
-                      {option.name === DEFAULT_PROJECT_ICON ? (
-                        <FolderIcon className="size-5" style={tintStyle} />
-                      ) : (
-                        <CentralIcon name={option.name} className="size-5" style={tintStyle} />
-                      )}
-                    </button>
+                    <Tooltip key={option.name}>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            type="button"
+                            role="radio"
+                            data-project-icon
+                            aria-checked={selected}
+                            aria-label={option.label}
+                            // Roving tabindex: the grid is one tab stop, entered at the selection.
+                            tabIndex={selected || (!selectedIconListed && index === 0) ? 0 : -1}
+                            onClick={() => onChange({ kind: "icon", icon: option.name, color })}
+                            className={cn(
+                              CELL_CLASS_NAME,
+                              "text-muted-foreground",
+                              selected && SELECTED_CELL_CLASS_NAME,
+                            )}
+                          />
+                        }
+                      >
+                        {option.name === DEFAULT_PROJECT_ICON ? (
+                          <FolderIcon className="size-5" style={tintStyle} />
+                        ) : (
+                          <CentralIcon name={option.name} className="size-5" style={tintStyle} />
+                        )}
+                      </TooltipTrigger>
+                      <TooltipPopup side="top">{option.label}</TooltipPopup>
+                    </Tooltip>
                   );
                 })}
               </div>

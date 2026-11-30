@@ -1063,7 +1063,7 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Show the live preview the first time an agent acts on the desktop in a chat. Compact keeps it small and glanceable; Large gives it the full wide card.":
     "在智能体首次于对话中操控桌面时显示实时预览。“紧凑”保持小巧易扫视；“大”则展示完整宽卡片。",
   "Side chat expiry": "侧边对话过期",
-  "Source control writing style": "源码管理写作风格",
+  "Source control writing style": "提交说明风格",
   "Task details": "任务详情",
   "Terminal command": "终端命令",
   "The agent can discover and work in every project, including ones you add later. Turn off to pick specific projects.":
@@ -1414,7 +1414,7 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Git writing model": "Git 写作模型",
   "Used for generated commit messages, PR titles, and branch names.":
     "用于生成提交信息、拉取请求标题和分支名称。",
-  "Saved model slugs": "已保存模型标识",
+  "Saved model slugs": "自定义模型",
   "Reset custom models to default": "将自定义模型重置为默认值",
   "Custom model provider": "自定义模型服务商",
   Add: "添加",

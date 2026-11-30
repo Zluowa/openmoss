@@ -20,6 +20,7 @@ import ChatMarkdown from "~/components/ChatMarkdown";
 import { HtmlRenderPreviewPane } from "~/components/chat/HtmlRenderPreviewPane";
 import { LocalHtmlPreviewFrame } from "~/components/LocalHtmlPreviewFrame";
 import { Button } from "~/components/ui/button";
+import { Empty } from "~/components/ui/empty";
 import { DownloadIcon, XIcon } from "~/lib/icons";
 import type { SharedFileReference } from "~/lib/sharedViewer";
 import { useTranslation } from "~/localization";
@@ -152,9 +153,7 @@ function GuestDiffPane(props: {
       {state.kind === "loading" ? (
         <div className="min-h-0 flex-1 animate-pulse bg-muted/20" />
       ) : state.kind === "unavailable" ? (
-        <p className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-ui-sm text-muted-foreground">
-          {t("guest.viewer.changesUnavailable")}
-        </p>
+        <Empty>{t("guest.viewer.changesUnavailable")}</Empty>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto px-4 py-3" data-guest-viewer-diff="">
           <ChatMarkdown text={fencedCode(state.text, "changes.diff")} cwd={undefined} />
@@ -227,11 +226,7 @@ function GuestFilePane(props: {
       </Button>
     </div>
   );
-  const unavailable = (
-    <p className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-ui-sm text-muted-foreground">
-      {t("guest.viewer.unavailable")}
-    </p>
-  );
+  const unavailable = <Empty>{t("guest.viewer.unavailable")}</Empty>;
 
   let body: ReactNode;
   if (view.kind === "image") {

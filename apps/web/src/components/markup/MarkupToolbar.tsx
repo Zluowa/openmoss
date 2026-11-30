@@ -45,6 +45,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../ui/menu";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerPickerMenuPopup } from "../chat/ComposerPickerMenuPopup";
 import {
   MARKUP_COLOR_ORDER,
@@ -524,20 +525,26 @@ export function MarkupToolbar(props: MarkupToolbarProps) {
               <>
                 <Divider />
                 <Menu modal={false}>
-                  <MenuTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label={t("markup.colorMenu")}
-                        title={t("markup.colorMenu")}
-                        data-sketch-menu="color"
-                        className={DROPDOWN_TRIGGER_CLASS_NAME}
-                      />
-                    }
-                  >
-                    <ColorSwatch color={style.color} />
-                    <ChevronDownIcon className="size-3 opacity-70" />
-                  </MenuTrigger>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <MenuTrigger
+                          render={
+                            <button
+                              type="button"
+                              aria-label={t("markup.colorMenu")}
+                              data-sketch-menu="color"
+                              className={DROPDOWN_TRIGGER_CLASS_NAME}
+                            />
+                          }
+                        />
+                      }
+                    >
+                      <ColorSwatch color={style.color} />
+                      <ChevronDownIcon className="size-3 opacity-70" />
+                    </TooltipTrigger>
+                    <TooltipPopup side="top">{t("markup.colorMenu")}</TooltipPopup>
+                  </Tooltip>
                   <ComposerPickerMenuPopup
                     align="center"
                     side="top"
@@ -559,20 +566,26 @@ export function MarkupToolbar(props: MarkupToolbarProps) {
                   </ComposerPickerMenuPopup>
                 </Menu>
                 <Menu modal={false}>
-                  <MenuTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label={t("markup.widthMenu")}
-                        title={t("markup.widthMenu")}
-                        data-sketch-menu="width"
-                        className={cn(DROPDOWN_TRIGGER_CLASS_NAME, "gap-1 px-2")}
-                      />
-                    }
-                  >
-                    <WidthBar width={style.width} />
-                    <ChevronDownIcon className="size-3 opacity-70" />
-                  </MenuTrigger>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <MenuTrigger
+                          render={
+                            <button
+                              type="button"
+                              aria-label={t("markup.widthMenu")}
+                              data-sketch-menu="width"
+                              className={cn(DROPDOWN_TRIGGER_CLASS_NAME, "gap-1 px-2")}
+                            />
+                          }
+                        />
+                      }
+                    >
+                      <WidthBar width={style.width} />
+                      <ChevronDownIcon className="size-3 opacity-70" />
+                    </TooltipTrigger>
+                    <TooltipPopup side="top">{t("markup.widthMenu")}</TooltipPopup>
+                  </Tooltip>
                   <ComposerPickerMenuPopup
                     align="center"
                     side="top"

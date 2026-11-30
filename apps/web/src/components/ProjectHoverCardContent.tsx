@@ -18,6 +18,7 @@ import {
   SIDEBAR_HOVER_CARD_CONTAINER_PADDING_CLASS_NAME,
   SIDEBAR_HOVER_CARD_ROW_CLASS_NAME,
 } from "./sidebarHoverCardStyles";
+import { IconButton } from "./ui/icon-button";
 
 export type ProjectHoverCardContentProps = {
   name: string;
@@ -67,18 +68,15 @@ export function ProjectHoverCardContent({
           <ProjectSidebarIcon cwd={cwd} expanded appearance={appearance} glyphClassName="size-4" />
         </span>
         <span className="min-w-0 flex-1 truncate font-medium text-foreground">{name}</span>
-        <button
-          type="button"
-          aria-label={pinActionLabel(name, isPinned)}
+        <IconButton
+          label={pinActionLabel(name, isPinned)}
           aria-pressed={isPinned}
+          data-pressed={isPinned ? "" : undefined}
           onClick={onTogglePin}
-          className={cn(
-            "-mr-1 shrink-0 cursor-interaction rounded-inline p-1 transition-colors",
-            isPinned ? "text-foreground" : "text-muted-foreground/55 hover:text-foreground",
-          )}
+          className="-my-0.5 -me-1 shrink-0"
         >
-          <PinStatusIcon pinned={isPinned} className="size-3" aria-hidden />
-        </button>
+          <PinStatusIcon pinned={isPinned} aria-hidden />
+        </IconButton>
       </div>
       <div className={cn(ROW_CLASS_NAME, "text-foreground/80")}>
         <MessageCircleIcon className={ICON_CLASS_NAME} aria-hidden />

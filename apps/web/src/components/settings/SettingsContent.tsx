@@ -764,7 +764,6 @@ export function SettingsContent({
         {renderBooleanSettingRow({
           settingKey: "composerPredictionsEnabled",
           title: t("settings.general.composerPrediction.title"),
-          description: t("settings.general.composerPrediction.description"),
           resetLabel: t("settings.general.composerPrediction.resetLabel"),
           ariaLabel: t("settings.general.composerPrediction.aria"),
         })}

@@ -53,6 +53,7 @@ import {
   type McpConnectorTarget,
 } from "./McpConnectorConnectDialog";
 import { McpConnectorGlyph } from "./McpConnectorGlyph";
+import { Alert, AlertTitle } from "~/components/ui/alert";
 import { SettingsEmptyState } from "./SettingsPanelPrimitives";
 
 const CATEGORY_LABELS: Record<McpConnectorCategory, string> = {
@@ -380,11 +381,13 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
       </div>
 
       {connectorsQuery.isError ? (
-        <SettingsEmptyState layout="status" tone="destructive">
-          {connectorsQuery.error instanceof Error
-            ? connectorsQuery.error.message
-            : "Could not load connectors."}
-        </SettingsEmptyState>
+        <Alert variant="error">
+          <AlertTitle>
+            {connectorsQuery.error instanceof Error
+              ? connectorsQuery.error.message
+              : "Could not load connectors."}
+          </AlertTitle>
+        </Alert>
       ) : null}
 
       {visibleConnectors.length > 0 ? (
@@ -416,10 +419,7 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
       ))}
 
       {query.length > 0 && visibleConnectors.length === 0 && shelves.length === 0 ? (
-        <SettingsEmptyState>
-          {`No connectors match “${deferredSearch.trim()}”.`} Use Add custom to connect any MCP
-          server by URL.
-        </SettingsEmptyState>
+        <SettingsEmptyState>{`No connectors match “${deferredSearch.trim()}”.`}</SettingsEmptyState>
       ) : null}
 
       <p className="px-3 text-ui-sm text-muted-foreground">

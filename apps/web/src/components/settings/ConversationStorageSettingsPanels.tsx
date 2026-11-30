@@ -11,7 +11,6 @@ import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { gitRemoveWorktreeMutationOptions } from "~/lib/gitReactQuery";
-import { ArchiveIcon } from "~/lib/icons";
 import { deleteArchivedThreadsFromClient } from "~/lib/archivedThreadDelete";
 import { formatRelativeTime } from "~/lib/relativeTime";
 import { useTranslation } from "~/localization";
@@ -24,6 +23,7 @@ import { useStore } from "~/store";
 import { createThreadShellsSelector } from "~/storeSelectors";
 import { formatWorktreePathForDisplay, isThreadAssociatedWithWorktree } from "~/worktreeCleanup";
 import { toastManager } from "../ui/toast";
+import { Alert, AlertTitle } from "~/components/ui/alert";
 import { SettingsEmptyState, SettingsListRow, SettingsSection } from "./SettingsPanelPrimitives";
 
 type ArchivedSortableThread = {
@@ -40,11 +40,14 @@ function compareArchivedThreads(left: ArchivedSortableThread, right: ArchivedSor
 }
 
 function WorktreesStatus(props: { children: string; error?: boolean }) {
-  return (
-    <SettingsEmptyState layout="status" tone={props.error ? "destructive" : "muted"}>
-      {props.children}
-    </SettingsEmptyState>
-  );
+  if (props.error) {
+    return (
+      <Alert variant="error">
+        <AlertTitle>{props.children}</AlertTitle>
+      </Alert>
+    );
+  }
+  return <SettingsEmptyState>{props.children}</SettingsEmptyState>;
 }
 
 export function WorktreesSettingsPanel({ active }: { readonly active: boolean }) {
@@ -422,13 +425,7 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
   if (archivedGroups.length === 0) {
     return (
       <SettingsEmptyState>
-        <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full border border-border/70 bg-background/70 text-muted-foreground">
-          <ArchiveIcon className="size-5" />
-        </div>
-        <div className="text-ui-lg font-medium text-foreground">No archived threads</div>
-        <div className="mt-1 text-ui leading-snug text-muted-foreground">
-          Archived threads will appear here and can be restored to the sidebar.
-        </div>
+        Archived threads will appear here and can be restored to the sidebar.
       </SettingsEmptyState>
     );
   }

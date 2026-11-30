@@ -439,20 +439,16 @@ export function TaskCompletionNotifications() {
 
 export function buildNotificationSettingsSupportText(
   permissionState: BrowserNotificationPermissionState,
-): string {
-  if (isElectron) {
-    return "Desktop app notifications use your operating system notification center.";
-  }
+): string | undefined {
+  if (isElectron) return undefined;
   switch (permissionState) {
-    case "granted":
-      return "Browser notifications are enabled for this app.";
     case "denied":
       return "Browser notifications are blocked. Re-enable them in your browser site settings.";
     case "insecure":
       return "Browser notifications need a secure context. Localhost works; plain HTTP does not.";
     case "unsupported":
       return "This browser does not support desktop notifications.";
-    case "default":
-      return "Allow browser notifications to get alerts when chats or terminal agents finish or need input in the background.";
+    default:
+      return undefined;
   }
 }

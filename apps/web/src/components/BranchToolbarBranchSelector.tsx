@@ -36,6 +36,7 @@ import {
   resolveBranchToolbarValue,
   shouldSyncLocalThreadBranch,
 } from "./BranchToolbar.logic";
+import { Alert, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { DiffStat } from "./ui/diff-stat";
 import {
@@ -1047,9 +1048,9 @@ export function BranchToolbarBranchSelector({
             {stashDiscardDialog?.loading ? (
               <p className="text-muted-foreground text-ui leading-snug">Loading stash details...</p>
             ) : stashDiscardDialog?.error ? (
-              <p className="rounded-control border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive text-ui leading-snug">
-                {stashDiscardDialog.error}
-              </p>
+              <Alert variant="error">
+                <AlertTitle>{stashDiscardDialog.error}</AlertTitle>
+              </Alert>
             ) : stashDiscardDialog?.info ? (
               <>
                 <div className="grid gap-2 rounded-card border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] p-3 text-ui leading-snug">

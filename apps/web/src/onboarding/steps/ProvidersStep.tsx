@@ -19,7 +19,8 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { StatusDot } from "~/components/ui/status-chip";
 import { readAgentInstallState, useAgentInstall } from "~/lib/agentInstall";
 import { supportsAgentSignIn, useAgentSignIn } from "~/lib/agentSignIn";
-import { Loader2Icon, RefreshCwIcon } from "~/lib/icons";
+import { RefreshCwIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import {
   type AgentReadiness,
   findProviderStatus,
@@ -160,7 +161,7 @@ function InlineAction(props: { onClick: () => void; children: ReactNode; label?:
 function BusyLine(props: { children: ReactNode }) {
   return (
     <>
-      <Loader2Icon aria-hidden className="size-3 shrink-0 animate-spin" />
+      <Spinner decorative className="size-3 shrink-0" />
       <span className="truncate" role="status">
         {props.children}
       </span>

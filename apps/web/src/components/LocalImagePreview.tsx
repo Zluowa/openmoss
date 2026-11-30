@@ -10,7 +10,8 @@
 import { type ImgHTMLAttributes, type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { downloadUrlAsBlob } from "~/lib/browserDownload";
-import { DownloadIcon, Loader2Icon, TriangleAlertIcon } from "~/lib/icons";
+import { DownloadIcon, TriangleAlertIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { buildLocalImageUrl, localImageFileName } from "~/lib/localImageUrls";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
@@ -212,7 +213,7 @@ export function LocalImagePreview(props: {
           role="status"
           aria-label="Loading image"
         >
-          <Loader2Icon className="size-4 animate-spin opacity-60" />
+          <Spinner decorative className="size-4 opacity-60" />
         </span>
       ) : null}
       {status === "error" ? (

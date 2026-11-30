@@ -3,6 +3,7 @@
 // Layer: Connection settings UI
 import type { RemoteComputerConnection, RemoteComputerState } from "@moss/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AlertAction, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
@@ -27,7 +28,7 @@ import {
 import { DeviceLaptopIcon, TrashCanIcon } from "~/lib/icons";
 import { useTranslation, type TranslationKey } from "~/localization";
 import { LARGE_DIALOG_TITLE_CLASS_NAME } from "~/surfaceStyles";
-import { SettingsCard } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
 import {
   normalizeRemoteComputerOrigin,
   pairingExpiryLabel,
@@ -255,24 +256,26 @@ export function RemoteComputersSettingsPanel({ active }: { readonly active: bool
         </p>
       )}
       {notice ? (
-        <p role="status" className="text-ui text-muted-foreground">
-          {t(notice)}
-        </p>
+        <Alert role="status">
+          <AlertTitle>{t(notice)}</AlertTitle>
+        </Alert>
       ) : null}
       {error || loadError ? (
-        <div role="alert" className="flex items-center gap-3 text-ui text-destructive">
-          <span>{t(error ?? "settings.connections.remote.error.load")}</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              setError(null);
-              void refresh();
-            }}
-          >
-            {t("settings.ssh.refresh")}
-          </Button>
-        </div>
+        <Alert variant="error">
+          <AlertTitle>{t(error ?? "settings.connections.remote.error.load")}</AlertTitle>
+          <AlertAction>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setError(null);
+                void refresh();
+              }}
+            >
+              {t("settings.ssh.refresh")}
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : null}
       {loading ? (
         <p role="status" className="text-ui text-muted-foreground">
@@ -346,14 +349,7 @@ export function RemoteComputersSettingsPanel({ active }: { readonly active: bool
           ))}
         </SettingsCard>
       ) : (
-        <SettingsCard>
-          <div className="flex min-h-44 flex-col items-center justify-center gap-4 p-7 text-center">
-            <DeviceLaptopIcon className="size-ui-icon-lg text-muted-foreground" />
-            <p className="text-ui text-muted-foreground">
-              {t("settings.connections.remote.empty")}
-            </p>
-          </div>
-        </SettingsCard>
+        <SettingsEmptyState>{t("settings.connections.remote.empty")}</SettingsEmptyState>
       )}
       <Dialog
         open={draft !== null}

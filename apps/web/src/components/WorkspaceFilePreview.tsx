@@ -5,6 +5,7 @@
 // Layer: Web chat presentation component
 // Exports: WorkspaceFilePreview, isMarkdownPreviewablePath
 
+import { Alert, AlertAction, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import type { ProjectFileChangeEvent, ProjectReadFileResult } from "@moss/contracts";
 import { PROJECT_PREVIEW_READ_FILE_MAX_BYTES } from "@moss/contracts";
@@ -112,6 +113,7 @@ import { UnsupportedFilePreview } from "./UnsupportedFilePreview";
 import { XlsxReader } from "./XlsxReader";
 import { PdfFilePreview } from "./PdfFilePreview";
 import { Skeleton } from "./ui/skeleton";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { useWorkspaceFileOpener } from "~/lib/workspaceFileOpener";
 
 const MARKDOWN_PREVIEW_EXTENSIONS = new Set([".markdown", ".md", ".mdx"]);
@@ -1458,56 +1460,40 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
         onReload={workspaceRoot && filePath ? handleFileReload : undefined}
       />
       {activeEditBuffer?.error ? (
-        <div
-          role="alert"
-          className="flex shrink-0 items-center gap-3 border-b border-destructive/25 bg-destructive/5 px-3 py-2 text-ui-sm text-destructive"
-        >
-          <span className="min-w-0 flex-1">{activeEditBuffer.error}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            className="shrink-0"
-            onClick={handleEditBufferReload}
-          >
-            Reload from disk
-          </Button>
-        </div>
+        <Alert variant="error" size="sm" className="shrink-0 rounded-none border-x-0 border-t-0">
+          <AlertTitle>{activeEditBuffer.error}</AlertTitle>
+          <AlertAction>
+            <Button variant="ghost" size="sm" type="button" onClick={handleEditBufferReload}>
+              Reload from disk
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : editBufferExternallyChanged ? (
-        <div
-          role="alert"
-          className="flex shrink-0 items-center gap-3 border-b border-amber-500/25 bg-amber-500/5 px-3 py-2 text-ui-sm text-foreground/80"
-        >
-          <span className="min-w-0 flex-1">
-            This file changed on disk. Your unsaved edits are preserved.
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            className="shrink-0"
-            onClick={handleEditBufferReload}
-          >
-            Reload from disk
-          </Button>
-        </div>
+        <Alert variant="warning" size="sm" className="shrink-0 rounded-none border-x-0 border-t-0">
+          <AlertTitle>This file changed on disk. Your unsaved edits are preserved.</AlertTitle>
+          <AlertAction>
+            <Button variant="ghost" size="sm" type="button" onClick={handleEditBufferReload}>
+              Reload from disk
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : showFileReadErrorIndicator ? (
-        <div
+        <Alert
           role={fileReadCapacityError ? "status" : "alert"}
-          className={
-            fileReadCapacityError
-              ? "flex shrink-0 items-center border-b border-border/60 px-3 py-2 text-ui-sm text-muted-foreground"
-              : "flex shrink-0 items-center border-b border-destructive/25 bg-destructive/5 px-3 py-2 text-ui-sm text-destructive"
-          }
+          variant={fileReadCapacityError ? "default" : "error"}
+          size="sm"
+          className="shrink-0 rounded-none border-x-0 border-t-0"
         >
-          {fileReadCapacityError
-            ? fileQuery.isFetching
-              ? "Refreshing file..."
-              : "File refresh delayed."
-            : fileReadError instanceof Error
-              ? fileReadError.message
-              : "Could not refresh file."}
-        </div>
+          <AlertTitle>
+            {fileReadCapacityError
+              ? fileQuery.isFetching
+                ? "Refreshing file..."
+                : "File refresh delayed."
+              : fileReadError instanceof Error
+                ? fileReadError.message
+                : "Could not refresh file."}
+          </AlertTitle>
+        </Alert>
       ) : null}
       {changeGutterEnabled && workingTreeDiffQuery.data?.truncated === true ? (
         <DiffTruncationWarning className="rounded-none border-x-0 border-t-0">
@@ -1610,27 +1596,33 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
                 />
               ) : null}
               {lineCommentingEnabled && hoveredCommentLine && !activeCommentLine ? (
-                <button
-                  type="button"
-                  className="editor-file-viewer__comment-add"
-                  style={{
-                    top: hoveredCommentLine.top,
-                    left: hoveredCommentLine.left,
-                    height: hoveredCommentLine.height,
-                  }}
-                  aria-label={`Comment on line ${hoveredCommentLine.lineNumber}`}
-                  title="Comment"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    lineCommenting.openComment(hoveredCommentLine);
-                  }}
-                >
-                  <span className="editor-file-viewer__comment-add-glyph">
-                    <PlusIcon className="size-4" />
-                  </span>
-                </button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        className="editor-file-viewer__comment-add"
+                        style={{
+                          top: hoveredCommentLine.top,
+                          left: hoveredCommentLine.left,
+                          height: hoveredCommentLine.height,
+                        }}
+                        aria-label={`Comment on line ${hoveredCommentLine.lineNumber}`}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          lineCommenting.openComment(hoveredCommentLine);
+                        }}
+                      />
+                    }
+                  >
+                    <span className="editor-file-viewer__comment-add-glyph">
+                      <PlusIcon className="size-4" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipPopup side="top">Comment</TooltipPopup>
+                </Tooltip>
               ) : null}
               {lineCommentingEnabled && activeCommentLine ? (
                 <>

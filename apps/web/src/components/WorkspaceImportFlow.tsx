@@ -31,13 +31,14 @@ import {
   SettingsIcon,
   SkillCubeIcon,
   BotIcon,
-  LoaderCircleIcon,
 } from "../lib/icons";
 import { useReportRunningImport } from "../lib/runningImportsStore";
 import { cn } from "../lib/utils";
 import { ProviderIcon } from "./ProviderIcon";
+import { Alert, AlertAction, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
+import { Empty } from "./ui/empty";
 import { DisclosureChevron } from "./ui/DisclosureChevron";
 import { DisclosureRegion } from "./ui/DisclosureRegion";
 import {
@@ -435,44 +436,37 @@ export function WorkspaceImportFlow({
       ) : null}
 
       {state.step === "error" ? (
-        <div
-          className="rounded-card border border-destructive/35 bg-destructive/5 px-4 py-4 text-ui-lg text-destructive"
-          role="alert"
-        >
-          <p>{state.error ?? t("import.error.apply")}</p>
+        <Alert variant="error">
+          <AlertTitle>{state.error ?? t("import.error.apply")}</AlertTitle>
           {state.probe ? null : (
-            <Button type="button" size="xs" variant="outline" className="mt-3" onClick={retryProbe}>
-              {t("import.retry")}
-            </Button>
+            <AlertAction>
+              <Button type="button" size="sm" variant="outline" onClick={retryProbe}>
+                {t("import.retry")}
+              </Button>
+            </AlertAction>
           )}
-        </div>
+        </Alert>
       ) : null}
 
       {incompleteSources.length > 0 && (state.step === "ready" || state.step === "pick-sources") ? (
-        <div
-          className="flex items-center justify-between gap-3 rounded-card border border-border/70 px-4 py-3 text-ui-sm text-muted-foreground"
-          role="status"
-        >
-          <span>
+        <Alert role="status">
+          <AlertTitle>
             {format(includeConversations ? "import.partial" : "import.partial.tools", {
               sources: incompleteSources
                 .map((source) => source.displayName ?? workspaceImportSourceLabel(source.source))
                 .join("、"),
             })}
-          </span>
-          <Button type="button" size="xs" variant="outline" onClick={retryProbe}>
-            {t("import.retry")}
-          </Button>
-        </div>
+          </AlertTitle>
+          <AlertAction>
+            <Button type="button" size="sm" variant="outline" onClick={retryProbe}>
+              {t("import.retry")}
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : null}
 
       {/* In Settings the conversation importer above already says nothing was found. */}
-      {state.step === "empty" && variant === "dialog" ? (
-        <div className="rounded-card border border-dashed border-border px-5 py-10 text-center text-ui-lg text-muted-foreground">
-          <FoldersIcon className="mx-auto mb-3 size-7 opacity-60" />
-          <p>{t("import.empty")}</p>
-        </div>
-      ) : null}
+      {state.step === "empty" && variant === "dialog" ? <Empty>{t("import.empty")}</Empty> : null}
 
       {present.length > 0 ? (
         <>
@@ -823,12 +817,9 @@ function ImportSelectionDialog({
           ) : (
             <div className="overflow-hidden rounded-card border border-border/90 bg-background/20">
               {error ? (
-                <div
-                  className="border-b border-destructive/30 bg-destructive/5 px-3 py-2 text-ui-sm text-destructive"
-                  role="alert"
-                >
-                  {error}
-                </div>
+                <Alert variant="error" size="sm" className="rounded-none border-x-0 border-t-0">
+                  <AlertTitle>{error}</AlertTitle>
+                </Alert>
               ) : null}
               <SelectionGroupRow
                 icon={SettingsIcon}
@@ -895,16 +886,10 @@ function ImportSelectionDialog({
             <Button
               type="button"
               disabled={isImporting || disabled || selection.size === 0}
+              busy={isImporting}
               onClick={onImport}
             >
-              {isImporting ? (
-                <>
-                  <LoaderCircleIcon className="size-4 animate-spin" />
-                  {t("import.modal.importing")}
-                </>
-              ) : (
-                t("import.modal.import")
-              )}
+              {isImporting ? t("import.modal.importing") : t("import.modal.import")}
             </Button>
           ) : (
             <Button type="button" onClick={() => onOpenChange(false)}>

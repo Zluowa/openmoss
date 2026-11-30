@@ -72,11 +72,3 @@ export const SETTINGS_OUTLINED_SURFACE_CLASS_NAME = [
 /** Nested list/table inside a row (provider installs, updates, etc.) — an outlined surface
  *  that clips its stacked children so their corners follow the list's. */
 export const SETTINGS_INSET_LIST_CLASS_NAME = `overflow-hidden ${SETTINGS_OUTLINED_SURFACE_CLASS_NAME}`;
-
-/** Empty / placeholder blocks. */
-export const SETTINGS_EMPTY_STATE_CLASS_NAME = [
-  "bg-transparent",
-  SETTINGS_CONTROL_BORDER_CLASS_NAME,
-  SETTINGS_RADIUS_CLASS_NAME,
-  "border-dashed",
-].join(" ");

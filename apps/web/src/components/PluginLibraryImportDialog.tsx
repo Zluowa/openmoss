@@ -43,6 +43,7 @@ import {
   type PluginImportResourceKind,
   type PluginImportWriteReceipt,
 } from "~/lib/pluginImportAdapter";
+import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -168,21 +169,13 @@ function StatusNotice({
   readonly children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "flex items-start gap-2 rounded-card border px-3 py-2.5 text-ui-lg leading-5",
-        tone === "error" && "border-destructive/30 bg-destructive/8 text-destructive",
-        tone === "warning" &&
-          "border-amber-500/30 bg-amber-500/8 text-amber-700 dark:text-amber-300",
-        tone === "success" &&
-          "border-emerald-500/30 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300",
-        tone === "muted" && "border-border bg-muted/30 text-muted-foreground",
-      )}
+    <Alert
+      variant={tone === "muted" ? "default" : tone}
       data-testid={testId}
       role={tone === "error" ? "alert" : "status"}
     >
       {children}
-    </div>
+    </Alert>
   );
 }
 
@@ -564,13 +557,13 @@ export function PluginLibraryImportDialog({
 
               {!cwd && !adapter ? (
                 <StatusNotice tone="warning">
-                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <TriangleAlertIcon aria-hidden="true" />
                   <span>{t("plugins.import.noWorkspace")}</span>
                 </StatusNotice>
               ) : null}
               {error ? (
                 <StatusNotice tone="error">
-                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <TriangleAlertIcon aria-hidden="true" />
                   <span>{error}</span>
                 </StatusNotice>
               ) : null}
@@ -581,12 +574,12 @@ export function PluginLibraryImportDialog({
             <div className="space-y-4" data-testid="plugin-import-scan-panel">
               {busy ? (
                 <StatusNotice tone="muted">
-                  <Spinner decorative className="mt-0.5 size-4 shrink-0" />
+                  <Spinner decorative />
                   <span>{t("plugins.import.scan.loading")}</span>
                 </StatusNotice>
               ) : error ? (
                 <StatusNotice tone="error">
-                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <TriangleAlertIcon aria-hidden="true" />
                   <span>{error}</span>
                 </StatusNotice>
               ) : null}
@@ -597,18 +590,18 @@ export function PluginLibraryImportDialog({
             <div className="space-y-4" data-testid="plugin-import-conflict-panel">
               {busy ? (
                 <StatusNotice tone="muted">
-                  <Spinner decorative className="mt-0.5 size-4 shrink-0" />
+                  <Spinner decorative />
                   <span>{t("plugins.import.conflict.checking")}</span>
                 </StatusNotice>
               ) : error ? (
                 <StatusNotice tone="error">
-                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <TriangleAlertIcon aria-hidden="true" />
                   <span>{error}</span>
                 </StatusNotice>
               ) : conflict?.status === "existing" ? (
                 <div className="space-y-3">
                   <StatusNotice tone="warning" testId="plugin-import-conflict-existing">
-                    <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                    <TriangleAlertIcon aria-hidden="true" />
                     <span>
                       {candidate?.kind === "mcp"
                         ? format("plugins.import.conflict.found", {
@@ -772,11 +765,11 @@ export function PluginLibraryImportDialog({
                 }
               >
                 {result.status === "imported" ? (
-                  <CircleCheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <CircleCheckIcon aria-hidden="true" />
                 ) : result.status === "failed" ? (
-                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <TriangleAlertIcon aria-hidden="true" />
                 ) : (
-                  <FileIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <FileIcon aria-hidden="true" />
                 )}
                 <span>
                   {result.status === "imported"
@@ -813,19 +806,19 @@ export function PluginLibraryImportDialog({
               ) : null}
               {result.rolledBack ? (
                 <StatusNotice tone="success" testId="plugin-import-rollback-done">
-                  <CircleCheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <CircleCheckIcon aria-hidden="true" />
                   <span>{t("plugins.import.rollback.done")}</span>
                 </StatusNotice>
               ) : null}
               {result.rollbackError ? (
                 <StatusNotice tone="error">
-                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <TriangleAlertIcon aria-hidden="true" />
                   <span>{result.rollbackError}</span>
                 </StatusNotice>
               ) : null}
               {error && result.status === "failed" ? (
                 <StatusNotice tone="error">
-                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <TriangleAlertIcon aria-hidden="true" />
                   <span>{error}</span>
                 </StatusNotice>
               ) : null}

@@ -40,6 +40,7 @@ import {
 
 import { Button } from "../ui/button";
 import { DisclosureRegion } from "../ui/DisclosureRegion";
+import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import {
@@ -294,14 +295,13 @@ export function ModelsSettingsPanel({
         {row.providerTitle}
       </span>
       <code className="min-w-0 truncate text-ui-lg leading-snug text-foreground">{row.slug}</code>
-      <button
-        type="button"
-        className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 hover:opacity-100"
-        aria-label={`Remove ${row.slug}`}
+      <IconButton
+        label={`Remove ${row.slug}`}
+        className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 hover:opacity-100 focus-visible:opacity-100"
         onClick={() => removeCustomModel(row.provider, row.slug)}
       >
-        <XIcon className="size-4 text-muted-foreground hover:text-foreground" />
-      </button>
+        <XIcon />
+      </IconButton>
     </div>
   );
 

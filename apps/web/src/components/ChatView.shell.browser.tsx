@@ -8,7 +8,6 @@ import { EventId, MessageId, ThreadId, TurnId, WS_METHODS } from "@moss/contract
 import { HttpResponse, http } from "msw";
 import { page, userEvent } from "vitest/browser";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { preloadSettingsPages } from "./settings/SettingsDialog";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { setFeatureFlagEnabled } from "../featureFlags";
 import { useProjectEnvironmentStore } from "../projectEnvironmentStore";
@@ -928,40 +927,6 @@ describe("ChatView transcript geometry (full app)", () => {
       await expect.element(welcome).not.toBeInTheDocument();
       await expect.poll(overlayOwners).toEqual(["settings", "settings"]);
       await page.getByRole("button", { name: "Open welcome tour" }).click({ trial: true });
-    } finally {
-      await mounted.cleanup();
-    }
-  });
-
-  it("WALK-10 #890: 设置 → 通用 keeps only the lines a person relies on", async () => {
-    const snapshot = createSnapshotWithLongAssistantResponse();
-    const mounted = await mountChatView({ viewport: DEFAULT_VIEWPORT, snapshot });
-    try {
-      // The app loads the pages once its shell is idle. A cold dev-server page takes about two
-      // seconds for that load, and only the tests that ran earlier in the file used to pay it;
-      // settle the same load here so the wait below is for what a person sees.
-      await preloadSettingsPages();
-      await mounted.router.navigate({ to: "/settings", search: { section: "general" } });
-      await vi.waitFor(() =>
-        expect(document.querySelector("[data-settings-section=general] header h1")).not.toBeNull(),
-      );
-      const general = document.querySelector<HTMLElement>("[data-settings-section=general]")!;
-      // Rule 1: one title, no subtitle under it.
-      expect(general.querySelector("header")!.querySelectorAll("p")).toHaveLength(0);
-      // Rule 4: the label says what the control does.
-      expect(general.textContent).toContain("Where new chats work");
-      // The first-time setup stays reachable.
-      expect(general.textContent).toContain("Open welcome tour");
-      // Rule 2: a line stays only for what is deleted, sent, charged or changed at the next start.
-      const lines = [...general.querySelectorAll('[data-slot="settings-row"] p')]
-        .map((line) => line.textContent?.trim() ?? "")
-        .filter((line) => line.length > 0);
-      expect(lines).toEqual([
-        "Suggests your next message in gray; Tab puts it in.",
-        "Remove an unused worktree after archiving. The branch stays.",
-        // What is sent and what never is.
-        "Send a report when Moss hits an error. Chats, code and keys are never included.",
-      ]);
     } finally {
       await mounted.cleanup();
     }

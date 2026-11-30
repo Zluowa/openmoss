@@ -87,7 +87,7 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Tab indents. Shift+Tab unindents. Press Escape, then Tab to leave.":
     "Tab 缩进，Shift+Tab 取消缩进。先按 Esc，再按 Tab 可离开编辑框。",
   "Tab moves to the next control.": "Tab 会移到下一个控件。",
-  "If custom CSS makes Moss unusable, press": "如果自定义 CSS 让 Moss 无法使用，请按",
+  "If custom CSS makes Moss unusable, press": "出问题时按",
   "to restore the default look.": "恢复默认外观。",
   "Clear CSS": "清除 CSS",
   "Restore default look": "恢复默认外观",

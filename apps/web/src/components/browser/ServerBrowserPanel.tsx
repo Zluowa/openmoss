@@ -24,13 +24,13 @@ import {
   CursorClickIcon,
   DownloadIcon,
   GlobeIcon,
-  LoaderCircleIcon,
   Maximize2,
   Minimize2,
   PlusIcon,
   RefreshCwIcon,
   XIcon,
 } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import {
   canvasPointToPage,
   createServerBrowserFramePainter,
@@ -52,6 +52,7 @@ import { browserAddressDisplay } from "./browserPanelChrome.logic";
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
+import { toastManager } from "../ui/toast";
 
 export interface ServerBrowserPanelProps {
   readonly mode: DiffPanelMode;
@@ -67,8 +68,6 @@ const MAX_STREAM_WIDTH = 3_840;
 const MAX_STREAM_HEIGHT = 2_160;
 /** A dragged panel edge settles before the page is resized to it. */
 const RESIZE_SETTLE_MS = 120;
-/** How long a page-dialog notice stays over the page. */
-const NOTICE_MS = 6_000;
 /** A finger moves this far before a touch becomes a scroll instead of a tap. */
 const TOUCH_SLOP_PX = 8;
 /** Presses this close in time and place count as one double or triple click. */
@@ -96,7 +95,6 @@ export function ServerBrowserPanel({
   const [selectedTabId, setSelectedTabId] = useState<string | null>(null);
   const [control, setControl] = useState<ServerBrowserStreamControl | null>(null);
   const [hasFrame, setHasFrame] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [editingAddress, setEditingAddress] = useState(false);
   /** The address field is opening a new tab rather than navigating this one. */
@@ -154,7 +152,8 @@ export function ServerBrowserPanel({
           viewportRef.current = viewport;
         },
         onControl: setControl,
-        onDialog: (answered) => setNotice(format("browser.server.dialog", answered)),
+        onDialog: (answered) =>
+          toastManager.add({ type: "info", title: format("browser.server.dialog", answered) }),
         onPersonal: (message) => {
           switch (message.type) {
             case "dialogOpen":
@@ -179,11 +178,19 @@ export function ServerBrowserPanel({
             case "clipboard":
               void navigator.clipboard
                 ?.writeText(message.text)
-                .then(() => setNotice(tRef.current("browser.server.copied")))
+                .then(() =>
+                  toastManager.add({
+                    type: "success",
+                    title: tRef.current("browser.server.copied"),
+                  }),
+                )
                 .catch(() => undefined);
               return;
             case "navigationBlocked":
-              setNotice(format("browser.server.navigationBlocked", { site: message.host }));
+              toastManager.add({
+                type: "warning",
+                title: format("browser.server.navigationBlocked", { site: message.host }),
+              });
               return;
           }
         },
@@ -204,12 +211,6 @@ export function ServerBrowserPanel({
   useEffect(() => {
     if (!editingAddress && !openingTab) setAddress(selectedTab?.url ?? "");
   }, [editingAddress, openingTab, selectedTab?.url]);
-
-  useEffect(() => {
-    if (notice === null) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
 
   // The page fills the panel: its size follows the panel's, re-sent whenever
   // the watched tab or the connection changes.
@@ -390,7 +391,7 @@ export function ServerBrowserPanel({
   const sendPickedFiles = async (id: string, files: readonly File[]) => {
     const total = files.reduce((sum, file) => sum + file.size, 0);
     if (total > SERVER_BROWSER_UPLOAD_MAX_BYTES) {
-      setNotice(t("browser.server.fileTooLarge"));
+      toastManager.add({ type: "error", title: t("browser.server.fileTooLarge") });
       return;
     }
     const encoded = await Promise.all(
@@ -445,10 +446,7 @@ export function ServerBrowserPanel({
               labelClassName="max-w-[11rem]"
               icon={
                 tab.loading ? (
-                  <LoaderCircleIcon
-                    aria-hidden
-                    className="size-4 animate-spin text-muted-foreground"
-                  />
+                  <Spinner decorative className="size-4 text-muted-foreground" />
                 ) : (
                   <GlobeIcon
                     aria-hidden
@@ -796,16 +794,6 @@ export function ServerBrowserPanel({
               </div>
             </div>
           ) : null}
-          {notice && !chooser && !download ? (
-            <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3">
-              <p
-                role="status"
-                className="max-w-full truncate rounded-popover border border-border bg-popover px-3 py-1.5 text-ui-sm text-muted-foreground shadow-xl"
-              >
-                {notice}
-              </p>
-            </div>
-          ) : null}
           <div
             className={cn(
               "pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3 transition-[opacity,translate] duration-[220ms] ease-out motion-reduce:transition-none",
@@ -820,7 +808,7 @@ export function ServerBrowserPanel({
               >
                 {state !== "connected" ? (
                   <span className="flex items-center gap-1.5 px-2 text-muted-foreground">
-                    <LoaderCircleIcon aria-hidden className="size-4 animate-spin" />
+                    <Spinner decorative className="size-4" />
                     {t("browser.server.reconnecting")}
                   </span>
                 ) : youControl ? (
@@ -835,10 +823,7 @@ export function ServerBrowserPanel({
                     <Button
                       variant="secondary"
                       size="xs"
-                      onClick={() => {
-                        setNotice(null);
-                        send({ type: "releaseControl" });
-                      }}
+                      onClick={() => send({ type: "releaseControl" })}
                     >
                       {t("browser.server.release")}
                     </Button>
@@ -852,7 +837,6 @@ export function ServerBrowserPanel({
                     variant="ghost"
                     size="xs"
                     onClick={() => {
-                      setNotice(null);
                       if (send({ type: "takeControl" })) {
                         keyboardRef.current?.focus({ preventScroll: true });
                       }

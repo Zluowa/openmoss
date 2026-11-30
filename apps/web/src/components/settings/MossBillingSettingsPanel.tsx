@@ -22,6 +22,7 @@ import { serverMossPayCatalogQueryOptions } from "~/components/auth/mossServerRe
 import { useMossPayQuotaQuery } from "~/components/auth/useMossPayQuotaQuery";
 import { MossLogo } from "~/components/MossLogo";
 import { SettingsCard } from "~/components/settings/SettingsPanelPrimitives";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Switch } from "~/components/ui/switch";
@@ -478,37 +479,26 @@ export function MossBillingSettingsPanel() {
       </section>
 
       {exhaustedWindow ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/30 bg-destructive/[0.06] px-4 py-3.5"
-          data-testid="moss-usage-limit-hit-banner"
-          role="status"
-        >
-          <div className="flex min-w-0 flex-1 items-start gap-2.5">
-            <CircleAlertIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-destructive"
-            />
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-ui font-medium text-destructive">
-                {t("mossQuota.exhausted.title")}
-              </p>
-              <p className="text-ui-sm text-muted-foreground">
-                {t("mossQuota.exhausted.description")}
-                {exhaustedReset.valid && exhaustedReset.formattedAt
-                  ? ` · ${format("mossQuota.exhausted.reset", { resetAt: exhaustedReset.formattedAt })}`
-                  : ""}
-              </p>
-            </div>
-          </div>
-          <Button
-            data-testid="moss-usage-limit-hit-upgrade"
-            onClick={() => openCommerce("plans")}
-            size="sm"
-            variant="outline"
-          >
-            {t("mossQuota.exhausted.openPlans")}
-          </Button>
-        </div>
+        <Alert data-testid="moss-usage-limit-hit-banner" role="status" variant="error">
+          <CircleAlertIcon aria-hidden="true" />
+          <AlertTitle>{t("mossQuota.exhausted.title")}</AlertTitle>
+          <AlertDescription>
+            {t("mossQuota.exhausted.description")}
+            {exhaustedReset.valid && exhaustedReset.formattedAt
+              ? ` · ${format("mossQuota.exhausted.reset", { resetAt: exhaustedReset.formattedAt })}`
+              : ""}
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              data-testid="moss-usage-limit-hit-upgrade"
+              onClick={() => openCommerce("plans")}
+              size="sm"
+              variant="outline"
+            >
+              {t("mossQuota.exhausted.openPlans")}
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : null}
 
       {showLegacyCredits ? (

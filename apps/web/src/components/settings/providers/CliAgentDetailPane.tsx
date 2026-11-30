@@ -78,9 +78,7 @@ export function CliAgentDetailPane(props: {
     ? format(descriptionKey, { provider: props.title })
     : agentState.labelKey
       ? t(agentState.labelKey)
-      : isZh
-        ? "已关闭"
-        : "Off";
+      : t("settings.providers.activity.disabled");
 
   const updateActive = Boolean(
     (providerStatus && isProviderUpdateActive(providerStatus)) || props.updating,

@@ -53,7 +53,7 @@ describe("providerAccountStatusSummary", () => {
     [undefined, true, "idle", "Checking account status"],
     [connected, false, "idle", "Disabled"],
     [{ ...connected, available: false, status: "error" }, true, "error", "Unavailable"],
-    [{ ...connected, authStatus: "unauthenticated" }, true, "warning", "Not authenticated"],
+    [{ ...connected, authStatus: "unauthenticated" }, true, "warning", "Not signed in"],
     [{ ...connected, status: "error" }, true, "error", "Unavailable"],
     [{ ...connected, status: "warning" }, true, "warning", "Needs attention"],
     [connected, true, "ready", "Authenticated"],

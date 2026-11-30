@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isLocalAbsolutePath, joinWorkspaceRelativePath } from "@moss/shared/path";
 
 import { basenameOfPath } from "~/file-icons";
-import { DownloadIcon, LoaderCircleIcon, TriangleAlertIcon } from "~/lib/icons";
+import { DownloadIcon, TriangleAlertIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { buildLocalImageUrl } from "~/lib/localImageUrls";
 import type { PresentationPreview } from "~/lib/preview/presentationModel";
 
@@ -77,7 +78,7 @@ export function PptxReader(props: PptxReaderProps) {
         role="status"
         className="flex min-h-0 flex-1 items-center justify-center gap-2 text-ui-lg text-muted-foreground"
       >
-        <LoaderCircleIcon className="size-4 animate-spin motion-reduce:animate-none" />
+        <Spinner decorative className="size-4" />
         Loading presentation…
       </div>
     );

@@ -472,7 +472,11 @@ function AppPicker({
       </div>
       <div className="flex flex-col pb-1">
         {loading ? (
-          <p className="px-2 py-3 text-ui-sm text-muted-foreground">
+          <p
+            role="status"
+            className="flex items-center gap-2 px-2 py-3 text-ui-sm text-muted-foreground"
+          >
+            <Spinner decorative className="size-4" />
             {t("settings.history.loadingApps")}
           </p>
         ) : null}
@@ -1110,7 +1114,11 @@ export function ComputerHistorySettingsPanel() {
         onPopupElement={setPermissionDialogElement}
       >
         {permissionLoading ? (
-          <div className="py-16 text-center text-ui-lg text-muted-foreground">
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 py-16 text-ui-lg text-muted-foreground"
+          >
+            <Spinner decorative className="size-4" />
             {t("settings.history.loadingPermissions")}
           </div>
         ) : permissionLoadError ? (
@@ -1431,9 +1439,11 @@ export function ComputerHistorySettingsPanel() {
             </div>
           ) : historyLoading && timelineGroups.length === 0 ? (
             <div
-              className="px-5 py-10 text-center text-ui-lg text-muted-foreground"
+              role="status"
+              className="flex items-center justify-center gap-2 px-5 py-10 text-ui-lg text-muted-foreground"
               data-testid="computer-history-timeline-loading"
             >
+              <Spinner decorative className="size-4" />
               {t("settings.history.loadingHistory")}
             </div>
           ) : timelineGroups.length === 0 ? (
@@ -1827,9 +1837,11 @@ export function ComputerHistorySettingsPanel() {
   if (loading && !state) {
     return (
       <div
-        className="px-5 py-10 text-center text-ui-lg text-muted-foreground"
+        role="status"
+        className="flex items-center justify-center gap-2 px-5 py-10 text-ui-lg text-muted-foreground"
         data-testid="computer-history-loading"
       >
+        <Spinner decorative className="size-4" />
         {t("settings.history.loadingSettings")}
       </div>
     );

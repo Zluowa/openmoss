@@ -9,7 +9,8 @@
 
 import type { DeviceSetupStep } from "@moss/contracts";
 
-import { CheckIcon, LoaderCircleIcon } from "~/lib/icons";
+import { CheckIcon } from "~/lib/icons";
+import { Spinner } from "~/components/ui/spinner";
 import { cn } from "~/lib/utils";
 
 /** Screen-local palette. Kept here so no caller has to remember the values. */
@@ -18,11 +19,7 @@ const SCREEN_MUTED = "text-white/45";
 const SCREEN_DIM = "text-white/28";
 
 function ScreenSpinner(props: { className?: string }) {
-  return (
-    <LoaderCircleIcon
-      className={cn("size-3 animate-spin motion-reduce:animate-none", props.className)}
-    />
-  );
+  return <Spinner decorative className={cn("size-3", props.className)} />;
 }
 
 /**

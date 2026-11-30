@@ -95,6 +95,7 @@ import {
 import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPopup";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { toastManager, reportToastIssue } from "~/components/ui/toast";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { diagnosticIssueReason } from "~/lib/rendererErrorDiagnostics";
 import { openInPreferredEditor } from "~/editorPreferences";
 import {
@@ -1701,29 +1702,42 @@ export default function GitActionsControl({
           if (open) requestGitActionAvailabilityRefresh();
         }}
       >
-        <MenuTrigger
-          render={
-            <button
-              type="button"
-              className={cn(
-                ENVIRONMENT_ROW_CLASS_NAME,
-                showPanelPullRow && "w-auto shrink-0 px-1.5",
-              )}
-              aria-label={showPanelPullRow ? "Git action options" : panelPrimaryLabel}
-              title="Git actions"
-            />
-          }
-        >
-          {showPanelPullRow ? (
-            <EnvironmentRowChevron />
-          ) : (
+        {showPanelPullRow ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <MenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      className={cn(ENVIRONMENT_ROW_CLASS_NAME, "w-auto shrink-0 px-1.5")}
+                      aria-label="Git action options"
+                    />
+                  }
+                />
+              }
+            >
+              <EnvironmentRowChevron />
+            </TooltipTrigger>
+            <TooltipPopup side="top">Git actions</TooltipPopup>
+          </Tooltip>
+        ) : (
+          <MenuTrigger
+            render={
+              <button
+                type="button"
+                className={ENVIRONMENT_ROW_CLASS_NAME}
+                aria-label={panelPrimaryLabel}
+              />
+            }
+          >
             <EnvironmentRowBody
               icon={<GitActionGlyph name="push" className={ENVIRONMENT_ROW_ICON_CLASS_NAME} />}
               label={panelPrimaryLabel}
               trailing={<EnvironmentRowChevron />}
             />
-          )}
-        </MenuTrigger>
+          </MenuTrigger>
+        )}
         <ComposerPickerMenuPopup align="start" side="bottom" className="w-60 min-w-60">
           {gitMenuContent}
         </ComposerPickerMenuPopup>

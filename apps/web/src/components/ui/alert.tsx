@@ -3,6 +3,12 @@ import type * as React from "react";
 
 import { cn } from "~/lib/utils";
 
+// The one in-page notice (design standard, 组件规则): a hairline card in the notice's tint, an
+// optional leading icon, one sentence (`AlertTitle`), an optional second line
+// (`AlertDescription`) and at most one action (`AlertAction`). Radius is always `rounded-card`
+// and it never casts a shadow; a strip across a pane edge drops its side borders and radius at
+// the call site. Floating, self-dismissing confirmations are toasts (`ui/toast.tsx`), not alerts.
+//
 // The leading icon is a Central glyph (a masked `span[data-slot=central-icon]`) or, for brand
 // marks, an `<svg>`; the icon column, its sizing and tint key off either.
 const alertVariants = cva(
@@ -26,8 +32,8 @@ const alertVariants = cva(
       },
       size: {
         default: "px-3.5 py-3 text-ui leading-snug",
-        // Dense inline callout for panel chrome (source control / diff errors).
-        sm: "rounded-control px-2.5 py-1.5 text-ui leading-snug",
+        // Dense inline callout for panel chrome (source control / diff errors, file strips).
+        sm: "px-2.5 py-1.5 text-ui leading-snug",
       },
     },
   },

@@ -28,8 +28,8 @@ export interface ProvidersHomeCliRow {
 }
 
 function RowState({ state }: { readonly state: CliAgentState }) {
-  const { locale, t } = useTranslation();
-  const label = state.labelKey ? t(state.labelKey) : locale === "zh-CN" ? "已关闭" : "Off";
+  const { t } = useTranslation();
+  const label = t(state.labelKey ?? "settings.providers.activity.disabled");
   return (
     <span className="inline-flex items-center gap-1.5 text-ui-sm text-muted-foreground">
       <StatusDot aria-hidden="true" className={CLI_AGENT_TONE_DOT_CLASS[state.tone]} />
@@ -57,6 +57,7 @@ export function ProvidersHome(props: {
   readonly onOpenUnified: (id: string) => void;
   readonly onOpenCli: (provider: ProviderKind) => void;
   readonly onOpenPreferences: () => void;
+  readonly onOpenGuide: (provider: ProviderKind) => void;
 }) {
   const { locale, t } = useTranslation();
   const isZh = locale === "zh-CN";
@@ -142,7 +143,7 @@ export function ProvidersHome(props: {
               <>
                 {!item.enabled ? (
                   <span className="text-ui-sm text-muted-foreground">
-                    {isZh ? "已关闭" : "Off"}
+                    {t("settings.providers.activity.disabled")}
                   </span>
                 ) : !item.apiKeyConfigured ? (
                   <span className="text-ui-sm text-muted-foreground">
@@ -191,6 +192,17 @@ export function ProvidersHome(props: {
                       status={row.providerStatus}
                     />
                   </span>
+                ) : row.state.action === "guide" && row.state.readiness?.state === "needsLogin" ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      props.onOpenGuide(row.provider);
+                    }}
+                  >
+                    {isZh ? "登录" : "Sign in"}
+                  </Button>
                 ) : null}
                 {ROW_CHEVRON}
               </>

@@ -1,24 +1,6 @@
 .presentation-reader {
   isolation: isolate;
 }
-.presentation-toolbar-button {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  color: var(--muted-foreground);
-}
-.presentation-toolbar-button:hover,
-.presentation-toolbar-button[aria-pressed="true"] {
-  background: var(--muted);
-  color: var(--foreground);
-}
-.presentation-toolbar-button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
 .presentation-slide-image {
   position: relative;
   width: 100%;
