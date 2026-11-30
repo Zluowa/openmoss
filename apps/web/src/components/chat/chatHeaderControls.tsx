@@ -314,13 +314,9 @@ export function SurfaceTabChip({
     // Content tabs carry a title rather than a tool name, so they get a roomier chip.
     trailingClose &&
       cn(
-        "flex-1 gap-2 self-stretch rounded-[inherit] pl-2.5",
-        // Room for the overlaid X only while it shows.
-        !onClose
-          ? "pr-2.5"
-          : active
-            ? "pr-8"
-            : "pr-2.5 group-focus-within/dock-tab:pr-8 group-hover/dock-tab:pr-8",
+        "flex-auto gap-2 self-stretch rounded-[inherit] pl-2.5",
+        // Room for the overlaid X, kept while it is hidden so a tab never changes width.
+        onClose ? "pr-8" : "pr-2.5",
       ),
     labelClassName,
   );
@@ -331,7 +327,7 @@ export function SurfaceTabChip({
       {/* A cut title ends in an ellipsis, as everywhere else in Moss (walk D-11); a title that
           fits is drawn whole (WALK-5 R-3). */}
       <span
-        className={trailingClose ? "min-w-0 flex-1 truncate" : "truncate"}
+        className={trailingClose ? "min-w-0 flex-auto truncate" : "truncate"}
         data-surface-tab-label=""
       >
         {label}

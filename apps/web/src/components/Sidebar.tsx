@@ -303,6 +303,7 @@ import {
   SidebarSnoozedThreadsSection,
 } from "./SidebarActivityView";
 import { RailUpdateControl } from "./providerUpdates/RailUpdateControl";
+import { SidebarSectionHeader } from "./SidebarListSection";
 import { SidebarIconButton, sidebarIconButtonSlotClass } from "./SidebarIconButton";
 import { SidebarLeadingIcon } from "./SidebarLeadingIcon";
 import { SidebarPrimaryAction } from "./SidebarPrimaryAction";
@@ -563,7 +564,6 @@ const RAIL_MORE_MENU_LEADING_ITEMS: readonly RailOrderableItemId[] = [
 const THREAD_PREVIEW_LIMIT = 5;
 // The bottom "Recent" group shows this many of the most recently active threads
 // across every project.
-const RECENT_SECTION_THREAD_LIMIT = 5;
 // Each "Show more" click reveals this many extra rows; "Show less" hides them again page by page.
 const THREAD_PREVIEW_PAGE_SIZE = 5;
 // Mouse clicks must not focus the paging buttons, or the focus ring lingers as a solid block
@@ -1702,8 +1702,8 @@ export default function Sidebar() {
   const [threadListExtraPagesByProjectCwd, setThreadListExtraPagesByProjectCwd] = useState<
     ReadonlyMap<string, number>
   >(() => new Map(Object.entries(readSidebarUiState().projectThreadListExtraPagesByCwd)));
-  const [chatSectionExpanded, setChatSectionExpanded] = useState(
-    () => readSidebarUiState().chatSectionExpanded,
+  const [recentSectionExpanded, setRecentSectionExpanded] = useState(
+    () => readSidebarUiState().recentSectionExpanded,
   );
   const [chatThreadListExtraPages, setChatThreadListExtraPages] = useState(
     () => readSidebarUiState().chatThreadListExtraPages,
@@ -1755,7 +1755,7 @@ export default function Sidebar() {
   useEffect(
     () =>
       subscribeSidebarUiState((state) => {
-        setChatSectionExpanded(state.chatSectionExpanded);
+        setRecentSectionExpanded(state.recentSectionExpanded);
         setChatThreadListExtraPages(state.chatThreadListExtraPages);
         setThreadListExtraPagesByProjectCwd(
           new Map(Object.entries(state.projectThreadListExtraPagesByCwd)),
@@ -2106,17 +2106,6 @@ export default function Sidebar() {
       }).snoozed,
     [activityNonGroupSidebarThreads, pinnedThreadIdSet],
   );
-  // Codex-style bottom "Recent" group: the most recently active threads across
-  // all projects. Snoozed rows keep their own section.
-  const recentSidebarThreads = useMemo(() => {
-    const snoozedThreadIds = new Set(snoozedSidebarThreads.map((thread) => thread.id));
-    return visibleNonGroupSidebarThreads
-      .filter((thread) => !snoozedThreadIds.has(thread.id))
-      .sort((left, right) =>
-        (right.updatedAt ?? right.createdAt).localeCompare(left.updatedAt ?? left.createdAt),
-      )
-      .slice(0, RECENT_SECTION_THREAD_LIMIT);
-  }, [snoozedSidebarThreads, visibleNonGroupSidebarThreads]);
   const draftThreadIdSet = useThreadIdsWithPendingDraft();
   const {
     projectRunsByProjectId,
@@ -3793,7 +3782,7 @@ export default function Sidebar() {
         safeMainNavigationTarget: readSidebarUiState().safeMainNavigationTarget,
       });
       persistSidebarUiPreferences({
-        chatSectionExpanded,
+        recentSectionExpanded,
         chatThreadListExtraPages,
         projectThreadListExtraPagesByCwd: Object.fromEntries(threadListExtraPagesByProjectCwd),
         dismissedThreadStatusKeyByThreadId,
@@ -3805,7 +3794,7 @@ export default function Sidebar() {
     [
       activityScope,
       activityViewEnabled,
-      chatSectionExpanded,
+      recentSectionExpanded,
       chatThreadListExtraPages,
       collapsedParentThreadIds,
       dismissedThreadStatusKeyByThreadId,
@@ -4430,7 +4419,7 @@ export default function Sidebar() {
     [chatWorkspaceRoot, homeDir, sortedProjects],
   );
   const visibleChatThreadRows = useMemo(() => {
-    if (!chatSectionExpanded) {
+    if (!recentSectionExpanded) {
       return [];
     }
     return buildProjectThreadTree({
@@ -4444,7 +4433,7 @@ export default function Sidebar() {
     });
   }, [
     appSettings.sidebarThreadSortOrder,
-    chatSectionExpanded,
+    recentSectionExpanded,
     chatProjects,
     collapsedParentThreadIdSet,
     routeActiveSidebarThreadId,
@@ -4530,38 +4519,24 @@ export default function Sidebar() {
     () => orderPinnedProjectsForSidebar(standardProjectsBase, pinnedProjectIds),
     [pinnedProjectIds, standardProjectsBase],
   );
-  // Codex Recents lists threads that are not already open under Projects.
-  // An expanded project's rows must not be repeated in the bottom group.
-  const visibleRecentSidebarThreads = useMemo(() => {
-    const listed = new Set<string>(visibleChatThreadIds);
-    const listedTitles = new Set<string>();
-    for (const project of standardProjects) {
-      if (!project.expanded) continue;
-      for (const thread of sortedSidebarThreadsByProjectId.get(project.id) ?? []) {
-        listed.add(thread.id);
-        const title = thread.title.trim();
-        if (title && !thread.parentThreadId) listedTitles.add(title);
-      }
-    }
-    // A same-title sibling that the project list already collapsed still
-    // qualifies for Recent. Drop it when the surviving row is on screen.
-    return collapseSameTitleSidebarThreads(
-      recentSidebarThreads.filter((thread) => {
-        if (listed.has(thread.id)) return false;
-        const title = thread.title.trim();
-        return !(title && !thread.parentThreadId && listedTitles.has(title));
-      }),
-    );
+  const routeThreadProjectId = routeActiveSidebarThreadId
+    ? (sidebarThreadSummaryById[routeActiveSidebarThreadId]?.projectId ?? null)
+    : null;
+  const routeThreadProjectCollapsed =
+    routeThreadProjectId !== null &&
+    standardProjects.some((project) => project.id === routeThreadProjectId && !project.expanded);
+  const revealedRouteThreadIdRef = useRef<ThreadId | null>(null);
+  useEffect(() => {
+    if (!routeActiveSidebarThreadId || routeThreadProjectId === null) return;
+    if (revealedRouteThreadIdRef.current === routeActiveSidebarThreadId) return;
+    revealedRouteThreadIdRef.current = routeActiveSidebarThreadId;
+    if (routeThreadProjectCollapsed) setProjectExpanded(routeThreadProjectId, true);
   }, [
-    recentSidebarThreads,
-    sortedSidebarThreadsByProjectId,
-    standardProjects,
-    visibleChatThreadIds,
+    routeActiveSidebarThreadId,
+    routeThreadProjectCollapsed,
+    routeThreadProjectId,
+    setProjectExpanded,
   ]);
-  const visibleRecentSidebarThreadIds = useMemo(
-    () => visibleRecentSidebarThreads.map((thread) => thread.id),
-    [visibleRecentSidebarThreads],
-  );
   const projectEmptyState = resolveProjectEmptyState({
     projectCount: standardProjects.length,
     shouldShowProjectPathEntry: createProjectDialogOpen,
@@ -4686,7 +4661,7 @@ export default function Sidebar() {
 
   useEffect(() => {
     persistSidebarUiPreferences({
-      chatSectionExpanded,
+      recentSectionExpanded,
       chatThreadListExtraPages,
       projectThreadListExtraPagesByCwd: Object.fromEntries(threadListExtraPagesByProjectCwd),
       dismissedThreadStatusKeyByThreadId,
@@ -4697,7 +4672,7 @@ export default function Sidebar() {
   }, [
     activityScope,
     activityViewEnabled,
-    chatSectionExpanded,
+    recentSectionExpanded,
     chatThreadListExtraPages,
     collapsedParentThreadIds,
     dismissedThreadStatusKeyByThreadId,
@@ -4985,21 +4960,7 @@ export default function Sidebar() {
   // Section header (label + hover-revealed toolbar) shared by the Threads and Groups surfaces,
   // so spacing/typography stay in lockstep; only the label and toolbar contents vary.
   function renderListSectionHeader(label: string, toolbar: ReactNode) {
-    return (
-      <div className="group/project-header relative my-1">
-        <div
-          className={cn(
-            "flex h-7 w-full min-w-0 items-center px-2 py-0.5 pr-[4.75rem]",
-            SIDEBAR_SECTION_LABEL_CLASS_NAME,
-          )}
-        >
-          <span className="truncate">{label}</span>
-        </div>
-        <SidebarSectionToolbar placement="overlay" revealOnHover>
-          {toolbar}
-        </SidebarSectionToolbar>
-      </div>
-    );
+    return <SidebarSectionHeader className="my-1" label={label} toolbar={toolbar} />;
   }
   // Identical "Pinned" header + rows block shared by the Threads and Groups surfaces.
   // `pinnedThreads` is already the surface-appropriate list, so a single helper keeps both in sync.
@@ -5009,9 +4970,7 @@ export default function Sidebar() {
     }
     return (
       <div className="mb-3">
-        <div className="my-1 flex items-center justify-between px-2 py-1">
-          <span className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>{t("sidebar.pinned")}</span>
-        </div>
+        <SidebarSectionHeader className="my-1" label={t("sidebar.pinned")} />
         <div className="flex flex-col gap-0.5">
           {pinnedThreads.map((thread) => renderPinnedThreadRow(thread))}
         </div>
@@ -7315,57 +7274,36 @@ export default function Sidebar() {
               // animates in step with the keyed surface wrapper above.
               <SidebarGroup className="sidebar-surface-enter px-1.5 pt-1 pb-2">
                 <div className="group/collapsible">
-                  <div className="group/project-header relative">
-                    <SidebarMenuButton
-                      size="sm"
-                      aria-expanded={chatSectionExpanded}
-                      className={cn(
-                        SIDEBAR_HEADER_ROW_CLASS_NAME,
-                        SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME,
-                        SIDEBAR_ROW_HOVER_CLASS_NAME,
-                        "cursor-interaction",
-                      )}
-                      onClick={() => setChatSectionExpanded((current) => !current)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter" && event.key !== " ") return;
-                        event.preventDefault();
-                        setChatSectionExpanded((current) => !current);
-                      }}
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-                        <span className="truncate font-system-ui text-ui font-normal text-muted-foreground/79">
-                          {t("sidebar.chats")}
-                        </span>
-                        <DisclosureChevron
-                          open={chatSectionExpanded}
-                          className="text-muted-foreground/79"
+                  <SidebarSectionHeader
+                    label={t("sidebar.recent")}
+                    open={recentSectionExpanded}
+                    onToggle={() => setRecentSectionExpanded((current) => !current)}
+                    toolbar={
+                      <>
+                        <ChatSortMenu {...threadSortMenuProps} />
+                        <SidebarIconButton
+                          icon={NewThreadIcon}
+                          label={t("sidebar.openNewChatHome")}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            void handleCreateHomeChat();
+                          }}
+                          tooltip={
+                            newChatShortcutLabel
+                              ? `${t("sidebar.newChat")} (${newChatShortcutLabel})`
+                              : t("sidebar.newChat")
+                          }
+                          tooltipSide="top"
                         />
-                      </div>
-                    </SidebarMenuButton>
-                    <SidebarSectionToolbar placement="overlay" revealOnHover>
-                      <ChatSortMenu {...threadSortMenuProps} />
-                      <SidebarIconButton
-                        icon={NewThreadIcon}
-                        label={t("sidebar.openNewChatHome")}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          void handleCreateHomeChat();
-                        }}
-                        tooltip={
-                          newChatShortcutLabel
-                            ? `${t("sidebar.newChat")} (${newChatShortcutLabel})`
-                            : t("sidebar.newChat")
-                        }
-                        tooltipSide="top"
-                      />
-                    </SidebarSectionToolbar>
-                  </div>
+                      </>
+                    }
+                  />
 
-                  <div className={cn(disclosureShellClassName(chatSectionExpanded), "pt-1")}>
+                  <div className={cn(disclosureShellClassName(recentSectionExpanded), "pt-1")}>
                     <div className={DISCLOSURE_INNER_CLASS}>
                       <SidebarMenu
-                        className={cn("gap-1", disclosureContentClassName(chatSectionExpanded))}
+                        className={cn("gap-1", disclosureContentClassName(recentSectionExpanded))}
                       >
                         {visibleChatThreadRows.length > 0 ? (
                           renderedChatEntries.map((entry) =>
@@ -7433,32 +7371,6 @@ export default function Sidebar() {
                     </div>
                   </div>
                 </div>
-              </SidebarGroup>
-            ) : null}
-            {!isOnMossbot &&
-            !isOnSettings &&
-            !activityViewEnabled &&
-            !showRailProjectPanel &&
-            !showRailAutomationsPanel &&
-            visibleRecentSidebarThreads.length > 0 ? (
-              // Codex-style fixed bottom group: recent threads that are not
-              // already listed under an expanded project.
-              <SidebarGroup className="px-1.5 pt-1 pb-2">
-                <div className="my-1 flex items-center justify-between px-2 py-1">
-                  <span className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>{t("sidebar.recent")}</span>
-                </div>
-                <SidebarMenu className="gap-1">
-                  {visibleRecentSidebarThreads.map((thread) =>
-                    renderThreadRow(
-                      thread,
-                      visibleRecentSidebarThreadIds,
-                      0,
-                      true,
-                      undefined,
-                      "recent",
-                    ),
-                  )}
-                </SidebarMenu>
               </SidebarGroup>
             ) : null}
             {/* Only under the chats: not repeated on the scheduled-tasks or project panels (R-5). */}

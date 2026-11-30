@@ -725,7 +725,9 @@ export function MessageTrail({
         "absolute inset-y-0 left-0 z-20 hidden flex-col justify-center sm:flex",
         DISCLOSURE_CONTENT_MOTION_CLASS,
         "transition-[opacity,translate,--message-trail-content-inset]",
-        visible ? "opacity-100" : "pointer-events-none opacity-0",
+        visible
+          ? "opacity-0 hover:opacity-100 focus-within:opacity-100"
+          : "pointer-events-none opacity-0",
       )}
       style={
         {

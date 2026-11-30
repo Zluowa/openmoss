@@ -76,7 +76,8 @@ import {
 } from "../lib/mossCanvasBridge";
 import { flushConversationImageEditors } from "../lib/conversationImageComposer";
 import { openMossImagesOriginCanvas } from "../lib/mossImagesCanvasNavigation";
-import { useRightDockStore } from "../rightDockStore";
+import { selectRightDockState, useRightDockStore } from "../rightDockStore";
+import { useNarrowWindowSidebarCollapse } from "../hooks/useNarrowWindowSidebarCollapse";
 import {
   MossImagesDestination,
   type MossImagesCanvasRequest,
@@ -515,6 +516,29 @@ function ChatRouteLayout() {
   });
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const isMobile = useIsMobile();
+  const activeDockOpen = useRightDockStore(
+    useMemo(() => selectRightDockState(activeThread?.id ?? null), [activeThread?.id]),
+  ).open;
+  const sidebarGivesWay = useNarrowWindowSidebarCollapse(activeDockOpen && !isMobile);
+  // While the window is too narrow for the sidebar beside the dock, the toggle shows it for
+  // the moment without changing the person's own choice.
+  const [sidebarShownWhileNarrow, setSidebarShownWhileNarrow] = useState(false);
+  useEffect(() => {
+    if (!sidebarGivesWay) setSidebarShownWhileNarrow(false);
+  }, [sidebarGivesWay]);
+  // Opening a conversation from the sidebar puts it away again while space is short.
+  useEffect(() => {
+    setSidebarShownWhileNarrow(false);
+  }, [activeThread?.id]);
+  const chatSidebarOpen = sidebarGivesWay ? sidebarShownWhileNarrow : sidebarOpen;
+  const sidebarOverlaysContent = sidebarGivesWay && sidebarShownWhileNarrow;
+  const setChatSidebarOpen = useCallback(
+    (open: boolean) => {
+      if (sidebarGivesWay) setSidebarShownWhileNarrow(open);
+      else setSidebarOpen(open);
+    },
+    [sidebarGivesWay],
+  );
   // Kanban, Pull requests, and Automations take the full width; the panel
   // (Home/Spaces lists) only shows for the items that own one. Forced closed like the
   // editor view, so the route header takes over the toggle and traffic-light gutter.
@@ -550,7 +574,7 @@ function ChatRouteLayout() {
         ? destinationSurface === "images"
           ? imagesSidebarVisible
           : spaceSidebarVisible
-        : sidebarOpen;
+        : chatSidebarOpen;
   const clearDestinationSurface = useCallback(() => {
     originNavigationVersion.current += 1;
     pendingCanvasDestination.current = null;
@@ -797,11 +821,11 @@ function ChatRouteLayout() {
         setSpaceSidebarVisible((visible) => !visible);
         return;
       }
-      setSidebarOpen((open) => !open);
+      setChatSidebarOpen(!chatSidebarOpen);
     };
     window.addEventListener("moss-sidebar-toggle", onToggleSidebar);
     return () => window.removeEventListener("moss-sidebar-toggle", onToggleSidebar);
-  }, [destinationSurface]);
+  }, [chatSidebarOpen, destinationSurface, setChatSidebarOpen]);
   useEffect(() => {
     if (destinationSurface !== "images") setImagesSidebarVisible(false);
   }, [destinationSurface]);
@@ -819,15 +843,22 @@ function ChatRouteLayout() {
         setSpaceSidebarVisible(open);
         return;
       }
-      setSidebarOpen(open);
+      setChatSidebarOpen(open);
     },
-    [railHidesPanel, railPanelView, selectRailPanelItem, destinationSurface],
+    [railHidesPanel, railPanelView, selectRailPanelItem, destinationSurface, setChatSidebarOpen],
   );
   // ThreadSidebar owns the existing rail actions and portals them into the fixed
   // desktop slot. The project panel can collapse without taking the rail with it.
   const [railSlot, setRailSlot] = useState<HTMLDivElement | null>(null);
   // The route column slides with the panel; the leading controls dock needs it to stay put.
   const [routeColumn, setRouteColumn] = useState<HTMLDivElement | null>(null);
+  // A sidebar lying over the conversation closes when the person clicks the conversation.
+  useEffect(() => {
+    if (!sidebarOverlaysContent || !routeColumn) return;
+    const close = () => setSidebarShownWhileNarrow(false);
+    routeColumn.addEventListener("click", close);
+    return () => routeColumn.removeEventListener("click", close);
+  }, [routeColumn, sidebarOverlaysContent]);
 
   // The thread sidebar always lives on the left; the right dock is a separate surface.
   // It fills its clipping wrapper and sits on the panel tone.
@@ -929,11 +960,15 @@ function ChatRouteLayout() {
           ) : (
             <div className="flex min-h-0 shrink-0 flex-col">
               <AppShellTopStrip />
-              <div className="flex min-h-0 flex-1">
+              <div className="relative flex min-h-0 flex-1">
                 <div ref={setRailSlot} className="flex shrink-0" />
                 <div
                   className={cn(
                     "app-rail-panel relative flex min-h-0 shrink-0 overflow-hidden [contain:paint]",
+                    // Too narrow for the sidebar beside the dock: shown by hand, it lies over the
+                    // conversation instead of squeezing it.
+                    sidebarOverlaysContent &&
+                      "absolute inset-y-0 left-(--app-rail-width) z-40 border-e border-[var(--app-rail-inset-border)] bg-[var(--app-rail-shell-background)] shadow-xl",
                     // On 资料空间 the toggle drives that page's sidebar; the chat panel stays away.
                     destinationSurface === "library" && "hidden",
                   )}

@@ -93,7 +93,7 @@ export default function DevicePanel(props: {
   threadId: ThreadId;
   runtimeMode: DockPaneRuntimeMode;
   isVisible: boolean;
-  onClosePanel: () => void;
+  onClosePanel?: (() => void) | undefined;
   onRequestLive?: () => void;
 }) {
   const { threadId, runtimeMode, isVisible } = props;

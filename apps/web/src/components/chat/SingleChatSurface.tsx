@@ -1188,7 +1188,6 @@ export function SingleChatSurface(props: {
             <LazyDevicePanel
               mode="sidebar"
               threadId={props.threadId}
-              onClosePanel={() => closePane(props.threadId, pane.id)}
               runtimeMode={context.runtimeMode}
               isVisible={context.isVisible}
               onRequestLive={requestActiveDockPaneLive}
@@ -1201,7 +1200,6 @@ export function SingleChatSurface(props: {
             <PullRequestDockPane
               pane={pane}
               pollingEnabled={context.isVisible}
-              onClose={() => closePane(props.threadId, pane.id)}
               onSelectPullRequest={(number) =>
                 updatePane(props.threadId, pane.id, {
                   pullRequestNumber: number,
@@ -1227,7 +1225,6 @@ export function SingleChatSurface(props: {
                 diffFilePath: patch.diffFilePath ?? null,
               })
             }
-            onClosePanel={() => closePane(props.threadId, pane.id)}
             onEditFile={handleEditDiffFileFromDock}
             liveRefreshEnabled={context.isActive && dockState.open}
             queriesEnabled={context.isActive && dockState.open}

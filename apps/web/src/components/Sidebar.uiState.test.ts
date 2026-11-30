@@ -61,9 +61,9 @@ describe("Sidebar.uiState", () => {
     expect(writes).toBe(1);
   });
 
-  it("defaults collapsed sidebar UI state with no thread list paging", () => {
+  it("defaults sidebar UI state with Recent open and no thread list paging", () => {
     expect(readSidebarUiState()).toEqual({
-      chatSectionExpanded: false,
+      recentSectionExpanded: true,
       chatThreadListExtraPages: 0,
       projectThreadListExtraPagesByCwd: {},
       dismissedThreadStatusKeyByThreadId: {},
@@ -77,7 +77,7 @@ describe("Sidebar.uiState", () => {
 
   it("persists project thread list paging by normalized cwd", () => {
     persistSidebarUiState({
-      chatSectionExpanded: true,
+      recentSectionExpanded: true,
       chatThreadListExtraPages: 2,
       projectThreadListExtraPagesByCwd: {
         "/Users/tester/Code/demo": 1,
@@ -98,7 +98,7 @@ describe("Sidebar.uiState", () => {
     });
 
     expect(readSidebarUiState()).toEqual({
-      chatSectionExpanded: true,
+      recentSectionExpanded: true,
       chatThreadListExtraPages: 2,
       projectThreadListExtraPagesByCwd: {
         // Duplicate cwds that normalize to the same key keep the deepest paging.
@@ -123,7 +123,7 @@ describe("Sidebar.uiState", () => {
     window.localStorage.setItem(
       "moss:sidebar-ui:v1",
       JSON.stringify({
-        chatSectionExpanded: true,
+        recentSectionExpanded: true,
         chatThreadListExtraPages: -4,
         projectThreadListExtraPagesByCwd: {
           "/Users/tester/Code/demo": 2,
@@ -147,7 +147,7 @@ describe("Sidebar.uiState", () => {
     );
 
     expect(readSidebarUiState()).toEqual({
-      chatSectionExpanded: true,
+      recentSectionExpanded: true,
       chatThreadListExtraPages: 0,
       projectThreadListExtraPagesByCwd: {
         [normalizeSidebarProjectThreadListCwd("/Users/tester/Code/demo")]: 2,
@@ -169,7 +169,7 @@ describe("Sidebar.uiState", () => {
     window.localStorage.setItem(
       "moss:sidebar-ui:v1",
       JSON.stringify({
-        chatSectionExpanded: false,
+        recentSectionExpanded: false,
         chatThreadListExpanded: true,
         expandedProjectThreadListCwds: ["/Users/tester/Code/demo", "/Users/tester/Code/other"],
       }),
@@ -196,7 +196,7 @@ describe("Sidebar.uiState", () => {
     );
 
     expect(readSidebarUiState()).toEqual({
-      chatSectionExpanded: false,
+      recentSectionExpanded: true,
       chatThreadListExtraPages: 0,
       projectThreadListExtraPagesByCwd: {},
       dismissedThreadStatusKeyByThreadId: {},

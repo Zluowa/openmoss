@@ -6841,3 +6841,13 @@ body[data-moss-theme-skin-drag="patternOpacity"] .moss-theme-skin-slider-handle 
   animation: onboarding-scroll-fade linear both;
   animation-timeline: scroll(self);
 }
+
+/* Notices (toast.tsx): over the sidebar's foot while the chat sidebar is open. While it is
+   closed nothing at the bottom is free (the composer reaches the rail), so they sit in the
+   title bar band after the window's navigation buttons, clear of the conversation. */
+body:has(.app-rail-panel [data-slot="sidebar"][data-state="collapsed"])
+  [data-slot="toast-viewport"][data-position="bottom-left"] {
+  top: 4px;
+  bottom: auto;
+  left: 124px;
+}

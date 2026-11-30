@@ -4,13 +4,14 @@
 //          inline disclosure chevron over the shared disclosure motion), and the "Show more" /
 //          "Show less" paging row. Section-to-section spacing is owned by the parent list.
 // Layer: Sidebar UI primitive
-// Exports: SidebarSectionLabel, SidebarCollapsibleSection, SidebarShowMoreRow
+// Exports: SidebarSectionLabel, SidebarSectionHeader, SidebarCollapsibleSection, SidebarShowMoreRow
 
 import { Children, type MouseEvent, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { SIDEBAR_ROW_FOCUS_CLASS_NAME, SIDEBAR_SECTION_LABEL_CLASS_NAME } from "~/sidebarRowStyles";
 import type { SidebarRowContextMenuPosition } from "./sidebarThreadRowGestures";
+import { SidebarSectionToolbar } from "./SidebarSectionToolbar";
 import { DisclosureChevron } from "./ui/DisclosureChevron";
 import { DisclosureRegion } from "./ui/DisclosureRegion";
 
@@ -47,6 +48,64 @@ export function SidebarSectionLabel({
   );
 }
 
+const SECTION_HEADER_ROW_CLASS_NAME =
+  "flex h-7 w-full min-w-0 items-center gap-1 rounded-row px-2 py-0.5";
+
+/**
+ * The heading of every sidebar section: the label, then a chevron right after it when the
+ * section folds, and an optional toolbar revealed on hover at the right edge.
+ */
+export function SidebarSectionHeader({
+  label,
+  open,
+  onToggle,
+  toolbar,
+  className,
+  headerClassName,
+  headingLevel,
+}: {
+  label: string;
+  open?: boolean | undefined;
+  onToggle?: (() => void) | undefined;
+  toolbar?: ReactNode;
+  className?: string | undefined;
+  headerClassName?: string | undefined;
+  headingLevel?: 2 | undefined;
+}) {
+  const labelNode = (
+    <span className={cn("min-w-0 truncate", SIDEBAR_SECTION_LABEL_CLASS_NAME)}>{label}</span>
+  );
+  const rowClassName = cn(
+    SECTION_HEADER_ROW_CLASS_NAME,
+    toolbar ? "pr-[4.75rem]" : null,
+    headerClassName,
+  );
+  const row =
+    onToggle && open !== undefined ? (
+      <button
+        type="button"
+        className={cn(rowClassName, "cursor-interaction text-left", SIDEBAR_ROW_FOCUS_CLASS_NAME)}
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        {labelNode}
+        <DisclosureChevron open={open} className="text-muted-foreground/58" />
+      </button>
+    ) : (
+      <div className={rowClassName}>{labelNode}</div>
+    );
+  return (
+    <div className={cn("group/project-header relative", className)}>
+      {headingLevel === 2 ? <h2 className="m-0 font-normal">{row}</h2> : row}
+      {toolbar ? (
+        <SidebarSectionToolbar placement="overlay" revealOnHover>
+          {toolbar}
+        </SidebarSectionToolbar>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * A section that folds behind its label (Pinned, Earlier, Done in Activity; the involvement
  * sections of the code review list). The rows stay mounted while folded so a reopen animates and
@@ -56,6 +115,7 @@ export function SidebarCollapsibleSection({
   label,
   open,
   onToggle,
+  toolbar,
   children,
   revealedChildren,
   className,
@@ -65,6 +125,7 @@ export function SidebarCollapsibleSection({
   label: string;
   open: boolean;
   onToggle: () => void;
+  toolbar?: ReactNode;
   children: ReactNode;
   /** Rows kept visible under the header while the section is collapsed (the open thread). */
   revealedChildren?: ReactNode;
@@ -74,24 +135,16 @@ export function SidebarCollapsibleSection({
   /** Wraps the toggle in a heading where the section is a landmark (the code review list). */
   headingLevel?: 2;
 }) {
-  const toggle = (
-    <button
-      type="button"
-      className={cn(
-        "flex h-7 w-full min-w-0 cursor-interaction items-center gap-1 rounded-row px-2 py-0.5",
-        SIDEBAR_ROW_FOCUS_CLASS_NAME,
-        headerClassName,
-      )}
-      aria-expanded={open}
-      onClick={onToggle}
-    >
-      <span className={cn("min-w-0 truncate", SIDEBAR_SECTION_LABEL_CLASS_NAME)}>{label}</span>
-      <DisclosureChevron open={open} className="text-muted-foreground/58" />
-    </button>
-  );
   return (
     <div className={className}>
-      {headingLevel === 2 ? <h2 className="m-0 font-normal">{toggle}</h2> : toggle}
+      <SidebarSectionHeader
+        label={label}
+        open={open}
+        onToggle={onToggle}
+        toolbar={toolbar}
+        headerClassName={headerClassName}
+        headingLevel={headingLevel}
+      />
       <DisclosureRegion open={open}>
         <div className="flex flex-col gap-0.5 pt-0.5">{children}</div>
       </DisclosureRegion>

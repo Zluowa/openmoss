@@ -11,8 +11,12 @@
 
 import {
   cloneElement,
+  useRef,
+  useState,
   type ButtonHTMLAttributes,
   type ComponentType,
+  type MouseEvent,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -77,6 +81,8 @@ export function SidebarIconButton({
   children,
   ...buttonProps
 }: SidebarIconButtonProps) {
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+  const pressedRef = useRef(false);
   const glyph = glyphProp ?? "chrome";
   const size = sizeProp ?? "md";
   const tooltipSide = tooltipSideProp ?? "top";
@@ -100,8 +106,24 @@ export function SidebarIconButton({
     return cloneElement(trigger, mergedProps, iconNode);
   }
 
+  // A press closes the tooltip even when the handler prevents the click's default, which the
+  // tooltip's own close-on-press skips.
+  // It stays closed until the pointer leaves, so a hover delay running at the press cannot open it.
+  const { onClick, onPointerLeave } = buttonProps;
+  mergedProps.onClick = (event: MouseEvent<HTMLButtonElement>) => {
+    pressedRef.current = true;
+    setTooltipOpen(false);
+    onClick?.(event);
+  };
+  mergedProps.onPointerLeave = (event: PointerEvent<HTMLButtonElement>) => {
+    pressedRef.current = false;
+    onPointerLeave?.(event);
+  };
   return (
-    <Tooltip>
+    <Tooltip
+      open={tooltipOpen}
+      onOpenChange={(next: boolean) => setTooltipOpen(next && !pressedRef.current)}
+    >
       <TooltipTrigger render={cloneElement(trigger, mergedProps)}>{iconNode}</TooltipTrigger>
       <TooltipPopup side={tooltipSide}>{tooltip}</TooltipPopup>
     </Tooltip>

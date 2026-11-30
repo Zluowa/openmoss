@@ -14,7 +14,7 @@ const SIDEBAR_UI_STATE_STORAGE_KEY = "moss:sidebar-ui:v1";
 const sameTabWriteListeners = new Set<() => void>();
 
 export type SidebarUiState = {
-  chatSectionExpanded: boolean;
+  recentSectionExpanded: boolean;
   chatThreadListExtraPages: number;
   projectThreadListExtraPagesByCwd: Record<string, number>;
   dismissedThreadStatusKeyByThreadId: Record<string, string>;
@@ -29,7 +29,7 @@ export type SidebarUiState = {
 };
 
 const DEFAULT_SIDEBAR_UI_STATE: SidebarUiState = {
-  chatSectionExpanded: false,
+  recentSectionExpanded: true,
   chatThreadListExtraPages: 0,
   projectThreadListExtraPagesByCwd: {},
   dismissedThreadStatusKeyByThreadId: {},
@@ -132,7 +132,7 @@ export function readSidebarUiState(): SidebarUiState {
     }
 
     const parsed = JSON.parse(raw) as {
-      chatSectionExpanded?: boolean;
+      recentSectionExpanded?: boolean;
       chatThreadListExtraPages?: number;
       projectThreadListExtraPagesByCwd?: Record<string, unknown>;
       /** Legacy (pre-paging) all-or-nothing "Show more" flags, migrated to one extra page. */
@@ -178,7 +178,7 @@ export function readSidebarUiState(): SidebarUiState {
     }
 
     return {
-      chatSectionExpanded: parsed.chatSectionExpanded === true,
+      recentSectionExpanded: parsed.recentSectionExpanded !== false,
       chatThreadListExtraPages:
         parsed.chatThreadListExtraPages === undefined && parsed.chatThreadListExpanded === true
           ? 1
@@ -271,7 +271,7 @@ export function persistSidebarUiState(input: SidebarUiState): void {
     window.localStorage.setItem(
       SIDEBAR_UI_STATE_STORAGE_KEY,
       JSON.stringify({
-        chatSectionExpanded: input.chatSectionExpanded,
+        recentSectionExpanded: input.recentSectionExpanded,
         chatThreadListExtraPages: sanitizeThreadListExtraPages(input.chatThreadListExtraPages),
         projectThreadListExtraPagesByCwd: sanitizeProjectThreadListExtraPagesByCwd(
           input.projectThreadListExtraPagesByCwd,

@@ -21,7 +21,6 @@ import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dn
 import { CSS } from "@dnd-kit/utilities";
 import {
   type ComponentProps,
-  type CSSProperties,
   type PointerEvent,
   type ReactNode,
   useEffect,
@@ -45,19 +44,24 @@ import {
 import { ComposerPickerMenuPopup } from "./ComposerPickerMenuPopup";
 import { findHiddenSurfaceTabIndexes, isSurfaceTabDraggedOut } from "./surfaceContentTabs.logic";
 
-// One behaviour for every strip (the chat's open threads and the right dock), WALK-5 R-3:
-// tabs start at a comfortable basis (in `em` of the chip's UI font, so it follows the font
-// size chosen in Settings) and shrink evenly down to a floor that still fits the icon, a few
-// characters of title with an ellipsis, and the close button (6em, walk D-11). Tabs that still
-// do not fit are not drawn: they are listed in the strip's menu, the active one always drawn.
-// Nothing scrolls, so no tab lies under the controls beside the strip and a title is only ever
-// cut at its end. The floor never exceeds the strip itself.
-const CONTENT_TAB_SIZE_CLASS_NAME = "w-[18em] min-w-[min(6em,100%)] grow-0 shrink basis-[18em]";
+// One behaviour for every strip (the chat's open threads and the right dock): each tab is as
+// wide as its icon, title and close button, up to 18em (in `em` of the chip's UI font, so it
+// follows the font size chosen in Settings), and tabs start at the strip's left. When they do
+// not fit they shrink down to a floor that still fits the icon, a few characters of title with
+// an ellipsis, and the close button (6em). Tabs that still do not fit are not drawn: they are
+// listed in the strip's menu, the active one always drawn. Nothing scrolls, so no tab lies under
+// the controls beside the strip and a title is only ever cut at its end.
+const CONTENT_TAB_SIZE_CLASS_NAME = "w-auto max-w-[18em] grow-0 basis-auto";
+// A short title (差异, 画布) is never cut: its tab keeps its own width, and long titles give
+// up theirs down to the 6em floor. Past that, tabs go to the strip's menu.
+const SHORT_TAB_TITLE_LENGTH = 4;
+const SHORT_TAB_CLASS_NAME = "min-w-fit shrink-0";
+const LONG_TAB_CLASS_NAME = "min-w-[min(6em,100%)] shrink";
 const TAB_FLOOR_EM = 6;
+const SHORT_TAB_FLOOR_EM = 8;
+const isShortTabTitle = (title: string) => title.length <= SHORT_TAB_TITLE_LENGTH;
 const TAB_GAP_PX = 4;
 const MENU_BUTTON_RESERVE_PX = 30;
-const CONTENT_TAB_FROZEN_SIZE_CLASS_NAME =
-  "w-[var(--surface-tab-frozen-width)] min-w-0 grow-0 shrink-0 basis-[var(--surface-tab-frozen-width)]";
 // The strip sits on the rail's shell band, above the card it belongs to (the chat, or the
 // dock's panes). The active tab takes the card's own surface, so it reads as the open
 // content rather than as a hovered tab (hover tints with ink; the shared chip's active fill
@@ -188,10 +192,12 @@ export function SurfaceContentTabs<Key extends string>(props: {
   // Closing tabs with the pointer keeps the survivors at their current width until the
   // pointer leaves the strip (like browser tabs), so the next X lands under the cursor
   // instead of the widened neighbour's title.
-  const [frozenTabWidthPx, setFrozenTabWidthPx] = useState<number | null>(null);
   // Indexes of tabs scrolled (even partly) out of the strip, listed in the overflow menu.
   const [hiddenTabIndexes, setHiddenTabIndexes] = useState<readonly number[]>([]);
   const tabCount = tabs.length;
+  const tabFloorsEm = tabs
+    .map((tab) => (isShortTabTitle(tab.title) ? SHORT_TAB_FLOOR_EM : TAB_FLOOR_EM))
+    .join(",");
   // The tab whose drag is outside the strip right now: it dims in its slot while its
   // stand-in follows the pointer.
   const [draggedOutKey, setDraggedOutKey] = useState<Key | null>(null);
@@ -287,27 +293,26 @@ export function SurfaceContentTabs<Key extends string>(props: {
         Number.parseFloat(getComputedStyle(chip ?? nav).fontSize) ||
         Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
         16;
-      const floor = TAB_FLOOR_EM * em;
+      const floors = tabFloorsEm.split(",").map((floorEm) => Number(floorEm) * em);
       // The strip's own trailing control (the dock's "+") stays drawn after the tabs.
       const trailing = nav.querySelector<HTMLElement>("[data-surface-tabs-trailing]");
       const width =
         nav.getBoundingClientRect().width -
         (trailing ? trailing.getBoundingClientRect().width + TAB_GAP_PX : 0);
-      const fits = (count: number) => count * floor + (count - 1) * TAB_GAP_PX;
-      const next =
-        fits(tabCount) <= width
-          ? tabCount
-          : Math.max(
-              1,
-              Math.floor((width - MENU_BUTTON_RESERVE_PX + TAB_GAP_PX) / (floor + TAB_GAP_PX)),
-            );
+      const fits = (count: number) =>
+        floors.slice(0, count).reduce((sum, floor) => sum + floor, 0) + (count - 1) * TAB_GAP_PX;
+      let next = tabCount;
+      if (fits(tabCount) > width) {
+        next = 1;
+        while (next + 1 < tabCount && fits(next + 1) + MENU_BUTTON_RESERVE_PX <= width) next += 1;
+      }
       setFitCount((previous) => (previous === next ? previous : next));
     };
     measure();
     const resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(nav);
     return () => resizeObserver.disconnect();
-  }, [tabCount]);
+  }, [tabCount, tabFloorsEm]);
   // The tabs drawn in the strip, in order, the active one always among them.
   const drawnTabs = useMemo(() => {
     if (fitCount === null || fitCount >= tabs.length) return tabs;
@@ -324,15 +329,6 @@ export function SurfaceContentTabs<Key extends string>(props: {
   );
   const hiddenTabs = tabs.filter((tab) => !drawnTabs.includes(tab) || scrolledAway.has(tab.key));
 
-  const freezeTabWidths = () => {
-    const nav = navRef.current;
-    // Every tab shares one width (same basis and floor), so any of them measures it.
-    const tab = nav?.querySelector<HTMLElement>("[data-surface-tab]");
-    if (nav?.matches(":hover") && tab) {
-      setFrozenTabWidthPx(tab.getBoundingClientRect().width);
-    }
-  };
-
   const strip = (
     <SurfaceTabStrip
       activeKey={activeKey}
@@ -347,9 +343,8 @@ export function SurfaceContentTabs<Key extends string>(props: {
           closePlacement: "trailing",
           selectionAria: props.selectionAria,
           className: cn(
-            frozenTabWidthPx !== null
-              ? CONTENT_TAB_FROZEN_SIZE_CLASS_NAME
-              : CONTENT_TAB_SIZE_CLASS_NAME,
+            CONTENT_TAB_SIZE_CLASS_NAME,
+            isShortTabTitle(tab.title) ? SHORT_TAB_CLASS_NAME : LONG_TAB_CLASS_NAME,
             active && CONTENT_TAB_ACTIVE_CLASS_NAME,
             tab.key === draggedOutKey && "opacity-40",
           ),
@@ -358,12 +353,7 @@ export function SurfaceContentTabs<Key extends string>(props: {
           icon: tab.icon,
           closeLabel: format("surfaceTabs.close", { title: tab.title }),
           onSelect: tab.onSelect,
-          onClose: onClose
-            ? () => {
-                freezeTabWidths();
-                onClose();
-              }
-            : undefined,
+          onClose,
           onLabelDoubleClick: tab.onTitleDoubleClick,
           onContextMenu: tab.onContextMenu,
           dataAttributes: tab.dataAttributes,
@@ -383,17 +373,7 @@ export function SurfaceContentTabs<Key extends string>(props: {
   );
 
   return (
-    <nav
-      ref={navRef}
-      aria-label={props.ariaLabel}
-      className="flex min-w-0 flex-1"
-      style={
-        frozenTabWidthPx === null
-          ? undefined
-          : ({ "--surface-tab-frozen-width": `${frozenTabWidthPx}px` } as CSSProperties)
-      }
-      onPointerLeave={() => setFrozenTabWidthPx(null)}
-    >
+    <nav ref={navRef} aria-label={props.ariaLabel} className="flex min-w-0 flex-1">
       {onMove ? (
         // The strip is the drag's scroll container: dnd-kit scrolls it while a tab is held
         // near either edge, which brings tabs hidden past the neighbouring controls into reach.

@@ -354,7 +354,7 @@ function RootRouteView() {
 
   return (
     <RealtimeVoiceControllerProvider>
-      <ToastProvider position="top-right">
+      <ToastProvider>
         <AnchoredToastProvider>
           <GitProgressToastPreviewDev />
           <EventRouter />

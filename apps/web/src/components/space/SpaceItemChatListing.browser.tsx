@@ -507,12 +507,6 @@ describe("WALK-1 S-6: an item's 问 Moss chat in the lists", () => {
         .toBeVisible();
       expect(sidebarText(), "project tree").not.toContain(ITEM_TITLE);
 
-      // 最近 (the project closed).
-      useStore.getState().setProjectExpanded(PROJECT_ID, false);
-      await vi.waitFor(() => expect(sidebarText()).toContain("最近"));
-      expect(sidebarText(), "最近").not.toContain(ITEM_TITLE);
-      useStore.getState().setProjectExpanded(PROJECT_ID, true);
-
       // Activity.
       await userEvent.click(page.getByRole("button", { name: "切换到活动视图", exact: true }));
       await expect

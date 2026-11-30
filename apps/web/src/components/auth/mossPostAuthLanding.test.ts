@@ -25,7 +25,7 @@ describe("Moss post-auth chat landing", () => {
 
   it("clears only remembered navigation while preserving sidebar history preferences", () => {
     persistSidebarUiState({
-      chatSectionExpanded: true,
+      recentSectionExpanded: true,
       chatThreadListExtraPages: 3,
       projectThreadListExtraPagesByCwd: { "/Users/tester/project": 2 },
       dismissedThreadStatusKeyByThreadId: { "thread-old": "Completed:turn-old" },
@@ -39,7 +39,7 @@ describe("Moss post-auth chat landing", () => {
     prepareMossPostAuthChatLanding();
 
     expect(readSidebarUiState()).toEqual({
-      chatSectionExpanded: true,
+      recentSectionExpanded: true,
       chatThreadListExtraPages: 3,
       projectThreadListExtraPagesByCwd: { "/Users/tester/project": 2 },
       dismissedThreadStatusKeyByThreadId: { "thread-old": "Completed:turn-old" },

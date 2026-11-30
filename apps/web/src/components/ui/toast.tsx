@@ -606,7 +606,7 @@ function ToastProvider({
   timeout = DEFAULT_TOAST_TIMEOUT_MS,
   ...props
 }: ToastProviderProps) {
-  const position = positionProp ?? "top-right";
+  const position = positionProp ?? "bottom-left";
   return (
     <Toast.Provider timeout={timeout} toastManager={toastManager} {...props}>
       {children}
@@ -616,7 +616,7 @@ function ToastProvider({
 }
 
 function Toasts({ position: positionProp }: { position: ToastPosition }) {
-  const position = positionProp ?? "top-right";
+  const position = positionProp ?? "bottom-left";
   const { toasts } = Toast.useToastManager<ThreadToastData>();
   const visibleThreadIds = useVisibleThreadIdsFromRoute();
   const isTop = position.startsWith("top");
@@ -642,17 +642,14 @@ function Toasts({ position: positionProp }: { position: ToastPosition }) {
       <Toast.Viewport
         className={cn(
           "fixed z-[200] mx-auto flex w-[calc(100%-var(--toast-inset)*2)] max-w-sm [--toast-inset:--spacing(4)]",
-          // Placement follows Claude desktop (design standard, 提示): top right, 16px from the
-          // edge, 12px below the 44px top bar (Claude: `top: 56px; inset-inline-end: 16px`), so a
-          // toast never covers the page heading (left), the composer (bottom) or the dock tabs
-          // (in the top bar). 44px is CHAT_SURFACE_HEADER_HEIGHT_PX, literal so Tailwind can
-          // scan it; the window controls keep their z-order above toasts (routes/__root.tsx).
+          // One place for every notice: bottom left, over the sidebar's empty foot beside the
+          // rail, where it never covers the conversation, the composer or the dock.
           "data-[position=top-center]:top-[calc(--spacing(3)+44px)]",
           "data-[position=top-left]:top-[calc(--spacing(3)+44px)]",
           "data-[position=top-right]:top-[calc(--spacing(3)+44px)]",
           "data-[position*=bottom]:bottom-(--toast-inset)",
           // Horizontal positioning
-          "data-[position*=left]:left-(--toast-inset)",
+          "data-[position*=left]:left-[calc(var(--app-rail-width)+--spacing(2))] data-[position*=left]:max-w-xs",
           "data-[position*=right]:right-(--toast-inset)",
           "data-[position*=center]:-translate-x-1/2 data-[position*=center]:left-1/2",
         )}
