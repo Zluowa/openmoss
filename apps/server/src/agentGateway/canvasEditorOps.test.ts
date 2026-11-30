@@ -3,9 +3,11 @@ import { Duration, Effect, PubSub, Stream } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
+  CANVAS_OPEN_REPLY_KIND,
   CANVAS_OPS_REPLY_KIND,
   CANVAS_OPS_REPLY_SOURCE,
   requestCanvasEditorOps,
+  requestCanvasOpen,
 } from "./canvasEditorOps";
 
 const THREAD = "thread-canvas";
@@ -98,5 +100,40 @@ describe("an agent's 画布 edit goes to the open editor first", () => {
       replyEvent({ status: "applied", result: { created: {}, saved: false } }),
     ]);
     expect(result).toMatchObject({ status: "applied", result: { saved: false } });
+  });
+});
+
+describe("moss_canvas_open returns once the window shows the 画布 (W-20)", () => {
+  const open = (answers: readonly OrchestrationEvent[]) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const hub = yield* PubSub.unbounded<OrchestrationEvent>();
+        return yield* requestCanvasOpen({
+          events: Stream.fromPubSub(hub),
+          threadId: THREAD,
+          requestId: "canvas-open:1",
+          wait: Duration.millis(200),
+          dispatch: Effect.forEach(answers, (answer) => PubSub.publish(hub, answer)),
+        });
+      }),
+    );
+  const openReply = (status: string, requestId = "canvas-open:1") => {
+    const event = replyEvent({ status }, requestId) as unknown as {
+      payload: { activity: { kind: string } };
+    };
+    event.payload.activity.kind = CANVAS_OPEN_REPLY_KIND;
+    return event as unknown as OrchestrationEvent;
+  };
+
+  it("is open when the window says the editor is mounted", async () => {
+    expect(await open([openReply("mounted", "canvas-open:other"), openReply("mounted")])).toBe(
+      "mounted",
+    );
+    expect(await open([openReply("deferred")])).toBe("deferred");
+  });
+
+  it("is not open when the window fails or never answers", async () => {
+    expect(await open([openReply("failed")])).toBe("not-open");
+    expect(await open([])).toBe("not-open");
   });
 });

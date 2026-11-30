@@ -60,7 +60,12 @@ import { useStore } from "../store";
 import { createProjectLastActivityAtSelector } from "../storeSelectors";
 import { railItemShowsPanel } from "../appRail.logic";
 import { useRailShellStore } from "../railShellStore";
-import { agentCanvasOpenRequest, claimAgentCanvasOpen } from "../components/chat/agentCanvasOpen";
+import {
+  agentCanvasOpenRequest,
+  answerAgentCanvasOpen,
+  answerWhenAgentCanvasMounted,
+  claimAgentCanvasOpen,
+} from "../components/chat/agentCanvasOpen";
 import {
   answerCanvasOpsRequest,
   canvasOpsDone,
@@ -781,9 +786,14 @@ function ChatRouteLayout() {
             kind: "canvas",
             ...(request.image ? { canvasImage: request.image } : {}),
           });
+          if (request.requestId)
+            void answerAgentCanvasOpen(id, request.requestId, "deferred").catch(() => undefined);
           return;
         }
-        void openThreadCanvas(id, request.image);
+        const requestId = request.requestId;
+        void openThreadCanvas(id, request.image)
+          .then(() => (requestId ? answerWhenAgentCanvasMounted(id, requestId) : undefined))
+          .catch(() => undefined);
       }),
     [openThreadCanvas],
   );

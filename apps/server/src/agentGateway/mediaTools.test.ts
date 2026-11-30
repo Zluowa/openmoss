@@ -138,7 +138,7 @@ describe("native official media tools", () => {
     expect(folders).not.toHaveBeenCalled();
   });
   it("opens Canvas only through the explicit tool, without catalog, generation, polling or payments", async () => {
-    const openCanvas = vi.fn(() => Effect.void);
+    const openCanvas = vi.fn(() => Effect.succeed("mounted" as const));
     const h = harness(undefined, undefined, openCanvas);
     const { body, result } = await h.invoke("moss_canvas_open");
     expect(result.isError).not.toBe(true);
@@ -148,8 +148,17 @@ describe("native official media tools", () => {
     expect(h.service.check).not.toHaveBeenCalled();
     expect(h.service.list).not.toHaveBeenCalled();
   });
+  it("does not report the 画布 open when the window never showed it (W-20)", async () => {
+    const h = harness(
+      undefined,
+      undefined,
+      vi.fn(() => Effect.succeed("not-open" as const)),
+    );
+    const { body } = await h.invoke("moss_canvas_open");
+    expect(body).toMatchObject({ opened: false });
+  });
   it("rejects an image from another caller thread before opening Canvas", async () => {
-    const openCanvas = vi.fn(() => Effect.void);
+    const openCanvas = vi.fn(() => Effect.succeed("mounted" as const));
     const h = harness(undefined, undefined, openCanvas);
     h.service.readOwnedJob = vi.fn(async () => ({
       ...job,
@@ -161,7 +170,7 @@ describe("native official media tools", () => {
     expect(openCanvas).not.toHaveBeenCalled();
   });
   it("rechecks the account after loading an existing image for Canvas", async () => {
-    const openCanvas = vi.fn(() => Effect.void);
+    const openCanvas = vi.fn(() => Effect.succeed("mounted" as const));
     const h = harness(undefined, undefined, openCanvas);
     h.service.readOwnedJob = vi.fn(async () => {
       h.setCredential({ ...credential, account: { ...credential.account, id: "other" } });
@@ -173,7 +182,7 @@ describe("native official media tools", () => {
     expect(h.service.create).not.toHaveBeenCalled();
   });
   it("does not accept a model supplied folder or open Canvas after the caller turn ends", async () => {
-    const openCanvas = vi.fn(() => Effect.void);
+    const openCanvas = vi.fn(() => Effect.succeed("mounted" as const));
     const h = harness(undefined, undefined, openCanvas);
     expect((await h.invoke("moss_canvas_open", { folderPath: "C:/outside" })).result.isError).toBe(
       true,
@@ -183,7 +192,7 @@ describe("native official media tools", () => {
     expect(openCanvas).not.toHaveBeenCalled();
   });
   it("opens and reads Canvas without waiting on installed-skill discovery", async () => {
-    const openCanvas = vi.fn(() => Effect.void);
+    const openCanvas = vi.fn(() => Effect.succeed("mounted" as const));
     const summary = {
       exists: true,
       title: "海报",

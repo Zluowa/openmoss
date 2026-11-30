@@ -134,3 +134,55 @@ export const requestCanvasEditorOps = <E, R>(input: {
     }
     return done.value;
   });
+
+/** The window's answer to `canvas.open.requested`: the 画布 is on screen, or it could not open. */
+export const CANVAS_OPEN_REPLY_KIND = "canvas.open.reply";
+export const CANVAS_OPEN_MOUNT_WAIT = Duration.seconds(20);
+
+/**
+ * mounted: the 画布 is on screen. deferred: the person is in another conversation, and it shows
+ * beside this one when they come back. not-open: it failed, or no window answered.
+ */
+export type CanvasOpenOutcome = "mounted" | "deferred" | "not-open";
+
+/**
+ * Asks the window to open the 画布 and waits until it says the editor is on screen (W-20): the
+ * tool returns only what happened, so the agent never says 画布已打开 to an empty panel.
+ */
+export const requestCanvasOpen = <E, R>(input: {
+  readonly events: Stream.Stream<OrchestrationEvent>;
+  readonly threadId: string;
+  readonly requestId: string;
+  readonly dispatch: Effect.Effect<void, E, R>;
+  readonly wait?: Duration.Duration;
+}): Effect.Effect<CanvasOpenOutcome, E, R> =>
+  Effect.gen(function* () {
+    const reply = yield* Stream.runHead(
+      input.events.pipe(
+        Stream.filter(
+          (event) =>
+            event.type === "thread.activity-appended" &&
+            String(event.payload.threadId) === input.threadId &&
+            event.payload.activity.kind === CANVAS_OPEN_REPLY_KIND &&
+            record(event.payload.activity.payload)?.source === CANVAS_OPS_REPLY_SOURCE &&
+            record(event.payload.activity.payload)?.requestId === input.requestId,
+        ),
+      ),
+    ).pipe(Effect.forkChild({ startImmediately: true }));
+    yield* Effect.yieldNow;
+    yield* input.dispatch;
+    const answered = yield* Fiber.join(reply).pipe(
+      Effect.timeoutOption(input.wait ?? CANVAS_OPEN_MOUNT_WAIT),
+      Effect.map(Option.flatten),
+    );
+    if (Option.isNone(answered)) {
+      yield* Fiber.interrupt(reply);
+      return "not-open";
+    }
+    const event = answered.value;
+    const status =
+      event.type === "thread.activity-appended"
+        ? record(event.payload.activity.payload)?.status
+        : undefined;
+    return status === "mounted" || status === "deferred" ? status : "not-open";
+  });

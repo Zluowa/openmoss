@@ -29,6 +29,7 @@ import {
   type MossMediaCredential,
   type MossMediaJobsService,
 } from "../mossMediaJobsService";
+import type { CanvasOpenOutcome } from "./canvasEditorOps";
 import { mcpToolResultJson, type McpToolCallResult } from "./protocol";
 import { GatewayToolError, type ToolContext, type ToolEntry } from "./toolRuntime";
 
@@ -333,7 +334,7 @@ export interface AgentGatewayMediaToolsInput {
   readonly openCanvas?: (
     request: { threadId: string; jobId?: string; imageIndex?: number },
     context: ToolContext,
-  ) => Effect.Effect<void, unknown>;
+  ) => Effect.Effect<CanvasOpenOutcome, unknown>;
   /** Test seam for the image wait; production uses the constants above. */
   readonly imageWait?: {
     readonly sliceMs: number;
@@ -424,7 +425,7 @@ export function makeAgentGatewayMediaTools(
       definition: {
         name: "moss_canvas_open",
         description:
-          "Open Moss Canvas (画布) for this conversation in the side panel of the person's Moss window; it shows within a second. This tool is the only way to open it: never use a browser, the shell or computer use to open Moss or its Canvas. It is not a document space: never use moss_pages_* for Canvas. Use moss_canvas_read to inspect shapes or the person's selection. Call this whenever the person asks to open, show or use Canvas/画布/白板, or to lay out or edit an image there; do not open it on your own after an ordinary generation. Optional jobId (an image job from this conversation, from moss_media_list or moss_media_generate) focuses that image; imageIndex picks one of its outputs. Opening generates nothing and costs nothing.",
+          "Open Moss Canvas (画布) for this conversation in the side panel of the person's Moss window. It returns once the 画布 is on screen (opened: true); opened: false means it is not. This tool is the only way to open it: never use a browser, the shell or computer use to open Moss or its Canvas. It is not a document space: never use moss_pages_* for Canvas. Use moss_canvas_read to inspect shapes or the person's selection. Call this whenever the person asks to open, show or use Canvas/画布/白板, or to lay out or edit an image there; do not open it on your own after an ordinary generation. Optional jobId (an image job from this conversation, from moss_media_list or moss_media_generate) focuses that image; imageIndex picks one of its outputs. Opening generates nothing and costs nothing.",
         inputSchema: {
           type: "object",
           properties: {
@@ -480,7 +481,7 @@ export function makeAgentGatewayMediaTools(
               }
             }
             yield* canvasCredentialFor(context);
-            yield* input.openCanvas(
+            const outcome = yield* input.openCanvas(
               {
                 threadId: context.callerThreadId,
                 ...(args.jobId !== undefined
@@ -490,9 +491,18 @@ export function makeAgentGatewayMediaTools(
               context,
             );
             return mcpToolResultJson({
-              opened: true,
+              opened: outcome === "mounted",
               threadId: context.callerThreadId,
               supplierRequests: 0,
+              ...(outcome === "deferred"
+                ? {
+                    note: "The person is looking at another conversation; the 画布 shows beside this chat when they come back to it. Say that, not that it is open now.",
+                  }
+                : outcome === "not-open"
+                  ? {
+                      note: "The 画布 did not appear in the person's window. Do not say it is open; say in one short sentence that it did not open.",
+                    }
+                  : {}),
             });
           }),
         ),

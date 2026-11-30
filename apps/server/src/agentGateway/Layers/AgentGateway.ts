@@ -125,6 +125,7 @@ import { mutateMossCanvas, type MossCanvasMutateResult } from "../../mossCanvasM
 import {
   CANVAS_OPS_DONE_KIND,
   CANVAS_OPS_REQUESTED_KIND,
+  requestCanvasOpen,
   requestCanvasEditorOps,
 } from "../canvasEditorOps.ts";
 import { MossMediaJobsError } from "../../mossMediaJobsService.ts";
@@ -343,20 +344,26 @@ export const makeAgentGateway = Effect.gen(function* () {
               );
               yield* context.assertCallerTurnActive();
               const id = `agent:${randomUUID()}:canvas-open`;
-              yield* orchestrationEngine.dispatch({
-                type: "thread.activity.append",
-                commandId: CommandId.makeUnsafe(id),
-                threadId: ThreadId.makeUnsafe(request.threadId),
-                createdAt: isoNow(),
-                activity: {
-                  id: EventId.makeUnsafe(id),
-                  tone: "info",
-                  kind: "canvas.open.requested",
-                  summary: "Open conversation Canvas",
-                  payload: { source: "moss-mcp-canvas", ...request },
-                  turnId: context.callerTurnId ? TurnId.makeUnsafe(context.callerTurnId) : null,
+              const requestId = `canvas-open:${randomUUID()}`;
+              return yield* requestCanvasOpen({
+                events: orchestrationEngine.streamDomainEvents,
+                threadId: request.threadId,
+                requestId,
+                dispatch: orchestrationEngine.dispatch({
+                  type: "thread.activity.append",
+                  commandId: CommandId.makeUnsafe(id),
+                  threadId: ThreadId.makeUnsafe(request.threadId),
                   createdAt: isoNow(),
-                },
+                  activity: {
+                    id: EventId.makeUnsafe(id),
+                    tone: "info",
+                    kind: "canvas.open.requested",
+                    summary: "Open conversation Canvas",
+                    payload: { source: "moss-mcp-canvas", requestId, ...request },
+                    turnId: context.callerTurnId ? TurnId.makeUnsafe(context.callerTurnId) : null,
+                    createdAt: isoNow(),
+                  },
+                }),
               });
             }),
           resolveCredential: Effect.gen(function* () {
