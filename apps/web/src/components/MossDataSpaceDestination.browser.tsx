@@ -37,6 +37,7 @@ function account(id: string) {
     session: { user: { id, phoneNumber: "+8613800000000", displayName: null } },
     activeRealm: "cn",
   });
+  markWelcomeOffered(readMossImagesAccountIdentity(client));
 }
 
 async function mount() {
@@ -45,7 +46,6 @@ async function mount() {
   });
   client.setQueryData(serverQueryKeys.settings(), DEFAULT_SERVER_SETTINGS_VIEW);
   account(fixture.state.account);
-  markWelcomeOffered(readMossImagesAccountIdentity(client));
   const route = createRootRoute({
     component: () => (
       <QueryClientProvider client={client}>

@@ -369,7 +369,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
     const frame = () => page.frameLocator(page.getByTitle("Moss Canvas", { exact: true }));
     const kitsButton = () => frame().getByRole("button", { name: "组件", exact: true });
     const imageCard = () => frame().getByRole("button", { name: "图片卡", exact: true });
-    const frameTool = () => frame().getByRole("button", { name: "智能画板（F）", exact: true });
+    const frameTool = () => frame().getByRole("button", { name: "画板 / 画框（#）", exact: true });
     const contentKit = () => frame().getByRole("menuitemcheckbox", { name: "内容创作" });
     const designKit = () => frame().getByRole("menuitemcheckbox", { name: "设计" });
 

@@ -620,7 +620,7 @@ export function SpaceSidebar(props: {
                     <SidebarMenuItem key={entry.tag} data-space-sidebar-tag={entry.tag}>
                       <div
                         className={cn(
-                          "group/tag-row relative flex items-center rounded-control transition-colors",
+                          "group/tag-row relative flex items-center rounded-control transition-colors [&:has([data-popup-open])_[data-tag-count]]:opacity-0",
                           dropTarget === dropKey && "bg-info/12 ring-2 ring-info",
                         )}
                         onDragOver={(event) => {
@@ -659,10 +659,11 @@ export function SpaceSidebar(props: {
                           </SidebarLeadingIcon>
                           <span className="min-w-0 flex-1 truncate text-left">{entry.tag}</span>
                           <span
+                            data-tag-count
                             className={cn(
                               "ml-auto shrink-0 text-ui-sm tabular-nums text-muted-foreground transition-opacity",
                               hasActions &&
-                                "group-hover/tag-row:opacity-0 group-focus-within/tag-row:opacity-0 group-has-[[data-popup-open]]/tag-row:opacity-0",
+                                "group-hover/tag-row:opacity-0 group-focus-within/tag-row:opacity-0",
                             )}
                           >
                             {entry.count}
