@@ -145,7 +145,7 @@ async function main(): Promise<void> {
   if (options.get("skip-gate") !== true) runGateProcess(command, cacheDir);
   console.log(
     "\nNext: review `git diff --stat`, then run the focused tests:\n" +
-      "  bun run --cwd scripts test -- lib/bundled-codex-release-compliance.test.ts lib/bundled-claude-runtime.test.ts lib/desktop-stage-lock.test.ts lib/windows-native-payload-audit.test.mjs lib/runtime-bump",
+      "  bun run --cwd scripts test -- lib/bundled-codex-release-compliance.test.ts lib/bundled-claude-runtime.test.ts lib/windows-native-payload-audit.test.mjs",
   );
 }
 

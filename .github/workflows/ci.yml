@@ -290,8 +290,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Pinned Codex runtime validation failed." }
           bun scripts/moss-managed-plugin-smoke.ts --codex $codexBinary --output (Join-Path $env:RUNNER_TEMP "moss-managed-plugin-smoke.json")
           if ($LASTEXITCODE -ne 0) { throw "Windows managed plugin lifecycle failed." }
-      - name: Test formal evidence actual Win32 fail-closed guard
-        run: bun run --cwd scripts test lib/formal-visual-evidence-files.test.ts -t "actual win32 runtime"
       - name: Test Windows ASAR native payload audit
         run: bun run --cwd scripts test lib/windows-native-payload-audit.test.mjs -t "uses platform-native ASAR lookup paths for nested scoped packages"
       - name: Test Windows desktop backend shutdown

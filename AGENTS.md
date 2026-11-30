@@ -3,12 +3,25 @@
 Moss is a desktop AI workspace (Electron shell, React web client, local server, Expo phone app).
 These rules are the whole process. There is nothing else to read before you start.
 
-## Who
+## The team
 
-- One lead session plans the architecture, writes work orders and accepts the integrated build.
-- Workers are coding sessions, one per work order. No standing roles, no reviewer sessions.
 - The owner does not read code and writes Chinese. Anything addressed to him is plain Simplified
   Chinese, conclusion first, no code, no paths, no jargon.
+- The lead decides architecture, cuts work orders and accepts results; it writes no product code.
+- Desks own a set of files and the problem-ledger rows of their module, and keep a short notebook:
+  `chat`, `runtime`, `canvas`, `space-items`, `space-home`, `settings`, `phone`, `eng` (gate, CI,
+  builds, release), `walk` (acceptance).
+- A session is one shift at a desk for one work order, then it ends. Only one shift per desk at a
+  time. A fix in another desk's files goes through that desk, unless it is a one-line change you
+  tell them about.
+- `walk` is the only judge: desks never grade their own work as accepted.
+
+## When to stop and ask
+
+- Reversible things proceed. Things that cannot be undone (data migrations, the update feed,
+  anything published, payments, accounts, sign-in, the gate itself) stop: tell the lead the
+  options and your recommendation, and wait.
+- Three failed attempts at the same fix means the approach is wrong: stop and tell the lead.
 
 ## What "done" means
 
@@ -32,7 +45,13 @@ works in the real Moss window the way he would use it. Passing checks is not don
    (`gh pr merge --squash --match-head-commit <sha>`). Then `bun run ws release <name>`.
 5. One line on the team board in Chinese when you start, one when you finish.
 
-No review session, no sign-off labels, no proof screenshots, no separate merge agent. If the gate
+Checking is most of the work, and the author is its worst judge. Before merging anything a person
+sees, have a fresh subagent that did not write it use the result in an isolated off-screen window
+(`bun run accept`) and bring back screenshots; put the before and after pictures in the pull
+request. A green gate alone is never the reason to merge something visible. Push each finished
+unit as you go.
+
+No review session, no sign-off labels, no separate merge agent. If the gate
 fails for a reason unrelated to your change, fix or delete the broken check in the same pull
 request and say so in its body.
 
@@ -53,6 +72,9 @@ lineage check. The mirror export refuses secrets. Nothing else blocks a merge.
 - Do not add checks, ratchets, baselines, guards, feature flags, fallbacks or compatibility shims
   "to be safe". If something you are about to add exists only to prevent a mistake nobody has
   made, leave it out.
+- A mistake that has really happened twice becomes a lint or type rule that fails the build, not a
+  paragraph here and not a test of wording.
+- Almost no code comments. Never a comment that explains a workaround: remove the workaround.
 
 ## Spend tokens like money
 

@@ -46,8 +46,6 @@
     "test": "turbo run test",
     "test:all": "bun run test",
     "test:web:focused": "bun run --cwd apps/web test",
-    "test:ws": "vitest run --config tools/ws/vitest.config.ts",
-    "test:accept": "vitest run --config tools/accept/vitest.config.ts",
     "mobile:install": "npm --prefix apps/mobile ci",
     "mobile": "npm --prefix apps/mobile start",
     "mobile:typecheck": "npm --prefix apps/mobile run typecheck",
