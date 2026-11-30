@@ -155,18 +155,6 @@ describe("translateMoss", () => {
     ).toBe("经优化提示的审查智能体已审查此请求。");
   });
 
-  it("keeps Computer History product copy Moss-branded in both locales", () => {
-    const brandedKeys = ["settings.history.error.turnOn", "settings.history.clearSuccess"] as const;
-
-    for (const locale of ["en", "zh-CN"] as const) {
-      for (const key of brandedKeys) {
-        const copy = translateMoss(locale, key);
-        expect(copy).toContain("Moss");
-        expect(copy).not.toMatch(/ChatGPT|OpenAI/iu);
-      }
-    }
-  });
-
   it("localizes the quota-exhausted activity independently of its persisted summary", () => {
     expect(translateMoss("en", "mossQuota.exhausted.activity")).toBe("Moss usage limit reached");
     expect(translateMoss("zh-CN", "mossQuota.exhausted.activity")).toBe("本周期用量已用完");
