@@ -255,16 +255,11 @@ const EXACT_TRANSLATIONS: Readonly<Record<string, string>> = {
   Add: "添加",
   "Portable skills": "可移植技能",
   "Moss skills folder": "Moss 技能文件夹",
-  "Skills placed here are available on every provider. When a provider already ships its own copy of a skill, that copy is used; otherwise Moss's copy is the fallback.":
-    "放在此处的技能可供所有服务商使用。若服务商已自带同名技能，则优先使用服务商副本；否则回退使用 Moss 副本。",
   "Scanning…": "正在扫描…",
   Skills: "技能",
-  "Skill discovery failed": "技能发现失败",
-  "Moss could not scan the skill folders. Retry after checking that the server is running.":
-    "Moss 无法扫描技能文件夹。请确认服务器正在运行后重试。",
+  "Skill discovery failed": "读取技能失败",
+  Retry: "重试",
   "No skills found": "未找到技能",
-  "Add a skill folder containing a SKILL.md to the Moss skills folder above, or install skills for any supported provider.":
-    "请在上方 Moss 技能文件夹中添加包含 SKILL.md 的技能文件夹，或为任一受支持的服务商安装技能。",
   "Shared (.agents)": "共享（.agents）",
   Project: "项目",
   Personal: "个人",

@@ -402,15 +402,13 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
                 )}
                 {catalogLoading && !rail ? (
                   <Skeleton className="mt-2 h-3 w-48 max-w-full rounded-full" />
-                ) : (
+                ) : !plansPurchasable || !rail ? (
                   <p className="mt-1 text-ui-sm leading-relaxed text-muted-foreground">
                     {!plansPurchasable
                       ? t("mossPay.catalog.plansNotPurchasable")
-                      : rail
-                        ? t("mossPay.catalog.serverPaymentMethod")
-                        : t("mossPay.catalog.paymentMethodUnavailable")}
+                      : t("mossPay.catalog.paymentMethodUnavailable")}
                   </p>
-                )}
+                ) : null}
                 {quota ? (
                   <p className="mt-4 text-ui-sm text-muted-foreground">
                     {quotaHeading} ·{" "}

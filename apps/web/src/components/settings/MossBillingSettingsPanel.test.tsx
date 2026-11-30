@@ -287,7 +287,6 @@ describe("MossBillingSettingsPanel", () => {
     expect(markup).toContain('role="progressbar"');
     expect(markup).toContain('aria-valuenow="80"');
     expect(markup).toContain("剩余 80%");
-    expect(markup).toContain("免费账号包含基础 Moss 体验额度");
     // Never leak internal plan slug, credit balance card, or the 5 RMB grant figure.
     expect(markup).not.toContain("starter-trial");
     expect(markup).not.toContain("积分余额");

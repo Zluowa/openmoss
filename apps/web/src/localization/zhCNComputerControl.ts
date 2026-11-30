@@ -74,8 +74,8 @@ const EXACT_TRANSLATIONS: Readonly<Record<string, string>> = {
     "授予屏幕录制权限且原生捕获辅助程序就绪后，即可使用桌面捕获；此面板不显示实时桌面预览。",
   "macOS permissions": "macOS 权限",
   "Privacy panes": "隐私设置",
-  "Grant Accessibility and Screen Recording to Moss, then refresh. In chat, run /computer-use to enable control for the current thread.":
-    "请为 Moss 授予辅助功能和屏幕录制权限，然后刷新。在聊天中运行 /computer-use 即可为当前对话启用电脑控制。",
+  "Allow Accessibility and Screen Recording for Moss, then refresh.":
+    "给 Moss 开启辅助功能和屏幕录制后刷新。",
   Accessibility: "辅助功能",
   "Screen Recording": "屏幕录制",
   "Open System Settings": "打开系统设置",

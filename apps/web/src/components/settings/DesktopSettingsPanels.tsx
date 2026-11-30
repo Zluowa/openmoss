@@ -168,7 +168,6 @@ export function NotificationsSettingsPanel({
       <SettingsSection title="Activity alerts">
         <SettingsRow
           title="Activity toasts"
-          description="Show a notice in Moss when a chat finishes or needs you."
           resetAction={
             settings.enableTaskCompletionToasts !== defaults.enableTaskCompletionToasts ? (
               <SettingResetButton
@@ -194,7 +193,6 @@ export function NotificationsSettingsPanel({
 
         <SettingsRow
           title="Desktop notifications"
-          description="Notify you when Moss is in the background."
           status={buildNotificationSettingsSupportText(browserNotificationPermission)}
           resetAction={
             settings.enableSystemTaskCompletionNotifications !==
@@ -228,7 +226,6 @@ export function NotificationsSettingsPanel({
 
         <SettingsRow
           title="Wait for subagents"
-          description="Alert once, after every subagent is done too."
           resetAction={
             settings.notifyAfterSubagentsFinish !== defaults.notifyAfterSubagentsFinish ? (
               <SettingResetButton
@@ -857,7 +854,6 @@ export function PreviewChannelSettingsPanel({ active }: { readonly active: boole
     <SettingsSection title="Updates">
       <SettingsRow
         title="Preview channel: get updates sooner"
-        description="Downloads new versions in the background; rolls back if one doesn't start."
         status={status}
         control={
           <Switch

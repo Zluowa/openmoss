@@ -260,7 +260,6 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
         <SettingsSection title="Let another agent use Moss">
           <SettingsRow
             title="Name"
-            description="How this connection shows up in Moss."
             control={
               <Input
                 className="w-full sm:w-64"
@@ -273,7 +272,6 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
           />
           <SettingsRow
             title="Access all of Moss"
-            description="Work in every project, including new ones."
             control={<Switch checked={allProjects} onCheckedChange={setAllProjects} />}
           >
             <DisclosureRegion open={!allProjects} contentClassName="mt-3">
@@ -314,7 +312,6 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
           </SettingsRow>
           <SettingsRow
             title="Advanced permissions"
-            description="Extra access. The defaults are safest."
             control={
               <Button
                 size="xs"
@@ -458,7 +455,7 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
           />
           <SettingsRow
             title="1. Give your agent this prompt"
-            description="Copy the prompt and paste it into the agent you want to connect (Codex, Claude Code, or any MCP-capable app). The agent pairs this computer, registers Moss in its own configuration, and verifies the connection by itself."
+            description="Paste it into the agent you want to connect."
             status={
               paired
                 ? "Paired. The prompt now covers only registration and verification."
@@ -481,7 +478,7 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
           </SettingsRow>
           <SettingsRow
             title="Set up by hand instead"
-            description="For apps without a terminal or chat, like Claude Desktop: run the pairing command in Terminal, then add the JSON below to the app's MCP configuration."
+            description="For apps like Claude Desktop."
             control={
               <Button
                 size="xs"
@@ -538,7 +535,7 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
           </SettingsRow>
           <SettingsRow
             title="2. Try it"
-            description="Open a new chat in the agent you just connected and send this editable example. You never need to copy project IDs, model IDs, or request IDs yourself."
+            description="Send this in a new chat in that agent."
             status={
               connected
                 ? "Connection verified by Moss."

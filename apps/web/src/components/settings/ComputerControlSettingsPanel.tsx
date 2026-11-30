@@ -167,7 +167,7 @@ export function ComputerControlSettingsPanel() {
         <SettingsSection title="macOS permissions">
           <SettingsRow
             title="Privacy panes"
-            description="Grant Accessibility and Screen Recording to Moss, then refresh. In chat, run /computer-use to enable control for the current thread."
+            description="Allow Accessibility and Screen Recording for Moss, then refresh."
             control={
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
                 <Button

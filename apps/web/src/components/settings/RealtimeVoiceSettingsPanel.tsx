@@ -386,7 +386,6 @@ export function RealtimeVoiceSettingsPanel() {
       <SettingsSection title="General">
         <SettingsRow
           title="Microphone"
-          description="Used for voice chat and dictation"
           status={microphoneStatus}
           control={
             <Select
@@ -438,15 +437,9 @@ export function RealtimeVoiceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection title="Voice chat">
-        <SettingsRow
-          title="Voice"
-          description="Choose the voice Moss uses for new voice chats"
-          status={voiceLoadStatus}
-          control={voiceControl}
-        />
+        <SettingsRow title="Voice" status={voiceLoadStatus} control={voiceControl} />
         <SettingsRow
           title="Voice chat hotkey"
-          description="Start voice chat from anywhere on desktop"
           status={
             shortcutError ? (
               <span role="alert" className="text-destructive">
@@ -472,7 +465,6 @@ export function RealtimeVoiceSettingsPanel() {
         />
         <SettingsRow
           title="Screen context"
-          description="Let Moss look at the app in front when you ask."
           status={screenContextHelp}
           control={
             <Switch

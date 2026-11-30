@@ -35,7 +35,6 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import {
   Dialog,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogPanel,
@@ -263,7 +262,6 @@ export function MossDetectedResourcesSection({
         <h2 className="text-ui-lg font-medium text-foreground opacity-75">
           {t("plugins.detected.title")}
         </h2>
-        <p className="text-ui-sm text-muted-foreground">{t("plugins.detected.subtitle")}</p>
       </div>
       <PluginLibraryTwoColumnGrid>
         {groups.map((group) => {
@@ -325,11 +323,9 @@ export function MossDetectedResourcesSection({
 
 function SettingsListHeader({
   kind,
-  subtitle,
   action,
 }: {
   readonly kind: "skill" | "mcp";
-  readonly subtitle: string;
   readonly action?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -343,7 +339,6 @@ function SettingsListHeader({
               : "plugins.detected.settingsTitle.skills",
           )}
         </h3>
-        <p className="truncate text-ui-sm text-muted-foreground">{subtitle}</p>
       </div>
       {action}
     </div>
@@ -558,11 +553,7 @@ function DetectedSkillSourcesList({
       data-testid="moss-detected-settings-skill"
       aria-label={t("plugins.detected.settingsTitle.skills")}
     >
-      <SettingsListHeader
-        kind="skill"
-        subtitle={t("plugins.detected.skillsSubtitle")}
-        action={pending.length > 1 ? importAllButton : null}
-      />
+      <SettingsListHeader kind="skill" action={pending.length > 1 ? importAllButton : null} />
       {rows}
     </section>
   );
@@ -588,7 +579,6 @@ export function ImportSkillsFromOtherClisDialog({
       <DialogPopup className="max-w-[560px]" data-testid="import-cli-skills-dialog">
         <DialogHeader>
           <DialogTitle>{t("plugins.detected.importDialogTitle")}</DialogTitle>
-          <DialogDescription>{t("plugins.detected.skillsSubtitle")}</DialogDescription>
         </DialogHeader>
         {open ? (
           <DetectedSkillSourcesList search="" layout="dialog" onImported={onImported} />
@@ -637,7 +627,6 @@ function DetectedMcpServersList({
     >
       <SettingsListHeader
         kind="mcp"
-        subtitle={t("plugins.detected.settingsSubtitle")}
         action={
           pending.length > 1 ? (
             <Button

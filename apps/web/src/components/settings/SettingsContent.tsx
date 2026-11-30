@@ -268,7 +268,6 @@ function MessageTrailMicrophoneRow({
   return (
     <SettingsRow
       title="Message trail microphone"
-      description="The microphone the message marks listen to."
       resetAction={
         value !== defaultValue ? (
           <SettingResetButton
@@ -1482,7 +1481,6 @@ export function SettingsContent({
         {isAudioLevelAvailable() ? (
           <SettingsRow
             title="Message trail sound"
-            description="Let the message marks move with sound."
             resetAction={
               settings.messageTrailAudioSource !== defaults.messageTrailAudioSource ? (
                 <SettingResetButton

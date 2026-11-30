@@ -13,14 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type TranslationKey, useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
-} from "../ui/dialog";
+import { Dialog, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "../ui/dialog";
 
 const FAILURE_KEYS: Record<string, TranslationKey> = {
   [PROVIDER_INSTALLATION_ERROR_CODES.agentEnabled]:
@@ -106,7 +99,6 @@ export function ProviderInstallationDialog(props: {
               provider: PROVIDER_DISPLAY_NAMES[props.provider],
             })}
           </DialogTitle>
-          <DialogDescription>{t("settings.providers.installation.description")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3 px-4 py-3 text-ui">
           {installation ? (

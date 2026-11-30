@@ -981,7 +981,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Choose exactly two keys: one modifier and one other key. Moss checks its own bindings and asks macOS whether another app already owns the shortcut before saving it.":
     "请只选择两个键：一个修饰键和另一个键。保存前，Moss 会检查自己的按键绑定，并询问 macOS 该快捷键是否已被其他应用占用。",
   "Choose the icon Moss uses in the dock or taskbar.": "选择 Moss 在程序坞或任务栏中使用的图标。",
-  "Choose the voice Moss uses for new voice chats": "选择 Moss 在新语音聊天中使用的语音",
   "Choose what Enter does while a voice note is recording: stop and transcribe into the composer, or stop and send the message once it is transcribed.":
     "选择录音时按 Enter 的行为：停止并转写到输入框，或停止并在转写完成后直接发送。",
   "Choose where a pull request or issue link in a chat opens: the built-in review view, the in-app browser, or your external browser. Ctrl/Cmd+click always opens the external browser.":
@@ -996,8 +995,7 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Control how wide the chat column grows. Wide and Full give tables and wide content more room.":
     "控制对话栏的最大宽度。“宽”和“全宽”可为表格和宽内容提供更多空间。",
   Conversation: "对话",
-  "Copy the prompt and paste it into the agent you want to connect (Codex, Claude Code, or any MCP-capable app). The agent pairs this computer, registers Moss in its own configuration, and verifies the connection by itself.":
-    "复制提示词并粘贴到你想连接的智能体（Codex、Claude Code 或任何支持 MCP 的应用）中。该智能体会自行完成与这台电脑的配对、在其配置中注册 Moss 并验证连接。",
+  "Paste it into the agent you want to connect.": "粘贴到要连接的智能体里。",
   "Create connection": "创建连接",
   "Cursor colors": "光标颜色",
   "Custom source control writing instructions": "自定义源码管理写作说明",
@@ -1012,8 +1010,7 @@ const UI_TEXT: Readonly<Record<string, string>> = {
     "探索重新设计的工作区、服务商账号和代码审阅。",
   "Failed runs only": "仅失败的运行",
   "Follow and stop": "跟进与停止",
-  "For apps without a terminal or chat, like Claude Desktop: run the pairing command in Terminal, then add the JSON below to the app's MCP configuration.":
-    "对于没有终端或聊天界面的应用（如 Claude Desktop）：在终端中运行配对命令，然后将下方 JSON 添加到该应用的 MCP 配置中。",
+  "For apps like Claude Desktop.": "适用于 Claude Desktop 这类应用。",
   "Getting started": "快速上手",
   "How this connection appears in Moss. Works with Codex, Claude, and any other MCP-capable agent.":
     "此连接在 Moss 中的显示方式。支持 Codex、Claude 和任何其他支持 MCP 的智能体。",
@@ -1039,8 +1036,7 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "No connected agents": "没有已连接的智能体",
   "No matching suggested fonts.": "没有匹配的推荐字体。",
   "Nothing on the board yet": "看板上还没有卡片",
-  "Open a new chat in the agent you just connected and send this editable example. You never need to copy project IDs, model IDs, or request IDs yourself.":
-    "在刚连接的智能体中打开一个新对话，并发送这个可编辑的示例。你无需手动复制项目 ID、模型 ID 或请求 ID。",
+  "Send this in a new chat in that agent.": "在那个智能体里新开对话发送这句。",
   "Open pull requests and issues": "打开拉取请求和议题",
   "Optional access for existing tasks, shared checkouts, or execution without approvals. The safe defaults are recommended.":
     "可选权限：访问现有任务、共享检出或免批准执行。建议使用安全的默认值。",
@@ -1068,7 +1064,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
     "在智能体首次于对话中操控桌面时显示实时预览。“紧凑”保持小巧易扫视；“大”则展示完整宽卡片。",
   "Side chat expiry": "侧边对话过期",
   "Source control writing style": "源码管理写作风格",
-  "Start voice chat from anywhere on desktop": "在桌面任意位置开始语音聊天",
   "Task details": "任务详情",
   "Terminal command": "终端命令",
   "The agent can discover and work in every project, including ones you add later. Turn off to pick specific projects.":
@@ -1086,7 +1081,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Typography and spacing": "字体排版与间距",
   "Updating app icon": "正在更新应用图标",
   "Use custom title bar": "使用自定义标题栏",
-  "Used for voice chat and dictation": "用于语音聊天和听写",
   "Voice chat": "语音聊天",
   "Voice chat hotkey": "语音聊天快捷键",
   "Voice chat hotkey capture": "录制语音聊天快捷键",
@@ -1422,7 +1416,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
     "用于生成提交信息、拉取请求标题和分支名称。",
   "Saved model slugs": "已保存模型标识",
   "Reset custom models to default": "将自定义模型重置为默认值",
-  "Add custom model slugs for supported providers.": "为支持的服务商添加自定义模型标识。",
   "Custom model provider": "自定义模型服务商",
   Add: "添加",
   "Remove grok-4.5": "移除 grok-4.5",
@@ -1452,8 +1445,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
     "显示所有服务商发现的技能，并可用开关控制其可用性。",
   "Portable skills": "可移植技能",
   "Moss skills folder": "Moss 技能文件夹",
-  "Skills placed here are available on every provider. When a provider already ships its own copy of a skill, that copy is used; otherwise Moss's copy is the fallback.":
-    "放在此处的技能对所有服务商可用。服务商已有同名技能时优先使用其副本；否则使用 Moss 副本作为后备。",
   "Shared skills": "共享技能",
   "Provider copies": "服务商副本",
   "Provider copy": "服务商副本",

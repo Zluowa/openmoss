@@ -368,7 +368,6 @@ export function ModelsSettingsPanel({
         </SettingsRow>
         <SettingsRow
           title="Git writing model"
-          description="Writes commit messages, PR titles and branch names."
           resetAction={
             isGitTextGenerationModelDirty ? (
               <SettingResetButton
@@ -475,7 +474,6 @@ export function ModelsSettingsPanel({
       <SettingsSection title="Custom models">
         <SettingsRow
           title="Saved model slugs"
-          description="Add custom model slugs for supported providers."
           resetAction={
             savedCustomModelRows.length > 0 ? (
               <SettingResetButton label="custom models" onClick={resetCustomModels} />

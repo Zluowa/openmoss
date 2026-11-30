@@ -309,7 +309,6 @@ export function ComputerSettingsPanel({
           <SettingsRow
             leading={<ComputerUseAppTile />}
             title="Any app"
-            description="Let Moss use the apps on your computer"
             control={
               <Switch
                 checked={settings.computerControlEnabled}
@@ -368,7 +367,6 @@ export function ComputerSettingsPanel({
               state that carries fill/rim overrides to the desktop cursor host. */}
           <SettingsRow
             title="Pointer color"
-            description="Looks like a normal pointer by default"
             resetAction={
               cursorColorsDirty ? (
                 <SettingResetButton
@@ -413,7 +411,6 @@ export function ComputerSettingsPanel({
           </SettingsRow>
           <SettingsRow
             title="Live preview"
-            description="Show what Moss sees in the chat"
             resetAction={
               previewDirty ? (
                 <SettingResetButton

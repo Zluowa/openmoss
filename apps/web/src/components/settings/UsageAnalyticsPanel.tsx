@@ -28,7 +28,6 @@ import {
   providerLabel,
   type UsageAnalyticsMetric,
   type UsageAnalyticsProvider,
-  type UsageAnalyticsProviderTotal,
   type UsageAnalyticsRange,
   type UsageAnalyticsView,
   type UsageAnalyticsWindow,
@@ -276,33 +275,8 @@ function UsageAnalyticsBody(props: {
   const weekdayAverage = weekdays.length
     ? weekdays.reduce((sum, day) => sum + valueOf(day), 0) / weekdays.length
     : 0;
-  const listSeparator = t("settings.usage.analytics.listSeparator");
-  const providerNames = (source: UsageAnalyticsProviderTotal["costSource"]) =>
-    view.providers
-      .filter(
-        (provider) =>
-          provider.costSource === source &&
-          (provider.tokens > 0 || provider.costUsd > 0) &&
-          provider.provider !== "unknown",
-      )
-      .map((provider) => nameOf(provider.provider))
-      .join(listSeparator);
-  const reportedNames = providerNames("reported");
-  const estimatedNames = providerNames("estimated");
-  // Providers with unpriced tokens are explained by the notes about those tokens.
-  const tokenOnlyNames = view.providers
-    .filter(
-      (provider) =>
-        provider.costSource === null &&
-        provider.tokens > 0 &&
-        provider.provider !== "unknown" &&
-        !view.unpriced.providers.has(provider.provider),
-    )
-    .map((provider) => nameOf(provider.provider))
-    .join(listSeparator);
   const shortDate = (date: Date) =>
     date.toLocaleDateString(locale, { month: "short", day: "numeric" });
-  const pricesUpdated = view.pricing.fetchedAt ? shortDate(new Date(view.pricing.fetchedAt)) : null;
   const originTotal = view.origins.user + view.origins.automation + view.origins.agent;
   // Ranked by the metric on screen, so "Cost" shows the most expensive first.
   const byMetric = <T extends { tokens: number; costUsd: number }>(left: T, right: T) =>
@@ -574,97 +548,12 @@ function UsageAnalyticsBody(props: {
         ) : null}
       </section>
 
-      <section className="grid gap-10 @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
-          <SectionTitle
-            title={t("settings.usage.analytics.rhythm")}
-            detail={t("settings.usage.analytics.rhythm.detail")}
-          />
-          <RhythmChart rhythm={view.rhythm} format={formatTokens} />
-        </div>
-        <div className="flex flex-col gap-4">
-          <SectionTitle title={t("settings.usage.analytics.about")} />
-          <ul className="flex list-disc flex-col gap-2 pl-4 text-ui text-muted-foreground marker:text-foreground/30">
-            <li>{t("settings.usage.analytics.about.apiRates")}</li>
-            {reportedNames ? (
-              <li>
-                {formatText("settings.usage.analytics.about.reported", {
-                  providers: reportedNames,
-                })}
-              </li>
-            ) : null}
-            {estimatedNames ? (
-              <li>
-                {view.pricing.status === "bundled" && view.pricing.fetchedAt
-                  ? formatText("settings.usage.analytics.about.estimatedBundled", {
-                      providers: estimatedNames,
-                      // The list's own day, so read in UTC.
-                      date: new Date(view.pricing.fetchedAt).toLocaleDateString(locale, {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                        timeZone: "UTC",
-                      }),
-                    })
-                  : pricesUpdated
-                    ? formatText("settings.usage.analytics.about.estimatedUpdated", {
-                        providers: estimatedNames,
-                        date: pricesUpdated,
-                      })
-                    : formatText("settings.usage.analytics.about.estimated", {
-                        providers: estimatedNames,
-                      })}
-              </li>
-            ) : null}
-            {view.unpriced.tokens > 0 ? (
-              <li>
-                {view.pricing.status === "unavailable"
-                  ? formatText("settings.usage.analytics.about.pricesUnavailable", {
-                      tokens: formatTokens(view.unpriced.tokens),
-                    })
-                  : formatText("settings.usage.analytics.about.noPrice", {
-                      models:
-                        view.unpriced.models.join(listSeparator) ||
-                        t("settings.usage.analytics.about.someModels"),
-                      tokens: formatTokens(view.unpriced.tokens),
-                    })}
-              </li>
-            ) : null}
-            {view.unpriced.unsplitTokens > 0 ? (
-              <li>
-                {formatText("settings.usage.analytics.about.unsplit", {
-                  tokens: formatTokens(view.unpriced.unsplitTokens),
-                })}
-              </li>
-            ) : null}
-            {tokenOnlyNames ? (
-              <li>
-                {formatText("settings.usage.analytics.about.tokensOnly", {
-                  providers: tokenOnlyNames,
-                })}
-              </li>
-            ) : null}
-            {view.unavailableProviders.length > 0 ? (
-              <li>
-                {formatText("settings.usage.analytics.about.unavailable", {
-                  providers: view.unavailableProviders.map(nameOf).join(listSeparator),
-                })}
-              </li>
-            ) : null}
-            {view.scope === "computer" && view.sessionFileProviders.length > 0 ? (
-              <li>
-                {formatText("settings.usage.analytics.about.sessionFiles", {
-                  providers: view.sessionFileProviders.map(nameOf).join(listSeparator),
-                })}
-              </li>
-            ) : (
-              <li>{t("settings.usage.analytics.about.mossOnly")}</li>
-            )}
-            {view.scope === "computer" && view.sessionFileProviders.includes("claudeAgent") ? (
-              <li>{t("settings.usage.analytics.about.claudeRetention")}</li>
-            ) : null}
-          </ul>
-        </div>
+      <section className="flex flex-col gap-4">
+        <SectionTitle
+          title={t("settings.usage.analytics.rhythm")}
+          detail={t("settings.usage.analytics.rhythm.detail")}
+        />
+        <RhythmChart rhythm={view.rhythm} format={formatTokens} />
       </section>
     </div>
   );

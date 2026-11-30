@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { ProviderIconStack } from "~/components/ProviderIconStack";
+import { Button } from "~/components/ui/button";
 import { SettingsRow, SettingsSection } from "~/components/settings/SettingsPanelPrimitives";
 import { Switch } from "~/components/ui/switch";
 import { SkillCubeIcon } from "~/lib/icons";
@@ -99,7 +100,6 @@ export function SkillsSettingsPanel() {
       <SettingsSection title="Portable skills">
         <SettingsRow
           title="Moss skills folder"
-          description="Skills placed here are available on every provider. When a provider already ships its own copy of a skill, that copy is used; otherwise Moss's copy is the fallback."
           status={
             mossSkillsDir ? (
               <code className="break-all text-ui-sm text-muted-foreground">{mossSkillsDir}</code>
@@ -119,17 +119,18 @@ export function SkillsSettingsPanel() {
         <SettingsSection title="Skills">
           <SettingsRow
             title="Skill discovery failed"
-            description="Moss could not scan the skill folders. Retry after checking that the server is running."
+            control={
+              <Button size="xs" variant="outline" onClick={() => void catalogQuery.refetch()}>
+                Retry
+              </Button>
+            }
           />
         </SettingsSection>
       ) : null}
 
       {!catalogQuery.isLoading && !catalogQuery.isError && totalSkills === 0 ? (
         <SettingsSection title="Skills">
-          <SettingsRow
-            title="No skills found"
-            description="Add a skill folder containing a SKILL.md to the Moss skills folder above, or install skills for any supported provider."
-          />
+          <SettingsRow title="No skills found" />
         </SettingsSection>
       ) : null}
 
