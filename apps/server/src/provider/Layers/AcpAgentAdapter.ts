@@ -479,7 +479,10 @@ export function makeAcpAgentAdapter<Kind extends AcpAgentKind>(
         pollMs: 10,
       });
 
-    const stopSessionInternal = (ctx: AcpAgentSessionContext) =>
+    const stopSessionInternal = (
+      ctx: AcpAgentSessionContext,
+      exitKind: "graceful" | "error" = "graceful",
+    ) =>
       Effect.gen(function* () {
         if (ctx.stopped) return;
         ctx.stopped = true;
@@ -506,7 +509,7 @@ export function makeAcpAgentAdapter<Kind extends AcpAgentKind>(
             ? { providerInstanceId: ctx.session.providerInstanceId }
             : {}),
           threadId: ctx.threadId,
-          payload: { exitKind: "graceful" },
+          payload: { exitKind },
         });
       });
 
@@ -941,6 +944,29 @@ export function makeAcpAgentAdapter<Kind extends AcpAgentKind>(
           sessions.set(input.threadId, ctx);
           registeredCtx = ctx;
           sessionScopeTransferred = true;
+          // The agent process can die on its own (crash, killed). End the session then, so the
+          // next message starts a fresh process instead of writing to a closed connection (R-1).
+          const exitedCtx = ctx;
+          yield* acp.awaitExit.pipe(
+            // A turn that was running settles first (its prompt fails or its last events land).
+            Effect.andThen(
+              Effect.sleep("250 millis").pipe(
+                Effect.repeat({
+                  while: () => exitedCtx.activeTurnId !== undefined && !exitedCtx.stopped,
+                  times: 120,
+                }),
+              ),
+            ),
+            Effect.andThen(
+              Effect.suspend(() =>
+                exitedCtx.stopped || sessions.get(exitedCtx.threadId) !== exitedCtx
+                  ? Effect.void
+                  : stopSessionInternal(exitedCtx, "error"),
+              ),
+            ),
+            Effect.ignore,
+            Effect.forkDetach,
+          );
 
           return { ctx, session, started, modelSelection, sessionConfigReady };
         }).pipe(
