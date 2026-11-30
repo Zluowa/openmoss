@@ -9,8 +9,21 @@ const doubled = (text: string) => text.replaceAll(b, b + b);
 
 describe("codexCommandText", () => {
   it("writes each backslash of a Windows path once", () => {
-    const path = ["C:", "Windows", "System32", "cmd.exe"].join(b);
-    expect(codexCommandText(`"${doubled(path)}" /c dir`)).toBe(`"${path}" /c dir`);
+    const path = ["C:", "Tools", "rg.exe"].join(b);
+    expect(codexCommandText(`"${doubled(path)}" -n x`)).toBe(`"${path}" -n x`);
+  });
+
+  it("shows the command a shell launcher runs, whole, colons included (L-022)", () => {
+    const powershell = ["C:", "WINDOWS", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"];
+    const script = `Write-Output "step: one: two"; Write-Output "done: ok"`;
+    expect(codexCommandText(`"${doubled(powershell.join(b))}" -Command '${script}'`)).toBe(script);
+    expect(codexCommandText(`/bin/zsh -lc 'echo "a: b" && ls'`)).toBe(`echo "a: b" && ls`);
+    expect(
+      codexCommandText(`"${doubled(["C:", "Windows", "cmd.exe"].join(b))}" /d /c "dir /b"`),
+    ).toBe("dir /b");
+    // A launcher option that changes what runs keeps the whole line.
+    const policy = `powershell.exe -ExecutionPolicy Bypass -Command 'x'`;
+    expect(codexCommandText(policy)).toBe(policy);
   });
 
   it("keeps Codex's quotes, spacing and every escape that keeps an argument the same", () => {

@@ -35,7 +35,6 @@ import { issueCodexCredentialFence, readCodexCredentialFence } from "../../codex
 import { CodexSessionStartError } from "../../codexErrorClassification.ts";
 import { resolveCodexGeneratedImagesRoots } from "../../codexGeneratedImages.ts";
 import { projectProviderRuntimeActivities } from "../../orchestration/providerRuntimeActivityProjection.ts";
-import { splitPosixQuotedArgv } from "@moss/shared/shellCommandShape";
 import { ProviderAdapterValidationError } from "../Errors.ts";
 import { CodexAdapter } from "../Services/CodexAdapter.ts";
 import { ProviderSessionDirectory } from "../Services/ProviderSessionDirectory.ts";
@@ -2818,7 +2817,7 @@ lifecycleLayer("CodexAdapterLive lifecycle", (it) => {
   );
 
   it.effect(
-    "WALK-13 N13-2: a Windows command approval names the program Codex starts with one backslash per backslash",
+    "WALK-13 N13-2, L-022: a Windows command approval shows the command PowerShell runs",
     () =>
       Effect.gen(function* () {
         const adapter = yield* CodexAdapter;
@@ -2863,16 +2862,8 @@ lifecycleLayer("CodexAdapterLive lifecycle", (it) => {
         if (firstEvent._tag !== "Some" || firstEvent.value.type !== "request.opened") return;
         const [activity] = projectProviderRuntimeActivities(firstEvent.value);
         const shown = (activity?.payload as { detail?: unknown } | undefined)?.detail;
-        // What the card shows (its body is this detail, verbatim).
-        assert.equal(shown, `"${powershell}" -Command 'Get-ChildItem -Name'`);
-        assert.equal(String(shown).includes("\\\\"), false);
-        // Still the same program and arguments Codex sent.
-        assert.deepEqual(splitPosixQuotedArgv(String(shown)), splitPosixQuotedArgv(codexLine));
-        assert.deepEqual(splitPosixQuotedArgv(String(shown)), [
-          powershell,
-          "-Command",
-          "Get-ChildItem -Name",
-        ]);
+        // What the card shows (its body is this detail, verbatim): the command PowerShell runs.
+        assert.equal(shown, "Get-ChildItem -Name");
         // The request itself is kept as Codex sent it.
         assert.equal((firstEvent.value.payload.args as { command?: unknown }).command, codexLine);
       }),

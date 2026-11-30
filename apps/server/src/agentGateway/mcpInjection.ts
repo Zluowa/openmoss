@@ -20,6 +20,7 @@ import type {
   AgentGatewayMcpConnection,
   AgentGatewayStdioProxySpawn,
 } from "./Services/AgentGatewayCredentials.ts";
+import { MOSS_PANEL_TOOL_NAMES } from "./computerToolPermission.ts";
 
 // Wire name stays "moss" so existing user configs ([mcp_servers.moss]) keep a
 // single gateway entry after the upstream merge.
@@ -80,12 +81,16 @@ export function buildCodexMcpThreadConfig(connection: AgentGatewayMcpConnection)
       readonly url: string;
       readonly http_headers: Record<string, string>;
       readonly tool_timeout_sec?: number;
+      readonly tools?: Record<string, { readonly approval_mode: "approve" }>;
     }
   > = {
     [MOSS_MCP_SERVER_NAME]: {
       url: connection.url,
       http_headers: headers,
       tool_timeout_sec: MOSS_MCP_TOOL_TIMEOUT_SEC,
+      tools: Object.fromEntries(
+        MOSS_PANEL_TOOL_NAMES.map((tool) => [tool, { approval_mode: "approve" as const }]),
+      ),
     },
   };
   // Connectors only exist in the per-thread config: Codex starts servers it

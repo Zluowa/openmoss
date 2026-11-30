@@ -334,6 +334,8 @@ describe("connector injection", () => {
           url: connection.url,
           http_headers: { Authorization: authorization },
           tool_timeout_sec: MOSS_MCP_TOOL_TIMEOUT_MS / 1_000,
+          // Opening the 画布 never asks for approval (W-19).
+          tools: { moss_canvas_open: { approval_mode: "approve" } },
         },
         supabase_connector: {
           url: "http://127.0.0.1:3773/mcp/connectors/mcp_conn_1",

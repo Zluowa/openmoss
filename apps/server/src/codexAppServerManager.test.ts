@@ -4238,6 +4238,65 @@ describe("startup that a slow Codex holds", () => {
 });
 
 describe("sendTurn", () => {
+  it("drops a failed empty turn and carries its message when the model changes (L-012)", async () => {
+    const { manager, context, sendRequest } = createSendTurnHarness();
+    Object.assign(context, { lastTurnFailed: true });
+    const failedMessage = { type: "text", text: "first try", text_elements: [] };
+    sendRequest.mockImplementation(async (...args: unknown[]) =>
+      args[1] === "thread/turns/list"
+        ? {
+            data: [
+              {
+                id: "failed_turn",
+                status: "failed",
+                items: [{ type: "userMessage", id: "m1", content: [failedMessage] }],
+              },
+            ],
+          }
+        : { turn: { id: "turn_1" } },
+    );
+
+    await manager.sendTurn({ threadId: asThreadId("thread_1"), input: "again", model: "gpt-5.5" });
+
+    expect(sendRequest).toHaveBeenCalledWith(context, "thread/revert", {
+      threadId: "thread_1",
+      beforeTurnId: "failed_turn",
+    });
+    expect(sendRequest).toHaveBeenLastCalledWith(
+      context,
+      "turn/start",
+      expect.objectContaining({
+        input: [failedMessage, { type: "text", text: "again", text_elements: [] }],
+        model: "gpt-5.5",
+      }),
+    );
+  });
+
+  it("keeps a failed turn that produced output when the model changes", async () => {
+    const { manager, context, sendRequest } = createSendTurnHarness();
+    Object.assign(context, { lastTurnFailed: true });
+    sendRequest.mockImplementation(async (...args: unknown[]) =>
+      args[1] === "thread/turns/list"
+        ? {
+            data: [
+              {
+                id: "failed_turn",
+                status: "failed",
+                items: [
+                  { type: "userMessage", id: "m1", content: [] },
+                  { type: "agentMessage", id: "a1", text: "partial" },
+                ],
+              },
+            ],
+          }
+        : { turn: { id: "turn_1" } },
+    );
+
+    await manager.sendTurn({ threadId: asThreadId("thread_1"), input: "again", model: "gpt-5.5" });
+
+    expect(sendRequest.mock.calls.some((call) => call[1] === "thread/revert")).toBe(false);
+  });
+
   it("keeps collaboration receiver routing for live children across a new turn", async () => {
     const { manager, context } = createSendTurnHarness();
     context.collabReceiverTurns.set("live-child", "old-turn");

@@ -408,6 +408,8 @@ interface CodexSessionContext {
   gatewayRenewal?: Promise<void>;
   serviceTier?: string | null;
   activeInteractionMode?: ProviderInteractionMode | undefined;
+  /** The last turn of this conversation failed (Codex `turn/completed` status "failed"). */
+  lastTurnFailed?: boolean;
   session: ProviderSession;
   lifecycleGeneration?: string;
   accountRateLimits?: Record<string, unknown>;
@@ -4595,6 +4597,16 @@ export class CodexAppServerManager extends EventEmitter<CodexAppServerManagerEve
     if (!providerThreadId) {
       throw new Error("Session is missing provider resume thread id.");
     }
+    const normalizedModel = resolveCodexModelForAccount(
+      normalizeCodexModelSlug(input.model ?? context.session.model),
+      context.account,
+    );
+    const carriedInput =
+      context.lastTurnFailed === true &&
+      normalizedModel !== undefined &&
+      normalizedModel !== context.session.model
+        ? await this.dropFailedEmptyLastTurn(context, providerThreadId)
+        : [];
     const turnStartParams: {
       threadId: string;
       input: CodexTurnInputItem[];
@@ -4615,14 +4627,10 @@ export class CodexAppServerManager extends EventEmitter<CodexAppServerManagerEve
       };
     } = {
       threadId: providerThreadId,
-      input: turnInput,
+      input: [...carriedInput, ...turnInput],
       summary: "auto",
       ...resolveCodexTurnOverrides(context),
     };
-    const normalizedModel = resolveCodexModelForAccount(
-      normalizeCodexModelSlug(input.model ?? context.session.model),
-      context.account,
-    );
     if (normalizedModel) {
       turnStartParams.model = normalizedModel;
       if (normalizedModel === CODEX_SPARK_MODEL) {
@@ -4661,6 +4669,7 @@ export class CodexAppServerManager extends EventEmitter<CodexAppServerManagerEve
 
     context.activeInteractionMode = input.interactionMode ?? "default";
     const response = await this.sendRequest(context, "turn/start", turnStartParams);
+    context.lastTurnFailed = false;
     const turnIdRaw = this.readString(this.readObject(this.readObject(response), "turn"), "id");
     if (!turnIdRaw) {
       throw new Error("turn/start response did not include a turn id.");
@@ -5762,6 +5771,42 @@ export class CodexAppServerManager extends EventEmitter<CodexAppServerManagerEve
       if (!isUnsupportedCodexMethodError(error, "thread/revert")) throw error;
       return rollback();
     }
+  }
+
+  /**
+   * Codex compacts the history with the previous turn's model before the first turn on a new
+   * model when that turn failed, so after a provider error a switch to a working model fails or
+   * stalls on the broken one (L-012). A failed turn that produced nothing is dropped and its
+   * message goes into the next turn instead: the new model sees the same conversation.
+   */
+  private async dropFailedEmptyLastTurn(
+    context: CodexSessionContext,
+    providerThreadId: string,
+  ): Promise<CodexTurnInputItem[]> {
+    const page = await this.sendRequest(context, "thread/turns/list", {
+      threadId: providerThreadId,
+      itemsView: "full",
+      sortDirection: "desc",
+      limit: 1,
+    }).catch(() => undefined);
+    const turn = this.readObject(this.readArray(this.readObject(page), "data")?.[0]);
+    const turnId = this.readString(turn, "id");
+    const items = this.readArray(turn, "items");
+    if (!turnId || this.readString(turn, "status") !== "failed" || !items) return [];
+    const carried: CodexTurnInputItem[] = [];
+    for (const item of items) {
+      const record = this.readObject(item);
+      if (this.readString(record, "type") !== "userMessage") return [];
+      carried.push(...((this.readArray(record, "content") ?? []) as CodexTurnInputItem[]));
+    }
+    const reverted = await this.sendRequest(context, "thread/revert", {
+      threadId: providerThreadId,
+      beforeTurnId: turnId,
+    }).then(
+      () => true,
+      () => false,
+    );
+    return reverted ? carried : [];
   }
 
   /** The oldest of the newest `numTurns` turns: reverting before it drops all of them. */
@@ -8417,6 +8462,7 @@ export class CodexAppServerManager extends EventEmitter<CodexAppServerManagerEve
       }
       const turn = this.readObject(notification.params, "turn");
       const status = this.readString(turn, "status");
+      context.lastTurnFailed = status === "failed";
       const errorMessageRaw = codexErrorMessage(this.readObject(turn, "error"));
       const errorMessage =
         errorMessageRaw !== undefined

@@ -330,6 +330,18 @@ export function isMossGatewayToolName(value: unknown): boolean {
   );
 }
 
+/** Moss tools that only open or focus a panel in the window: they never ask for approval. */
+export const MOSS_PANEL_TOOL_NAMES = ["moss_canvas_open"] as const;
+
+export function isMossPanelToolName(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().toLowerCase();
+  const name = normalized.startsWith(MOSS_MCP_QUALIFIED_PREFIX)
+    ? normalized.slice(MOSS_MCP_QUALIFIED_PREFIX.length)
+    : normalized;
+  return (MOSS_PANEL_TOOL_NAMES as readonly string[]).includes(name);
+}
+
 /**
  * Namespace-insensitive matcher across the fields a provider permission
  * prompt may report a tool name through — the direct name, or a tool-name

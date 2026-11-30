@@ -634,6 +634,7 @@ export function isSidebarThreadVisible(
 ): boolean {
   // Sidechats live in their host's dock (a thread's, or the inbox's for standalone ones).
   if (isSidechatThread(thread)) return false;
+  if (thread.archivedAt != null) return false;
   // An item panel's warm-up chat is listed once something is sent in it (WALK-1 S-6); the phone
   // applies the same rule.
   if (!chatThreadIsListed(thread)) return false;
