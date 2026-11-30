@@ -863,11 +863,11 @@ export class PageRealtimeRoom {
     return this.serial(async () => {
       if (this.isClosing) throw new Error("Page room is closing");
       if (!this.generation || page.revision <= this.revision) return;
-      if (page.richContent === null) {
-        await this.resetForMarkdown();
-        return;
-      }
       if (sourceKey(page) !== this.compactedKey) {
+        if (page.richContent === null) {
+          await this.resetForMarkdown();
+          return;
+        }
         this.rebaseOnPage(page.richContent);
         this.compactedKey = sourceKey(page);
         this.revision = page.revision;

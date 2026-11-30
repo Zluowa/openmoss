@@ -630,6 +630,26 @@ describe("PageRealtimeRoom", () => {
     expect(sourceKey(pages.page)).toBe(JSON.stringify([p("hello again")]));
   });
 
+  it("keeps live typing in a new Markdown page when only its title is saved", async () => {
+    const slow = { ...fast, compactIdleMs: 60_000, compactMaxMs: 60_000 };
+    const { room, pages } = makeRoom(memoryStore(), memoryPages(null, ""), slow);
+    await room.open();
+    const seeding = client(room);
+    room.receive(
+      seeding.connection,
+      JSON.stringify({ type: "seed", richContent: JSON.stringify([p("")]) }),
+    );
+    await settle();
+    const editor = client(room);
+    applyPlateValue(editor.doc, [p("先写的正文")], null);
+    await settle();
+    pages.page = { ...pages.page, revision: 2 };
+    await room.followPage(pages.page);
+    expect(editor.controls.some((control) => control.type === "reset")).toBe(false);
+    await room.compact();
+    expect(JSON.parse(pages.page.richContent!)).toEqual([p("先写的正文")]);
+  });
+
   it("asks the first editor to seed a Markdown page and resets everyone after", async () => {
     const { room, pages } = makeRoom(memoryStore(), memoryPages(null, "# 标题"));
     await room.open();
