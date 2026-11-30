@@ -7249,14 +7249,13 @@ export class CodexAppServerManager extends EventEmitter<CodexAppServerManagerEve
       }
     };
 
-    const context = await Promise.resolve(
-      this.resolveContextForDiscovery(
-        input.threadId,
-        cwd ?? undefined,
-        codexOptions,
-        authFingerprint,
-        true,
-      ),
+    // plugin/list takes the directory as `cwds`, so one discovery process answers for every
+    // directory. One per directory started a Codex process on every send of a new chat (its
+    // folder changes as the chat is created), right when the chat's own Codex was starting.
+    const context = await this.getOrCreateDiscoverySession(
+      process.cwd(),
+      codexOptions,
+      authFingerprint,
     ).catch((error: unknown) => {
       log.warn("plugin discovery failed", {
         phase: "prepare-context",
@@ -7801,6 +7800,7 @@ export class CodexAppServerManager extends EventEmitter<CodexAppServerManagerEve
       }
       const preparation = spawnChildWithPreparedTree({
         enabled: this.teardownProcessTree === teardownProviderProcessTree,
+        useWarmObserver: false,
         teardownProcessTree: this.teardownProcessTree,
         signal: startup.controller.signal,
         beforeSpawn: () => {

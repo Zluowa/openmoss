@@ -205,6 +205,8 @@ export async function spawnChildWithPreparedTree<TChild extends ChildProcess, T>
   readonly platform?: NodeJS.Platform;
   readonly enabled?: boolean;
   readonly createObserver?: () => TeardownProcessChildrenSnapshotObserver;
+  /** False for background launches: the warmed observer is kept for a chat's own agent. */
+  readonly useWarmObserver?: boolean;
   readonly teardownProcessTree?: typeof teardownProviderProcessTree;
 }): Promise<T> {
   let observer: TeardownProcessChildrenSnapshotObserver | undefined;
@@ -213,7 +215,11 @@ export async function spawnChildWithPreparedTree<TChild extends ChildProcess, T>
   try {
     options.signal?.throwIfAborted();
     if (options.enabled !== false && (options.platform ?? process.platform) === "win32") {
-      observer = options.createObserver?.() ?? takeWindowsTeardownObserver();
+      observer =
+        options.createObserver?.() ??
+        (options.useWarmObserver === false
+          ? createWindowsTeardownProcessSnapshotObserver({ startImmediately: true })
+          : takeWindowsTeardownObserver());
       if (!observer.prepareWithin || !observer.assertReady)
         throw new Error("Windows process observer cannot establish readiness.");
       await observer.prepareWithin(WINDOWS_OBSERVER_STARTUP_TIMEOUT_MS, options.signal);

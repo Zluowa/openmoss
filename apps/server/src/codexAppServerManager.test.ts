@@ -6286,18 +6286,18 @@ describe("CodexAppServerManager discovery", () => {
       collabReceiverParents: new Map(),
     };
 
-    const resolveContextForDiscovery = vi
+    const getOrCreateDiscoverySession = vi
       .spyOn(
         manager as unknown as {
-          resolveContextForDiscovery: (
-            threadId?: string,
-            cwd?: string,
+          getOrCreateDiscoverySession: (
+            cwd: string,
             codexOptions?: unknown,
-          ) => unknown;
+            expectedAuthFingerprint?: string,
+          ) => Promise<unknown>;
         },
-        "resolveContextForDiscovery",
+        "getOrCreateDiscoverySession",
       )
-      .mockReturnValue(context);
+      .mockResolvedValue(context);
     const sendRequest = vi
       .spyOn(
         manager as unknown as {
@@ -6318,12 +6318,11 @@ describe("CodexAppServerManager discovery", () => {
       source: "codex-app-server",
       cached: false,
     });
-    expect(resolveContextForDiscovery).toHaveBeenCalledWith(
-      "thread_1",
-      "/repo",
+    // One discovery process answers for every directory; the directory travels as `cwds`.
+    expect(getOrCreateDiscoverySession).toHaveBeenCalledWith(
+      process.cwd(),
       undefined,
       expect.any(String),
-      true,
     );
     expect(sendRequest).toHaveBeenCalledWith(context, "plugin/list", {
       cwds: ["/repo"],
@@ -6333,9 +6332,9 @@ describe("CodexAppServerManager discovery", () => {
   it("lists each marketplace lane separately instead of replaying the first lane", async () => {
     const manager = new CodexAppServerManager();
     vi.spyOn(
-      manager as unknown as { resolveContextForDiscovery: () => unknown },
-      "resolveContextForDiscovery",
-    ).mockReturnValue({
+      manager as unknown as { getOrCreateDiscoverySession: () => Promise<unknown> },
+      "getOrCreateDiscoverySession",
+    ).mockResolvedValue({
       session: { provider: "codex", status: "ready", threadId: "thread_1" },
       account: { type: "unknown", planType: null, sparkEnabled: true },
       collabReceiverTurns: new Map(),
@@ -6422,7 +6421,7 @@ describe("CodexAppServerManager discovery", () => {
         ]);
         expect(fake.children).toHaveLength(2);
         expect(spawnAppServer).toHaveBeenLastCalledWith(
-          expect.objectContaining({ cwd, binaryPath: codexOptions.binaryPath }),
+          expect.objectContaining({ cwd: process.cwd(), binaryPath: codexOptions.binaryPath }),
         );
         expect(fake.requests.find((request) => request.method === "plugin/list")?.params).toEqual({
           cwds: [cwd],
