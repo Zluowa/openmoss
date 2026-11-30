@@ -299,13 +299,13 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
   it("reconciles an unknown create-space result with the original request instead of duplicating it", async () => {
     fixture.state.loseCreateResponse = true;
     await mount();
-    await page.getByRole("button", { name: "新建资料空间", exact: true }).click();
-    await page.getByRole("textbox", { name: "资料空间名称", exact: true }).fill("Weekly research");
+    await page.getByRole("button", { name: "新建文件夹", exact: true }).click();
+    await page.getByRole("textbox", { name: "文件夹名称", exact: true }).fill("Weekly research");
     await page.getByRole("button", { name: "创建", exact: true }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent("Create response lost");
     expect(fixture.mutate).toHaveBeenCalledTimes(1);
     await expect
-      .element(page.getByRole("textbox", { name: "资料空间名称", exact: true }))
+      .element(page.getByRole("textbox", { name: "文件夹名称", exact: true }))
       .toBeDisabled();
     await page.getByRole("button", { name: "核对创建结果", exact: true }).click();
     await expectPageTitle("Weekly research");

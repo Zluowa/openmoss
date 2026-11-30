@@ -31,14 +31,14 @@ const STALLED_AFTER_MS = 12_000;
 
 const OPERATION_LABELS: Record<string, string> = {
   create: "创建了页面",
-  "create-space": "创建了资料空间",
+  "create-space": "创建了文件夹",
   update: "编辑了内容",
   move: "移动了页面",
   pin: "更改了置顶",
   trash: "移到回收站",
   "trash-space": "把资料空间移到回收站",
   restore: "从回收站恢复",
-  "restore-space": "恢复了资料空间",
+  "restore-space": "恢复了文件夹",
   "restore-version": "恢复了旧版本",
   comment: "添加了评论",
 };

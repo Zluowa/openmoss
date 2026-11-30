@@ -783,7 +783,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
               void perform((saved) => mutate(saved, { op: isRoot ? "restore-space" : "restore" }))
             }
           >
-            恢复{isRoot ? "资料空间" : "文档"}
+            恢复{isRoot ? "文件夹" : "文档"}
           </Button>
         </div>
       ) : null}

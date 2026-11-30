@@ -992,10 +992,10 @@ export function SpaceHome(
           <>
             {showFolders ? (
               <>
-                <section aria-label="资料空间" data-space-folders-section className="mb-5">
+                <section aria-label="文件夹" data-space-folders-section className="mb-5">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-2">
-                      <h2 className="text-ui font-medium text-foreground">资料空间</h2>
+                      <h2 className="text-ui font-medium text-foreground">文件夹</h2>
                       <span className="text-ui-xs tabular-nums text-muted-foreground">
                         {folders.length}
                       </span>
@@ -1004,7 +1004,7 @@ export function SpaceHome(
                       size="xs"
                       variant="ghost"
                       className="text-muted-foreground hover:text-foreground"
-                      aria-label="在此新建资料空间"
+                      aria-label="新建文件夹"
                       onClick={() => props.onCreate("space")}
                     >
                       <AddPlusIcon aria-hidden className="size-3.5" />
@@ -1110,9 +1110,9 @@ export function SpaceHome(
         ) : (
           <>
             {showFolders ? (
-              <section aria-label="资料空间" data-space-folders-section className="mb-6">
+              <section aria-label="文件夹" data-space-folders-section className="mb-6">
                 <div className="mb-3 flex items-baseline gap-2">
-                  <h2 className="text-ui font-medium text-foreground">资料空间</h2>
+                  <h2 className="text-ui font-medium text-foreground">文件夹</h2>
                   <span className="text-ui-xs tabular-nums text-muted-foreground">
                     {folders.length}
                   </span>
@@ -1209,13 +1209,12 @@ export function SpaceHome(
                 render={
                   <Button size="xs" variant="ghost" className="gap-1 rounded-full">
                     <FolderIcon aria-hidden className="size-3.5" />
-                    移入资料空间
+                    移到文件夹
                   </Button>
                 }
               />
               <ComposerPickerMenuPopup align="center" className="w-52 min-w-52">
                 <MenuGroup>
-                  <MenuGroupLabel>选择目标资料空间</MenuGroupLabel>
                   {folders.map((folder) => (
                     <MenuItem
                       key={folder.key}
@@ -1306,7 +1305,7 @@ function sectionKey(section: SpaceSection): string {
 }
 
 function emptyMessage(section: SpaceSection, kind: SpaceKindFilter): string {
-  if (section.type === "space") return "这个资料空间还没有页面";
+  if (section.type === "space") return "这个文件夹是空的";
   if (section.type === "folder") return "这个文件夹还是空的";
   if (section.type === "tag" || section.type === "collection") return "还没有带这些标签的条目";
   if (section.type === "kind" || (section.type === "all" && kind !== "any")) {

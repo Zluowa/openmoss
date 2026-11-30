@@ -27,7 +27,7 @@ import { Button } from "../../ui/button";
 import { hasSpaceItemDrag, readDraggedSpaceKeys } from "../spaceDragState";
 import { spaceItemDisplayTitle, type SpaceItem } from "../spaceItems";
 import { spaceItemMeta } from "../spaceKinds";
-import { galleryNoteImageSrc, useGalleryAspects, useGalleryImageSrc } from "./GalleryContext";
+import { galleryNoteImageSrc, useGalleryAspects, useGalleryImageSource } from "./GalleryContext";
 import { folderSummary, galleryClassOf, type GalleryFolder, type NoteBlock } from "./galleryModel";
 
 const CARD_CLASS_NAME =
@@ -109,16 +109,11 @@ export function SpaceFolderCard(props: {
   };
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    if (props.onSelect) {
+    if (props.onSelect && (event.ctrlKey || event.metaKey || event.shiftKey)) {
       event.stopPropagation();
       props.onSelect(folder, event);
       return;
     }
-    props.onOpen(folder);
-  };
-
-  const handleDoubleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
     props.onOpen(folder);
   };
 
@@ -143,7 +138,6 @@ export function SpaceFolderCard(props: {
       aria-label={`文件夹 ${folder.title}，${folderSummary(folder)}`}
       aria-selected={props.selected || undefined}
       onClick={handleClick}
-      onDoubleClick={handleDoubleClick}
       onKeyDown={handleKeyDown}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
@@ -226,30 +220,45 @@ function FolderPeek(props: { item: SpaceItem; index: number; total: number }) {
   const style: CSSProperties = {
     transform: `rotate(${tilt}deg) translateY(${Math.abs(tilt)}px)`,
   };
-  const gallerySrc = useGalleryImageSrc(item);
-  const src = galleryClassOf(item) === "image" ? gallerySrc : null;
+  const isImage = galleryClassOf(item) === "image";
+  const source = useGalleryImageSource(item, { enabled: isImage });
+  const src = isImage ? source.src : null;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
-  if (src && brokenSrc !== src) {
+  const retriedSrc = useRef<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  if (isImage) {
+    // A picture stays a picture: while its address renews, the frame waits empty.
+    const showImage = src !== null && brokenSrc !== src;
     return (
       <span
         style={style}
-        className="block h-28 min-w-0 flex-1 overflow-hidden rounded-inline border border-border/60 bg-card shadow-xs"
+        className="block h-28 min-w-0 flex-1 overflow-hidden rounded-inline border border-border/60 bg-muted/60 shadow-xs"
       >
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover"
-          draggable={false}
-          onLoad={(event) => {
-            const image = event.currentTarget;
-            if (isDegenerateMicroImage(image.naturalWidth, image.naturalHeight)) {
+        {showImage ? (
+          <img
+            key={attempt}
+            src={src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+            draggable={false}
+            onLoad={(event) => {
+              const image = event.currentTarget;
+              if (isDegenerateMicroImage(image.naturalWidth, image.naturalHeight)) {
+                setBrokenSrc(src);
+              }
+            }}
+            onError={() => {
+              if (source.refreshGrant && retriedSrc.current !== src) {
+                retriedSrc.current = src;
+                void source.refreshGrant().then(() => setAttempt((count) => count + 1));
+                return;
+              }
               setBrokenSrc(src);
-            }
-          }}
-          onError={() => setBrokenSrc(src)}
-        />
+            }}
+          />
+        ) : null}
       </span>
     );
   }

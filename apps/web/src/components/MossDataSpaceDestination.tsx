@@ -78,10 +78,8 @@ import type { SpaceArtifactKind, SpaceCanvasDockController } from "./space/space
 import { SpaceSidebar } from "./space/SpaceSidebar";
 import { SpaceTrash } from "./space/SpaceTrash";
 import { convertSpaceFile } from "./spaceTypes/spaceFileConversion";
-import { queueDeckGeneration } from "./spaceTypes/slides/deckAiPrompt";
-import { NewDeckDialog } from "./spaceTypes/slides/NewDeckDialog";
+import { markFreshSpaceItem } from "./space/spaceFreshItem";
 import {
-  convertPptxToSlides,
   createAppPageFromTemplate,
   createSpaceItem,
   isTypedSpaceKind,
@@ -228,24 +226,18 @@ function DataSpaceWorkspace({
   }, [notice]);
   const uploadInput = useRef<HTMLInputElement | null>(null);
   const [templatePicker, setTemplatePicker] = useState<{ kind?: "app" | "slides" } | null>(null);
-  const [newDeck, setNewDeck] = useState(false);
-  const pptxInput = useRef<HTMLInputElement>(null);
-  const createDeck = (prompt: string | null, named?: string) =>
+  const createDeck = () =>
     run("创建", async () => {
       const spaceId = section.type === "space" ? section.spaceId : null;
-      const title =
-        named?.slice(0, 200) ||
-        (prompt ? prompt.replace(/\s+/gu, " ").slice(0, 40) : "未命名幻灯片");
       const created = await createSpaceItem(ensureNativeApi(), {
         scopeSpaceId,
         kind: "slides",
         spaceId,
-        title,
+        title: "未命名幻灯片",
       });
       if (section.type === "tag") addTag(`page:${created.page.id}`, section.tag);
-      if (prompt) queueDeckGeneration(created.page.id, prompt);
-      setNewDeck(false);
       await refresh();
+      markFreshSpaceItem(created.page.id);
       setOpen(openPageState(created.page));
     });
   const leaveGuard = useRef<(() => Promise<boolean>) | null>(null);
@@ -267,14 +259,8 @@ function DataSpaceWorkspace({
     clearSpacePageHash();
     const pageId = PageId.makeUnsafe(id);
     void (async () => {
-      if (!(await leave())) return;
-      const kind = await ensureNativeApi()
-        .pages.read({ scopeSpaceId, pageId })
-        .then((document) => document.page.kind ?? "page")
-        .catch(() => "page");
-      if (!isCurrent()) return;
       await refresh();
-      setOpen(openPageState({ id: pageId, kind }));
+      await openPage(pageId);
     })();
   };
   useEffect(() => {
@@ -311,6 +297,8 @@ function DataSpaceWorkspace({
     refetchInterval: 15_000,
   });
   const allPages = useMemo(() => listQuery.data?.pages ?? [], [listQuery.data]);
+  const allPagesRef = useRef(allPages);
+  allPagesRef.current = allPages;
   const libraryFolders = useMemo(() => libraryQuery.data?.folders ?? [], [libraryQuery.data]);
   const spaces = useMemo(() => spacesQuery.data?.spaces ?? EMPTY_SPACES, [spacesQuery.data]);
   // Pictures in a 资料库 folder named like a 资料空间 live in that space, beside its pages.
@@ -403,9 +391,18 @@ function DataSpaceWorkspace({
     setOpen(null);
     setSection(next);
   };
+  // Every way in (the tree, a card, search, a link) opens a page in the editor of its kind.
   const openPage = async (pageId: PageId) => {
     if (!(await leave())) return;
-    setOpen({ type: "page", pageId });
+    const listed = allPagesRef.current.find((page) => page.id === pageId);
+    const kind =
+      listed?.kind ??
+      (await ensureNativeApi()
+        .pages.read({ scopeSpaceId, pageId })
+        .then((document) => document.page.kind ?? "page")
+        .catch(() => "page"));
+    if (!isCurrent()) return;
+    setOpen(openPageState({ id: pageId, kind }));
   };
   const openItem = async (item: SpaceItem) => {
     if (!(await leave())) return;
@@ -1078,6 +1075,7 @@ function DataSpaceWorkspace({
       if (!isCurrent()) return;
       client.setQueryData(pagesQueryKeys.read(account, scopeSpaceId, result.page.id), result);
       if (section.type === "tag") addTag(`page:${result.page.id}`, section.tag);
+      markFreshSpaceItem(result.page.id);
       setOpen({ type: "page", pageId: result.page.id });
       await refresh();
     } catch (cause) {
@@ -1127,7 +1125,7 @@ function DataSpaceWorkspace({
     }
     // 幻灯片, 电子表格, 白板 and 从模板开始 / 仪表盘 (types stream).
     if (action === "slides") {
-      setNewDeck(true);
+      await createDeck();
       return;
     }
     if (action === "dashboard") {
@@ -1143,6 +1141,7 @@ function DataSpaceWorkspace({
         });
         if (section.type === "tag") addTag(`page:${created.page.id}`, section.tag);
         await refresh();
+        markFreshSpaceItem(created.page.id);
         setOpen(openPageState(created.page));
       });
       return;
@@ -1160,10 +1159,12 @@ function DataSpaceWorkspace({
         });
         if (section.type === "tag") addTag(`page:${created.page.id}`, section.tag);
         await refresh();
+        markFreshSpaceItem(created.page.id);
         setOpen(openPageState(created.page));
       });
       return;
     }
+    // 应用页 keep the gallery until a blank page has its own starting state (canvas desk).
     if (action === "template" || action === "app") {
       setTemplatePicker(action === "app" ? { kind: "app" } : {});
       return;
@@ -1268,7 +1269,7 @@ function DataSpaceWorkspace({
       }
       case "space": {
         const space = spaces.find((entry) => entry.id === section.spaceId);
-        return { title: space?.title ?? "资料空间", description: "" };
+        return { title: space?.title ?? "文件夹", description: "" };
       }
       case "folder": {
         const folder = libraryFolders.find((entry) => entry.id === section.folderId);
@@ -1628,50 +1629,6 @@ function DataSpaceWorkspace({
           event.target.value = "";
         }}
       />
-      <NewDeckDialog
-        open={newDeck}
-        onOpenChange={setNewDeck}
-        busy={busy}
-        onBlank={() => void createDeck(null)}
-        onTemplate={() => {
-          setNewDeck(false);
-          setTemplatePicker({ kind: "slides" });
-        }}
-        onImport={() => pptxInput.current?.click()}
-        onGenerate={(prompt) => void createDeck(prompt)}
-        pages={allPages
-          .filter((page) => (page.kind ?? "page") === "page" && page.trashedAt === null)
-          .map((page) => ({ id: page.id, title: page.title }))}
-        onFromPage={(page) =>
-          void createDeck(
-            `根据资料空间页面“${page.title}”（pageId: ${page.id}）的内容做一份演示文稿。先用 moss_pages_read 读取这个页面，提炼要点，再做成幻灯片。`,
-            `${page.title} · 演示`,
-          )
-        }
-      />
-      <input
-        ref={pptxInput}
-        type="file"
-        hidden
-        accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (!file) return;
-          void run("导入", async () => {
-            const { item, skipped } = await convertPptxToSlides(ensureNativeApi(), {
-              scopeSpaceId,
-              bytes: await file.arrayBuffer(),
-              fileName: file.name,
-              spaceId: section.type === "space" ? section.spaceId : null,
-            });
-            setNewDeck(false);
-            await refresh();
-            setOpen(openPageState(item.page));
-            if (skipped) setNotice(`已导入。${skipped} 个对象无法转换为可编辑元素，已跳过。`);
-          });
-        }}
-      />
       <TemplatePickerDialog
         key={templatePicker?.kind ?? "all"}
         open={templatePicker !== null}
@@ -1716,9 +1673,9 @@ function DataSpaceWorkspace({
           <DialogHeader>
             <DialogTitle>
               {dialog?.mode === "space"
-                ? "新建资料空间"
+                ? "新建文件夹"
                 : dialog?.mode === "rename"
-                  ? "重命名资料空间"
+                  ? "重命名文件夹"
                   : dialog?.mode === "page" && dialog.parent
                     ? "新建子页面"
                     : "新建页面"}
@@ -1733,7 +1690,7 @@ function DataSpaceWorkspace({
           >
             <DialogPanel className="flex flex-col gap-2">
               <label htmlFor={dialogNameInputId} className={cn("mt-2", dialogFieldLabelClassName)}>
-                {dialog?.mode === "page" ? "页面名称" : "资料空间名称"}
+                {dialog?.mode === "page" ? "页面名称" : "文件夹名称"}
               </label>
               <Input
                 id={dialogNameInputId}

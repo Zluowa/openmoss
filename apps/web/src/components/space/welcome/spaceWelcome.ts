@@ -24,6 +24,7 @@ import type { SheetCell, SheetWorkbook } from "@moss/shared/spaceItems/sheetWork
 
 import type { LibraryUploadFile } from "~/lib/libraryUpload";
 import type { SpacePageApp } from "~/lib/spacePageApps";
+import { isMacNavigatorPlatform } from "~/lib/utils";
 
 import { createSpaceItem } from "../../spaceTypes/spaceItemTypes";
 
@@ -45,14 +46,14 @@ const WELCOME_NOTE: WelcomeNote = {
     "",
     "### 先试试这几件事",
     "- [x] 打开资料空间",
-    "- [ ] 按 ⌘K，输入「苔」，看诗和图一起出来",
+    `- [ ] 按 ${isMacNavigatorPlatform() ? "⌘K" : "Ctrl+K"}，输入「苔」，看诗和图一起出来`,
     "- [ ] 打开一张图，在右边给它加个标签",
     "- [ ] 右上角切到「画布」，把这本书摊开在墙上",
     "- [ ] 在对话里说：「读一读《苔》，帮我把展览提案补完整」",
     "",
     "### 几个小规则",
-    "- 在笔记里写 #标签，它会出现在左边的「标签」里",
-    "- 资料库里和资料空间同名的文件夹，会合在一起显示",
+    "- 在笔记里写 #入门 这样的词，它会出现在左边的「标签」里",
+    "- 资料库里同名的文件夹，会合在一起显示",
     "- 用不着这些示例了？把「苔」和这一页移到回收站就好",
     "",
     "#入门",

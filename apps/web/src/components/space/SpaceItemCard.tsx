@@ -8,16 +8,19 @@
 import { parseSheetWorkbook, readSheetRange } from "@moss/shared/spaceItems/sheetWorkbook";
 import { useQuery } from "@tanstack/react-query";
 import {
+  type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 
 import { CheckIcon, EllipsisIcon, PinFilledIcon } from "~/lib/icons";
+import { createClientPointMenuAnchor } from "~/lib/clientPointMenuAnchor";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { cn } from "~/lib/utils";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
@@ -102,7 +105,21 @@ export function SpaceItemCard(
   const isDashboard = item.kind === "dashboard" || meta.label === "数据看板";
   const time = formatRelativeTime(item.updatedAt, props.now);
   const [renaming, setRenaming] = useState(false);
-  const actions = <SpaceItemMenu {...props} onStartRename={() => setRenaming(true)} />;
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const actions = (
+    <SpaceItemMenu
+      {...props}
+      onStartRename={() => setRenaming(true)}
+      at={menuAt}
+      onCloseAt={() => setMenuAt(null)}
+    />
+  );
+  const onContextMenu = (event: MouseEvent<HTMLElement>) => {
+    if (renaming) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMenuAt({ x: event.clientX, y: event.clientY });
+  };
   const highlighted = Boolean(props.marked || props.selected);
   const renameField = renaming ? (
     <SpaceInlineRename
@@ -129,17 +146,16 @@ export function SpaceItemCard(
   const imageSource = useGalleryImageSource(item, { enabled: wantsGridImage && nearViewport });
   const [imageFallback, setImageFallback] = useState(false);
 
+  // One click opens, as in Claude. Ctrl/⌘/Shift click selects; once something is selected, a
+  // click adds to or removes from the selection.
   const handlePrimaryClick = (event: MouseEvent<HTMLElement>) => {
-    if (props.onSelect) {
+    const selecting =
+      event.ctrlKey || event.metaKey || event.shiftKey || props.selectionActive === true;
+    if (props.onSelect && selecting) {
       event.stopPropagation();
       props.onSelect(item, event);
       return;
     }
-    props.onOpen(item);
-  };
-
-  const handlePrimaryDoubleClick = (event: MouseEvent<HTMLElement>) => {
-    event.stopPropagation();
     props.onOpen(item);
   };
 
@@ -199,6 +215,7 @@ export function SpaceItemCard(
         )}
         data-space-item={item.key}
         data-selected={props.selected ? "" : undefined}
+        onContextMenu={onContextMenu}
         {...dragProps}
       >
         {renameField ? (
@@ -213,7 +230,6 @@ export function SpaceItemCard(
             aria-selected={props.selected || undefined}
             className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={handlePrimaryClick}
-            onDoubleClick={handlePrimaryDoubleClick}
             onKeyDown={handlePrimaryKeyDown}
           >
             <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -289,6 +305,7 @@ export function SpaceItemCard(
         )}
         data-space-item={item.key}
         data-selected={props.selected ? "" : undefined}
+        onContextMenu={onContextMenu}
         {...dragProps}
       >
         {galleryKind === "note" ? (
@@ -298,7 +315,6 @@ export function SpaceItemCard(
             marked={highlighted}
             selected={props.selected === true}
             onClick={handlePrimaryClick}
-            onDoubleClick={handlePrimaryDoubleClick}
             onKeyDown={handlePrimaryKeyDown}
           />
         ) : (
@@ -312,7 +328,6 @@ export function SpaceItemCard(
             aria-label={`图片 ${spaceItemDisplayTitle(item)}`}
             aria-selected={props.selected || undefined}
             onClick={handlePrimaryClick}
-            onDoubleClick={handlePrimaryDoubleClick}
             onKeyDown={handlePrimaryKeyDown}
           >
             <span data-space-card-preview="image" className="block w-full">
@@ -361,6 +376,7 @@ export function SpaceItemCard(
       )}
       data-space-item={item.key}
       data-selected={props.selected ? "" : undefined}
+      onContextMenu={onContextMenu}
       {...dragProps}
     >
       {renameField ? (
@@ -377,7 +393,6 @@ export function SpaceItemCard(
           aria-selected={props.selected || undefined}
           className="flex w-full flex-col overflow-hidden rounded-panel bg-card text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={handlePrimaryClick}
-          onDoubleClick={handlePrimaryDoubleClick}
           onKeyDown={handlePrimaryKeyDown}
         >
           <SpaceItemPreview item={item} meta={meta} isDashboard={isDashboard} />
@@ -438,7 +453,6 @@ function NoteCard(props: {
   marked: boolean;
   selected?: boolean | undefined;
   onClick: (event: MouseEvent<HTMLElement>) => void;
-  onDoubleClick: (event: MouseEvent<HTMLElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   const markdown = useNoteMarkdown(props.item);
@@ -448,7 +462,6 @@ function NoteCard(props: {
       className={cn("max-h-96 gap-2 px-3.5 pt-3 pb-3", props.marked && CARD_MARKED_CLASS_NAME)}
       aria-selected={props.selected || undefined}
       onClick={props.onClick}
-      onDoubleClick={props.onDoubleClick}
       onKeyDown={props.onKeyDown}
     >
       <span className="flex min-w-0 items-center gap-1.5 ps-5 pe-7 group-hover/space-item:ps-5">
@@ -498,9 +511,21 @@ function useNoteMarkdown(item: SpaceItem): string | null {
   return shared ?? query.data ?? null;
 }
 
-function PreviewFrame(props: { kind: string; className?: string; children: ReactNode }) {
+const DOT_SURFACE_STYLE: CSSProperties = {
+  backgroundImage:
+    "radial-gradient(circle, color-mix(in srgb, var(--foreground) 14%, transparent) 1px, transparent 1px)",
+  backgroundSize: "10px 10px",
+};
+
+function PreviewFrame(props: {
+  kind: string;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
   return (
     <span
+      style={props.style}
       data-space-card-preview={props.kind}
       className={cn(
         "relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-t-panel border-b border-border/60 bg-[var(--color-background-elevated-secondary)]",
@@ -595,10 +620,12 @@ function SpaceItemPreview({
     );
   }
   if (item.source.type === "page" && item.source.page.kind === "design") {
+    // On the design's own surface, so a design with no artboards yet looks like itself.
     return (
       <PreviewFrame
         kind="design"
-        className="block [&>*]:h-full [&>*]:w-full [&>*]:rounded-none [&>*]:border-0"
+        className="block [&>*]:h-full [&>*]:w-full [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-transparent"
+        style={DOT_SURFACE_STYLE}
       >
         <DesignCardPreview page={item.source.page} />
       </PreviewFrame>
@@ -823,7 +850,15 @@ function BoardCardPreview() {
   );
 }
 
-function SpaceItemMenu(props: SpaceItemActions & { item: SpaceItem; onStartRename: () => void }) {
+function SpaceItemMenu(
+  props: SpaceItemActions & {
+    item: SpaceItem;
+    onStartRename: () => void;
+    /** Where a right click asked for the menu; it then opens there instead of under "…". */
+    at?: { x: number; y: number } | null;
+    onCloseAt?: () => void;
+  },
+) {
   const { item } = props;
   const canPin =
     props.onTogglePin && (item.source.type === "page" || item.source.type === "library");
@@ -833,74 +868,98 @@ function SpaceItemMenu(props: SpaceItemActions & { item: SpaceItem; onStartRenam
   const canMove =
     Boolean(props.onMoveToFolder) &&
     ((props.folders?.length ?? 0) > 0 || currentFolderKey !== null);
-  return (
-    <Menu>
-      <SidebarIconButton
-        render={<MenuTrigger />}
-        icon={EllipsisIcon}
-        label={`${spaceItemDisplayTitle(item)} 的操作`}
-        size="lg"
-      />
-      <ComposerPickerMenuPopup align="end" className="w-52 min-w-52">
-        <MenuItem onClick={() => props.onOpen(item)}>打开</MenuItem>
-        {item.sourceThreadId && props.onContinueInChat ? (
-          <MenuItem onClick={() => props.onContinueInChat?.(item)}>在对话中继续</MenuItem>
-        ) : null}
-        {isHtmlOutput(item) && props.onSaveAsApp ? (
-          <MenuItem onClick={() => props.onSaveAsApp?.(item)}>保存为应用页</MenuItem>
-        ) : null}
-        {props.onRename && canRenameSpaceItem(item) ? (
-          <MenuItem onClick={props.onStartRename}>重命名</MenuItem>
-        ) : null}
-        {canPin ? (
-          <MenuItem onClick={() => props.onTogglePin?.(item)}>
-            {item.pinned ? "取消收藏" : "收藏"}
-          </MenuItem>
-        ) : null}
-        {props.onEditTags ? (
-          <MenuItem onClick={() => props.onEditTags?.([item])}>管理标签</MenuItem>
-        ) : null}
-        {props.activeTag && props.onRemoveActiveTag ? (
-          <MenuItem onClick={() => props.onRemoveActiveTag?.(item, props.activeTag!)}>
-            移出 #{props.activeTag}
-          </MenuItem>
-        ) : null}
-        {canMove ? (
-          <>
-            <MenuSeparator />
-            <MenuGroup>
-              <MenuGroupLabel>移入资料空间</MenuGroupLabel>
-              {props.folders?.map((folder) => {
-                const inside = folder.key === currentFolderKey;
-                return (
-                  <MenuItem
-                    key={folder.key}
-                    disabled={inside}
-                    onClick={() => props.onMoveToFolder?.([item], folder)}
-                  >
-                    <span className="flex-1 truncate">{folder.title}</span>
-                    {inside ? <CheckIcon aria-hidden className="size-3.5" /> : null}
-                  </MenuItem>
-                );
-              })}
-              {currentFolderKey !== null ? (
-                <MenuItem onClick={() => props.onMoveToFolder?.([item], null)}>
-                  移出到未归入文件夹
+  const at = props.at ?? null;
+  const anchor = useMemo(() => (at ? createClientPointMenuAnchor(at) : undefined), [at]);
+  const items = (
+    <>
+      <MenuItem onClick={() => props.onOpen(item)}>打开</MenuItem>
+      {item.sourceThreadId && props.onContinueInChat ? (
+        <MenuItem onClick={() => props.onContinueInChat?.(item)}>在对话中继续</MenuItem>
+      ) : null}
+      {isHtmlOutput(item) && props.onSaveAsApp ? (
+        <MenuItem onClick={() => props.onSaveAsApp?.(item)}>保存为应用页</MenuItem>
+      ) : null}
+      {props.onRename && canRenameSpaceItem(item) ? (
+        <MenuItem onClick={props.onStartRename}>重命名</MenuItem>
+      ) : null}
+      {canPin ? (
+        <MenuItem onClick={() => props.onTogglePin?.(item)}>
+          {item.pinned ? "取消收藏" : "收藏"}
+        </MenuItem>
+      ) : null}
+      {props.onEditTags ? (
+        <MenuItem onClick={() => props.onEditTags?.([item])}>管理标签</MenuItem>
+      ) : null}
+      {props.activeTag && props.onRemoveActiveTag ? (
+        <MenuItem onClick={() => props.onRemoveActiveTag?.(item, props.activeTag!)}>
+          移出 #{props.activeTag}
+        </MenuItem>
+      ) : null}
+      {canMove ? (
+        <>
+          <MenuSeparator />
+          <MenuGroup>
+            <MenuGroupLabel>移到文件夹</MenuGroupLabel>
+            {props.folders?.map((folder) => {
+              const inside = folder.key === currentFolderKey;
+              return (
+                <MenuItem
+                  key={folder.key}
+                  disabled={inside}
+                  onClick={() => props.onMoveToFolder?.([item], folder)}
+                >
+                  <span className="flex-1 truncate">{folder.title}</span>
+                  {inside ? <CheckIcon aria-hidden className="size-3.5" /> : null}
                 </MenuItem>
-              ) : null}
-            </MenuGroup>
-          </>
-        ) : null}
-        {props.onTrash ? (
-          <>
-            <MenuSeparator />
-            <MenuItem variant="destructive" onClick={() => props.onTrash?.(item)}>
-              移到回收站
-            </MenuItem>
-          </>
-        ) : null}
-      </ComposerPickerMenuPopup>
-    </Menu>
+              );
+            })}
+            {currentFolderKey !== null ? (
+              <MenuItem onClick={() => props.onMoveToFolder?.([item], null)}>移出文件夹</MenuItem>
+            ) : null}
+          </MenuGroup>
+        </>
+      ) : null}
+      {props.onTrash ? (
+        <>
+          <MenuSeparator />
+          <MenuItem variant="destructive" onClick={() => props.onTrash?.(item)}>
+            移到回收站
+          </MenuItem>
+        </>
+      ) : null}
+    </>
+  );
+  return (
+    <>
+      <Menu>
+        <SidebarIconButton
+          render={<MenuTrigger />}
+          icon={EllipsisIcon}
+          label={`${spaceItemDisplayTitle(item)} 的操作`}
+          size="lg"
+        />
+        <ComposerPickerMenuPopup align="end" className="w-52 min-w-52">
+          {items}
+        </ComposerPickerMenuPopup>
+      </Menu>
+      {anchor ? (
+        <Menu
+          open
+          onOpenChange={(open) => {
+            if (!open) props.onCloseAt?.();
+          }}
+        >
+          <ComposerPickerMenuPopup
+            anchor={anchor}
+            side="bottom"
+            align="start"
+            className="w-52 min-w-52"
+          >
+            {items}
+          </ComposerPickerMenuPopup>
+        </Menu>
+      ) : null}
+    </>
   );
 }
 

@@ -193,7 +193,7 @@ function ShareTab(
       ) : spaceId !== null && share.inheritedFrom ? (
         <TargetSwitch
           label={`这个页面在资料空间“${share.inheritedFrom.title}”中。`}
-          action="分享整个资料空间"
+          action="分享整个文件夹"
           onClick={() => props.onTargetChange({ kind: "space", id: spaceId })}
         />
       ) : null}
@@ -233,7 +233,7 @@ function ShareTab(
             key={member.id}
             name={member.name}
             detail={
-              member.source === "space" && target.kind === "page" ? "来自资料空间" : member.contact
+              member.source === "space" && target.kind === "page" ? "来自文件夹" : member.contact
             }
             url={member.url}
           >

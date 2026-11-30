@@ -10,7 +10,10 @@ import { create } from "zustand";
 
 import { buildLocalImageUrl, hasLocalImageUrlResolver } from "~/lib/localImageUrls";
 import { pagesQueryKeys } from "~/lib/pagesReactQuery";
-import { projectLocalPreviewGrantQueryOptions } from "~/lib/projectReactQuery";
+import {
+  isLocalPreviewGrantUsable,
+  projectLocalPreviewGrantQueryOptions,
+} from "~/lib/projectReactQuery";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 import { ensureNativeApi } from "~/nativeApi";
 
@@ -328,10 +331,14 @@ export function useGalleryImageSource(
   });
   const grantQuery = useQuery({
     ...baseOptions,
+    // A grant lives two minutes unless used; a card shown again after that asks for a new one.
+    staleTime: (query) =>
+      isLocalPreviewGrantUsable(query.state.data) ? (baseOptions.staleTime as number) : 0,
     retry: false,
     ...(options?.keepAlive ? {} : { refetchInterval: false as const }),
   });
-  const currentGrant = grantQuery.data?.grant ?? null;
+  const currentGrant =
+    grantQuery.data && isLocalPreviewGrantUsable(grantQuery.data) ? grantQuery.data.grant : null;
   const grantMap = useMemo(() => {
     if (!grantPath || !currentGrant) return undefined;
     return new Map([[grantPath, currentGrant]]);
@@ -343,6 +350,10 @@ export function useGalleryImageSource(
     return gallery ? gallery.imageSrc(item) : resolveGalleryImageSrc(item);
   }, [gallery, grantMap, grantPath, item]);
   const { refetch } = grantQuery;
+  const grantExpired = Boolean(enabled && grantQuery.data && currentGrant === null);
+  useEffect(() => {
+    if (grantExpired && !grantQuery.isFetching) void refetch();
+  }, [grantExpired, grantQuery.isFetching, refetch]);
   const refreshGrant = useMemo(() => {
     if (!grantPath) return undefined;
     return async (): Promise<boolean> => {
@@ -351,7 +362,9 @@ export function useGalleryImageSource(
       return Boolean(nextGrant && nextGrant !== currentGrant);
     };
   }, [currentGrant, grantPath, refetch]);
-  const loading = Boolean(enabled && src === null && !grantQuery.isError && grantQuery.isPending);
+  const loading = Boolean(
+    enabled && src === null && !grantQuery.isError && (grantQuery.isPending || grantExpired),
+  );
   const error = Boolean(grantPath && grantQuery.isError);
   return { src, loading, error, refreshGrant };
 }

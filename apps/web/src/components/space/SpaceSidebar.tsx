@@ -23,7 +23,6 @@ import {
   FolderIcon,
   FoldersIcon,
   GlobeIcon,
-  ImageIcon,
   ImagesIcon,
   LayersIcon,
   LayoutGridIcon,
@@ -42,7 +41,7 @@ import { useActiveCompanionDock } from "~/lib/pageAi/activeCompanionDock";
 import { artifactAssistantThreadKey, pageAssistantThreads } from "~/lib/pageAi/pageAssistantThread";
 import { usePageAssistantThreadIds } from "~/hooks/usePageAssistantThreadIds";
 import { useStore } from "~/store";
-import { cn } from "~/lib/utils";
+import { cn, isMacNavigatorPlatform } from "~/lib/utils";
 import {
   SIDEBAR_HEADER_ROW_CLASS_NAME,
   SIDEBAR_NESTED_LIST_GAP_CLASS_NAME,
@@ -70,7 +69,7 @@ import type { SpaceArtifactKind } from "./spaceCanvasDockContract";
 import { SpaceCreateMenu, type SpaceCreateAction } from "./SpaceCreateMenu";
 import { hasSpaceItemDrag, readDraggedSpaceKeys } from "./spaceDragState";
 import { useSpaceItemMeta } from "../spaceTypes/dashboard/useDashboardItemMeta";
-import { spaceKindMeta } from "./spaceKinds";
+import { spaceItemMeta, spaceKindMeta } from "./spaceKinds";
 import { SpaceSyncMenuItem } from "./SpaceSyncMenuItem";
 import { useOptionalGallery } from "./gallery/GalleryContext";
 import { type GalleryCollection, type GalleryFolder, type TagCount } from "./gallery/galleryModel";
@@ -180,6 +179,10 @@ export function SpaceSidebar(props: {
   const isSection = (section: SpaceSection) =>
     props.openKey === null && sameSection(props.section, section);
   const livePages = props.pages.filter((page) => page.trashedAt === null);
+  const itemByKey = useMemo(
+    () => new Map((allItems ?? []).map((item) => [item.key, item] as const)),
+    [allItems],
+  );
   const recent = props.recent.slice(0, RECENT_LIMIT);
   // Kinds and tags fold away; each opens on its own when what it holds is the current view.
   const kindActive =
@@ -200,50 +203,31 @@ export function SpaceSidebar(props: {
     const children = livePages.filter((entry) => entry.parentPageId === page.id);
     const nextSeen = new Set([...seen, page.id]);
     const open = expanded.has(page.id);
-    const active = props.openKey === `page:${page.id}`;
-    const pageTitle = spaceItemDisplayTitle({ title: page.title, kind: "page" });
+    const key = `page:${page.id}`;
+    const item = itemByKey.get(key);
+    const pageTitle = item
+      ? spaceItemDisplayTitle(item)
+      : spaceItemDisplayTitle({ title: page.title, kind: page.kind ?? "page" });
     return (
       <div key={page.id} className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
-        <div
-          className={cn(
-            "group/space-row flex items-center",
-            SIDEBAR_HEADER_ROW_CLASS_NAME,
-            "p-0",
-            active
-              ? SIDEBAR_ROW_ACTIVE_CLASS_NAME
-              : cn(SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME, SIDEBAR_ROW_HOVER_CLASS_NAME),
-          )}
-          style={{ paddingInlineStart: `${8 + depth * 14}px` }}
-        >
-          <button
-            type="button"
-            className="flex size-5 shrink-0 items-center justify-center rounded-inline text-muted-foreground hover:text-foreground disabled:opacity-0"
-            aria-label={`${open ? "收起" : "展开"} ${pageTitle}`}
-            aria-expanded={children.length ? open : undefined}
-            disabled={children.length === 0}
-            onClick={() => toggle(page.id)}
-          >
-            <ChevronRightIcon
-              aria-hidden
-              className={cn("size-3 transition-transform", open && "rotate-90")}
-            />
-          </button>
-          <button
-            type="button"
-            className="min-w-0 flex-1 truncate py-1.5 pe-1 text-left"
-            aria-current={active ? "page" : undefined}
-            onClick={() => props.onOpenPage(page.id)}
-          >
-            {pageTitle}
-          </button>
-          <span className="pe-1 opacity-0 group-hover/space-row:opacity-100 group-focus-within/space-row:opacity-100">
-            <SidebarIconButton
-              icon={AddPlusIcon}
-              label={`在 ${pageTitle} 下新建子页面`}
-              onClick={() => props.onCreateSubpage(page)}
-            />
-          </span>
-        </div>
+        <TreeRow
+          depth={depth}
+          icon={item ? spaceItemMeta(item).icon : spaceKindMeta(page.kind ?? "page").icon}
+          label={pageTitle}
+          active={props.openKey === key}
+          expanded={children.length ? open : undefined}
+          onToggle={() => toggle(page.id)}
+          onClick={() => (item ? props.onOpen(item) : props.onOpenPage(page.id))}
+          action={
+            (page.kind ?? "page") === "page" ? (
+              <SidebarIconButton
+                icon={AddPlusIcon}
+                label={`在 ${pageTitle} 下新建子页面`}
+                onClick={() => props.onCreateSubpage(page)}
+              />
+            ) : null
+          }
+        />
         {children.length ? (
           <DisclosureRegion open={open}>
             <div className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
@@ -299,7 +283,7 @@ export function SpaceSidebar(props: {
               <NavRow
                 icon={SearchIcon}
                 label="搜索"
-                detail="⌘K"
+                detail={isMacNavigatorPlatform() ? "⌘K" : "Ctrl+K"}
                 active={false}
                 onClick={props.onSearch}
               />
@@ -363,12 +347,12 @@ export function SpaceSidebar(props: {
           </Fold>
         </nav>
 
-        <section className="mt-4" aria-label="资料空间列表">
+        <section className="mt-4" aria-label="文件夹">
           <div className="flex h-7 items-center justify-between pr-0.5 pl-2.5">
-            <h3 className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>资料空间</h3>
+            <h3 className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>文件夹</h3>
             <SidebarIconButton
               icon={AddPlusIcon}
-              label="新建资料空间"
+              label="新建文件夹"
               onClick={() => props.onCreate("space")}
             />
           </div>
@@ -470,20 +454,19 @@ export function SpaceSidebar(props: {
                         {children.length || pictures.length ? (
                           <>
                             {children.map((page) => renderPage(page, 1, new Set()))}
-                            <SidebarMenu className="gap-0.5 ps-4">
-                              {pictures.map((item) => (
-                                <NavRow
-                                  key={item.key}
-                                  icon={ImageIcon}
-                                  label={spaceItemDisplayTitle(item)}
-                                  active={props.openKey === item.key}
-                                  onClick={() => props.onOpen(item)}
-                                />
-                              ))}
-                            </SidebarMenu>
+                            {pictures.map((item) => (
+                              <TreeRow
+                                key={item.key}
+                                depth={1}
+                                icon={spaceItemMeta(item).icon}
+                                label={spaceItemDisplayTitle(item)}
+                                active={props.openKey === item.key}
+                                onClick={() => props.onOpen(item)}
+                              />
+                            ))}
                           </>
                         ) : (
-                          <p className="py-1.5 ps-9 text-ui-sm text-muted-foreground">没有页面</p>
+                          <p className="py-1.5 ps-9 text-ui-sm text-muted-foreground">空文件夹</p>
                         )}
                       </div>
                     </DisclosureRegion>
@@ -844,6 +827,71 @@ function RecentRow(props: Omit<Parameters<typeof NavRow>[0], "icon"> & { item: S
   );
 }
 
+/** A row of the folder tree: its type's glyph (a chevron on hover when it holds more), its name. */
+function TreeRow(props: {
+  depth: number;
+  icon: LucideIcon;
+  label: string;
+  active: boolean;
+  /** Set when the row holds children: whether they show. */
+  expanded?: boolean | undefined;
+  onToggle?: (() => void) | undefined;
+  onClick: () => void;
+  action?: ReactNode;
+}) {
+  const Icon = props.icon;
+  const foldable = props.expanded !== undefined;
+  return (
+    <div
+      className={cn(
+        "group/space-row flex items-center",
+        SIDEBAR_HEADER_ROW_CLASS_NAME,
+        "p-0 pe-1",
+        props.active
+          ? SIDEBAR_ROW_ACTIVE_CLASS_NAME
+          : cn(SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME, SIDEBAR_ROW_HOVER_CLASS_NAME),
+      )}
+      style={{ paddingInlineStart: `${8 + props.depth * 14}px` }}
+    >
+      {foldable ? (
+        <button
+          type="button"
+          className="relative flex size-5 shrink-0 items-center justify-center"
+          aria-label={`${props.expanded ? "收起" : "展开"} ${props.label}`}
+          aria-expanded={props.expanded}
+          onClick={props.onToggle}
+        >
+          <Icon aria-hidden className="size-4 group-hover/space-row:opacity-0" />
+          <ChevronRightIcon
+            aria-hidden
+            className={cn(
+              "absolute size-3 opacity-0 transition-transform group-hover/space-row:opacity-100",
+              props.expanded && "rotate-90",
+            )}
+          />
+        </button>
+      ) : (
+        <span className="flex size-5 shrink-0 items-center justify-center">
+          <Icon aria-hidden className="size-4" />
+        </span>
+      )}
+      <button
+        type="button"
+        className="min-w-0 flex-1 truncate py-1.5 text-left"
+        aria-current={props.active ? "page" : undefined}
+        onClick={props.onClick}
+      >
+        {props.label}
+      </button>
+      {props.action ? (
+        <span className="opacity-0 group-hover/space-row:opacity-100 group-focus-within/space-row:opacity-100">
+          {props.action}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function NavRow(props: {
   icon: LucideIcon;
   label: string;
@@ -883,7 +931,7 @@ function SpaceRowMenu(props: {
       <ComposerPickerMenuPopup align="start" className="w-56 min-w-56">
         <MenuItem onClick={props.onRename}>重命名</MenuItem>
         <div className="px-1 pt-1 pb-0.5 text-ui-sm text-muted-foreground">图标</div>
-        <div className="grid grid-cols-7 gap-0.5 px-1 pb-1" role="group" aria-label="资料空间图标">
+        <div className="grid grid-cols-7 gap-0.5 px-1 pb-1" role="group" aria-label="文件夹图标">
           {SPACE_ICON_OPTIONS.map((option) => (
             <MenuItem
               key={option.name}

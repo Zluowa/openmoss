@@ -878,13 +878,13 @@ describe("资料空间", () => {
 
     // 2. A 资料空间: its pages and the pictures of the same-named folder, side by side;
     //    double-click opens it and unfolds pages and pictures in the sidebar.
-    await page.getByRole("button", { name: /^文件夹 品牌方向/u }).dblClick();
+    await page.getByRole("button", { name: /^文件夹 品牌方向/u }).click();
     await expect.element(home.getByRole("heading", { name: "品牌方向" })).toBeVisible();
     await expect.element(sidebar().getByRole("button", { name: "logo-dark@2x" })).toBeVisible();
     await shot("03-space");
 
     // 3. A picture: double-click opens large view, with its details and tags.
-    await home.getByRole("button", { name: "图片 logo-dark@2x" }).dblClick();
+    await home.getByRole("button", { name: "图片 logo-dark@2x" }).click();
     const inspector = page.getByRole("complementary", { name: "图片信息" });
     await expect.element(inspector.getByText("PNG", { exact: true })).toBeVisible();
     await inspector.getByRole("button", { name: "添加标签" }).click();
@@ -971,7 +971,7 @@ describe("资料空间", () => {
     await shot("15-home-dark");
   });
 
-  it("keeps every way to create: the 创建 menu, AI slides, templates, and the young-space starters", async () => {
+  it("keeps every way to create: the 创建 menu, templates, and the young-space starters", async () => {
     // A full 资料空间: 创建 at the top of the sidebar holds every kind.
     await mount();
     await sidebar().getByRole("button", { name: "创建", exact: true }).click();
@@ -980,15 +980,7 @@ describe("资料空间", () => {
     await expect.element(page.getByRole("menuitem", { name: /设计/u })).toBeVisible();
     await shot("20-create-menu");
 
-    // 幻灯片 opens the deck dialog: describe it and Moss makes it, or start blank, from a
-    // template, a .pptx or a page.
-    await page.getByRole("menuitem", { name: /幻灯片/u }).click();
-    await expect.element(page.getByRole("dialog", { name: "新建幻灯片" })).toBeVisible();
-    await shot("21-create-slides-ai");
-    await userEvent.keyboard("{Escape}");
-
     // 从模板开始: the template library.
-    await sidebar().getByRole("button", { name: "创建", exact: true }).click();
     await page.getByRole("menuitem", { name: /从模板开始/u }).click();
     await expect.element(page.getByRole("dialog", { name: "从模板开始" })).toBeVisible();
     await shot("22-create-templates");
@@ -1011,7 +1003,7 @@ describe("资料空间", () => {
     await expect.element(home.getByText("先试试这几件事")).toBeVisible();
     await shot("30-first-run-home");
 
-    await page.getByRole("button", { name: /^文件夹 苔，/u }).dblClick();
+    await page.getByRole("button", { name: /^文件夹 苔，/u }).click();
     await expect.element(home.getByRole("heading", { name: "苔", exact: true })).toBeVisible();
     await expect.element(home.getByText("返景入深林，复照青苔上。")).toBeVisible();
     await expect.element(home.getByRole("button", { name: "图片 苔痕上阶" })).toBeVisible();
@@ -1035,8 +1027,8 @@ describe("资料空间", () => {
     await mount();
     useGalleryLocalStore.getState().replaceAll({ tags: {} });
     const home = content();
-    await page.getByRole("button", { name: /^文件夹 品牌方向/u }).dblClick();
-    await home.getByRole("button", { name: "图片 logo-dark@2x" }).dblClick();
+    await page.getByRole("button", { name: /^文件夹 品牌方向/u }).click();
+    await home.getByRole("button", { name: "图片 logo-dark@2x" }).click();
     const inspector = page.getByRole("complementary", { name: "图片信息" });
     await expect.element(inspector).toBeVisible();
     await expect.element(inspector.getByText("PNG", { exact: true })).toBeVisible();
@@ -1101,7 +1093,7 @@ describe("资料空间", () => {
     // Scrolling toward the sentinel auto-advances the progressive grid to all 60 items.
     loadMoreBtn.element().scrollIntoView({ block: "center" });
     await expect.poll(() => document.querySelectorAll("[data-space-item]").length).toBe(60);
-    await home.getByRole("button", { name: "图片 图库图 0", exact: true }).dblClick();
+    await home.getByRole("button", { name: "图片 图库图 0", exact: true }).click();
     const inspector = page.getByRole("complementary", { name: "图片信息" });
     await expect.element(inspector).toBeVisible();
     await expect.element(inspector.getByText("400 × 300", { exact: true })).toBeVisible();
@@ -1119,15 +1111,15 @@ describe("资料空间", () => {
       foldersSection!.compareDocumentPosition(looseSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
 
-    // Single click selects without opening the folder.
+    // Ctrl+click selects without opening the folder.
     const brandFolderBtn = page.getByRole("button", { name: /^文件夹 品牌方向/u });
-    await brandFolderBtn.click();
+    await brandFolderBtn.click({ modifiers: ["Control"] });
     expect(brandFolderBtn.element().hasAttribute("data-selected")).toBe(true);
     await expect.element(home.getByRole("heading", { name: "品牌方向" })).not.toBeInTheDocument();
 
-    // Single click on a loose note selects it without opening, and shows the multi-select bar.
+    // Ctrl+click on a loose note selects it without opening, and shows the multi-select bar.
     const looseNoteBtn = home.getByRole("button", { name: /^这周要做的事(?! 的操作)/u });
-    await looseNoteBtn.click();
+    await looseNoteBtn.click({ modifiers: ["Control"] });
     await expect
       .element(home.getByRole("toolbar", { name: "已选条目操作" }))
       .toHaveTextContent("已选 1 项");
@@ -1170,8 +1162,8 @@ describe("资料空间", () => {
       .element(page.getByRole("button", { name: "文件夹 品牌方向，4 篇笔记 · 5 张图片" }))
       .toBeVisible();
 
-    // Double-click opens 「品牌方向」 and Ctrl+wheel scales the adaptive masonry layout smoothly.
-    await page.getByRole("button", { name: /^文件夹 品牌方向/u }).dblClick();
+    // A click opens 「品牌方向」 and Ctrl+wheel scales the adaptive masonry layout smoothly.
+    await page.getByRole("button", { name: /^文件夹 品牌方向/u }).click();
     await expect.element(home.getByRole("heading", { name: "品牌方向" })).toBeVisible();
     const grid = () => document.querySelector<HTMLElement>("[data-space-grid]")!;
     await vi.waitFor(() => expect(grid()).not.toBeNull());

@@ -461,7 +461,7 @@ export function groupRecentItems(
 
 export function spaceTitle(spaces: readonly PageSpace[], spaceId: PageSpaceId | null): string {
   if (spaceId === null) return "个人";
-  return spaces.find((space) => space.id === spaceId)?.title ?? "资料空间";
+  return spaces.find((space) => space.id === spaceId)?.title ?? "文件夹";
 }
 
 /** Days left before a trashed item is deleted for good (never below 0). */

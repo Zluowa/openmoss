@@ -83,10 +83,17 @@ export function SpaceItemTagEditor(props: {
 
   const query = normalizeTag(draft);
   const parsedDraft = useMemo(() => parseTagInput(draft), [draft]);
+  // The dialog lists every tag with the item's own ticked and first; the side panel shows the
+  // item's tags as chips above, so its list offers only the others.
   const suggestions = useMemo(() => {
     const matched = query
       ? allTags.filter((entry) => entry.tag.includes(query))
-      : allTags.filter((entry) => (tagCountsInSelection.get(entry.tag) ?? 0) < items.length);
+      : compact
+        ? allTags.filter((entry) => (tagCountsInSelection.get(entry.tag) ?? 0) < items.length)
+        : allTags.toSorted(
+            (a, b) =>
+              (tagCountsInSelection.get(b.tag) ?? 0) - (tagCountsInSelection.get(a.tag) ?? 0),
+          );
     const ordered = query
       ? matched.toSorted(
           (a, b) =>
@@ -95,8 +102,8 @@ export function SpaceItemTagEditor(props: {
             a.tag.localeCompare(b.tag, "zh-CN"),
         )
       : matched;
-    return query ? ordered : ordered.slice(0, SUGGESTION_IDLE_LIMIT);
-  }, [allTags, items.length, query, tagCountsInSelection]);
+    return query || !compact ? ordered : ordered.slice(0, SUGGESTION_IDLE_LIMIT);
+  }, [allTags, compact, items.length, query, tagCountsInSelection]);
 
   const newTagsInDraft = useMemo(() => {
     const existing = new Set(allTags.map((entry) => entry.tag));
@@ -138,7 +145,8 @@ export function SpaceItemTagEditor(props: {
       commitDraft();
       return;
     }
-    if (event.key === "Escape") {
+    // Escape clears a draft first; on an empty field it closes the dialog as usual.
+    if (event.key === "Escape" && (draft || compact)) {
       event.stopPropagation();
       setDraft("");
       if (compact) setAdding(false);
@@ -160,7 +168,7 @@ export function SpaceItemTagEditor(props: {
       onBlur={handleContainerBlur}
     >
       {compact ? <span className="text-ui-xs text-muted-foreground">标签</span> : null}
-      {appliedTags.length > 0 ? (
+      {compact && appliedTags.length > 0 ? (
         <div
           className={cn(compact ? "flex flex-col gap-0.5" : "flex flex-wrap gap-1.5")}
           data-space-applied-tags
@@ -269,9 +277,10 @@ export function SpaceItemTagEditor(props: {
           ) : null}
           {suggestions.length > 0 ? (
             <div
+              // Rows are 28px with 2px between, so the list ends on a whole row (5 or 7).
               className={cn(
                 "flex flex-col gap-0.5 overflow-y-auto",
-                compact ? "max-h-36" : "max-h-48",
+                compact ? "max-h-[148px]" : "max-h-[208px]",
               )}
               role="group"
               aria-label="已有标签"
@@ -290,8 +299,8 @@ export function SpaceItemTagEditor(props: {
                     aria-pressed={allSelected}
                     data-space-tag-suggestion={entry.tag}
                     className={cn(
-                      "w-full justify-between px-2 font-normal",
-                      allSelected && "bg-accent text-foreground",
+                      "h-7 min-h-7 w-full shrink-0 justify-between px-2 font-normal",
+                      allSelected && "text-foreground",
                     )}
                     onClick={() => {
                       toggleTag(entry.tag);
