@@ -14,7 +14,7 @@
     "third_party/ui-sdk-webmcp-fixture/**"
   ],
   "plugins": ["eslint", "oxc", "react", "unicorn", "typescript"],
-  "jsPlugins": ["./tools/oxlint-plugin-moss/index.js"],
+  "jsPlugins": ["./scripts/oxlint-plugin-moss/index.js"],
   "categories": {
     "correctness": "warn",
     "suspicious": "warn",
