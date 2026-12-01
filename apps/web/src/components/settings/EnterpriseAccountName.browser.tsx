@@ -1,7 +1,7 @@
 // FILE: EnterpriseAccountName.browser.tsx
 // Purpose: Signed in with an enterprise API key (WALK-13 N13-11), Moss never exposes any part
 //          of the key in 设置 → 账号, 设置 → 个人资料, the rail button, or the account menu —
-//          every surface shows 「企业 API Key」 and the matching 「企」 avatar.
+//          every surface shows 「企业密钥」 and the matching 「企」 avatar.
 // Layer: Browser UI test
 
 import "../../index.css";
@@ -201,13 +201,13 @@ function assertNoKeyLeaked(text: string): void {
 }
 
 describe("N13-11: enterprise key account display never exposes any part of the key", () => {
-  it("设置 → 账号 shows 「企业 API Key」 and 「企」 avatar instead of key prefix or PR initials", async () => {
+  it("设置 → 账号 shows 「企业密钥」 and 「企」 avatar instead of key prefix or PR initials", async () => {
     const screen = await renderWithEnterpriseRouter(<AccountSettingsPanel />);
     try {
       await expect.element(page.getByTestId("settings-account-enterprise")).toBeVisible();
       const summary = page.getByTestId("settings-account-summary").element();
       const text = summary.textContent ?? "";
-      expect(text).toContain("企业 API Key");
+      expect(text).toContain("企业密钥");
       expect(text).toContain("企");
       expect(text).not.toContain("PR");
       assertNoKeyLeaked(text);
@@ -216,7 +216,7 @@ describe("N13-11: enterprise key account display never exposes any part of the k
     }
   });
 
-  it("rail button and account menu show 「企业 API Key」 and 「企」 without leaking the key prefix in labels or tooltips", async () => {
+  it("rail button and account menu show 「企业密钥」 and 「企」 without leaking the key prefix in labels or tooltips", async () => {
     const screen = await renderWithEnterpriseRouter(
       <div className="flex h-dvh items-end p-4">
         <RailAccountMenu />
@@ -235,7 +235,7 @@ describe("N13-11: enterprise key account display never exposes any part of the k
       });
       const menu = document.querySelector('[role="menu"]')!;
       const menuText = menu.textContent ?? "";
-      expect(menuText).toContain("企业 API Key");
+      expect(menuText).toContain("企业密钥");
       expect(menuText).toContain("企");
       assertNoKeyLeaked(menuText);
       for (const titled of menu.querySelectorAll("[title]")) {
@@ -246,10 +246,10 @@ describe("N13-11: enterprise key account display never exposes any part of the k
     }
   });
 
-  it("设置 → 个人资料 shows 「企业 API Key」 instead of the key prefix", async () => {
+  it("设置 → 个人资料 shows 「企业密钥」 instead of the key prefix", async () => {
     const screen = await renderWithEnterpriseRouter(<ProfileSettingsPanel />);
     try {
-      await expect.element(page.getByText("企业 API Key")).toBeVisible();
+      await expect.element(page.getByText("企业密钥")).toBeVisible();
       assertNoKeyLeaked(document.body.textContent ?? "");
     } finally {
       await screen.unmount();

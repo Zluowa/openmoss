@@ -28,9 +28,7 @@ import {
 } from "~/components/auth/mossServerReactQuery";
 import { getProfileCopy } from "~/components/profile/profileCopy";
 import { ProfileAvatar } from "~/components/profile/ProfileAvatar";
-import { deriveProfileInitials } from "~/components/profile/profileFormatting";
-import { useResolvedMossProfileAvatar } from "~/components/profile/useMossProfile";
-import { useProfileAvatarColor } from "~/components/profile/useProfileAvatarColor";
+import { ENTERPRISE_KEY_ACCOUNT_NAME, useAccountAvatar } from "~/components/SidebarAccountMenu";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Button, buttonVariants } from "~/components/ui/button";
 import { ArrowLeftIcon } from "~/lib/icons";
@@ -145,24 +143,20 @@ export function AccountSettingsPanel({
 function AccountIdentityBanner({
   eyebrow,
   title,
-  initials: initialsOverride,
   subtitle,
   monoTitle = false,
   onOpenProfile,
 }: {
   readonly eyebrow: string;
   readonly title: string;
-  readonly initials?: string | undefined;
   readonly subtitle?: string | undefined;
   readonly monoTitle?: boolean;
   readonly onOpenProfile: () => void;
 }) {
   const { locale } = useTranslation();
   const copy = getProfileCopy(locale);
-  const { avatarSrc, profileState } = useResolvedMossProfileAvatar();
-  const { color: avatarColor } = useProfileAvatarColor();
-  const effectiveName = profileState?.profile.displayName?.trim() || title;
-  const initials = initialsOverride ?? deriveProfileInitials(effectiveName, "M");
+  // The same avatar as the rail, the account menu and the profile.
+  const avatar = useAccountAvatar();
 
   return (
     <div data-testid="settings-account-summary">
@@ -171,9 +165,9 @@ function AccountIdentityBanner({
           <SettingsListRow
             leading={
               <ProfileAvatar
-                initials={initials}
-                color={avatarColor}
-                image={avatarSrc}
+                initials={avatar.initials}
+                color={avatar.color}
+                image={avatar.image}
                 className="size-8 shrink-0 border border-border/60"
                 textClassName="text-ui-sm"
               />
@@ -228,7 +222,7 @@ function MossPhoneAccountSettingsBody({
           title={copy.accountSettings.signedOutTitle}
           actions={
             <Button type="button" size="xs" variant="outline" onClick={onOpenLogin}>
-              {copy.accountSettings.goToSignIn}
+              {copy.signIn}
             </Button>
           }
         />
@@ -381,19 +375,9 @@ function MossCloudAccountSettingsBody({
           <SettingsListRow
             title={copy.accountSettings.signedOutTitle}
             actions={
-              <>
-                <Button type="button" variant="outline" size="xs" onClick={onOpenProfile}>
-                  {copy.accountSettings.openProfile}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() => onOpenLogin(false)}
-                >
-                  {copy.accountSettings.goToSignIn}
-                </Button>
-              </>
+              <Button type="button" variant="outline" size="xs" onClick={() => onOpenLogin(false)}>
+                {copy.signIn}
+              </Button>
             }
           />
         </SettingsCard>
@@ -560,7 +544,7 @@ function MossEnterpriseAccountSettingsBody({
   readonly onOpenLogin: () => void;
   readonly onOpenProfile: () => void;
 }) {
-  const { locale } = useTranslation();
+  const { format, locale } = useTranslation();
   const copy = getProfileCopy(locale);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -579,7 +563,7 @@ function MossEnterpriseAccountSettingsBody({
           title={copy.accountSettings.signedOutTitle}
           actions={
             <Button type="button" size="xs" variant="outline" onClick={onOpenLogin}>
-              {copy.accountSettings.goToSignIn}
+              {copy.signIn}
             </Button>
           }
         />
@@ -594,9 +578,12 @@ function MossEnterpriseAccountSettingsBody({
     >
       <AccountIdentityBanner
         eyebrow="Moss 企业账号"
-        title="企业 API Key"
-        initials="企"
-        subtitle={state.modelCount > 0 ? `${state.modelCount} 个可用模型` : undefined}
+        title={ENTERPRISE_KEY_ACCOUNT_NAME}
+        subtitle={
+          state.modelCount > 0
+            ? format("settings.account.enterpriseModelCount", { count: state.modelCount })
+            : undefined
+        }
         onOpenProfile={onOpenProfile}
       />
 

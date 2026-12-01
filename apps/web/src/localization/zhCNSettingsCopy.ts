@@ -490,13 +490,13 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
 
   // Profile, usage and limits
   "Claude token totals use verifiable records. Older history and unfinished turns may be incomplete.":
-    "Claude 的 token 总量来自可核实的记录。较早的历史和未完成的回合可能不完整。",
-  "Share of tracked tokens.": "已统计 token 的占比。",
+    "Claude 的用量只统计可核验的记录，早期历史与未完成轮次可能不完整。",
+  "Share of tracked tokens.": "按已统计用量占比。",
   "Share of turns.": "回合占比。",
   // ProfileUsageCoverage renders the provider list as its own text node, so the sentence
   // after it arrives starting with the period that closes that list.
   ". Percentages reflect tracked tokens only. Their turns still count toward activity totals.":
-    "。百分比只按已统计的 token 计算，这些服务商的回合仍计入活动总数。",
+    "。百分比只按已统计的用量计算，这些服务商的回合仍计入活动总数。",
   "Sidebar usage ring": "侧边栏用量圆环",
   "No usage data reported yet.": "还没有上报用量数据。",
   "Open the details below the limits. When off, they stay behind the Details toggle; your last toggle also updates this preference.":
@@ -731,13 +731,13 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Settings search results": "设置搜索结果",
   "Manage plugins, apps, skills, and MCP servers for every agent.":
     "为所有智能体管理插件、应用、技能和 MCP 服务器。",
-  "Token usage is unavailable or zero for": "以下服务商的 Token 用量不可用或为零：",
+  "Token usage is unavailable or zero for": "以下服务商的用量不可用或为零：",
   "Refresh microphones": "刷新麦克风",
   "Sign in to": "登录",
   Primary: "主导航",
   "Settings sections": "设置分区",
   turns: "回合",
-  "tracked tokens": "已统计 token",
+  "tracked tokens": "已统计用量",
   "prompts activity": "提示词活动",
   dark: "深色",
   light: "浅色",
@@ -890,8 +890,7 @@ const SETTINGS_COPY_PATTERNS: ReadonlyArray<readonly [RegExp, (match: RegExpExec
     // Profile "Most used provider": `${provider} · ${percent}% of ${basis}`.
     [
       /^(.+) · (\d+(?:\.\d+)?)% of (tracked tokens|turns)$/,
-      (match) =>
-        `${match[1]} · 占${match[3] === "turns" ? "回合的" : "已统计 token 的"} ${match[2]}%`,
+      (match) => `${match[1]} · 占${match[3] === "turns" ? "回合的" : "已统计用量的"} ${match[2]}%`,
     ],
     [/^(.+) · Shared \(\.agents\)$/, (match) => `${match[1]} · 共享（.agents）`],
     [/^From Shared \(\.agents\)$/, () => "来自共享（.agents）"],

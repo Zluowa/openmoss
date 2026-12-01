@@ -25,7 +25,6 @@ export interface ProfileCopy {
   readonly saving: string;
   readonly cancel: string;
   readonly signIn: string;
-  readonly signInToMoss: string;
   readonly signedOutTitle: string;
   readonly signedOutLocalHint: string;
   readonly offlineNotice: string;
@@ -95,7 +94,6 @@ export interface ProfileCopy {
   readonly accountSettings: {
     readonly openProfile: string;
     readonly signedOutTitle: string;
-    readonly goToSignIn: string;
     readonly backToPhoneAccount: string;
     readonly googleAccountsTitle: string;
     readonly addAccount: string;
@@ -132,15 +130,14 @@ const ZH_COPY: ProfileCopy = {
   editProfile: "编辑资料",
   changeAvatar: "更换头像",
   editNameAria: "编辑显示名称",
-  editHandleAria: "编辑个人 ID",
+  editHandleAria: "编辑用户名",
   namePlaceholder: "输入显示名称",
   handlePlaceholder: "输入 3–20 位小写字母、数字或下划线",
-  setHandlePrompt: "设置 @ID",
+  setHandlePrompt: "设置用户名",
   save: "保存",
   saving: "正在保存…",
   cancel: "取消",
   signIn: "登录",
-  signInToMoss: "登录 Moss",
   signedOutTitle: "未登录",
   signedOutLocalHint: "当前为本机资料，登录 Moss 后可同步到账号",
   offlineNotice: "暂时连不上 Moss 账号服务，当前展示离线缓存，联网后可编辑。",
@@ -149,18 +146,18 @@ const ZH_COPY: ProfileCopy = {
   tryAgain: "重试",
   planManageHint: "管理账号与套餐",
   stats: {
-    lifetimeTokens: "累计 Token 数",
-    peakDay: "Token 使用峰值",
+    lifetimeTokens: "累计用量",
+    peakDay: "用量峰值",
     longestTask: "最长任务用时",
     longestStreak: "最长连续天数",
     currentStreak: "当前连续天数",
   },
   heatmap: {
-    title: "Token 活动",
+    title: "用量活动",
     daily: "每天",
     weekly: "每周",
     cumulative: "累计总量",
-    claudeNote: "Claude Token 统计仅包含可核验记录，早期历史与未完成轮次可能不完整。",
+    claudeNote: "Claude 的用量只统计可核验的记录，早期历史与未完成轮次可能不完整。",
   },
   sections: {
     recentWork: "常做项目与工作概览",
@@ -179,10 +176,10 @@ const ZH_COPY: ProfileCopy = {
     totalPrompts: "累计提问",
     totalThreads: "累计对话",
     modelUsage: "模型用量",
-    shareOfTokens: "按已统计 Token 占比。",
+    shareOfTokens: "按已统计用量占比。",
     shareOfTurns: "按对话轮次占比。",
     noModelActivity: "还没有模型使用记录。",
-    providerShareOfTokens: (percent) => ` · 占已统计 Token 的 ${percent}%`,
+    providerShareOfTokens: (percent) => ` · 占已统计用量的 ${percent}%`,
     providerShareOfTurns: (percent) => ` · 占对话轮次的 ${percent}%`,
   },
   avatarPicker: {
@@ -209,12 +206,12 @@ const ZH_COPY: ProfileCopy = {
     processing: "正在处理…",
   },
   handleStatus: {
-    available: "这个 ID 可以使用",
-    current: "当前正在使用这个 ID",
-    taken: "这个 ID 已被占用，换一个试试",
-    reserved: "这个 ID 为系统保留，请换一个",
-    too_short: "ID 至少需要 3 个字符",
-    too_long: "ID 最多 20 个字符",
+    available: "这个用户名可以使用",
+    current: "当前正在使用这个用户名",
+    taken: "这个用户名已被占用，换一个试试",
+    reserved: "这个用户名为系统保留，请换一个",
+    too_short: "用户名至少需要 3 个字符",
+    too_long: "用户名最多 20 个字符",
     invalid_characters: "只能使用小写字母、数字和下划线",
     unverified: "暂时无法校验唯一性，保存时会再次检查",
   },
@@ -226,7 +223,7 @@ const ZH_COPY: ProfileCopy = {
   },
   errors: {
     offline: "暂时连不上 Moss 账号服务，请稍后再试。",
-    handleTaken: "这个 ID 已被占用，换一个试试。",
+    handleTaken: "这个用户名已被占用，换一个试试。",
     invalid: "资料内容不符合要求，请检查后重试。",
     avatarInvalid: "头像需为 1 MB 以内的 PNG、JPEG 或 WebP 图片。",
     unknown: "保存失败，请稍后重试。",
@@ -234,7 +231,6 @@ const ZH_COPY: ProfileCopy = {
   accountSettings: {
     openProfile: "打开个人资料",
     signedOutTitle: "当前未登录 Moss 账号",
-    goToSignIn: "前往登录",
     backToPhoneAccount: "返回手机号账号",
     googleAccountsTitle: "已保存的账号",
     addAccount: "添加账号",
@@ -279,7 +275,6 @@ const EN_COPY: ProfileCopy = {
   saving: "Saving…",
   cancel: "Cancel",
   signIn: "Sign in",
-  signInToMoss: "Sign in to Moss",
   signedOutTitle: "Not signed in",
   signedOutLocalHint: "Saved on this computer. Sign in to sync with your Moss account.",
   offlineNotice: "Can’t reach Moss account service. Showing cached copy; editing resumes online.",
@@ -374,7 +369,6 @@ const EN_COPY: ProfileCopy = {
   accountSettings: {
     openProfile: "Open profile",
     signedOutTitle: "Not signed in",
-    goToSignIn: "Sign in",
     backToPhoneAccount: "Back to phone account",
     googleAccountsTitle: "Saved accounts",
     addAccount: "Add account",

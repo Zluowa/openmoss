@@ -1,6 +1,6 @@
 // FILE: ProviderUsageSettingsPanel.tsx
 // Purpose: Settings → Usage & limits Overview tab. Organizes Moss cloud plan & quota,
-//          7d/30d usage trends & product breakdown, user's own Codex/Claude CLI limits
+//          recent usage trends & product breakdown, user's own Codex/Claude CLI limits
 //          (clearly separated from Moss cloud quota), and sidebar/popover display preferences.
 // Layer: Settings UI components
 // Exports: ProviderUsageSettingsPanel, resolveMossUsageState, shouldShowProviderUsageSnapshot,
@@ -242,8 +242,7 @@ function MossUsageCard({
   readonly enterpriseState?: MossEnterpriseKeyState | null | undefined;
   readonly onRetry: () => void;
 }) {
-  const { locale, t } = useTranslation();
-  const zh = locale.toLowerCase().startsWith("zh");
+  const { format, t } = useTranslation();
   const providerNameId = useId();
   const statusId = useId();
   const descriptionId = useId();
@@ -253,42 +252,53 @@ function MossUsageCard({
   const enterpriseNotice = enterpriseState?.authenticated
     ? mossEnterpriseKeyStatusNotice(enterpriseState.modelGatewayStatus)
     : null;
-  const enterpriseLabel =
-    enterpriseState && enterpriseState.modelCount > 0
-      ? zh
-        ? `企业 API Key · ${enterpriseState.modelCount} 个可用模型`
-        : `Enterprise API Key · ${enterpriseState.modelCount} available models`
-      : zh
-        ? "企业 API Key"
-        : "Enterprise API Key";
+  // One state word, at most one line under it, and one button when there is something to do.
   const presentation = (() => {
     switch (state) {
       case "enterprise":
-        return {
-          label: t("settings.usage.status.available"),
-          description: enterpriseLabel,
-          className: "bg-success",
-        };
       case "ready":
         return {
-          label: t("settings.usage.status.available"),
-          description: t("settings.usage.moss.ready"),
+          label: t("settings.usage.status.connected"),
+          description:
+            state === "enterprise" && enterpriseState
+              ? format("settings.account.enterpriseModelCount", {
+                  count: enterpriseState.modelCount,
+                })
+              : null,
           className: "bg-success",
         };
       case "signed-out":
         return {
           label: t("settings.usage.status.notSignedIn"),
-          description: t("settings.usage.moss.signedOut"),
+          description: null,
           className: "bg-warning",
         };
       case "unavailable":
         return {
           label: t("settings.usage.status.unavailable"),
-          description: enterpriseNotice ?? t("settings.usage.moss.unavailable"),
+          description: enterpriseNotice,
           className: "bg-destructive",
         };
     }
   })();
+  const action =
+    state === "signed-out" ? (
+      <Button
+        data-testid="moss-usage-sign-in"
+        onClick={() => {
+          closeSettings();
+          appHistory.push("/login");
+        }}
+        size="xs"
+        variant="outline"
+      >
+        {t("settings.signIn")}
+      </Button>
+    ) : state === "unavailable" ? (
+      <Button data-testid="moss-usage-retry" onClick={onRetry} size="xs" variant="outline">
+        {t("settings.usage.moss.retryAction")}
+      </Button>
+    ) : null;
 
   return (
     <SettingsCard>
@@ -296,7 +306,7 @@ function MossUsageCard({
         className="space-y-3.5 p-4"
         role="group"
         aria-labelledby={providerNameId}
-        aria-describedby={`${statusId} ${descriptionId}`}
+        aria-describedby={presentation.description ? `${statusId} ${descriptionId}` : statusId}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -307,37 +317,20 @@ function MossUsageCard({
               Moss
             </h3>
           </div>
-          <span id={statusId} className="shrink-0">
-            <StatusChip dotClassName={presentation.className} className="text-muted-foreground">
-              {presentation.label}
-            </StatusChip>
+          <span className="flex shrink-0 items-center gap-3">
+            <span id={statusId}>
+              <StatusChip dotClassName={presentation.className} className="text-muted-foreground">
+                {presentation.label}
+              </StatusChip>
+            </span>
+            {action}
           </span>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p
-            id={descriptionId}
-            className="min-w-0 flex-1 text-ui-sm leading-relaxed text-muted-foreground"
-          >
+        {presentation.description ? (
+          <p id={descriptionId} className="text-ui-sm leading-relaxed text-muted-foreground">
             {presentation.description}
           </p>
-          {state === "signed-out" ? (
-            <Button
-              data-testid="moss-usage-sign-in"
-              onClick={() => {
-                closeSettings();
-                appHistory.push("/login");
-              }}
-              size="sm"
-              variant="default"
-            >
-              {t("settings.usage.moss.signInAction")}
-            </Button>
-          ) : state === "unavailable" ? (
-            <Button data-testid="moss-usage-retry" onClick={onRetry} size="sm" variant="outline">
-              {t("settings.usage.moss.retryAction")}
-            </Button>
-          ) : null}
-        </div>
+        ) : null}
       </div>
     </SettingsCard>
   );
@@ -608,13 +601,11 @@ export function ProviderUsageSettingsPanel({
         {mossUsageState === "ready" ? (
           <MossBillingSettingsPanel />
         ) : (
-          <SettingsSection title="Moss">
-            <MossUsageCard
-              enterpriseState={mossEnterpriseQuery.data}
-              onRetry={retryMossStatus}
-              state={mossUsageState}
-            />
-          </SettingsSection>
+          <MossUsageCard
+            enterpriseState={mossEnterpriseQuery.data}
+            onRetry={retryMossStatus}
+            state={mossUsageState}
+          />
         )}
       </div>
 

@@ -13,7 +13,7 @@ import { MOSS_ACCESS_LANE_SPECS, type MossAccessLane } from "@moss/shared/mossRe
 export const MOSS_ACCESS_LANE_METHOD: Readonly<Record<MossAccessLane, string>> = {
   cn: "手机号",
   global: "Google 账号",
-  enterprise: "企业 API Key",
+  enterprise: "企业密钥",
 };
 
 export interface MossAccessLaneStates {

@@ -328,9 +328,9 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
       const statsRow = page.getByTestId("profile-stats-row");
       await expect.element(statsRow).toBeVisible();
       expect(statsRow.element().textContent).toContain("112.3亿");
-      expect(statsRow.element().textContent).toContain("累计 Token 数");
+      expect(statsRow.element().textContent).toContain("累计用量");
       expect(statsRow.element().textContent).toContain("13.2亿");
-      expect(statsRow.element().textContent).toContain("Token 使用峰值");
+      expect(statsRow.element().textContent).toContain("用量峰值");
       expect(statsRow.element().textContent).toContain("17 小时 42 分");
       expect(statsRow.element().textContent).toContain("最长任务用时");
       expect(statsRow.element().textContent).toContain("14 天");
@@ -339,7 +339,7 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
       expect(statsRow.element().textContent).toContain("当前连续天数");
 
       // Token activity heatmap shows Chinese labels and daily/weekly/cumulative toggles.
-      await expect.element(page.getByRole("heading", { name: "Token 活动" })).toBeVisible();
+      await expect.element(page.getByRole("heading", { name: "用量活动" })).toBeVisible();
       await expect.element(page.getByRole("radio", { name: "每天" })).toBeVisible();
       await expect.element(page.getByRole("radio", { name: "每周" })).toBeVisible();
       await expect.element(page.getByRole("radio", { name: "累计总量" })).toBeVisible();
@@ -436,13 +436,13 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
       await handleInput.fill("taken_id");
       await expect
         .element(page.getByTestId("profile-handle-feedback"))
-        .toHaveTextContent("这个 ID 已被占用，换一个试试");
+        .toHaveTextContent("这个用户名已被占用，换一个试试");
       await expect.element(page.getByTestId("profile-handle-save")).toBeDisabled();
 
       await handleInput.fill("lin_moss_01");
       await expect
         .element(page.getByTestId("profile-handle-feedback"))
-        .toHaveTextContent("这个 ID 可以使用");
+        .toHaveTextContent("这个用户名可以使用");
       await expect.element(page.getByTestId("profile-handle-save")).toBeEnabled();
       await page.getByTestId("profile-handle-save").click();
       await expect.element(page.getByText("@lin_moss_01")).toBeVisible();

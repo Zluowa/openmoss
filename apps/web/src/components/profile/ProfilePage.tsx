@@ -136,6 +136,8 @@ export function ProfilePage() {
               account={accountContext.state}
               planName={accountContext.planName}
               accountSummary={accountContext.accountSummary}
+              accountName={accountContext.accountName}
+              accountInitials={accountContext.accountInitials}
               profileState={profileQuery.profileState}
               presentation="page"
               shareOpen={shareOpen}

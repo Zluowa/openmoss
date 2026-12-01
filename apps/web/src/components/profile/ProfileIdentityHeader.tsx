@@ -563,7 +563,7 @@ export function ProfileIdentityHeader({
               onClick={onSignIn}
               data-testid="profile-sign-in"
             >
-              {presentation === "page" ? copy.signInToMoss : copy.signIn}
+              {copy.signIn}
             </Button>
             {presentation === "page" ? (
               <p className="text-ui-xs text-muted-foreground">{copy.signedOutLocalHint}</p>

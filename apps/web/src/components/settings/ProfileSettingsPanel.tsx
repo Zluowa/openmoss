@@ -26,7 +26,11 @@ import {
   serverMossPayQuotaQueryOptions,
 } from "~/components/auth/mossServerReactQuery";
 import { ProviderIcon } from "~/components/ProviderIcon";
-import { fallbackMossPlanName, maskPhoneNumber } from "~/components/SidebarAccountMenu";
+import {
+  fallbackMossPlanName,
+  maskPhoneNumber,
+  useAccountAvatar,
+} from "~/components/SidebarAccountMenu";
 import { Button } from "~/components/ui/button";
 import { SectionLabel } from "~/components/ui/section-label";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -80,6 +84,9 @@ export interface ProfileAccountContext {
   readonly state: ProfileAccountState;
   readonly planName: string | null;
   readonly accountSummary: string | null;
+  /** Signed in: the name and initials the rail and account menu show for this person. */
+  readonly accountName: string | null;
+  readonly accountInitials: string | null;
 }
 
 export function useProfileAccountContext(): ProfileAccountContext {
@@ -87,6 +94,7 @@ export function useProfileAccountContext(): ProfileAccountContext {
   const cloudQuery = useQuery(serverMossCloudAccountStateQueryOptions());
   const phoneQuery = useQuery(serverMossAccountSessionQueryOptions());
   const enterpriseQuery = useQuery(serverMossEnterpriseKeyStateQueryOptions());
+  const avatar = useAccountAvatar();
 
   const phoneSession =
     phoneQuery.data?.authenticated && phoneQuery.data.session ? phoneQuery.data.session : null;
@@ -120,15 +128,20 @@ export function useProfileAccountContext(): ProfileAccountContext {
       ? fallbackMossPlanName("enterprise")
       : null;
 
+  // An enterprise key's name already says what it is; nothing to add under it.
   const accountSummary = phoneSession
     ? maskPhoneNumber(phoneSession.user.phoneNumber)
     : cloudAccount
       ? cloudAccount.email
-      : enterpriseSignedIn
-        ? "企业 API Key"
-        : null;
+      : null;
 
-  return { state, planName, accountSummary };
+  return {
+    state,
+    planName,
+    accountSummary,
+    accountName: state === "signedIn" ? avatar.name : null,
+    accountInitials: state === "signedIn" ? avatar.initials : null,
+  };
 }
 
 export function ProfileSettingsPanel() {
@@ -160,6 +173,8 @@ export function ProfileSettingsPanel() {
       account={accountContext.state}
       planName={accountContext.planName}
       accountSummary={accountContext.accountSummary}
+      accountName={accountContext.accountName}
+      accountInitials={accountContext.accountInitials}
       profileState={profileQuery.profileState}
       presentation="settings"
       onSignIn={() => {
@@ -219,6 +234,9 @@ export interface ProfileContentProps {
   readonly profileState?: MossProfileState | null;
   readonly planName?: string | null;
   readonly accountSummary?: string | null;
+  /** Signed in: the account's name and initials, shown until the person names themselves. */
+  readonly accountName?: string | null;
+  readonly accountInitials?: string | null;
   readonly presentation?: "page" | "settings";
   readonly onOpenAccountSettings?: () => void;
   readonly onRetryProfileSync?: () => void;
@@ -238,6 +256,8 @@ export function ProfileContent({
   profileState = null,
   planName = null,
   accountSummary = null,
+  accountName = null,
+  accountInitials = null,
   presentation = "settings",
   onOpenAccountSettings,
   onRetryProfileSync,
@@ -271,9 +291,14 @@ export function ProfileContent({
   const serverProfile = profileState?.profile ?? null;
   const serverProfileCustomized = Boolean(serverProfile && serverProfile.updatedAt !== null);
 
-  const effectiveDisplayName = serverProfile
-    ? serverProfile.displayName.trim() || defaultName
-    : localName;
+  // Signed in, the profile shows the same name as the rail and account menu (the person's own
+  // name, else the account's), never the computer's folder name.
+  const effectiveDisplayName =
+    account === "signedIn" && accountName
+      ? accountName
+      : serverProfile
+        ? serverProfile.displayName.trim() || defaultName
+        : localName;
   const hasCustomName = serverProfile
     ? serverProfileCustomized &&
       serverProfile.displayName.trim().length > 0 &&
@@ -305,9 +330,11 @@ export function ProfileContent({
 
   const resolvedAvatarSrc = resolveProfileAvatarSrc(effectiveAvatar, legacyAvatarImage);
   const resolvedInitials =
-    signedOut && !hasCustomName
-      ? "M"
-      : deriveProfileInitials(effectiveDisplayName, stats.identity.initials || "M");
+    account === "signedIn" && accountInitials !== null
+      ? accountInitials
+      : signedOut && !hasCustomName
+        ? "M"
+        : deriveProfileInitials(effectiveDisplayName, stats.identity.initials || "M");
   const shareHandle = formatDisplayHandle(effectiveHandle) ?? stats.identity.defaultHandle;
 
   // Tokens/day when available, prompts/day otherwise — shared with ShareCard.

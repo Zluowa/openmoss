@@ -13,7 +13,7 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { serverUsageAnalyticsQueryOptions } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
-import { type TranslationKey, useTranslation } from "~/localization";
+import { useTranslation } from "~/localization";
 import { formatCompact, formatNumber } from "../profile/profileFormatting";
 import { InsightRow, ModelUsageRow, StatTileGrid } from "../profile/ProfileStatRows";
 import { SegmentedPicker } from "../SegmentedPicker";
@@ -23,6 +23,7 @@ import { SectionLabel } from "../ui/section-label";
 import { ChartLegend, DailyBarChart, ProviderLineChart, RhythmChart } from "./UsageAnalyticsCharts";
 import {
   buildUsageAnalyticsView,
+  DEFAULT_USAGE_PERIOD,
   localDayKey,
   percentChange,
   PROVIDER_SERIES_COLOR,
@@ -33,17 +34,10 @@ import {
   type UsageAnalyticsView,
   type UsageAnalyticsWindow,
   usageAnalyticsWindow,
+  USAGE_PERIOD_LABEL_KEYS,
+  USAGE_PERIODS,
 } from "./usageAnalytics.logic";
 import { SettingsCard, SettingsEmptyState, SettingsListRow } from "./SettingsPanelPrimitives";
-
-const RANGES: ReadonlyArray<UsageAnalyticsRange> = ["7d", "30d", "90d", "1y"];
-
-const RANGE_LABEL_KEYS: Record<UsageAnalyticsRange, TranslationKey> = {
-  "7d": "settings.usage.analytics.range.7d",
-  "30d": "settings.usage.analytics.range.30d",
-  "90d": "settings.usage.analytics.range.90d",
-  "1y": "settings.usage.analytics.range.1y",
-};
 
 /** The server request for a window: it includes the period before, when fetched. */
 function analyticsRequest(window: UsageAnalyticsWindow, scope: StatsUsageAnalyticsScope) {
@@ -127,14 +121,14 @@ function percentOf(part: number, total: number): number {
 
 export function UsageAnalyticsPanel() {
   const { t } = useTranslation();
-  const [range, setRange] = useState<UsageAnalyticsRange>("30d");
+  const [range, setRange] = useState<UsageAnalyticsRange>(DEFAULT_USAGE_PERIOD);
   const [metricChoice, setMetricChoice] = useState<UsageAnalyticsMetric | null>(null);
   const [scope, setScope] = useState<StatsUsageAnalyticsScope>("moss");
   const todayKey = localDayKey(new Date());
   // Recomputed once a day so the query keys stay stable within a day.
   const windows = useMemo(() => {
     const noon = new Date(`${todayKey}T12:00:00`);
-    return new Map(RANGES.map((option) => [option, usageAnalyticsWindow(option, noon)]));
+    return new Map(USAGE_PERIODS.map((option) => [option, usageAnalyticsWindow(option, noon)]));
   }, [todayKey]);
   const window = windows.get(range) ?? usageAnalyticsWindow(range, new Date());
   const query = useQuery(serverUsageAnalyticsQueryOptions(analyticsRequest(window, scope)));
@@ -174,12 +168,12 @@ export function UsageAnalyticsPanel() {
           />
           <SegmentedPicker<UsageAnalyticsRange>
             ariaLabel={t("settings.usage.analytics.period")}
-            className="w-60"
+            className="w-48"
             value={range}
             onValueChange={setRange}
-            options={RANGES.map((option) => ({
+            options={USAGE_PERIODS.map((option) => ({
               value: option,
-              label: t(RANGE_LABEL_KEYS[option]),
+              label: t(USAGE_PERIOD_LABEL_KEYS[option]),
             }))}
           />
         </div>

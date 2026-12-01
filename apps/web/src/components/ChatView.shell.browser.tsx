@@ -1699,18 +1699,13 @@ describe("ChatView transcript geometry (full app)", () => {
       await vi.waitFor(() => {
         expect(document.querySelector('[role="menu"]')).not.toBeNull();
       });
-      await expect
-        .element(page.getByRole("menuitem", { name: "Profile", exact: true }))
-        .toBeVisible();
+      // Signed out there is no profile to open: the menu offers 设置 and 登录 only (S-24).
+      expect(page.getByRole("menuitem", { name: "Profile", exact: true }).query()).toBeNull();
       await expect.element(page.getByRole("menuitem", { name: /Settings/ })).toBeVisible();
       await expect
         .element(page.getByRole("menuitem", { name: "Sign in", exact: true }))
         .toBeVisible();
-      await page.getByRole("menuitem", { name: "Profile", exact: true }).click();
-      await expect.poll(() => mounted.router.state.location.pathname).toBe("/profile");
-      await expect.element(page.getByTestId("profile-sign-in")).toBeVisible();
-      await page.getByTestId("moss-profile-back").click();
-      await expect.poll(() => mounted.router.state.location.pathname).not.toBe("/profile");
+      await userEvent.keyboard("{Escape}");
       await expect.element(rail).toBeVisible();
       // The old History proxy opened this same search palette. Both existing
       // search entries remain connected after the clock becomes Scheduled.
@@ -2509,18 +2504,13 @@ describe("ChatView transcript geometry (full app)", () => {
       await vi.waitFor(() => {
         expect(document.querySelector('[role="menu"]')).not.toBeNull();
       });
-      await expect
-        .element(page.getByRole("menuitem", { name: "Profile", exact: true }))
-        .toBeVisible();
+      // Signed out there is no profile to open: the menu offers 设置 and 登录 only (S-24).
+      expect(page.getByRole("menuitem", { name: "Profile", exact: true }).query()).toBeNull();
       await expect.element(page.getByRole("menuitem", { name: /Settings/ })).toBeVisible();
       await expect
         .element(page.getByRole("menuitem", { name: "Sign in", exact: true }))
         .toBeVisible();
-      await page.getByRole("menuitem", { name: "Profile", exact: true }).click();
-      await expect.poll(() => mounted.router.state.location.pathname).toBe("/profile");
-      await expect.element(page.getByTestId("profile-sign-in")).toBeVisible();
-      await page.getByTestId("moss-profile-back").click();
-      await expect.poll(() => mounted.router.state.location.pathname).not.toBe("/profile");
+      await userEvent.keyboard("{Escape}");
     } finally {
       await mounted.cleanup();
     }

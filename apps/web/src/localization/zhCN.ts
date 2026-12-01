@@ -1198,7 +1198,7 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Most used plugins": "最常用插件",
   "No skills or agents used yet.": "尚未使用技能或智能体。",
   "Model usage": "模型用量",
-  "Lifetime tokens": "累计 Token 数",
+  "Lifetime tokens": "累计用量",
   "Peak day": "单日峰值",
   "Total prompts": "提示词总数",
   "Current streak": "当前连续天数",

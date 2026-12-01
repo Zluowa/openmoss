@@ -82,11 +82,11 @@ describe("Sidebar account footer with more than one signed-in lane", () => {
       phoneState: phone,
       enterpriseState: { ...enterprise, active: true },
     });
-    expect(usingKey.label).toBe("企业 API Key");
+    expect(usingKey.label).toBe("企业密钥");
     expect(usingKey.initials).toBe("企");
-    expect(usingKey.title).toBe("企业 API Key");
-    expect(usingKey.menuLabel).toBe("企业 API Key");
-    expect(usingKey.menuTitle).toBe("企业 API Key");
+    expect(usingKey.title).toBe("企业密钥");
+    expect(usingKey.menuLabel).toBe("企业密钥");
+    expect(usingKey.menuTitle).toBe("企业密钥");
 
     const usingGoogle = identity({
       phoneState: phone,

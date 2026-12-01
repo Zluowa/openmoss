@@ -115,21 +115,21 @@ function RailUsagePopoverShell({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col text-ui">
-      <div className="px-3.5 py-2.5 text-ui-xs text-muted-foreground">{sourceLabel}</div>
-      <div className="h-px bg-border/70" aria-hidden="true" />
-      <div className="space-y-2 px-3.5 py-2.5">{children}</div>
-      <div className="h-px bg-border/70" aria-hidden="true" />
-      <div className="p-1.5">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onManageUsage}
-          className="min-h-8 w-full justify-start rounded-control px-2 py-1 text-left text-ui font-normal text-foreground"
-        >
-          {manageLabel}
-        </Button>
+    <div className="flex flex-col p-1 text-ui">
+      <div className="flex min-h-8 items-center px-2 py-1 font-medium text-foreground">
+        <span className="min-w-0 truncate">{sourceLabel}</span>
       </div>
+      <div className="mx-1 my-1 h-px bg-border/70" aria-hidden="true" />
+      <div className="flex flex-col gap-1 px-2 py-1">{children}</div>
+      <div className="mx-1 my-1 h-px bg-border/70" aria-hidden="true" />
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={onManageUsage}
+        className="min-h-8 w-full justify-start rounded-row px-2 py-1 text-left text-ui font-normal text-foreground"
+      >
+        {manageLabel}
+      </Button>
     </div>
   );
 }
@@ -438,15 +438,11 @@ function AppRailMossUsageRing({
           }}
         >
           {enterprise ? (
-            <div className="flex items-center justify-between gap-4">
-              <span className="truncate text-ui text-foreground">
-                {enterpriseNotice ?? t("sidebar.railUsage.enterpriseReady")}
-              </span>
-              {!enterpriseNotice && enterprise.modelCount > 0 ? (
-                <span className="shrink-0 text-ui text-muted-foreground tabular-nums">
-                  {format("sidebar.railUsage.enterpriseModels", { count: enterprise.modelCount })}
-                </span>
-              ) : null}
+            <div className="truncate text-ui text-foreground">
+              {enterpriseNotice ??
+                format("settings.account.enterpriseModelCount", {
+                  count: enterprise.modelCount,
+                })}
             </div>
           ) : quotaSummary.unlimited ? (
             <div className="flex items-center justify-between gap-4">
@@ -512,8 +508,14 @@ export function AppRailUsage({ onOpenUsageSettings }: { onOpenUsageSettings: () 
   const { t } = useTranslation();
   const { settings } = useAppSettings();
   const settingsQuery = useQuery(serverSettingsQueryOptions());
+  const { accountIdentity } = useMossPayQuotaQuery();
+  const enterpriseQuery = useQuery(serverMossEnterpriseKeyStateQueryOptions());
   const selected = settings.railUsageInstanceIds ?? settings.railUsageProviders;
-  const showsMoss = selected.includes(MOSS_RAIL_USAGE_ID);
+  // Signed out there is no Moss balance to show, so there is no Moss ring.
+  const mossSignedIn =
+    accountIdentity !== null ||
+    (enterpriseQuery.data?.authenticated === true && enterpriseQuery.data.active);
+  const showsMoss = mossSignedIn && selected.includes(MOSS_RAIL_USAGE_ID);
   const accounts = resolveRailUsageAccounts(
     selected,
     getRailUsageAccounts(

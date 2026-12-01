@@ -78,17 +78,20 @@ function heatmapTooltipText(
 ): string {
   const date = formatShortDate(day) ?? day;
   if (locale === "zh-CN") {
-    const unitLabel = unit === "tokens" ? "Token" : "次提问";
+    const amount =
+      unit === "tokens"
+        ? `用量 ${formatCompact(count, locale)}`
+        : `${formatCompact(count, locale)} 次提问`;
     if (view === "weekly") {
-      return `${date} 当周 · ${formatCompact(count, locale)} ${unitLabel}`;
+      return `${date} 当周 · ${amount}`;
     }
     if (view === "cumulative") {
-      return `截至 ${date} 当周累计 · ${formatCompact(count, locale)} ${unitLabel}`;
+      return `截至 ${date} 当周累计 · ${amount}`;
     }
     if (count <= 0) {
       return `${date} · 无活动记录`;
     }
-    return `${date} · ${formatCompact(count, locale)} ${unitLabel}`;
+    return `${date} · ${amount}`;
   }
   if (view === "weekly") {
     return `${formatCompact(count, locale)} ${unit} on week of ${date}`;

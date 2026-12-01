@@ -12,6 +12,8 @@ import {
   type StatsUsageAnalyticsScope,
 } from "@moss/contracts";
 
+import type { TranslationKey } from "~/localization";
+
 export type UsageAnalyticsRange = "7d" | "30d" | "90d" | "1y";
 export type UsageAnalyticsMetric = "cost" | "tokens";
 export type UsageAnalyticsProvider = ProviderKind | "unknown";
@@ -21,6 +23,16 @@ export const USAGE_ANALYTICS_RANGE_DAYS: Record<UsageAnalyticsRange, number> = {
   "30d": 30,
   "90d": 90,
   "1y": 365,
+};
+
+/** The periods the usage overview and analysis both offer, and the one they open on. */
+export const USAGE_PERIODS: ReadonlyArray<UsageAnalyticsRange> = ["7d", "30d", "90d"];
+export const DEFAULT_USAGE_PERIOD: UsageAnalyticsRange = "30d";
+export const USAGE_PERIOD_LABEL_KEYS: Record<UsageAnalyticsRange, TranslationKey> = {
+  "7d": "settings.usage.analytics.range.7d",
+  "30d": "settings.usage.analytics.range.30d",
+  "90d": "settings.usage.analytics.range.90d",
+  "1y": "settings.usage.analytics.range.1y",
 };
 
 const ink = (percent: number) => `color-mix(in srgb, var(--foreground) ${percent}%, transparent)`;

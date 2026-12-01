@@ -1,5 +1,5 @@
 // FILE: UsageOverviewActivitySection.tsx
-// Purpose: Settings → Usage & limits Overview section showing a 7d/30d daily activity chart
+// Purpose: Settings → Usage & limits Overview section showing a daily activity chart
 //          and per-product / top-model usage breakdown bars (Claude & ChatGPT style).
 // Layer: Settings UI components
 // Exports: UsageOverviewActivitySection
@@ -22,13 +22,16 @@ import { SettingsCard, SettingsEmptyState, SettingsSectionShell } from "./Settin
 import { ChartLegend, DailyBarChart } from "./UsageAnalyticsCharts";
 import {
   buildUsageAnalyticsView,
+  DEFAULT_USAGE_PERIOD,
   localDayKey,
   PROVIDER_SERIES_COLOR,
   type UsageAnalyticsProvider,
+  type UsageAnalyticsRange,
   usageAnalyticsWindow,
+  USAGE_ANALYTICS_RANGE_DAYS,
+  USAGE_PERIOD_LABEL_KEYS,
+  USAGE_PERIODS,
 } from "./usageAnalytics.logic";
-
-type OverviewRange = "7d" | "30d";
 
 function ProductMark(props: {
   readonly kind: "provider" | "media" | "voice";
@@ -58,20 +61,17 @@ export function UsageOverviewActivitySection({
   readonly onOpenAnalytics?: (() => void) | undefined;
 }) {
   const { format: formatText, locale, t } = useTranslation();
-  const [range, setRange] = useState<OverviewRange>("7d");
+  const [range, setRange] = useState<UsageAnalyticsRange>(DEFAULT_USAGE_PERIOD);
   const [hidden, setHidden] = useState<ReadonlySet<UsageAnalyticsProvider>>(() => new Set());
   const { quota } = useMossPayQuotaQuery();
 
   const todayKey = localDayKey(new Date());
   const windows = useMemo(() => {
     const noon = new Date(`${todayKey}T12:00:00`);
-    return {
-      "7d": usageAnalyticsWindow("7d", noon),
-      "30d": usageAnalyticsWindow("30d", noon),
-    };
+    return new Map(USAGE_PERIODS.map((period) => [period, usageAnalyticsWindow(period, noon)]));
   }, [todayKey]);
 
-  const activeWindow = windows[range];
+  const activeWindow = windows.get(range) ?? usageAnalyticsWindow(range, new Date());
   const analyticsQuery = useQuery(
     serverUsageAnalyticsQueryOptions({
       from: (activeWindow.previousFrom ?? activeWindow.from).toISOString(),
@@ -83,7 +83,7 @@ export function UsageOverviewActivitySection({
   const data = analyticsQuery.data;
   const dataWindow = useMemo(() => {
     if (!data) return activeWindow;
-    const matched = Object.values(windows).find((candidate) => {
+    const matched = [...windows.values()].find((candidate) => {
       const from = (candidate.previousFrom ?? candidate.from).toISOString();
       return from === data.from && candidate.to.toISOString() === data.to;
     });
@@ -129,7 +129,7 @@ export function UsageOverviewActivitySection({
       return next;
     });
 
-  const rangeDays = range === "7d" ? 7 : 30;
+  const rangeDays = USAGE_ANALYTICS_RANGE_DAYS[range];
   const hasActivity = Boolean(
     view &&
     (view.totals.tokens > 0 ||
@@ -143,14 +143,14 @@ export function UsageOverviewActivitySection({
       action={
         <div className="flex flex-wrap items-center gap-2">
           <div data-testid="usage-overview-range-picker">
-            <SegmentedPicker<OverviewRange>
+            <SegmentedPicker<UsageAnalyticsRange>
               ariaLabel={t("settings.usage.activity.rangeLabel")}
-              className="w-32"
+              className="w-48"
               onValueChange={setRange}
-              options={[
-                { value: "7d", label: t("settings.usage.analytics.range.7d") },
-                { value: "30d", label: t("settings.usage.analytics.range.30d") },
-              ]}
+              options={USAGE_PERIODS.map((period) => ({
+                value: period,
+                label: t(USAGE_PERIOD_LABEL_KEYS[period]),
+              }))}
               value={range}
             />
           </div>

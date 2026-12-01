@@ -8,7 +8,9 @@ import type {
   MossCloudAccountState,
   MossCloudAccountSummary,
   MossEnterpriseKeyState,
+  MossProfileState,
 } from "@moss/contracts";
+import { MOSS_GUIDE_PLUGIN_ID } from "@moss/shared/mossGuidePlugin";
 import {
   serverMossAccountSessionQueryOptions,
   serverMossCloudAccountStateQueryOptions,
@@ -24,13 +26,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import {
-  ChevronRightIcon,
-  CirclePersonIcon,
-  CircleQuestionIcon,
-  SettingsIcon,
-  SparklesIcon,
-} from "~/lib/icons";
+import { CircleQuestionIcon, SettingsIcon, SparklesIcon, UserIcon } from "~/lib/icons";
 import { GaugeIcon, LogInIcon, LogOutIcon } from "./auth/mossIcons";
 import { resolveMossPayQuotaAccountIdentity } from "~/lib/mossPayQuotaIdentity";
 import {
@@ -38,13 +34,14 @@ import {
   resolveActiveMossAccessLane,
 } from "./auth/mossAccessLanes.logic";
 
-import { isMacPlatform } from "~/lib/utils";
+import { cn, isMacPlatform } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 
 import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
-import { MossLogoMark } from "./MossLogoMark";
+import { ProfileAvatar } from "./profile/ProfileAvatar";
+import { deriveProfileInitials } from "./profile/profileFormatting";
 import { useResolvedMossProfileAvatar } from "./profile/useMossProfile";
-import { useProfileAvatarImage } from "./profile/useProfileAvatarImage";
+import { useProfileAvatarColor } from "./profile/useProfileAvatarColor";
 import { Menu, MenuGroup, MenuItem, MenuSeparator, MenuShortcut, MenuTrigger } from "./ui/menu";
 import { SidebarMenuButton } from "./ui/sidebar";
 import { toastManager } from "./ui/toast";
@@ -99,7 +96,7 @@ function accountInitials(account: AccountIdentitySource): string {
 
 /**
  * A phone account's badge: its name's first letters, or nothing when it has no name. Digits of
- * the phone number ("17") mean nothing to the person, so an unnamed account shows the Moss mark.
+ * the phone number ("17") mean nothing to the person, so an unnamed account shows a person glyph.
  */
 function phoneAccountInitials(user: {
   readonly displayName: string | null;
@@ -108,33 +105,6 @@ function phoneAccountInitials(user: {
   const source = user.displayName?.trim();
   if (!source) return "";
   return Array.from(source.replace(/\s+/gu, "")).slice(0, 2).join("").toLocaleUpperCase();
-}
-
-/** The account badge: the person's preset/uploaded avatar, their initials, or the Moss mark. */
-function AccountBadgeContent({
-  initials,
-  avatarSrc,
-}: {
-  readonly initials: string;
-  readonly avatarSrc?: string | null | undefined;
-}) {
-  const { image: legacyImage } = useProfileAvatarImage();
-  const resolvedImage = avatarSrc !== undefined ? avatarSrc : legacyImage;
-  if (resolvedImage) {
-    const isBuiltInPreset = resolvedImage.startsWith("/avatars/");
-    return (
-      <img
-        src={resolvedImage}
-        alt=""
-        draggable={false}
-        className={
-          isBuiltInPreset ? "size-full scale-[1.15] object-cover" : "size-full object-cover"
-        }
-      />
-    );
-  }
-  if (!initials) return <MossLogoMark className="size-[62%]" aria-hidden="true" />;
-  return <>{initials}</>;
 }
 
 /**
@@ -177,6 +147,34 @@ export function resolveSidebarAccountLane(states: MossAccessLaneStates) {
           ? ("enterprise" as const)
           : null)
   );
+}
+
+/** What an enterprise key is called wherever a person reads it; the key itself has no name. */
+export const ENTERPRISE_KEY_ACCOUNT_NAME = "企业密钥";
+
+/** A name the person gave themselves on the profile page, or "" when they never did. */
+export function customProfileName(profileState: MossProfileState | null | undefined): string {
+  return profileState && profileState.profile.updatedAt !== null
+    ? profileState.profile.displayName.trim()
+    : "";
+}
+
+/**
+ * The signed-in person as every avatar shows them: a name they chose wins over the account's
+ * own name, and the initials follow the name on screen, so the rail, menu, account page and
+ * profile draw the same badge.
+ */
+export function withCustomProfileName(
+  identity: SidebarAccountIdentity,
+  customName: string,
+): SidebarAccountIdentity {
+  if (!customName || identity.kind !== "authenticated") return identity;
+  return {
+    ...identity,
+    label: customName,
+    title: customName,
+    initials: deriveProfileInitials(customName, identity.initials),
+  };
 }
 
 export function resolveSidebarAccountIdentity(input: {
@@ -225,11 +223,11 @@ export function resolveSidebarAccountIdentity(input: {
   if (input.enterpriseState?.authenticated && lane === "enterprise") {
     return {
       kind: "authenticated",
-      label: "企业 API Key",
+      label: ENTERPRISE_KEY_ACCOUNT_NAME,
       initials: "企",
-      title: "企业 API Key",
-      menuLabel: "企业 API Key",
-      menuTitle: "企业 API Key",
+      title: ENTERPRISE_KEY_ACCOUNT_NAME,
+      menuLabel: ENTERPRISE_KEY_ACCOUNT_NAME,
+      menuTitle: ENTERPRISE_KEY_ACCOUNT_NAME,
       canUpgrade: false,
     };
   }
@@ -288,28 +286,35 @@ export interface SidebarAccountMenuViewProps {
   readonly onOpenUsage: () => void;
   readonly onOpenUpgrade: () => void;
   readonly onOpenSettings: () => void;
-  readonly onOpenHelp: () => void;
+  /** Absent while signed out: the Moss guide opens only for a signed-in account. */
+  readonly onOpenHelp?: (() => void) | undefined;
   readonly onSignOut: () => void;
 }
 
+/** The person's one avatar (picture, or initials on their colour), at any size. */
 function AccountAvatar({
   identity,
   avatarSrc,
+  className = "size-[18px] text-ui-timestamp",
 }: {
   readonly identity: SidebarAccountIdentity;
   readonly avatarSrc?: string | null | undefined;
+  readonly className?: string;
 }) {
+  const { color } = useProfileAvatarColor();
   return (
-    <span
-      aria-hidden="true"
-      className="flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-text-accent)_16%,transparent)] text-ui-timestamp font-medium leading-none text-[var(--color-text-accent)]"
-    >
-      <AccountBadgeContent initials={identity.initials} avatarSrc={avatarSrc} />
+    <span aria-hidden="true" className="flex shrink-0">
+      <ProfileAvatar
+        initials={identity.initials}
+        color={color}
+        image={avatarSrc ?? null}
+        className={cn("shrink-0 leading-none", className)}
+      />
     </span>
   );
 }
 
-const ACCOUNT_MENU_ITEM_CLASS_NAME = "min-h-8 gap-2 rounded-lg px-2 py-1 text-ui";
+const ACCOUNT_MENU_ITEM_CLASS_NAME = "min-h-8 gap-2 rounded-row px-2 py-1 text-ui";
 
 interface SidebarAccountMenuPopupSectionsProps {
   readonly identity: SidebarAccountIdentity;
@@ -387,20 +392,20 @@ function SidebarAccountMenuPopupSections({
       ) : null}
 
       <MenuGroup>
-        <MenuItem className={ACCOUNT_MENU_ITEM_CLASS_NAME} onClick={onOpenProfile ?? onOpenAccount}>
-          <CirclePersonIcon aria-hidden="true" className="size-4" />
-          <span className="min-w-0 flex-1 truncate">{labels.profile ?? "个人资料"}</span>
-        </MenuItem>
-        {/* Usage and plan belong to a signed-in account; signed out there is nothing to show. */}
+        {/* Profile, usage and plan belong to a signed-in account; signed out there is nothing
+            to show. */}
         {identity.kind === "authenticated" ? (
           <>
+            <MenuItem
+              className={ACCOUNT_MENU_ITEM_CLASS_NAME}
+              onClick={onOpenProfile ?? onOpenAccount}
+            >
+              <UserIcon aria-hidden="true" className="size-4" />
+              <span className="min-w-0 flex-1 truncate">{labels.profile ?? "个人资料"}</span>
+            </MenuItem>
             <MenuItem className={ACCOUNT_MENU_ITEM_CLASS_NAME} onClick={onOpenUsage}>
               <GaugeIcon aria-hidden="true" className="size-4" />
               <span className="min-w-0 flex-1 truncate">{labels.remainingUsage}</span>
-              <ChevronRightIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground/70"
-              />
             </MenuItem>
             {identity.canUpgrade === false ? null : (
               <MenuItem className={ACCOUNT_MENU_ITEM_CLASS_NAME} onClick={onOpenUpgrade}>
@@ -524,7 +529,7 @@ export function SidebarAccountMenuView({
 
       {helpControl !== undefined ? (
         helpControl
-      ) : (
+      ) : onOpenHelp ? (
         <button
           aria-label={labels.help}
           className="flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-[var(--sidebar-accent)] hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring/60"
@@ -535,7 +540,7 @@ export function SidebarAccountMenuView({
         >
           <CircleQuestionIcon aria-hidden="true" className="size-4" />
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -554,8 +559,25 @@ interface SidebarAccountMenuModel {
   readonly onOpenUsage: () => void;
   readonly onOpenUpgrade: () => void;
   readonly onOpenSettings: () => void;
-  readonly onOpenHelp: () => void;
+  readonly onOpenHelp: (() => void) | undefined;
   readonly onSignOut: () => void;
+}
+
+export interface AccountAvatarModel {
+  /** The name on screen: the person's own profile name, else the account's. */
+  readonly name: string;
+  readonly initials: string;
+  readonly color: string;
+  readonly image: string | null;
+}
+
+/** The signed-in person's one avatar, for the account page and profile beside the rail. */
+export function useAccountAvatar(): AccountAvatarModel {
+  const identity = useCurrentAccountIdentity();
+  const { avatarSrc, profileState } = useResolvedMossProfileAvatar();
+  const { color } = useProfileAvatarColor();
+  const effective = withCustomProfileName(identity, customProfileName(profileState));
+  return { name: effective.label, initials: effective.initials, color, image: avatarSrc };
 }
 
 /** The signed-in person as the sidebar shows them, for places that sign their work (comments). */
@@ -614,12 +636,7 @@ function useSidebarAccountMenuModel(): SidebarAccountMenuModel {
     serverMossPayCatalogQueryOptions({ enabled: identity.kind === "authenticated" }),
   );
   const { avatarSrc, profileState } = useResolvedMossProfileAvatar();
-  const customProfileName =
-    profileState?.profile.updatedAt !== null ? profileState?.profile.displayName.trim() : "";
-  const effectiveIdentity: SidebarAccountIdentity =
-    customProfileName && identity.kind === "authenticated"
-      ? { ...identity, label: customProfileName, title: customProfileName }
-      : identity;
+  const effectiveIdentity = withCustomProfileName(identity, customProfileName(profileState));
   const payPlanCode = payQuotaQuery.data?.planCode?.trim() ?? "";
   const planName = payPlanCode
     ? (payCatalogQuery.data?.plans.find((plan) => plan.code === payPlanCode)?.displayName.trim() ??
@@ -700,7 +717,16 @@ function useSidebarAccountMenuModel(): SidebarAccountMenuModel {
     onOpenProfile: () => void navigate({ to: "/profile" }),
     onOpenAccount: () =>
       void navigate({ to: identity.kind === "anonymous" ? "/login" : "/profile" }),
-    onOpenHelp: () => openSettingsDialog({ section: "shortcuts" }),
+    // Help is the Moss guide (what Moss can do and how), not the keyboard shortcuts. Its page
+    // loads only for a signed-in account, so signed out there is no Help to offer.
+    onOpenHelp:
+      identity.kind !== "authenticated"
+        ? undefined
+        : () =>
+            void navigate({
+              to: "/skills/plugins/$pluginId",
+              params: { pluginId: MOSS_GUIDE_PLUGIN_ID },
+            }),
     onOpenSettings: openSettings,
     onOpenUsage: () => openSettingsDialog({ section: "usage" }),
     onOpenUpgrade: () => void navigate({ to: "/membership", search: { focus: "plans" } }),
@@ -737,12 +763,12 @@ export function RailAccountMenu() {
           />
         }
       >
-        <span
-          aria-hidden="true"
-          data-testid="rail-account-avatar-disc"
-          className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--color-text-accent)_16%,transparent)] text-ui-xs font-medium leading-none text-[var(--color-text-accent)] ring-1 ring-inset ring-black/8 dark:ring-white/12"
-        >
-          <AccountBadgeContent initials={model.identity.initials} avatarSrc={model.avatarSrc} />
+        <span data-testid="rail-account-avatar-disc" className="flex">
+          <AccountAvatar
+            identity={model.identity}
+            avatarSrc={model.avatarSrc}
+            className="size-7 text-ui-xs"
+          />
         </span>
       </MenuTrigger>
       <ComposerPickerMenuPopup

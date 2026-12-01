@@ -22,6 +22,7 @@ import {
 import {
   SettingsCard,
   SettingsEmptyState,
+  SettingsListRow,
   SettingsSectionShell,
 } from "~/components/settings/SettingsPanelPrimitives";
 import { Alert, AlertAction, AlertTitle } from "~/components/ui/alert";
@@ -48,6 +49,8 @@ import {
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { useTranslation, type TranslationKey } from "~/localization";
+import { appHistory } from "~/appNavigation";
+import { closeSettings } from "~/settingsDialogStore";
 import type { SettingsLocation } from "~/settingsLocation";
 
 type SnippetLanguage = "curl" | "javascript";
@@ -246,9 +249,8 @@ const session = await fetch("${endpoint}/realtime/calls", {
   }
 }
 
-export function DeveloperSettingsPanel({
-  onNavigate,
-}: {
+// Settings passes its navigator to every panel; signing in leaves Settings for the login page.
+export function DeveloperSettingsPanel(_props: {
   readonly onNavigate?: (next: SettingsLocation) => void;
 }) {
   const { t, format } = useTranslation();
@@ -393,14 +395,21 @@ export function DeveloperSettingsPanel({
     return (
       <SettingsSectionShell title={t("settings.developer.creditsTitle")}>
         <SettingsCard>
-          <div className="flex items-center justify-between gap-4 px-4 py-4">
-            <div className="text-ui text-foreground">{t("settings.developer.signInHeading")}</div>
-            {onNavigate ? (
-              <Button size="sm" onClick={() => onNavigate({ section: "account" })}>
-                {t("settings.developer.signInAction")}
+          <SettingsListRow
+            title={t("settings.developer.signInHeading")}
+            actions={
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  closeSettings();
+                  appHistory.push("/login");
+                }}
+              >
+                {t("settings.signIn")}
               </Button>
-            ) : null}
-          </div>
+            }
+          />
         </SettingsCard>
       </SettingsSectionShell>
     );
