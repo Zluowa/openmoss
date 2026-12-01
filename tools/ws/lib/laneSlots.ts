@@ -124,6 +124,19 @@ export type Admission =
   | { readonly go: true; readonly beside: boolean; readonly minFreeGB?: number }
   | { readonly go: false; readonly reason: string };
 
+/** Why no more jobs of this class may start now (its cap is reached), or undefined. */
+function classFull(
+  laneClass: LaneClass | undefined,
+  holders: readonly Holder[],
+): string | undefined {
+  const running = holders.filter((h) => h.laneClass === laneClass).length;
+  if (laneClass === "window" && running >= MAX_WINDOWS)
+    return `${MAX_WINDOWS} windows are already running`;
+  if (laneClass === "build" && running >= MAX_BUILDS)
+    return `${MAX_BUILDS} builds are already running`;
+  return undefined;
+}
+
 /** Whether the ticket `mine` may take a slot now (memory aside). Pure. `queue` is in queue order. */
 export function decideAdmission(input: {
   readonly mine: string;
@@ -140,7 +153,7 @@ export function decideAdmission(input: {
   const ahead = index === -1 ? input.queue : input.queue.slice(0, index);
   for (const q of ahead) {
     if (!q.laneClass) return { go: false, reason: `queued after ${q.lane}, which runs alone` };
-    if (!holders.some((h) => collision(q, h)))
+    if (!holders.some((h) => collision(q, h)) && !classFull(q.laneClass, holders))
       return { go: false, reason: `${q.lane} is ahead in the queue` };
   }
   if (holders.length === 0) return { go: true, beside: false };
@@ -150,14 +163,9 @@ export function decideAdmission(input: {
     const why = collision(me, h);
     if (why) return { go: false, reason: why };
   }
-  if (
-    me.laneClass === "window" &&
-    holders.filter((h) => h.laneClass === "window").length >= MAX_WINDOWS
-  )
-    return { go: false, reason: `${MAX_WINDOWS} windows are already running` };
+  const full = classFull(me.laneClass, holders);
+  if (full) return { go: false, reason: full };
   const buildsRunning = holders.filter((h) => h.laneClass === "build").length;
-  if (me.laneClass === "build" && buildsRunning >= MAX_BUILDS)
-    return { go: false, reason: `${MAX_BUILDS} builds are already running` };
   const newest = Math.max(...holders.map((h) => h.startedMs));
   const settle = input.settleMs ?? ADMIT_SETTLE_MS;
   if (input.nowMs - newest < settle)
