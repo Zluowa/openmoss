@@ -12,9 +12,10 @@ const program = withDatabaseLifecycleLock(
   dbPath,
   Effect.sync(() => {
     fs.writeFileSync(
-      statePath,
+      `${statePath}.tmp`,
       JSON.stringify({ pid: process.pid, marker: process.env.MOSS_DESKTOP_PARENT_STDIN ?? null }),
     );
+    fs.renameSync(`${statePath}.tmp`, statePath);
   }).pipe(
     Effect.andThen(Effect.never),
     Effect.ensuring(mode === "stubborn" ? Effect.never : Effect.void),

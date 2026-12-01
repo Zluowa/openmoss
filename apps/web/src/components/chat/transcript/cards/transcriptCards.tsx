@@ -157,11 +157,16 @@ function WorkingBody(props: { row: RowOf<"working">; env: TranscriptCardEnv }) {
     row.createdAt && env.nowIso
       ? Math.max(0, (Date.parse(env.nowIso) - Date.parse(row.createdAt)) / 1000)
       : 0;
-  const key = workingStatusKey(env.workingLabel, elapsedSeconds);
   // The mark keeps its own colour and motion; only the words shimmer. A finished turn keeps
   // just the mark while it comes to rest.
   // Read from context, not env: the signal changes on every streamed character.
   const workingMark = useContext(WorkingMarkContext);
+  // Past its thinking, a turn that is writing or running a tool says it is working (C-29).
+  const key =
+    env.workingLabel === "Thinking" &&
+    (workingMark.activity === "working" || workingMark.activity === "replying")
+      ? "transcript.working.working"
+      : workingStatusKey(env.workingLabel, elapsedSeconds);
   const finished = workingMark.activity === "done";
   // The server says when the running turn has sent nothing for a long while (active time),
   // and clears it the moment the agent speaks. A primitive key keeps the selector stable.

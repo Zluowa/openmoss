@@ -1905,7 +1905,7 @@ function MarkdownCodeBlock({
       dir={direction}
     >
       <div className="chat-markdown-codeblock__header">
-        {inTranscript ? null : <CodeBlockHeaderTitle fence={fence} />}
+        <CodeBlockHeaderTitle fence={fence} />
         <div className="chat-markdown-codeblock__actions">
           {actions}
           {runnable ? (

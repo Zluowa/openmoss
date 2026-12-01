@@ -176,8 +176,9 @@ function renderSubagentLabel(input: {
 // Approval chip, modeled on the Codex desktop app's: green at 20% behind green text,
 // fully rounded, at most 150px and half the row. The text is `text-ui` (13px);
 // 12px still fitted "Awaiting app…". The thread title keeps `truncate-fade`.
+// Waiting for the person is attention (the warning role), not success (C-13).
 const AWAITING_APPROVAL_CHIP_CLASS =
-  "inline-flex min-w-0 max-w-[min(50%,150px)] items-center overflow-hidden rounded-full bg-[color-mix(in_oklab,#00a240_20%,transparent)] py-0.5 pe-2.5 ps-2 text-ui leading-[18px] text-[#00a240] dark:bg-[color-mix(in_oklab,#40c977_20%,transparent)] dark:text-[#40c977]";
+  "inline-flex min-w-0 max-w-[min(50%,150px)] items-center overflow-hidden rounded-full bg-warning/12 py-0.5 pe-2.5 ps-2 text-ui leading-[18px] text-warning";
 
 function AwaitingApprovalChip({ label }: { label: string }) {
   return (

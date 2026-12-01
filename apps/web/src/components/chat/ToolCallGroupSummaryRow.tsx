@@ -11,15 +11,11 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useTranslation } from "../../localization";
 
+import { DisclosureChevron } from "../ui/DisclosureChevron";
 import { DisclosureRegion } from "../ui/DisclosureRegion";
-import {
-  DISCLOSURE_CLEANUP_BUFFER_MS,
-  DISCLOSURE_TRANSITION_MS,
-  disclosureChevronClassName,
-} from "~/lib/disclosureMotion";
+import { DISCLOSURE_CLEANUP_BUFFER_MS, DISCLOSURE_TRANSITION_MS } from "~/lib/disclosureMotion";
 import {
   BotIcon,
-  CaretRightFillIcon,
   FileIcon,
   GlobeIcon,
   type LucideIcon,
@@ -164,13 +160,11 @@ export function ToolCallGroupSummaryRow(
       : null;
   const liveMultiFileLabel = liveEntry ? multiFileEditLabel(liveEntry) : null;
 
+  // The same chevron as the turn's own "已工作" line: one disclosure look (C-3, C-11).
   const caret = (
-    /* Solid caret, always shown, a quarter turn when open (desktop chat). */
-    <CaretRightFillIcon
-      aria-hidden
-      data-tool-group-caret=""
-      className={disclosureChevronClassName(open)}
-    />
+    <span data-tool-group-caret="" className="inline-flex">
+      <DisclosureChevron open={open} />
+    </span>
   );
   return (
     <div data-tool-group-disclosure="true" data-tool-group-phase={open ? "expanded" : "collapsed"}>
@@ -218,13 +212,13 @@ export function ToolCallGroupSummaryRow(
             ) : (
               <>
                 {locale === "zh-CN" ? formatToolCallGroupSummary(summary, format) : summary.label}
-                {/* The desktop chat ends a settled line with ", 1 failed" in the line's own
-                  muted tone. */}
-                {summary.failedLabel
-                  ? locale === "zh-CN"
-                    ? `，${format("chat.toolGroup.failed", { count: summary.failedCount })}`
-                    : `, ${summary.failedLabel}`
-                  : null}
+                {summary.failedLabel ? (
+                  <span className="text-destructive">
+                    {locale === "zh-CN"
+                      ? `，${format("chat.toolGroup.failed", { count: summary.failedCount })}`
+                      : `, ${summary.failedLabel}`}
+                  </span>
+                ) : null}
               </>
             )}
           </span>

@@ -552,7 +552,7 @@ function VerbatimDetail({ detail }: { detail: string }) {
   const { t } = useTranslation();
   return (
     <div className="px-3 pb-1">
-      <div className="flex max-h-80 w-full flex-col overflow-hidden rounded-control bg-surface-tertiary text-size-code text-tertiary">
+      <div className="flex max-h-80 w-full flex-col overflow-hidden rounded-control bg-surface-tertiary text-size-code text-foreground">
         <div className="min-h-0 overflow-y-auto px-2 pt-2 pb-2 font-mono font-medium">
           <Tooltip>
             <TooltipTrigger

@@ -5219,9 +5219,7 @@ export default function Sidebar() {
               variant="pinned"
               appOriginState={isAppCompanionActive ? "companion" : isAppOrigin ? "origin" : null}
               pendingStatusColorClass={
-                threadStatus?.label === "Pending Approval"
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : null
+                threadStatus?.label === "Pending Approval" ? "text-warning" : null
               }
               suffix={
                 projectLabel ? (
@@ -5431,9 +5429,7 @@ export default function Sidebar() {
                   : undefined
               }
               pendingStatusColorClass={
-                threadStatus?.label === "Pending Approval"
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : null
+                threadStatus?.label === "Pending Approval" ? "text-warning" : null
               }
               suffix={
                 showTemporaryThreadIcon ? (

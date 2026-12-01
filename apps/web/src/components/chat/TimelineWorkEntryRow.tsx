@@ -1474,11 +1474,22 @@ export const TimelineWorkEntryRow = memo(function TimelineWorkEntryRow(props: {
                           commandIsInProgress || workEntry.mcpToolResult?.status === "inProgress"
                         }
                       >
-                        {failedReadSentence ??
-                          (commandParts ? renderWorkEntrySentence(commandParts) : summaryText)}
+                        {failedReadSentence ? (
+                          <span className="text-destructive">{failedReadSentence}</span>
+                        ) : commandParts ? (
+                          renderWorkEntrySentence(commandParts)
+                        ) : (
+                          summaryText
+                        )}
                       </ConversationShimmer>
                       {visibleLiveActivityMetaText ? (
-                        <span data-live-activity-meta="true"> · {visibleLiveActivityMetaText}</span>
+                        <span
+                          data-live-activity-meta="true"
+                          className={failureMetaText ? "text-destructive" : undefined}
+                        >
+                          {" "}
+                          · {visibleLiveActivityMetaText}
+                        </span>
                       ) : null}
                     </p>
                   )}

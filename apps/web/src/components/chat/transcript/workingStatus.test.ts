@@ -43,7 +43,7 @@ describe("workingMarkSignal", () => {
       id: `tool-${toolStatus}`,
       kind: "work",
       createdAt: "2026-11-12T00:00:00.000Z",
-      entry: { toolStatus },
+      entry: { toolStatus, label: "Ran command" },
     }) as unknown as TimelineEntry;
   const signal = (
     label: string,

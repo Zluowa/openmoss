@@ -7,6 +7,10 @@
 //          thinkingStatusKey, workingStatusKey, workingMarkSignal
 
 import type { MossMarkActivity } from "~/lib/mossMarkMotion";
+import {
+  isReasoningPresentationActive,
+  isReasoningPresentationEntry,
+} from "../reasoningPresentation";
 import type { TranslationKey } from "~/localization";
 import type { TimelineEntry, WorkLogEntry } from "~/workLog";
 
@@ -105,6 +109,14 @@ export function workingMarkSignal(input: {
       return "replying";
     }
     if (last.kind === "work" && isRunningTool(last.entry)) return "working";
+    // Thinking that has finished is not still thinking: the row above already says so (C-29).
+    if (
+      last.kind === "work" &&
+      isReasoningPresentationEntry(last.entry) &&
+      !isReasoningPresentationActive(last.entry)
+    ) {
+      return "working";
+    }
     return "thinking";
   })();
   const last = entries.at(-1);

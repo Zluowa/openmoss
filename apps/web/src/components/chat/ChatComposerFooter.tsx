@@ -219,6 +219,8 @@ export function ChatComposerFooter({
           submission.connecting ||
           (submission.awaitingTurnStart === true && !submission.busy) ? (
           <>
+            {/* The bar keeps the idle layout while a turn runs: only send becomes stop (C-21). */}
+            {realtimeVoice?.button ?? null}
             {/* Dictating a follow-up is allowed mid-turn: the transcript lands in the
                 composer and sending it follows the queue/steer behavior. */}
             {voice.enabled &&

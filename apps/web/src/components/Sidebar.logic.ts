@@ -719,8 +719,8 @@ export function resolveThreadStatusPill(input: {
       // The sidebar chip is the green capsule (SidebarThreadRowContent). The
       // trailing slot is the gray working spinner, not this dot — see
       // SidebarStatusTrailingGlyph.
-      colorClass: "text-emerald-700 dark:text-emerald-400",
-      dotClass: "bg-emerald-500 dark:bg-emerald-400",
+      colorClass: "text-warning",
+      dotClass: "bg-warning",
       pulse: false,
       dismissible: true,
       dismissalKey,

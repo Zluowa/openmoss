@@ -2754,7 +2754,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
             <TurnHeaderLine
               kind="settled"
               header={row.turnHeader}
-              fontSize={chatTypographyStyle.fontSize}
+              fontSize={`${normalizedChatFontSizePx}px`}
               timestampFormat={timestampFormat}
             />
           </div>
@@ -3313,11 +3313,13 @@ export const MessagesTimeline = memo(function MessagesTimeline({
               );
             }
             const summaryOverrideKey = `turn:${row.message.id}:${chunk.id}`;
+            // Opening a settled turn's work shows its steps: one click, not two (C-3).
+            const openByDefault = keyPrefix === "collapsed-panel";
             return (
               <ToolCallGroupSummaryRow
                 key={`${keyPrefix}:tool-group:${row.message.id}:${chunk.id}`}
                 summary={summary}
-                open={toolGroupSummaryOverrides[summaryOverrideKey] ?? false}
+                open={toolGroupSummaryOverrides[summaryOverrideKey] ?? openByDefault}
                 onToggle={(open) => setToolGroupSummaryOpen(summaryOverrideKey, open)}
                 fontSizePx={normalizedChatFontSizePx}
                 diffEntries={chunk.entries}
@@ -3374,7 +3376,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                           kind="settled"
                           header={row.turnHeader}
                           labelOverride={locale === "zh-CN" ? collapsedWorkLabel : undefined}
-                          fontSize={chatTypographyStyle.fontSize}
+                          fontSize={`${normalizedChatFontSizePx}px`}
                           disclosure={{
                             open: isCollapsedWorkExpanded,
                             renderTrigger: (content) => (
@@ -3409,7 +3411,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                       <TurnHeaderLine
                         kind="settled"
                         header={row.turnHeader}
-                        fontSize={chatTypographyStyle.fontSize}
+                        fontSize={`${normalizedChatFontSizePx}px`}
                       />
                     ) : null}
                     {pinnedBackgroundEntries.length > 0 ? (
