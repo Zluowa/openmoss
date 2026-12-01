@@ -32,29 +32,30 @@ export interface ProviderAccountStatusSummary {
   readonly detail: string | null;
 }
 
-// One title per account row. The local switch wins over a stale status: an account that
-// was just turned off reads "Disabled" before the server reports it.
+// One title per account row, in the state words every agent uses. The local switch wins over
+// a stale status: an account that was just turned off reads "Not enabled" before the server
+// reports it.
 export function providerAccountStatusSummary(input: {
   readonly status: ServerProviderStatus | undefined;
   readonly enabled: boolean;
   readonly usageSnapshot?: ServerProviderUsageSnapshot | undefined;
 }): ProviderAccountStatusSummary {
   if (!input.enabled) {
-    return { tone: "idle", headline: "Disabled", detail: null };
+    return { tone: "idle", headline: "Not enabled", detail: null };
   }
   const status = input.status;
   if (!status) {
-    return { tone: "idle", headline: "Checking account status", detail: null };
+    return { tone: "idle", headline: "Checking…", detail: null };
   }
   const detail = status.message?.trim() || null;
   if (!status.available) {
-    return { tone: "error", headline: "Unavailable", detail };
+    return { tone: "error", headline: "Can't start", detail };
   }
   if (status.authStatus === "unauthenticated") {
     return { tone: "warning", headline: "Not signed in", detail };
   }
   if (status.status === "error") {
-    return { tone: "error", headline: "Unavailable", detail };
+    return { tone: "error", headline: "Can't start", detail };
   }
   if (status.status === "warning") {
     return { tone: "warning", headline: "Needs attention", detail };
@@ -70,13 +71,7 @@ export function providerAccountStatusSummary(input: {
           usage.detail ?? "Claude usage could not be verified. The CLI reports a local sign-in.",
       };
     }
-    const authLabel = status.authLabel?.trim() || status.authType?.trim();
-    const headline = claude ? "Signed in locally" : "Authenticated";
-    return {
-      tone: "ready",
-      headline: authLabel ? `${headline} · ${authLabel}` : headline,
-      detail,
-    };
+    return { tone: "ready", headline: "Connected", detail };
   }
-  return { tone: "ready", headline: "Available", detail };
+  return { tone: "ready", headline: "Connected", detail };
 }

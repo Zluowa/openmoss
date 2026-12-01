@@ -6,7 +6,6 @@ import type {
 import type { ReactNode } from "react";
 import { ProviderBrandTile } from "~/components/ProviderBrandIcons";
 import { ProviderIcon } from "~/components/ProviderIcon";
-import { Button } from "~/components/ui/button";
 import { StatusDot } from "~/components/ui/status-chip";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
@@ -14,7 +13,6 @@ import { SelectItem } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { Tabs } from "~/components/ui/tabs";
 import { agentSettingsAnchorId } from "~/lib/agentInstall";
-import { ExternalLinkIcon } from "~/lib/icons";
 import { providerReadinessDescriptionKey } from "~/lib/providerReadinessCopy";
 import { useTranslation } from "~/localization";
 import {
@@ -23,11 +21,10 @@ import {
   shouldOfferProviderUpdateAction,
   shouldPromptProviderUpdate,
 } from "~/providerUpdates";
-import { AgentInstallButton } from "../AgentInstallButton";
-import { AgentSignInButton } from "../AgentSignInButton";
 import { SettingsSelectControl } from "../SettingControls";
 import { TextAction } from "~/components/ui/text-action";
 import { SettingsCard, SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
+import { CliAgentAction } from "./CliAgentAction";
 import { CLI_AGENT_TONE_DOT_CLASS, resolveCliAgentState } from "./cliAgentState";
 import { cliBrandIconId } from "./providerWorkbenchTypes";
 
@@ -48,7 +45,6 @@ export function CliAgentDetailPane(props: {
   readonly routingSource: string;
   readonly unifiedProviders: ReadonlyArray<UnifiedModelProviderConfig>;
   readonly advancedOpen: boolean;
-  readonly installFieldsDirty: boolean;
   readonly enablementPending: boolean;
   readonly enablementDisabled: boolean;
   readonly onAdvancedOpenChange: (open: boolean) => void;
@@ -57,7 +53,6 @@ export function CliAgentDetailPane(props: {
   readonly onToggleHidden: (hidden: boolean) => void;
   readonly onOpenInstallation: () => void;
   readonly onOpenGuide: () => void;
-  readonly onResetProvider: () => void;
   readonly renderUpdateAction: (status: ServerProviderStatus, active: boolean) => ReactNode;
   readonly renderAccountsControl: () => ReactNode;
 }) {
@@ -89,8 +84,8 @@ export function CliAgentDetailPane(props: {
         !isProviderLatestVersionKnowable(providerStatus))
     : false;
   const updateState = providerStatus?.updateState?.status;
-  const rawVersion = providerStatus?.version?.trim();
-  const versionText =
+  // The row is there only while an update needs the person: no bare version numbers.
+  const updateText =
     updateState === "queued" || updateState === "running" || props.updating
       ? isZh
         ? "正在更新…"
@@ -99,11 +94,13 @@ export function CliAgentDetailPane(props: {
         ? isZh
           ? "更新没有完成"
           : "Update didn't finish"
-        : rawVersion
-          ? rawVersion.startsWith("v")
-            ? rawVersion
-            : `v${rawVersion}`
+        : showUpdateButton
+          ? isZh
+            ? "有新版本"
+            : "New version available"
           : null;
+  // An agent that is not on this computer cannot be on: its switch reads off until it is.
+  const notInstalled = readiness?.state === "notInstalled";
 
   const enabledUnifiedProviders = props.unifiedProviders.filter((item) => item.enabled);
   const selectedUnified = enabledUnifiedProviders.find((item) => item.id === props.routingSource);
@@ -164,9 +161,8 @@ export function CliAgentDetailPane(props: {
           />
           <div className="min-w-0">
             <ProviderIcon provider={props.provider} className="sr-only" />
-            <h2 className="text-ui-lg font-medium text-foreground">{props.title}</h2>
             <p
-              className="mt-0.5 flex items-center gap-1.5 text-ui-sm text-muted-foreground"
+              className="flex items-center gap-1.5 text-ui text-muted-foreground"
               data-agent-readiness={readiness?.state ?? "unknown"}
             >
               <StatusDot aria-hidden="true" className={statusDotClass} />
@@ -176,39 +172,19 @@ export function CliAgentDetailPane(props: {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {agentState.action === "install" && readiness ? (
-            <AgentInstallButton
-              provider={props.provider}
-              providerLabel={props.title}
-              readiness={readiness}
-              status={providerStatus}
-              fallbackUrl={props.setupDocsHref}
-            />
-          ) : null}
-          {agentState.action === "signIn" ? (
-            <AgentSignInButton
-              provider={props.provider}
-              providerLabel={props.title}
-              status={providerStatus}
-            />
-          ) : null}
-          {agentState.action === "guide" ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={props.onOpenGuide}
-              aria-label={format("settings.providers.setupGuideAria", { provider: props.title })}
-            >
-              {t("settings.providers.setupGuide")}
-              <ExternalLinkIcon className="size-3" />
-            </Button>
-          ) : null}
+          <CliAgentAction
+            provider={props.provider}
+            title={props.title}
+            setupDocsHref={props.setupDocsHref}
+            state={agentState}
+            providerStatus={providerStatus}
+            onOpenGuide={props.onOpenGuide}
+          />
           <Switch
-            checked={props.enabled}
+            checked={props.enabled && !notInstalled}
             className={props.enablementPending ? "data-disabled:cursor-progress" : undefined}
             aria-busy={props.enablementPending}
-            disabled={props.enablementDisabled}
+            disabled={props.enablementDisabled || notInstalled}
             onCheckedChange={(checked) => props.onToggleEnabled(Boolean(checked))}
             aria-label={`${props.enabled ? "Disable" : "Enable"} ${props.title}`}
           />
@@ -219,7 +195,9 @@ export function CliAgentDetailPane(props: {
         <SettingsRow
           title={isZh ? "模型来源" : "Model source"}
           control={
-            enabledUnifiedProviders.length <= 2 ? (
+            segmentedOptions.length === 1 ? (
+              <span className="text-ui-sm text-muted-foreground">{selectedSourceContent}</span>
+            ) : enabledUnifiedProviders.length <= 2 ? (
               <Tabs
                 variant="segmented"
                 semantics="radio"
@@ -268,12 +246,12 @@ export function CliAgentDetailPane(props: {
           }
         />
 
-        {versionText ? (
+        {updateText ? (
           <SettingsRow
             title={isZh ? "版本" : "Version"}
             control={
               <>
-                <span className="text-ui-sm text-muted-foreground">{versionText}</span>
+                <span className="text-ui-sm text-muted-foreground">{updateText}</span>
                 {showUpdateButton && providerStatus
                   ? props.renderUpdateAction(providerStatus, updateActive)
                   : null}
@@ -298,16 +276,11 @@ export function CliAgentDetailPane(props: {
 
       <Collapsible open={props.advancedOpen} onOpenChange={props.onAdvancedOpenChange}>
         <div className="border-t border-border/50 pt-3">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-ui-sm font-normal text-muted-foreground transition-colors hover:text-foreground">
+          <div className="px-1">
+            <CollapsibleTrigger className="flex min-w-0 items-center gap-1.5 text-left text-ui-sm font-normal text-muted-foreground transition-colors hover:text-foreground">
               <DisclosureChevron open={props.advancedOpen} className="size-3.5 shrink-0" />
               <span>{isZh ? "账号与高级设置" : "Accounts & advanced"}</span>
             </CollapsibleTrigger>
-            {props.installFieldsDirty ? (
-              <TextAction onClick={props.onResetProvider}>
-                {isZh ? "恢复默认" : "Restore defaults"}
-              </TextAction>
-            ) : null}
           </div>
           <CollapsiblePanel>
             {props.advancedOpen ? (

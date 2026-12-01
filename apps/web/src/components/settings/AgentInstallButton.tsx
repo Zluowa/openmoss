@@ -60,6 +60,7 @@ export function AgentInstallButton(props: {
         <Button
           type="button"
           size="xs"
+          variant="outline"
           disabled={state === "installing"}
           onClick={() => void install.install(props.readiness)}
         >

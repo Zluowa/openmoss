@@ -17,6 +17,9 @@ const LEGACY_MOSS_MEDIA_PLUGIN_COPY: Readonly<Record<string, string>> = {
   "Lay out and edit images on a canvas": "在画布上排版和编辑图片",
   "Use Moss Images to create or edit an image.": "用 Moss 生成或编辑一张图片：",
   "Open this image in Moss Canvas.": "打开 Moss 画布",
+  // The half-sentence example prompts shipped before 12-01.
+  "Generate an image:": "生成一张图片：",
+  "Generate a video:": "生成一段视频：",
 };
 
 export const translateZhCnMossMediaPluginsText = phraseTranslator({

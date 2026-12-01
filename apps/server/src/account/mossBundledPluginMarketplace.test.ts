@@ -156,7 +156,7 @@ describe("Moss bundled plugin marketplace", () => {
       interface: {
         displayName: "Image Generation",
         shortDescription: "Create and edit images with every Moss image model",
-        defaultPrompt: ["Generate an image: "],
+        defaultPrompt: ["Generate an illustration of a quiet seaside town at sunset"],
       },
     });
     expect(installation("moss-plugin-creator")).toBe("INSTALLED_BY_DEFAULT");

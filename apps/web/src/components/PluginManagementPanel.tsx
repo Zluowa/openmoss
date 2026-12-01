@@ -53,6 +53,7 @@ import {
   MenuTrigger as DropdownMenuTrigger,
 } from "./ui/menu";
 import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
+import { PluginArtwork } from "./PluginLibraryPrimitives";
 import {
   isBuiltInPluginMarketplace,
   isMossCanonicalMcp,
@@ -124,6 +125,8 @@ interface ManagementRow {
     | undefined;
   readonly icon: typeof PluginIcon | ResourceIconComponent;
   readonly artwork?: string | undefined;
+  /** A plugin's own mark, as the catalog and its page draw it. */
+  readonly plugin?: ProviderPluginDescriptor | undefined;
   readonly title: string;
   /** Codex's quiet tag after the name (a remote marketplace, "Built-in"). */
   readonly tag?: string | undefined;
@@ -152,12 +155,20 @@ interface ManageTabItem {
   readonly loading?: boolean;
 }
 
-function ManagementArtwork({ row }: { readonly row: ManagementRow }) {
+function ManagementArtwork({
+  row,
+  artworkCwd,
+}: {
+  readonly row: ManagementRow;
+  readonly artworkCwd: string | undefined;
+}) {
   const [failed, setFailed] = useState(false);
   const Icon = row.icon;
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-card ring-1 ring-border/70 ring-inset">
-      {row.artwork && !failed ? (
+    <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-card ring-1 ring-border/70 ring-inset">
+      {row.plugin ? (
+        <PluginArtwork plugin={row.plugin} artworkCwd={artworkCwd} />
+      ) : row.artwork && !failed ? (
         <img
           src={row.artwork}
           alt={row.title}
@@ -177,7 +188,7 @@ function ManagementArtwork({ row }: { readonly row: ManagementRow }) {
  * a one-line summary, then the enable switch and a chevron when the row opens its detail (the
  * whole row opens it too).
  */
-function Row({ row }: { row: ManagementRow }) {
+function Row({ row, artworkCwd }: { row: ManagementRow; artworkCwd?: string | undefined }) {
   const { format, t } = useTranslation();
   const moreActionsLabel = t("plugins.manage.moreActions");
   const onOpen = row.onOpen;
@@ -196,7 +207,7 @@ function Row({ row }: { row: ManagementRow }) {
             },
           }
         : {})}
-      leading={<ManagementArtwork row={row} />}
+      leading={<ManagementArtwork row={row} artworkCwd={artworkCwd} />}
       title={
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="truncate">{row.title}</span>
@@ -280,20 +291,6 @@ function MarketplaceRowMenu({
       </ComposerPickerMenuPopup>
     </DropdownMenu>
   );
-}
-
-function pluginArtwork(
-  plugin: ProviderPluginDescriptor,
-  artworkCwd: string | undefined,
-): string | undefined {
-  const rawArtwork =
-    plugin.interface?.logoUrl?.trim() ||
-    plugin.interface?.logo?.trim() ||
-    plugin.interface?.composerIconUrl?.trim() ||
-    plugin.interface?.logoUrlDark?.trim() ||
-    plugin.interface?.logoDark?.trim() ||
-    undefined;
-  return rawArtwork ? resolvePluginArtworkUrl({ src: rawArtwork, cwd: artworkCwd }) : undefined;
 }
 
 function CenterState({
@@ -564,7 +561,7 @@ export function PluginManagementPanel(props: PluginManagementPanelProps) {
       key: `${marketplaceKey}::${entry.plugin.name}`,
       testId: "plugin-manage-plugin-row",
       icon: PluginIcon,
-      artwork: pluginArtwork(entry.plugin, props.artworkCwd),
+      plugin: entry.plugin,
       title: entry.plugin.interface?.displayName ?? entry.plugin.name,
       // Codex tags a row with its remote lane ("created-by-me-remote"); its own
       // catalog ("openai-curated-remote") goes untagged.
@@ -817,7 +814,7 @@ export function PluginManagementPanel(props: PluginManagementPanelProps) {
         <div className="flex flex-col gap-2">
           <ManageList>
             {rows.map((row) => (
-              <Row key={row.key} row={row} />
+              <Row key={row.key} row={row} artworkCwd={props.artworkCwd} />
             ))}
           </ManageList>
         </div>

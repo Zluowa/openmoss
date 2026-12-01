@@ -39,6 +39,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useStore } from "zustand";
 import {
   lazy,
   Suspense,
@@ -67,7 +68,7 @@ import {
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
 import { useRefreshProviderStatusesNow } from "~/hooks/useProviderStatusRefresh";
 import { CentralIcon } from "~/lib/central-icons";
-import { CopyIcon, DownloadIcon, FolderOpenIcon, PlusIcon, PlayIcon, XIcon } from "~/lib/icons";
+import { CopyIcon, DownloadIcon, FolderOpenIcon, PlusIcon, XIcon } from "~/lib/icons";
 import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useTranslation, type TranslationKey } from "~/localization";
 import { normalizeProviderAccentColor } from "~/lib/providerInstancePresentation";
@@ -86,6 +87,7 @@ import {
 } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
+import { settingsDialogStore } from "~/settingsDialogStore";
 import {
   isProviderKind,
   isLocalProviderInstalled,
@@ -100,7 +102,11 @@ import {
   withProviderUpdateTimeout,
 } from "~/providerUpdates";
 import { providerStatusInstanceKey, resolveAgentReadiness } from "~/lib/providerAvailability";
-import { providersServedByMoss } from "~/components/chat/providerAccountSources";
+import {
+  isMossManagedSourceInstanceId,
+  isMossProtectedSourceInstanceId,
+  providersServedByMoss,
+} from "~/components/chat/providerAccountSources";
 import {
   SETTINGS_INSET_LIST_CLASS_NAME,
   SETTINGS_INSET_RADIUS_CLASS_NAME,
@@ -229,15 +235,14 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
         kind: "text",
         settingsKey: "codexBinaryPath",
         label: "Codex binary path",
-        placeholder: "Codex binary path",
-        description: "Applies after restarting Moss.",
+        placeholder: "codex",
       },
       {
         kind: "text",
         settingsKey: "codexHomePath",
         folder: true,
         label: "CODEX_HOME path",
-        placeholder: "CODEX_HOME",
+        placeholder: "~/.codex",
       },
       {
         kind: "boolean",
@@ -253,15 +258,14 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
         kind: "text",
         settingsKey: "claudeBinaryPath",
         label: "Claude binary path",
-        placeholder: "Claude binary path",
-        description: "Applies after restarting Moss.",
+        placeholder: "claude",
       },
       {
         kind: "text",
         settingsKey: "claudeHomePath",
         folder: true,
         label: "Claude HOME path",
-        placeholder: "Claude HOME",
+        placeholder: "~/.claude",
       },
       {
         kind: "text",
@@ -528,6 +532,21 @@ function isProviderInstallFieldDirty(
     : settings[field.settingsKey] !== defaults[field.settingsKey];
 }
 
+// The person's own accounts of one agent. Moss's own accounts are provisioned by Moss, not
+// changed by the person, so they never count as a change and a reset keeps them.
+function ownProviderInstances(
+  instances: AppSettings["providerInstances"],
+  provider: ProviderKind,
+): Record<string, ProviderInstanceConfig> {
+  return Object.fromEntries(
+    Object.entries(instances).filter(
+      ([instanceId, instance]) =>
+        instance.driver === provider &&
+        !isMossProtectedSourceInstanceId(instanceId as ProviderInstanceId),
+    ),
+  );
+}
+
 function isProviderInstallConfigDirty(
   config: ProviderInstallSettings,
   settings: AppSettings,
@@ -535,20 +554,8 @@ function isProviderInstallConfigDirty(
 ): boolean {
   return (
     config.fields.some((field) => isProviderInstallFieldDirty(field, settings, defaults)) ||
-    JSON.stringify(
-      Object.fromEntries(
-        Object.entries(settings.providerInstances).filter(
-          ([, instance]) => instance.driver === config.provider,
-        ),
-      ),
-    ) !==
-      JSON.stringify(
-        Object.fromEntries(
-          Object.entries(defaults.providerInstances).filter(
-            ([, instance]) => instance.driver === config.provider,
-          ),
-        ),
-      ) ||
+    JSON.stringify(ownProviderInstances(settings.providerInstances, config.provider)) !==
+      JSON.stringify(ownProviderInstances(defaults.providerInstances, config.provider)) ||
     (config.provider === "codex" &&
       (settings.selectedCodexAccountId !== defaults.selectedCodexAccountId ||
         JSON.stringify(settings.codexAccounts) !== JSON.stringify(defaults.codexAccounts)))
@@ -1356,8 +1363,6 @@ function ProviderAccountsControl(props: {
               />
             </label>
           ) : null}
-        </div>
-        <ProviderInstanceAdvancedSection>
           <label className="block sm:col-span-2">
             <span className="block text-ui-sm font-medium text-foreground">Command override</span>
             <DebouncedSettingTextInput
@@ -1398,7 +1403,7 @@ function ProviderAccountsControl(props: {
               />
             </label>
           ) : null}
-        </ProviderInstanceAdvancedSection>
+        </div>
       </>
     );
   };
@@ -1445,13 +1450,18 @@ function ProviderAccountsControl(props: {
         aria-label={`${account.label} account`}
       >
         <div className="flex items-start gap-3 border-b border-border/70 bg-muted/25 px-3 py-3">
-          <ProviderAccountAvatar provider={provider} accentColor={account.accentColor} size="md" />
+          <ProviderAccountAvatar
+            provider={provider}
+            accentColor={account.accentColor}
+            moss={isMossManagedSourceInstanceId(account.instanceId)}
+            size="md"
+          />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-ui-lg font-medium text-foreground">
                 {account.label}
               </span>
-              {account.isDefault ? (
+              {account.newChatDefault ? (
                 <span className="shrink-0 rounded-full border border-border/70 px-1.5 py-px text-ui-2xs font-medium text-muted-foreground">
                   Default
                 </span>
@@ -1472,11 +1482,7 @@ function ProviderAccountsControl(props: {
             aria-label={`Sign in to ${account.label}`}
             onClick={() => void startSignIn(account)}
           >
-            {startingSignIn ? (
-              <Spinner aria-label="" className="size-4" />
-            ) : (
-              <PlayIcon className="size-4" />
-            )}
+            {startingSignIn ? <Spinner aria-label="" className="size-4" /> : null}
             Sign in
           </Button>
           {account.isDefault ? (
@@ -1542,45 +1548,54 @@ function ProviderAccountsControl(props: {
           </div>
         </ProviderAccountEditorSection>
 
-        <ProviderAccountEditorSection title="Runtime">
-          {account.isDefault ? (
-            <div className="space-y-3">
-              {props.config.fields.map((field) => (
-                <ProviderInstallFieldControl
-                  key={field.settingsKey}
-                  field={field}
-                  settings={props.settings}
-                  updateSettings={props.updateSettings}
-                />
-              ))}
-              {provider === "codex" && props.settings.codexShareStateAcrossAccounts
-                ? renderCodexPrivateHome(instanceId, explicit?.config, null)
-                : null}
-              {provider === "codex" && props.settings.codexAccounts.length > 0 ? (
-                <CodexDefaultAccountControl
-                  settings={props.settings}
-                  updateSettings={props.updateSettings}
-                />
-              ) : null}
-            </div>
-          ) : manageable ? (
-            renderAccountRuntime(manageable, cliCommand)
-          ) : null}
-        </ProviderAccountEditorSection>
-
-        {/* A migrated Codex account is routed by its saved identity; an environment of
-            its own would make the server drop that route, so none is offered. */}
-        {legacyCodexAccountId === null ? (
-          <ProviderAccountEditorSection title="Environment">
-            <ProviderInstanceEnvironmentEditor
-              instanceId={instanceId}
-              environment={
-                account.isDefault ? explicit?.environment : manageable?.instance.environment
-              }
-              onChange={(environment) => updateInstance(instanceId, { environment })}
+        {account.isDefault && provider === "codex" && props.settings.codexAccounts.length > 0 ? (
+          <ProviderAccountEditorSection>
+            <CodexDefaultAccountControl
+              settings={props.settings}
+              updateSettings={props.updateSettings}
             />
           </ProviderAccountEditorSection>
         ) : null}
+
+        {/* Where the program and its files live, and its environment: details few people
+            touch, behind one plain 高级. */}
+        <ProviderAccountEditorSection>
+          <ProviderInstanceAdvancedSection>
+            {account.isDefault ? (
+              <div className="space-y-3">
+                {props.config.fields.map((field) => (
+                  <ProviderInstallFieldControl
+                    key={field.settingsKey}
+                    field={field}
+                    settings={props.settings}
+                    updateSettings={props.updateSettings}
+                  />
+                ))}
+                {provider === "codex" && props.settings.codexShareStateAcrossAccounts
+                  ? renderCodexPrivateHome(instanceId, explicit?.config, null)
+                  : null}
+              </div>
+            ) : manageable ? (
+              renderAccountRuntime(manageable, cliCommand)
+            ) : null}
+            {/* A migrated Codex account is routed by its saved identity; an environment of
+                its own would make the server drop that route, so none is offered. */}
+            {legacyCodexAccountId === null ? (
+              <div className="space-y-2">
+                <SectionLabel as="h4" className="px-0">
+                  Environment variables
+                </SectionLabel>
+                <ProviderInstanceEnvironmentEditor
+                  instanceId={instanceId}
+                  environment={
+                    account.isDefault ? explicit?.environment : manageable?.instance.environment
+                  }
+                  onChange={(environment) => updateInstance(instanceId, { environment })}
+                />
+              </div>
+            ) : null}
+          </ProviderInstanceAdvancedSection>
+        </ProviderAccountEditorSection>
       </div>
     );
   };
@@ -1653,7 +1668,11 @@ function ProviderAccountsControl(props: {
                   className="flex min-w-0 flex-1 cursor-interaction items-center gap-2.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
                   onClick={() => setSelectedAccountId(account.instanceId)}
                 >
-                  <ProviderAccountAvatar provider={provider} accentColor={account.accentColor} />
+                  <ProviderAccountAvatar
+                    provider={provider}
+                    accentColor={account.accentColor}
+                    moss={isMossManagedSourceInstanceId(account.instanceId)}
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-ui-sm font-medium text-foreground">
                       {account.label}
@@ -1721,12 +1740,14 @@ function ProviderInstanceStatusLine(props: { status: ProviderAccountStatusSummar
 }
 
 // One titled band of the account editor; bands are separated by hairlines.
-function ProviderAccountEditorSection(props: { title: string; children: ReactNode }) {
+function ProviderAccountEditorSection(props: { title?: string; children: ReactNode }) {
   return (
     <section className="space-y-2 border-b border-border/70 px-3 py-3 last:border-b-0">
-      <SectionLabel as="h4" className="px-0">
-        {props.title}
-      </SectionLabel>
+      {props.title ? (
+        <SectionLabel as="h4" className="px-0">
+          {props.title}
+        </SectionLabel>
+      ) : null}
       {props.children}
     </section>
   );
@@ -1738,13 +1759,13 @@ function ProviderInstanceAdvancedSection(props: { children: ReactNode }) {
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
         type="button"
-        className="mt-3 flex items-center gap-1 text-ui-sm text-muted-foreground"
+        className="flex items-center gap-1 text-ui-sm text-muted-foreground hover:text-foreground"
       >
         Advanced
         <DisclosureChevron open={open} className="size-4 shrink-0" />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">{props.children}</div>
+        <div className="mt-3 space-y-4">{props.children}</div>
       </CollapsiblePanel>
     </Collapsible>
   );
@@ -2019,6 +2040,13 @@ export function ProvidersSettingsPanel({
     setOpenInstallProviders(createClosedProviderInstallDisclosureState());
   });
 
+  // Every settings navigation is a new request, a click on 模型与智能体 in the list too: one
+  // without an agent to show returns this page to its list.
+  const settingsRequest = useStore(settingsDialogStore, (state) => state.request);
+  useEffect(() => {
+    if (active && !providerTarget) setSelection({ kind: "home" });
+  }, [active, providerTarget, settingsRequest]);
+
   useEffect(() => {
     if (!active || !providerTarget || !isMossActiveProvider(providerTarget)) return;
     setSelection({ kind: "cli", provider: providerTarget });
@@ -2139,7 +2167,9 @@ export function ProvidersSettingsPanel({
     ) as Partial<AppSettings>;
     const remainingInstances = Object.fromEntries(
       Object.entries(settings.providerInstances).filter(
-        ([, instance]) => instance.driver !== config.provider,
+        ([instanceId, instance]) =>
+          instance.driver !== config.provider ||
+          isMossProtectedSourceInstanceId(instanceId as ProviderInstanceId),
       ),
     ) as ProviderInstanceConfigMap;
     updateSettings({
@@ -2155,6 +2185,7 @@ export function ProvidersSettingsPanel({
   };
 
   let detailPaneContent;
+  let restoreDetailDefaults: (() => void) | null = null;
   if (selection.kind === "unified" && selectedUnifiedProvider) {
     detailPaneContent = (
       <UnifiedProviderDetailPane
@@ -2177,7 +2208,9 @@ export function ProvidersSettingsPanel({
     const versionStatus = selectedCliEffectiveStatus;
     const instanceKey = versionStatus ? providerStatusInstanceKey(versionStatus) : selectedCli;
     const installConfig = selectedCliConfig ?? { provider: selectedCli, fields: [] };
-    const installFieldsDirty = isProviderInstallConfigDirty(installConfig, settings, defaults);
+    if (isProviderInstallConfigDirty(installConfig, settings, defaults)) {
+      restoreDetailDefaults = () => resetSingleProviderConfig(installConfig);
+    }
     detailPaneContent = (
       <CliAgentDetailPane
         provider={selectedCli}
@@ -2200,7 +2233,6 @@ export function ProvidersSettingsPanel({
         })}
         unifiedProviders={unifiedProviders}
         advancedOpen={openInstallProviders[selectedCli] ?? false}
-        installFieldsDirty={installFieldsDirty}
         enablementPending={providerEnablementMutationPending}
         enablementDisabled={!serverSettingsQuery.data || providerEnablementMutationPending}
         onAdvancedOpenChange={(open) =>
@@ -2228,7 +2260,6 @@ export function ProvidersSettingsPanel({
             t("settings.providers.setupGuideFailed"),
           )
         }
-        onResetProvider={() => resetSingleProviderConfig(installConfig)}
         renderUpdateAction={(status, updateActive) => (
           <ProviderUpdateAction
             providerStatus={status}
@@ -2401,6 +2432,7 @@ export function ProvidersSettingsPanel({
         refreshing={refreshingProviders}
         onRefresh={() => void refreshProviders()}
         onAddProvider={() => setAddUnifiedDialogOpen(true)}
+        onRestoreDefaults={restoreDetailDefaults}
       >
         {detailPaneContent}
       </ProvidersPage>

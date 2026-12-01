@@ -28,9 +28,7 @@ import {
   resolvePluginPrimaryAction,
 } from "~/lib/pluginLibraryModel";
 import { resolvePluginArtworkUrl } from "~/lib/localImageUrls";
-import { isMossOfficialPlugin } from "~/lib/mossGuidePluginPresentation";
 import { localizePluginCategory } from "~/lib/pluginCategoryLabel";
-import { MossLogo } from "./MossLogo";
 import { MCP_FALLBACK_ICON, resolveResourceIcon, SKILL_FALLBACK_ICON } from "~/lib/resourceIcon";
 import {
   ArrowRightIcon,
@@ -50,7 +48,7 @@ import {
   Trash2,
 } from "~/lib/icons";
 import { useTranslation } from "~/localization";
-import { PluginLibraryDetailIconBox } from "./PluginLibraryPrimitives";
+import { PluginArtwork, PluginLibraryDetailIconBox } from "./PluginLibraryPrimitives";
 import { localizeAntigravityRuntimeMessage } from "~/lib/antigravityRuntimeMessages";
 import { toastManager } from "./ui/toast";
 import { Skeleton } from "./ui/skeleton";
@@ -271,14 +269,17 @@ function MetaBody({ detail }: { detail: ResourceDetail }) {
         label: t("plugins.detail.label.version"),
         value: version,
       });
-    rows.push({
-      label: t("plugins.detail.label.website"),
-      value: p.interface?.websiteUrl ? (
-        <InformationLink href={p.interface.websiteUrl} label={t("plugins.detail.label.website")} />
-      ) : (
-        t("plugins.detail.unavailable")
-      ),
-    });
+    // Only what the plugin has: no row for a missing site.
+    if (p.interface?.websiteUrl)
+      rows.push({
+        label: t("plugins.detail.label.website"),
+        value: (
+          <InformationLink
+            href={p.interface.websiteUrl}
+            label={t("plugins.detail.label.website")}
+          />
+        ),
+      });
     if (p.interface?.privacyPolicyUrl)
       rows.push({
         label: t("plugins.detail.label.privacy"),
@@ -1213,17 +1214,6 @@ export function PluginResourceDetailPage({
     else onTryInChat?.();
   };
 
-  const pluginLogoSource =
-    effectiveDetail.kind === "plugin"
-      ? (effectiveDetail.plugin.interface?.logoUrl ??
-        effectiveDetail.plugin.interface?.logo ??
-        effectiveDetail.plugin.interface?.logoUrlDark ??
-        effectiveDetail.plugin.interface?.logoDark ??
-        undefined)
-      : undefined;
-  const pluginLogo = pluginLogoSource
-    ? resolvePluginArtworkUrl({ src: pluginLogoSource, cwd: artworkCwd })
-    : undefined;
   const isPendingPluginDetail =
     effectiveDetail.kind === "plugin" && pluginDetailLoading && !pluginDetail;
 
@@ -1292,12 +1282,12 @@ export function PluginResourceDetailPage({
         >
           <header className="flex flex-col gap-4 px-2" data-testid="plugin-detail-header">
             <div className="flex" data-testid="plugin-detail-artwork">
-              {effectiveDetail.kind === "plugin" && isMossOfficialPlugin(effectiveDetail.plugin) ? (
+              {effectiveDetail.kind === "plugin" ? (
                 <PluginLibraryDetailIconBox>
-                  <MossLogo className="size-8" />
+                  <PluginArtwork plugin={effectiveDetail.plugin} artworkCwd={artworkCwd} large />
                 </PluginLibraryDetailIconBox>
               ) : (
-                <PluginDetailArtwork logo={pluginLogo} title={title} FallbackIcon={Icon} />
+                <PluginDetailArtwork FallbackIcon={Icon} />
               )}
             </div>
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
@@ -1512,36 +1502,10 @@ export function PluginResourceDetailPage({
   );
 }
 
-function PluginDetailArtwork({
-  logo,
-  title,
-  FallbackIcon,
-}: {
-  logo?: string | undefined;
-  title: string;
-  FallbackIcon: ReturnType<typeof detailIcon>;
-}) {
-  const [failedLogo, setFailedLogo] = useState<string | null>(null);
-  const [loadedLogo, setLoadedLogo] = useState<string | null>(null);
-  const logoFailed = logo !== undefined && failedLogo === logo;
-  const logoLoaded = logo !== undefined && loadedLogo === logo && !logoFailed;
-
+function PluginDetailArtwork({ FallbackIcon }: { FallbackIcon: ReturnType<typeof detailIcon> }) {
   return (
     <PluginLibraryDetailIconBox>
-      {!logo || !logoLoaded ? <FallbackIcon className="size-8 text-muted-foreground" /> : null}
-      {logo && !logoFailed ? (
-        <img
-          src={logo}
-          alt={title}
-          className={
-            logoLoaded
-              ? "size-full object-contain"
-              : "pointer-events-none absolute inset-0 size-full object-contain opacity-0"
-          }
-          onLoad={() => setLoadedLogo(logo)}
-          onError={() => setFailedLogo(logo)}
-        />
-      ) : null}
+      <FallbackIcon className="size-8 text-muted-foreground" />
     </PluginLibraryDetailIconBox>
   );
 }

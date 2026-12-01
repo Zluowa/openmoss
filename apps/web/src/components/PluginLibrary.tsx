@@ -48,12 +48,6 @@ import { useStore } from "~/store";
 import { useMossImagesAccountBoundary } from "~/lib/mossImagesAccountBoundary";
 import { mossAppsErrorMessage } from "~/lib/mossAppsCopy";
 import { translateZhCnPresentationText } from "~/localization/zhCN";
-import {
-  type BrandArtwork,
-  KNOWN_BRAND_ARTWORK,
-  normalizeBrandKey,
-  readableBrandColor,
-} from "~/lib/brandIcons";
 import { isMossProtectedSourceInstanceId } from "~/components/chat/providerAccountSources";
 import {
   MossCustomizeInstalledRowsContext,
@@ -137,7 +131,6 @@ import {
   EllipsisIcon,
   FolderIcon,
   MessageCircleIcon,
-  PluginIcon,
   Trash2,
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
@@ -193,7 +186,10 @@ import {
 } from "./pluginAuthOnboarding";
 import {
   PluginLibraryAddMenu,
+  PluginArtwork,
+  PluginArtworkImage,
   PluginLibraryCardIconBox,
+  resolvePluginLogo,
   PluginLibraryExpandRow,
   PluginLibraryHeader,
   PluginLibraryHeaderActions,
@@ -255,7 +251,12 @@ import {
   mossAppSlugFromPluginId,
 } from "~/lib/mossAppsPlugins";
 import { isMossDeveloperPluginInstalled } from "@moss/shared/mossDeveloperPlugin";
-import { isMossGuidePluginInstalled } from "@moss/shared/mossGuidePlugin";
+import {
+  isMossGuidePluginInstalled,
+  MOSS_GUIDE_PLUGIN_ID,
+  MOSS_GUIDE_PLUGIN_NAME,
+} from "@moss/shared/mossGuidePlugin";
+import { mossOwnSkillPluginName } from "~/lib/mossMediaPluginPresentation";
 import {
   isMossDeveloperPlugin,
   isMossOfficialFallbackBuiltinPlugin,
@@ -270,7 +271,6 @@ import {
   mossOfficialSkillPreview,
   nextOfficialPluginsUninstalled,
 } from "~/lib/mossGuidePluginPresentation";
-import { MossLogo } from "./MossLogo";
 import { PluginLibraryImportDialog } from "./PluginLibraryImportDialog";
 import {
   resolvePluginDetailRouteViewState,
@@ -632,7 +632,6 @@ export function usePluginAppConnectionFailureToast(): (cause: unknown) => void {
 // Codex skills browse groups every skill into one of two scope tabs: Personal
 // (user-owned skills) and System (everything provided by an engine, repo, or
 // admin). See Helios shot 14.
-type SkillScopeGroup = ReturnType<typeof skillScopeGroup>;
 
 // The primary lane is Codex's local catalog: the curated, bundled and runtime
 // marketplaces plus every marketplace the user added (~80ms). Codex's default
@@ -765,64 +764,6 @@ function resolvePluginAccent(plugin: ProviderPluginDescriptor): string | undefin
   return plugin.interface?.brandColor?.trim() || undefined;
 }
 
-function resolvePluginLogo(plugin: ProviderPluginDescriptor): string | undefined {
-  return (
-    plugin.interface?.logoUrl?.trim() ||
-    plugin.interface?.logo?.trim() ||
-    plugin.interface?.logoUrlDark?.trim() ||
-    plugin.interface?.logoDark?.trim() ||
-    undefined
-  );
-}
-
-function resolvePluginBrand(plugin: ProviderPluginDescriptor): BrandArtwork | undefined {
-  const candidates = [
-    plugin.interface?.composerIcon,
-    plugin.interface?.displayName,
-    plugin.name,
-  ].map(normalizeBrandKey);
-
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const knownBrand = KNOWN_BRAND_ARTWORK[candidate];
-    if (knownBrand) return knownBrand;
-  }
-
-  return undefined;
-}
-
-// ── Icon glyphs ────────────────────────────────────────────────────────────
-// Codex Desktop renders every card icon inside a 40×40 bordered, transparent
-// box with a muted glyph (see the restored `InstalledSkillCard`). Plugins keep
-// their own brand logo/color when the marketplace provides one.
-
-function GlyphArtworkImage({
-  src,
-  loaded,
-  onLoad,
-  onError,
-}: {
-  src: string;
-  loaded: boolean;
-  onLoad: () => void;
-  onError: () => void;
-}) {
-  return (
-    <img
-      src={src}
-      alt=""
-      className={
-        loaded
-          ? "size-full rounded-[2px] object-contain"
-          : "pointer-events-none absolute inset-0 size-full rounded-[2px] object-contain opacity-0"
-      }
-      loading="lazy"
-      onLoad={onLoad}
-      onError={onError}
-    />
-  );
-}
-
 /** The Codex card icon box: `h-10 w-10 rounded-lg border bg-transparent`. */
 function PluginGlyph({
   plugin,
@@ -834,72 +775,49 @@ function PluginGlyph({
   artworkCwd?: string | undefined;
 }) {
   const accent = resolvePluginAccent(plugin);
-  const rawLogo = resolvePluginLogo(plugin);
-  const logo = rawLogo ? resolvePluginArtworkUrl({ src: rawLogo, cwd: artworkCwd }) : undefined;
-  const brand = resolvePluginBrand(plugin);
-  // Remembered per address: a plugin whose files just arrived swaps a missing
-  // mirror icon for its own, which must get its chance to load.
-  const [failedLogo, setFailedLogo] = useState<string | null>(null);
-  const [loadedLogo, setLoadedLogo] = useState<string | null>(null);
-  const logoFailed = logo !== undefined && failedLogo === logo;
-  const logoLoaded = logo !== undefined && loadedLogo === logo && !logoFailed;
-
-  const wrapArtwork = (artwork: ReactNode) =>
-    installed ? (
-      <span
-        className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border-[0.5px] border-border bg-background shadow-lg"
-        style={accent ? { boxShadow: `0 0 0 0.5px ${accent}25` } : undefined}
-      >
-        {artwork}
-      </span>
-    ) : (
-      <PluginLibraryCardIconBox
-        style={accent ? { boxShadow: `0 0 0 0.5px ${accent}25` } : undefined}
-      >
-        {artwork}
-      </PluginLibraryCardIconBox>
-    );
-
-  if (isMossOfficialPlugin(plugin)) {
-    return wrapArtwork(<MossLogo className="size-6" />);
-  }
-
-  const fallbackArtwork = brand
-    ? (() => {
-        const BrandIcon = brand.icon;
-        return (
-          <BrandIcon
-            aria-hidden="true"
-            className="size-5"
-            style={{ color: readableBrandColor(brand.color) ?? "var(--foreground)" }}
-          />
-        );
-      })()
-    : (() => {
-        const Icon = resolveResourceIcon(
-          plugin.interface?.displayName ?? plugin.name,
-          plugin.interface?.shortDescription ?? plugin.interface?.longDescription,
-          PluginIcon,
-        );
-        return <Icon aria-hidden="true" className="size-5 text-muted-foreground" />;
-      })();
-
-  return wrapArtwork(
-    <>
-      {!logo || !logoLoaded ? fallbackArtwork : null}
-      {logo && !logoFailed ? (
-        <GlyphArtworkImage
-          src={logo}
-          loaded={logoLoaded}
-          onLoad={() => setLoadedLogo(logo)}
-          onError={() => setFailedLogo(logo)}
-        />
-      ) : null}
-    </>,
+  const style = accent ? { boxShadow: `0 0 0 0.5px ${accent}25` } : undefined;
+  const artwork = <PluginArtwork plugin={plugin} artworkCwd={artworkCwd} />;
+  return installed ? (
+    <span
+      className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border-[0.5px] border-border bg-background shadow-lg"
+      style={style}
+    >
+      {artwork}
+    </span>
+  ) : (
+    <PluginLibraryCardIconBox style={style}>{artwork}</PluginLibraryCardIconBox>
   );
 }
 
 function SkillGlyph({
+  skill,
+  artworkCwd,
+}: {
+  skill: ProviderSkillDescriptor;
+  artworkCwd?: string | undefined;
+}) {
+  // Moss's own skill wears its plugin's mark, as the plugin does in the catalog.
+  const mossPluginName = mossOwnSkillPluginName(skill);
+  if (mossPluginName) {
+    return (
+      <PluginLibraryCardIconBox>
+        <PluginArtwork
+          plugin={{
+            id:
+              mossPluginName === MOSS_GUIDE_PLUGIN_NAME
+                ? MOSS_GUIDE_PLUGIN_ID
+                : `${mossPluginName}@moss-bundled`,
+            name: mossPluginName,
+            interface: null,
+          }}
+        />
+      </PluginLibraryCardIconBox>
+    );
+  }
+  return <SkillOwnGlyph skill={skill} artworkCwd={artworkCwd} />;
+}
+
+function SkillOwnGlyph({
   skill,
   artworkCwd,
 }: {
@@ -924,7 +842,7 @@ function SkillGlyph({
         <Icon aria-hidden="true" className="size-5 text-muted-foreground" />
       ) : null}
       {icon && !iconFailed ? (
-        <GlyphArtworkImage
+        <PluginArtworkImage
           src={icon}
           loaded={iconLoaded}
           onLoad={() => setLoadedIcon(icon)}
@@ -1481,7 +1399,6 @@ export function PluginLibrary({
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     initialEntrySnapshot?.selectedSectionId ?? null,
   );
-  const [skillScope, setSkillScope] = useState<SkillScopeGroup>("personal");
   const [detail, setDetail] = useState<ResourceDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [addMarketplaceOpen, setAddMarketplaceOpen] = useState(false);
@@ -2201,6 +2118,13 @@ export function PluginLibrary({
   const pluginMarketplaceLoadErrors = pluginLoadErrors.filter(
     (error) => !isProviderPluginListingLoadError(error),
   );
+  // The line names what is out of reach: Moss's app catalog, not 「应用」 in general.
+  const mossAppCatalogWarning = (error: unknown) => {
+    const message = mossAppsErrorMessage(error, locale);
+    return message === t("apps.error.unavailable")
+      ? t("plugins.warning.appCatalogUnreachable")
+      : message;
+  };
   const pluginRemoteSyncCauses = [
     primaryPluginsQuery.data?.remoteSyncError,
     workspacePluginsData?.remoteSyncError,
@@ -2210,7 +2134,7 @@ export function PluginLibrary({
     pluginLibraryErrorMessage(sharedPluginsQuery.error),
     pluginLibraryErrorMessage(createdPluginsQuery.error),
     pluginLibraryErrorMessage(directoryPluginsQuery.error),
-    mossAppCatalogQuery.error ? mossAppsErrorMessage(mossAppCatalogQuery.error, locale) : null,
+    mossAppCatalogQuery.error ? mossAppCatalogWarning(mossAppCatalogQuery.error) : null,
     ...[...pluginLoadErrors, ...(directoryPluginsData?.marketplaceLoadErrors ?? [])]
       .filter(isProviderPluginListingLoadError)
       .filter((error) => !(signedOutOfMoss && isSignInRequiredPluginListingError(error)))
@@ -2604,15 +2528,6 @@ export function PluginLibrary({
     [standaloneSkills],
   );
 
-  // Codex skills browse (Helios shot 14): a "Personal / System" scope tab pair
-  // filters the lower list; the Installed grid above always shows every
-  // discovered skill. Skills use their own scope grouping instead of the
-  // plugin source buckets.
-  const scopedSkills = useMemo(
-    () => filteredSkills.filter((skill) => skillScopeGroup(skill) === skillScope),
-    [filteredSkills, skillScope],
-  );
-
   const pluginDirectorySections = useMemo(
     () =>
       sectionCodexPluginDirectory({
@@ -2634,10 +2549,22 @@ export function PluginLibrary({
     [pluginDirectorySections, t],
   );
 
-  const visiblePluginDirectorySections = useMemo(
-    () => filterPluginDirectorySections(pluginDirectorySections, selectedSectionId),
-    [pluginDirectorySections, selectedSectionId],
-  );
+  const visiblePluginDirectorySections = useMemo(() => {
+    const sections = filterPluginDirectorySections(pluginDirectorySections, selectedSectionId);
+    if (selectedSectionId !== null) return sections;
+    // The overview lists a plugin once: a popular plugin is not repeated under its category,
+    // whose own page still lists it.
+    const seen = new Set<string>();
+    return sections.flatMap((section) => {
+      const entries = section.entries.filter((entry) => {
+        const key = pluginEntryKey(entry);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      return entries.length > 0 ? [{ ...section, entries }] : [];
+    });
+  }, [pluginDirectorySections, selectedSectionId]);
   // A selected section is Codex's category page ("Popular", "Productivity"):
   // the page title becomes the category and the top bar gains a breadcrumb.
   const selectedPluginSection =
@@ -3589,10 +3516,23 @@ export function PluginLibrary({
             }),
           });
           setConfirmUninstall(null);
-          setDetailOpen(false);
           if (resource.kind === "plugin") {
-            setDetail(null);
-            returnFromPluginDetail();
+            // The person stays where they were: an open plugin page now offers 安装 again.
+            setDetail((current) =>
+              current?.kind === "plugin" && current.plugin.id === resource.plugin.id
+                ? {
+                    ...current,
+                    plugin: {
+                      ...current.plugin,
+                      installed: false,
+                      enabled: false,
+                      installPolicy: "AVAILABLE",
+                    },
+                  }
+                : current,
+            );
+          } else {
+            setDetailOpen(false);
           }
         } else {
           toastManager.add({ type: "error", title: t("plugins.toast.nothingToUninstall") });
@@ -4640,10 +4580,7 @@ export function PluginLibrary({
                               retrying={skillsQuery.isFetching}
                               onRetry={refetchSkills}
                               installedSkills={filteredSkills}
-                              skills={scopedSkills}
                               artworkCwd={discoveryCwd ?? undefined}
-                              skillScope={skillScope}
-                              onSkillScopeChange={setSkillScope}
                               activeSearchResultId={activeSearchResultId}
                               disabledSkillNames={disabledSkillNames}
                               onOpen={(skill) => openDetail({ kind: "skill", skill })}
@@ -5152,9 +5089,6 @@ function SkillsGrid({
   retrying,
   onRetry,
   installedSkills,
-  skills,
-  skillScope,
-  onSkillScopeChange,
   activeSearchResultId,
   disabledSkillNames,
   onOpen,
@@ -5168,9 +5102,6 @@ function SkillsGrid({
   retrying: boolean;
   onRetry: () => void;
   installedSkills: ReadonlyArray<ProviderSkillDescriptor>;
-  skills: ReadonlyArray<ProviderSkillDescriptor>;
-  skillScope: SkillScopeGroup;
-  onSkillScopeChange: (scope: SkillScopeGroup) => void;
   activeSearchResultId: string | null;
   disabledSkillNames: ReadonlySet<string>;
   onOpen: (skill: ProviderSkillDescriptor) => void;
@@ -5228,38 +5159,12 @@ function SkillsGrid({
       />
     );
   };
-  const scopeTabs: ReadonlyArray<{ id: SkillScopeGroup; label: string }> = [
-    { id: "personal", label: t("plugins.source.personal") },
-    { id: "system", label: t("plugins.scope.system") },
-  ];
+  // One list: every installed skill once, the person's own and the system's together.
   return (
-    <>
-      {/* Codex skills browse: every installed skill under a hairline heading,
-          then Personal · System scope pills over the matching list. Both lists
-          preview a few rows and expand in place. */}
-      <section className="flex flex-col gap-3" data-testid="skills-installed-grid">
-        <PluginLibrarySectionHeader title={t("plugins.action.installed")} divided />
-        <CappedSkillGrid skills={installedSkills} renderRow={renderSkillRow} resetKey="installed" />
-      </section>
-      <section className="flex flex-col gap-3">
-        <PluginLibraryPillTabs
-          ariaLabel={t("plugins.sourceAria")}
-          testId="skills-scope-tabs"
-          tabs={scopeTabs}
-          selected={skillScope}
-          onSelect={onSkillScopeChange}
-        />
-        {skills.length > 0 ? (
-          <div data-testid="skills-scoped-grid">
-            <CappedSkillGrid skills={skills} renderRow={renderSkillRow} resetKey={skillScope} />
-          </div>
-        ) : (
-          <p className="text-ui-lg leading-5 text-muted-foreground">
-            {t("plugins.empty.noSkillsInScope")}
-          </p>
-        )}
-      </section>
-    </>
+    <section className="flex flex-col gap-3" data-testid="skills-installed-grid">
+      <PluginLibrarySectionHeader title={t("plugins.action.installed")} divided />
+      <CappedSkillGrid skills={installedSkills} renderRow={renderSkillRow} resetKey="installed" />
+    </section>
   );
 }
 
@@ -5276,15 +5181,16 @@ function CappedSkillGrid({
   renderRow: (skill: ProviderSkillDescriptor) => ReactNode;
   resetKey: string;
 }) {
-  const { format, t } = useTranslation();
+  const { format, locale, t } = useTranslation();
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const expanded = expandedKey === resetKey;
   const hidden = skills.slice(SKILL_LIST_PREVIEW_COUNT);
   const visible = expanded ? skills : skills.slice(0, SKILL_LIST_PREVIEW_COUNT);
-  const hiddenNames = hidden
-    .slice(0, 2)
-    .map((skill) => skill.interface?.displayName ?? skill.name)
-    .join(", ");
+  // Names a person reads: a skill's display name, never its id; a list of ids is a count.
+  const shownNames = hidden
+    .flatMap((skill) => (skill.interface?.displayName ? [skill.interface.displayName] : []))
+    .slice(0, 2);
+  const hiddenNames = shownNames.join(locale === "zh-CN" ? "、" : ", ");
   return (
     <div className="flex flex-col">
       <PluginLibraryTwoColumnGrid>{visible.map(renderRow)}</PluginLibraryTwoColumnGrid>
@@ -5292,12 +5198,14 @@ function CappedSkillGrid({
         <PluginLibraryExpandRow
           expanded={expanded}
           collapsedLabel={
-            hidden.length > 2
-              ? format("plugins.section.seeMoreCount", {
-                  names: hiddenNames,
-                  count: hidden.length - 2,
-                })
-              : format("plugins.section.seeMore", { names: hiddenNames })
+            shownNames.length === 0
+              ? format("plugins.section.seeMoreOnly", { count: hidden.length })
+              : hidden.length > shownNames.length
+                ? format("plugins.section.seeMoreCount", {
+                    names: hiddenNames,
+                    count: hidden.length - shownNames.length,
+                  })
+                : format("plugins.section.seeMore", { names: hiddenNames })
           }
           expandedLabel={t("plugins.section.showLess")}
           onToggle={() => setExpandedKey(expanded ? null : resetKey)}

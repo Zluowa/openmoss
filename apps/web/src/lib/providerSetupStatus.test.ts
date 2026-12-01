@@ -50,16 +50,14 @@ describe("providerSetupStatusLabel", () => {
 
 describe("providerAccountStatusSummary", () => {
   it.each([
-    [undefined, true, "idle", "Checking account status"],
-    [connected, false, "idle", "Disabled"],
-    [{ ...connected, available: false, status: "error" }, true, "error", "Unavailable"],
+    [undefined, true, "idle", "Checking…"],
+    [connected, false, "idle", "Not enabled"],
+    [{ ...connected, available: false, status: "error" }, true, "error", "Can't start"],
     [{ ...connected, authStatus: "unauthenticated" }, true, "warning", "Not signed in"],
-    [{ ...connected, status: "error" }, true, "error", "Unavailable"],
+    [{ ...connected, status: "error" }, true, "error", "Can't start"],
     [{ ...connected, status: "warning" }, true, "warning", "Needs attention"],
-    [connected, true, "ready", "Authenticated"],
-    [{ ...connected, authLabel: "ChatGPT Pro" }, true, "ready", "Authenticated · ChatGPT Pro"],
-    [{ ...connected, authType: "apiKey" }, true, "ready", "Authenticated · apiKey"],
-    [{ ...connected, authStatus: "unknown" }, true, "ready", "Available"],
+    [connected, true, "ready", "Connected"],
+    [{ ...connected, authStatus: "unknown" }, true, "ready", "Connected"],
   ] as const)("titles an account row: %s enabled=%s", (status, enabled, tone, headline) => {
     expect(providerAccountStatusSummary({ status, enabled })).toMatchObject({ tone, headline });
   });
@@ -67,7 +65,7 @@ describe("providerAccountStatusSummary", () => {
   it("lets the local switch win over a stale healthy status", () => {
     expect(providerAccountStatusSummary({ status: connected, enabled: false })).toEqual({
       tone: "idle",
-      headline: "Disabled",
+      headline: "Not enabled",
       detail: null,
     });
   });

@@ -6796,10 +6796,12 @@ body[data-moss-theme-skin-drag="patternOpacity"] .moss-theme-skin-slider-handle 
 
 /* Notices (toast.tsx): over the sidebar's foot while the chat sidebar is open. While it is
    closed nothing at the bottom is free (the composer reaches the rail), so they sit in the
-   title bar band after the window's navigation buttons, clear of the conversation. */
+   title bar band after the window's navigation buttons, clear of the conversation. The
+   stack is anchored at its bottom, so the line sits one notice below the band's top: the
+   notice hangs down into the window instead of rising above it. */
 body:has(.app-rail-panel [data-slot="sidebar"][data-state="collapsed"])
   [data-slot="toast-viewport"][data-position="bottom-left"] {
-  top: 4px;
+  top: calc(4px + var(--toast-frontmost-height, 0px));
   bottom: auto;
   left: 124px;
 }

@@ -88,8 +88,15 @@ export function mossMediaModelName(modelId: string, locale: "en" | "zhCN" = "zhC
   return MOSS_MEDIA_MODEL_NAMES[modelId]?.[locale] ?? modelId;
 }
 
-const IMAGE_PROMPT = { en: "Generate an image: ", zhCN: "生成一张图片：" } as const;
-const VIDEO_PROMPT = { en: "Generate a video: ", zhCN: "生成一段视频：" } as const;
+// Whole requests: the plugin page shows them as examples a person can send as they are.
+const IMAGE_PROMPT = {
+  en: "Generate an illustration of a quiet seaside town at sunset",
+  zhCN: "生成一张夕阳下安静海边小镇的插画",
+} as const;
+const VIDEO_PROMPT = {
+  en: "Generate a short video of waves rolling onto a beach at dawn",
+  zhCN: "生成一段清晨海浪拍上沙滩的短视频",
+} as const;
 
 /** Joins Chinese text and a Latin brand with the customary space between them. */
 export function joinZhText(...parts: readonly string[]): string {

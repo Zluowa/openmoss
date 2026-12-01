@@ -1399,8 +1399,8 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Reset provider tools to default": "将服务商工具重置为默认值",
   "Review provider versions and update tools. Open a row only when you need binary overrides.":
     "检查服务商版本并更新工具。仅在需要二进制路径覆盖时展开条目。",
-  "Codex binary path": "Codex 二进制路径",
-  "CODEX_HOME path": "CODEX_HOME 路径",
+  "Codex binary path": "Codex 程序位置",
+  "CODEX_HOME path": "Codex 数据文件夹",
   "Optional custom Codex home and config directory.": "可选的自定义 Codex 主目录和配置目录。",
   "Show Codex in the provider picker": "在服务商选择器中显示 Codex",
   "Show Claude in the provider picker": "在服务商选择器中显示 Claude",
@@ -2062,7 +2062,7 @@ export function translateZhCnPresentationText(value: string): string {
   const useColorMatch = /^Use (#[0-9a-fA-F]{6})$/.exec(value);
   if (useColorMatch) return `使用颜色 ${useColorMatch[1]}`;
   const providerBinaryPathMatch = /^(.+) binary path$/.exec(value);
-  if (providerBinaryPathMatch) return `${providerBinaryPathMatch[1]} 二进制路径`;
+  if (providerBinaryPathMatch) return `${providerBinaryPathMatch[1]} 程序位置`;
   const serverUrlMatch = /^(.+) server URL$/.exec(value);
   if (serverUrlMatch) return `${serverUrlMatch[1]} 服务器 URL`;
   const serverPasswordMatch = /^(.+) server password$/.exec(value);

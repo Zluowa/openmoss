@@ -227,8 +227,6 @@ describe("translateMoss", () => {
     expect(translateMoss("zh-CN", "plugins.source.moss")).toBe("公开");
     expect(translateMoss("zh-CN", "plugins.manage.title")).toBe("插件");
     expect(translateMoss("zh-CN", "plugins.search.plugins")).toBe("搜索插件");
-    expect(translateMoss("en", "plugins.manage.tab.mcps")).toBe("MCPs");
-    expect(translateMoss("zh-CN", "plugins.manage.tab.mcps")).toBe("MCP");
     expect(formatMossTranslation("en", "plugins.manage.openAppTools", { name: "Gmail" })).toBe(
       "Open Gmail tools",
     );

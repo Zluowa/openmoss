@@ -11,6 +11,7 @@ import type { CSSProperties } from "react";
 import { normalizeProviderAccentColor } from "~/lib/providerInstancePresentation";
 import { cn } from "~/lib/utils";
 
+import { MossLogo } from "./MossLogo";
 import { ProviderIcon } from "./ProviderIcon";
 
 /**
@@ -46,6 +47,8 @@ export function ProviderAccountAvatar(props: {
   provider: ProviderKind;
   accentColor?: string | undefined;
   size?: "sm" | "md";
+  /** A Moss account: the Moss mark, not the agent's. */
+  moss?: boolean;
   className?: string;
 }) {
   const accentColor = normalizeProviderAccentColor(props.accentColor);
@@ -62,7 +65,11 @@ export function ProviderAccountAvatar(props: {
       )}
       style={accentColor ? ({ "--account-accent": accentColor } as CSSProperties) : undefined}
     >
-      <ProviderIcon provider={props.provider} className={size === "md" ? "size-4" : "size-4"} />
+      {props.moss ? (
+        <MossLogo className="size-4" />
+      ) : (
+        <ProviderIcon provider={props.provider} className="size-4" />
+      )}
     </span>
   );
 }

@@ -1,8 +1,12 @@
 import type { MossAppsAvailability } from "@moss/contracts";
 import { useTranslation } from "~/localization";
+import { Alert, AlertAction, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 
-/** Account scope stays beside the Apps catalog; no provider setup details. */
+/**
+ * Account scope stays beside the Apps catalog, in the one in-page notice: a short line that names
+ * what is out of reach, with at most one action. No provider setup details.
+ */
 export function MossAppsAccountNotice({
   availability,
   onAction,
@@ -13,11 +17,8 @@ export function MossAppsAccountNotice({
   const { t } = useTranslation();
   if (availability === "ready") return null;
   return (
-    <div
-      className="flex items-center justify-between gap-3 text-ui-xs text-muted-foreground"
-      data-testid="moss-apps-account-notice"
-    >
-      <p>
+    <Alert size="sm" role="status" data-testid="moss-apps-account-notice">
+      <AlertTitle className="font-normal">
         {t(
           availability === "authentication-required"
             ? "apps.error.login"
@@ -25,22 +26,24 @@ export function MossAppsAccountNotice({
               ? "apps.error.loginAccount"
               : availability === "unconfigured"
                 ? "apps.error.unconfigured"
-                : "apps.error.unavailable",
+                : "plugins.warning.appCatalogUnreachable",
         )}
-      </p>
+      </AlertTitle>
       {/* Nothing to retry or sign in to while Moss Apps is not offered (a gateway without the
           Apps module answers that way too): one calm line, no button. */}
       {availability !== "unconfigured" ? (
-        <Button variant="ghost" size="xs" onClick={onAction}>
-          {t(
-            availability === "authentication-required"
-              ? "sidebar.accountMenu.signIn"
-              : availability === "login-account-required"
-                ? "sidebar.accountMenu.chooseAccount"
-                : "apps.connect.retry",
-          )}
-        </Button>
+        <AlertAction>
+          <Button variant="ghost" size="xs" onClick={onAction}>
+            {t(
+              availability === "authentication-required"
+                ? "sidebar.accountMenu.signIn"
+                : availability === "login-account-required"
+                  ? "sidebar.accountMenu.chooseAccount"
+                  : "apps.connect.retry",
+            )}
+          </Button>
+        </AlertAction>
       ) : null}
-    </div>
+    </Alert>
   );
 }

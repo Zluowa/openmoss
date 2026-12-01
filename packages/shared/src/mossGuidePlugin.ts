@@ -84,8 +84,7 @@ export const MOSS_GUIDE_PLUGIN_COPY: {
 } = {
   en: {
     displayName: "Moss Guide",
-    shortDescription:
-      "Teach every agent Moss's capabilities, visual-first skills, and proactive plugin suggestions",
+    shortDescription: "Helps every agent use Moss well and suggest the right plugins",
     longDescription:
       "A non-intrusive, uninstallable official guide plugin. It helps any AI CLI inside Moss understand Moss's full capabilities and boundaries, prefer clear visuals and delightful interactive results over walls of text, and proactively search and recommend installable plugins with one-click OAuth/key setup.",
     category: "Productivity",
@@ -103,8 +102,7 @@ export const MOSS_GUIDE_PLUGIN_COPY: {
   },
   zhCN: {
     displayName: "Moss 使用手册",
-    shortDescription:
-      "让智能体了解 Moss 能力边界，主动使用可视化技能并按需推荐可一键绑定安装的插件",
+    shortDescription: "让智能体更懂 Moss，需要时推荐合适的插件",
     longDescription:
       "一个即插即用、可随时卸载的官方引导插件。安装后，Moss 里的所有智能体 CLI 都能清楚知道 Moss 的完整能力边界与内置工具，在合适的时候主动用图表、卡片、小应用或画布等可视化方式交付「小惊喜」，并在需要外部服务时主动搜索并弹出可一键授权绑定的插件卡片。",
     category: "Productivity",
@@ -132,8 +130,8 @@ export const MOSS_GUIDE_SKILLS: readonly MossGuidePluginSkillSpec[] = [
       zhCN: "Moss 全局使用手册",
     },
     shortDescription: {
-      en: "Capability boundaries, visual-first rules, and built-in guide index",
-      zhCN: "能力边界地图、可视化优先策略与内置技能索引",
+      en: "What Moss can do and how to use it well",
+      zhCN: "Moss 能做什么、怎么用好",
     },
     body: `# Moss 使用手册（能力边界、可视化优先与主动引导）
 
@@ -210,8 +208,8 @@ export const MOSS_GUIDE_SKILLS: readonly MossGuidePluginSkillSpec[] = [
       zhCN: "主动插件发现与推荐",
     },
     shortDescription: {
-      en: "Search Moss plugins and present 1-click install & auth cards in chat",
-      zhCN: "识别外部服务需求，搜索并弹出可一键授权绑定的插件卡片",
+      en: "Suggests a plugin when a task needs another app",
+      zhCN: "任务需要别的应用时，推荐合适的插件",
     },
     body: `# 主动插件发现与一键授权推荐
 

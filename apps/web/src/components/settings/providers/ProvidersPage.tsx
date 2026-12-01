@@ -3,7 +3,7 @@ import { Button } from "~/components/ui/button";
 import { PageHeader } from "~/components/ui/page-header";
 import { Spinner } from "~/components/ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
-import { ChevronLeftIcon, PlusIcon, RefreshCwIcon } from "~/lib/icons";
+import { ChevronLeftIcon, PlusIcon, RefreshCwIcon, ResetIcon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
 
 /**
@@ -16,6 +16,8 @@ export function ProvidersPage(props: {
   readonly refreshing: boolean;
   readonly onRefresh: () => void;
   readonly onAddProvider: () => void;
+  /** Set on a detail page whose settings differ from the defaults; the page-top 恢复默认. */
+  readonly onRestoreDefaults: (() => void) | null;
   readonly children: ReactNode;
 }) {
   const { locale, t } = useTranslation();
@@ -84,6 +86,16 @@ export function ProvidersPage(props: {
                 {isZh ? "添加服务商" : "Add provider"}
               </Button>
             </>
+          ) : props.onRestoreDefaults ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="shrink-0 text-muted-foreground"
+              onClick={props.onRestoreDefaults}
+            >
+              <ResetIcon className="size-4" />
+              {t("settings.dialog.restoreDefaults")}
+            </Button>
           ) : null
         }
       />

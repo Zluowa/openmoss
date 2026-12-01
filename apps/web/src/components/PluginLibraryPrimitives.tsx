@@ -17,7 +17,17 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import type { ProviderPluginDescriptor } from "@moss/contracts";
+import {
+  type BrandArtwork,
+  KNOWN_BRAND_ARTWORK,
+  normalizeBrandKey,
+  readableBrandColor,
+} from "~/lib/brandIcons";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
+import { resolvePluginArtworkUrl } from "~/lib/localImageUrls";
+import { isMossOfficialPlugin } from "~/lib/mossGuidePluginPresentation";
+import { resolveResourceIcon } from "~/lib/resourceIcon";
 
 import {
   AppsIcon,
@@ -36,6 +46,7 @@ import {
 import { useTranslation } from "~/localization";
 import { cn } from "~/lib/utils";
 import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
+import { MossLogo } from "./MossLogo";
 import { Button } from "./ui/button";
 import { IconButton } from "./ui/icon-button";
 import { ListRow } from "./ui/list-row";
@@ -598,6 +609,125 @@ export function PluginLibrarySectionHeader({
     </SectionLabel>
   );
   return divided ? <div className="border-b border-border/60 pb-3">{label}</div> : label;
+}
+
+/** What a plugin's mark is drawn from. */
+type PluginMarkSource = Pick<ProviderPluginDescriptor, "id" | "name" | "interface">;
+
+export function resolvePluginLogo(plugin: PluginMarkSource): string | undefined {
+  return (
+    plugin.interface?.logoUrl?.trim() ||
+    plugin.interface?.logo?.trim() ||
+    plugin.interface?.logoUrlDark?.trim() ||
+    plugin.interface?.logoDark?.trim() ||
+    undefined
+  );
+}
+
+function resolvePluginBrand(plugin: PluginMarkSource): BrandArtwork | undefined {
+  const candidates = [
+    plugin.interface?.composerIcon,
+    plugin.interface?.displayName,
+    plugin.name,
+  ].map(normalizeBrandKey);
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const knownBrand = KNOWN_BRAND_ARTWORK[candidate];
+    if (knownBrand) return knownBrand;
+  }
+  return undefined;
+}
+
+/** An artwork image that stays hidden until it loads, so a broken address never shows. */
+export function PluginArtworkImage({
+  src,
+  loaded,
+  onLoad,
+  onError,
+}: {
+  src: string;
+  loaded: boolean;
+  onLoad: () => void;
+  onError: () => void;
+}) {
+  return (
+    <img
+      src={src}
+      alt=""
+      className={
+        loaded
+          ? "size-full rounded-[2px] object-contain"
+          : "pointer-events-none absolute inset-0 size-full rounded-[2px] object-contain opacity-0"
+      }
+      loading="lazy"
+      onLoad={onLoad}
+      onError={onError}
+    />
+  );
+}
+
+/**
+ * A plugin's own mark, drawn the same in the catalog, the settings list and its page: the Moss
+ * mark for Moss's plugins, else its logo, else its brand glyph, else a glyph for what it does,
+ * and the generic puzzle only when nothing names it. The caller draws the box around it.
+ */
+export function PluginArtwork({
+  plugin,
+  artworkCwd,
+  large = false,
+}: {
+  readonly plugin: PluginMarkSource;
+  readonly artworkCwd?: string | undefined;
+  /** The detail page's bigger box. */
+  readonly large?: boolean | undefined;
+}) {
+  const rawLogo = resolvePluginLogo(plugin);
+  const logo = rawLogo ? resolvePluginArtworkUrl({ src: rawLogo, cwd: artworkCwd }) : undefined;
+  // Remembered per address: a plugin whose files just arrived swaps a missing
+  // mirror icon for its own, which must get its chance to load.
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const [loadedLogo, setLoadedLogo] = useState<string | null>(null);
+  const logoFailed = logo !== undefined && failedLogo === logo;
+  const logoLoaded = logo !== undefined && loadedLogo === logo && !logoFailed;
+
+  if (isMossOfficialPlugin(plugin)) {
+    return <MossLogo className={large ? "size-8" : "size-6"} />;
+  }
+  const glyphClassName = large ? "size-8" : "size-5";
+  const brand = resolvePluginBrand(plugin);
+  let fallbackArtwork: ReactNode;
+  if (brand) {
+    const BrandIcon = brand.icon;
+    fallbackArtwork = (
+      <BrandIcon
+        aria-hidden="true"
+        className={glyphClassName}
+        style={{ color: readableBrandColor(brand.color) ?? "var(--foreground)" }}
+      />
+    );
+  } else {
+    const Icon = resolveResourceIcon(
+      plugin.interface?.displayName ?? plugin.name,
+      plugin.interface?.shortDescription ?? plugin.interface?.longDescription,
+      PluginIcon,
+    );
+    fallbackArtwork = (
+      <Icon aria-hidden="true" className={cn(glyphClassName, "text-muted-foreground")} />
+    );
+  }
+  return (
+    <>
+      {!logo || !logoLoaded ? fallbackArtwork : null}
+      {logo && !logoFailed ? (
+        <PluginArtworkImage
+          src={logo}
+          loaded={logoLoaded}
+          onLoad={() => setLoadedLogo(logo)}
+          onError={() => setFailedLogo(logo)}
+        />
+      ) : null}
+    </>
+  );
 }
 
 export function PluginLibraryCardIconBox({

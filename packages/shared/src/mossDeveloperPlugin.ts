@@ -85,8 +85,7 @@ export const MOSS_DEVELOPER_PLUGIN_COPY: {
 } = {
   en: {
     displayName: "Moss Developer",
-    shortDescription:
-      "Build zero-key Moss Page Apps, AI mini-apps, readers, and meeting tools in one sentence",
+    shortDescription: "Build Moss page apps and small tools from one sentence",
     longDescription:
       "An official uninstallable Moss app-builder plugin combining product-grade UI craft, zero-friction one-sentence creation, and Moss's built-in runtime. Empower anyone—even with zero coding background—to ship runnable Page Apps and AI tools with zero external API keys by composing Moss UI Kit primitives & widgets (moss-ui-kit) and native capabilities (db, ai, media, voice, chat, mossbot, desktop, files, downloads), plus Personal Moss Developer API Keys when deploying outside the sandbox.",
     category: "Developer Tools",
@@ -104,7 +103,7 @@ export const MOSS_DEVELOPER_PLUGIN_COPY: {
   },
   zhCN: {
     displayName: "Moss 开发者",
-    shortDescription: "一句话零外部密钥打造 Moss 原生应用页、AI 小工具、阅读器与智能会议应用",
+    shortDescription: "一句话做出 Moss 应用页和小工具",
     longDescription:
       "官方内置的可卸载 Moss 应用构建插件。融合一流的界面审美与工程规范、零门槛的一句话应用生成体验以及 Moss 原生能力底座：无需配置任何外部 API Key 或后端服务器，一句话即可为普通用户做出可直接运行、可持久保存数据的应用页与 AI 小应用；默认直接组合 Moss UI Kit 原生基础组件与可插拔功能件（moss-ui-kit）并直连 Moss 原生能力（db、ai、media、voice、chat、mossbot、desktop、files、downloads），在需要走出沙盒独立部署时指引使用个人 Moss 开发者 API Key。",
     category: "Developer Tools",
@@ -263,8 +262,8 @@ export const MOSS_DEVELOPER_SKILLS: readonly MossDeveloperSkillSpec[] = [
       zhCN: "Moss 开发者",
     },
     shortDescription: {
-      en: "Build zero-key Moss Page Apps, AI mini-apps, readers, and meeting tools in one sentence",
-      zhCN: "一句话零外部密钥打造 Moss 应用页、AI 小工具、阅读器与智能会议应用",
+      en: "Build Moss page apps and small tools from one sentence",
+      zhCN: "一句话做出 Moss 应用页和小工具",
     },
     body: `# Moss 开发者（一句话打造零外部密钥的原生应用）
 

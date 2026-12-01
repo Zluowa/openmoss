@@ -31,7 +31,7 @@ describe("Moss media plugin presentation", () => {
     expect(localizeMossMediaPlugin(plugin("moss-imagegen"), "zh-CN").interface).toMatchObject({
       displayName: "生图",
       shortDescription: "用 Moss 的全部图像模型生成和编辑图片",
-      defaultPrompt: ["生成一张图片："],
+      defaultPrompt: ["生成一张夕阳下安静海边小镇的插画"],
     });
     expect(localizeMossMediaPlugin(plugin("moss-seedance"), "zh-CN").interface).toMatchObject({
       displayName: "即梦视频",
@@ -73,7 +73,7 @@ describe("Moss media plugin presentation", () => {
   it("localizes Moss Developer plugin and skill in zh-CN UI", () => {
     expect(localizeMossMediaPlugin(plugin("moss-developer"), "zh-CN").interface).toMatchObject({
       displayName: "Moss 开发者",
-      shortDescription: "一句话零外部密钥打造 Moss 原生应用页、AI 小工具、阅读器与智能会议应用",
+      shortDescription: "一句话做出 Moss 应用页和小工具",
     });
     const bundledDevSkill = localizeMossMediaSkill(
       skill(
@@ -83,6 +83,6 @@ describe("Moss media plugin presentation", () => {
       "zh-CN",
     );
     expect(bundledDevSkill.interface?.displayName).toBe("Moss 开发者");
-    expect(bundledDevSkill.description).toContain("一句话零外部密钥打造 Moss 应用页");
+    expect(bundledDevSkill.description).toContain("一句话做出 Moss 应用页");
   });
 });

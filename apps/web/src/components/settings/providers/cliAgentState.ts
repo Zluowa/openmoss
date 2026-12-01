@@ -12,7 +12,11 @@ export interface CliAgentState {
   /** The one word the row and the page header show. */
   readonly labelKey: TranslationKey | null;
   readonly tone: CliAgentTone;
-  readonly action: "install" | "signIn" | "guide" | null;
+  /**
+   * The one button the state carries, the same wherever the agent shows: `signInGuide` is a
+   * 登录 that opens the agent's own sign-in page when Moss cannot run the sign-in itself.
+   */
+  readonly action: "install" | "signIn" | "signInGuide" | "guide" | null;
 }
 
 /**
@@ -46,11 +50,13 @@ export function resolveCliAgentState(input: {
   if (readiness.state === "notInstalled") {
     return { readiness, labelKey, tone: "attention", action: "install" };
   }
-  if (
-    readiness.state === "needsLogin" &&
-    supportsAgentSignIn(input.provider, input.providerStatus)
-  ) {
-    return { readiness, labelKey, tone: "attention", action: "signIn" };
+  if (readiness.state === "needsLogin") {
+    return {
+      readiness,
+      labelKey,
+      tone: "attention",
+      action: supportsAgentSignIn(input.provider, input.providerStatus) ? "signIn" : "signInGuide",
+    };
   }
   return { readiness, labelKey, tone: "attention", action: "guide" };
 }

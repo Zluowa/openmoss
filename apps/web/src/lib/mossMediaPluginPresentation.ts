@@ -16,8 +16,8 @@ import {
   MOSS_DEVELOPER_PLUGIN_COPY,
   MOSS_DEVELOPER_PLUGIN_NAME,
   MOSS_DEVELOPER_SKILLS,
-  MOSS_DEVELOPER_SKILL_NAME,
 } from "@moss/shared/mossDeveloperPlugin";
+import { MOSS_GUIDE_PLUGIN_NAME, MOSS_GUIDE_SKILLS } from "@moss/shared/mossGuidePlugin";
 import {
   MOSS_CANVAS_SKILL_DESCRIPTION,
   mossMediaPlugin,
@@ -27,6 +27,8 @@ import {
 import type { MossLocaleCode } from "~/uiLocale";
 
 const MOSS_BUNDLED_MARKETPLACE = "moss-bundled";
+
+const OFFICIAL_SKILLS = [...MOSS_GUIDE_SKILLS, ...MOSS_DEVELOPER_SKILLS];
 
 function isMossBundledPlugin(plugin: ProviderPluginDescriptor): boolean {
   return plugin.id === `${plugin.name}@${MOSS_BUNDLED_MARKETPLACE}`;
@@ -65,6 +67,38 @@ export function localizeMossMediaPlugin(
   };
 }
 
+// Moss's own guide and developer skills, wherever an agent lists the copy Moss wrote: from its
+// plugin, from ~/.moss/skills, or any folder holding Moss's own text (English, or the Chinese
+// line it was shown in). A user's skill of the same name is their own text.
+function mossOfficialSkillCopy(skill: ProviderSkillDescriptor) {
+  const [pluginName = "", skillName = pluginName] = skill.name.split(":");
+  const officialSkill = OFFICIAL_SKILLS.find((candidate) => candidate.name === skillName);
+  if (!officialSkill) return null;
+  const normalizedPath = skill.path.replaceAll("\\", "/");
+  const description = skill.description?.trim();
+  return normalizedPath.includes(MOSS_BUNDLED_MARKETPLACE) ||
+    `${normalizedPath}/`.includes(`/.moss/skills/${officialSkill.name}/`) ||
+    description === officialSkill.description.trim() ||
+    description === officialSkill.shortDescription.zhCN
+    ? officialSkill
+    : null;
+}
+
+/** The Moss plugin a skill is Moss's own copy of (its mark is that plugin's), else null. */
+export function mossOwnSkillPluginName(skill: ProviderSkillDescriptor): string | null {
+  const officialSkill = mossOfficialSkillCopy(skill);
+  if (officialSkill) {
+    return MOSS_GUIDE_SKILLS.includes(officialSkill)
+      ? MOSS_GUIDE_PLUGIN_NAME
+      : MOSS_DEVELOPER_PLUGIN_NAME;
+  }
+  const [pluginName = "", skillName = pluginName] = skill.name.split(":");
+  const spec = pluginName === skillName ? mossMediaPlugin(pluginName) : undefined;
+  return spec && skill.path.replaceAll("\\", "/").includes(MOSS_BUNDLED_MARKETPLACE)
+    ? pluginName
+    : null;
+}
+
 /** A Moss media/official bundled skill as Codex lists it: `moss-imagegen` or `moss-imagegen:moss-imagegen`. */
 export function localizeMossMediaSkill(
   skill: ProviderSkillDescriptor,
@@ -73,22 +107,15 @@ export function localizeMossMediaSkill(
   if (locale !== "zh-CN") return skill;
   const [pluginName = "", skillName = pluginName] = skill.name.split(":");
   const normalizedPath = skill.path.replaceAll("\\", "/");
-  if (pluginName === MOSS_DEVELOPER_PLUGIN_NAME && skillName === MOSS_DEVELOPER_SKILL_NAME) {
-    const devSkill = MOSS_DEVELOPER_SKILLS[0];
-    if (
-      !devSkill ||
-      (!normalizedPath.includes(MOSS_BUNDLED_MARKETPLACE) &&
-        !normalizedPath.includes(`/.moss/skills/${MOSS_DEVELOPER_SKILL_NAME}`))
-    ) {
-      return skill;
-    }
+  const officialSkill = mossOfficialSkillCopy(skill);
+  if (officialSkill) {
     return {
       ...skill,
-      description: devSkill.shortDescription.zhCN,
+      description: officialSkill.shortDescription.zhCN,
       interface: {
         ...skill.interface,
-        displayName: devSkill.displayName.zhCN,
-        shortDescription: devSkill.shortDescription.zhCN,
+        displayName: officialSkill.displayName.zhCN,
+        shortDescription: officialSkill.shortDescription.zhCN,
       },
     };
   }

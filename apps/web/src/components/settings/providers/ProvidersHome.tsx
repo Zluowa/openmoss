@@ -7,15 +7,17 @@ import { appHistory } from "~/appNavigation";
 import { useMossAccountGatewayState } from "~/components/auth/useMossGatewayUnreachable";
 import { ProviderBrandTile } from "~/components/ProviderBrandIcons";
 import { Button } from "~/components/ui/button";
+import { ListRow } from "~/components/ui/list-row";
 import { SelectItem } from "~/components/ui/select";
 import { StatusDot } from "~/components/ui/status-chip";
 import { ChevronRightIcon } from "~/lib/icons";
+import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
+import { SETTINGS_CARD_ROW_CLASS_NAME } from "~/settingsPanelStyles";
 import { closeSettings } from "~/settingsDialogStore";
-import { AgentInstallButton } from "../AgentInstallButton";
-import { AgentSignInButton } from "../AgentSignInButton";
 import { SettingsSelectControl } from "../SettingControls";
 import { SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
+import { CliAgentAction } from "./CliAgentAction";
 import { CLI_AGENT_TONE_DOT_CLASS, type CliAgentState } from "./cliAgentState";
 import { cliBrandIconId } from "./providerWorkbenchTypes";
 
@@ -99,7 +101,7 @@ export function ProvidersHome(props: {
     <>
       <SettingsSection title={isZh ? "模型" : "Models"}>
         <SettingsRow
-          title={isZh ? "智能体使用" : "Agents use"}
+          title={isZh ? "智能体使用的模型" : "Models agents use"}
           control={
             <>
               {mossAccountAction}
@@ -159,8 +161,11 @@ export function ProvidersHome(props: {
 
       <SettingsSection title={isZh ? "智能体" : "Agents"}>
         {props.cliRows.map((row) => (
-          <SettingsRow
+          // A list row: the name gives way in a narrow window, the state and its one action
+          // stay on the row's right.
+          <ListRow
             key={row.provider}
+            className={cn(SETTINGS_CARD_ROW_CLASS_NAME, "rounded-none")}
             leading={
               <ProviderBrandTile
                 variant="bare"
@@ -171,40 +176,21 @@ export function ProvidersHome(props: {
             }
             title={row.title}
             onClick={() => props.onOpenCli(row.provider)}
-            control={
+            hitAreaProps={{ "aria-label": row.title }}
+            trailing={<RowState state={row.state} />}
+            actions={
               <>
-                <RowState state={row.state} />
-                {row.state.action === "install" && row.state.readiness ? (
-                  <span onClick={(event) => event.stopPropagation()}>
-                    <AgentInstallButton
-                      provider={row.provider}
-                      providerLabel={row.title}
-                      readiness={row.state.readiness}
-                      status={row.providerStatus}
-                      fallbackUrl={row.setupDocsHref}
-                    />
-                  </span>
-                ) : row.state.action === "signIn" ? (
-                  <span onClick={(event) => event.stopPropagation()}>
-                    <AgentSignInButton
-                      provider={row.provider}
-                      providerLabel={row.title}
-                      status={row.providerStatus}
-                    />
-                  </span>
-                ) : row.state.action === "guide" && row.state.readiness?.state === "needsLogin" ? (
-                  <Button
-                    type="button"
-                    size="xs"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      props.onOpenGuide(row.provider);
-                    }}
-                  >
-                    {isZh ? "登录" : "Sign in"}
-                  </Button>
+                {row.state.action ? (
+                  <CliAgentAction
+                    provider={row.provider}
+                    title={row.title}
+                    setupDocsHref={row.setupDocsHref}
+                    state={row.state}
+                    providerStatus={row.providerStatus}
+                    onOpenGuide={() => props.onOpenGuide(row.provider)}
+                  />
                 ) : null}
-                {ROW_CHEVRON}
+                <span className="pointer-events-none">{ROW_CHEVRON}</span>
               </>
             }
           />
