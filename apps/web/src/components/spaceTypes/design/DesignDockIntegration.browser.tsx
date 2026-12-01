@@ -218,11 +218,11 @@ describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
       expect(dock.ask).toHaveBeenCalledTimes(1);
     });
     const firstCall = vi.mocked(dock.ask).mock.calls[0]?.[0];
-    expect(firstCall?.prompt).toContain("做一个茶叶网站");
-    expect(firstCall?.prompt).toContain("当前画布页面：“页面 1”（page: page-1）");
-    expect(firstCall?.prompt).toContain("“画板 1”(id: board-1, 1280×800，空白画板)");
-    expect(firstCall?.prompt).toContain('优先匹配现有画板 id "board-1"');
-    expect(firstCall?.prompt).toContain("moss_design_write_boards");
+    expect(firstCall?.prompt).toBe("做一个茶叶网站");
+    expect(firstCall?.context).toContain("当前画布页面：“页面 1”（page: page-1）");
+    expect(firstCall?.context).toContain("“画板 1”(id: board-1, 1280×800，空白画板)");
+    expect(firstCall?.context).toContain('优先匹配现有画板 id "board-1"');
+    expect(firstCall?.context).toContain("moss_design_write_boards");
   });
 
   it("preserves canvasMigration across immediate room welcome and routes handleUndoAi through live room ops", async () => {

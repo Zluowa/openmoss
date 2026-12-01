@@ -24,7 +24,12 @@ export function BoardItemView(props: {
   onLeaveGuardChange?: (guard: (() => Promise<boolean>) | null) => void;
   dock?: SpaceCanvasDockController | null;
   hostInsets?: SpaceCanvasHostInsets;
-  hostChrome?: { hideTopBar?: boolean; bottomInsetPx?: number; rightInsetPx?: number };
+  hostChrome?: {
+    hideTopBar?: boolean;
+    hideAsk?: boolean;
+    bottomInsetPx?: number;
+    rightInsetPx?: number;
+  };
   onAskDock?: (request: {
     prompt?: string;
     selectedShapeIds?: string[];

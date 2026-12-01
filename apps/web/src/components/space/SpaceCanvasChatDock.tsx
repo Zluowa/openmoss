@@ -931,7 +931,11 @@ export function SpaceCanvasChatDockHost(props: {
         return;
       }
 
-      const contextBlock = buildSpaceDockCompanionContext(target, effectiveSelection);
+      const contextBlock = buildSpaceDockCompanionContext(
+        target,
+        effectiveSelection,
+        request?.context,
+      );
 
       setAskSubmitting(true);
       runStartMsRef.current = Date.now();

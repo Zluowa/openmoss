@@ -19,7 +19,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { useHandleNewThread } from "~/hooks/useHandleNewThread";
 import { downloadBlob } from "~/lib/browserDownload";
-import { DownloadIcon, PlayIcon, SparklesIcon, Undo2Icon } from "~/lib/icons";
+import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
+import { DownloadIcon, SparklesIcon, Undo2Icon } from "~/lib/icons";
 import { uploadLibraryFiles } from "~/lib/libraryUpload";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 import { ComposerPickerMenuPopup } from "../../chat/ComposerPickerMenuPopup";
@@ -39,12 +40,10 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../../ui/menu";
+import { Textarea } from "../../ui/textarea";
 import { toastManager } from "../../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../ui/tooltip";
-import {
-  SpaceToolbarButton,
-  type SpaceTitleMenuHostCapabilities,
-} from "../shared/SpaceEditorChrome";
+import { type SpaceTitleMenuHostCapabilities } from "../shared/SpaceEditorChrome";
 import {
   ensureDesignCanvasMigrationMeta,
   mergeUnifiedDesignSnapshot,
@@ -78,6 +77,7 @@ const RUN_TIMEOUT_MS = 10 * 60_000;
 
 export interface DesignEditorHostChrome {
   readonly hideTopBar?: boolean;
+  readonly hideAsk?: boolean;
   readonly bottomInsetPx?: number;
   readonly rightInsetPx?: number;
 }
@@ -430,7 +430,8 @@ export function DesignEditor(props: {
           const selectionContext = currentDockSelection();
           currentDock.setSelection(selectionContext);
           await currentDock.ask({
-            prompt: `${built.request}\n\n${built.context}`,
+            prompt: built.request,
+            context: built.context,
             autoRun: true,
             preferredState: currentDock.state === "collapsed" ? "pip" : currentDock.state,
             selection: selectionContext,
@@ -470,6 +471,31 @@ export function DesignEditor(props: {
     },
     [currentDockSelection, flushAll, page.id, page.revision, savedRevision],
   );
+
+  const generate = useCallback(
+    (prompt: string) => {
+      if (!prompt.trim()) return;
+      void startAgentTurn(() => {
+        const active = canvasRef.current;
+        const activePageId = active.pages[0]?.id ?? "page-1";
+        return designGeneratePrompt({
+          page: { ...latest.current.item.page, revision: savedRevision() },
+          prompt,
+          canvas: active,
+          view: {
+            pageId: activePageId,
+            visibleBoardIds: [],
+            selectedBoardIds: [],
+            selectedElements: [],
+            dirty: false,
+          },
+        });
+      });
+    },
+    [savedRevision, startAgentTurn],
+  );
+
+  const [generateText, setGenerateText] = useState("");
 
   // Honour initial "让 Moss 来做" prompt passed from template/create flow.
   useEffect(() => {
@@ -761,6 +787,7 @@ export function DesignEditor(props: {
       0;
     return {
       hideTopBar: props.hostChrome?.hideTopBar ?? true,
+      ...(props.hostChrome?.hideAsk !== undefined ? { hideAsk: props.hostChrome.hideAsk } : {}),
       bottomInsetPx,
       rightInsetPx,
     };
@@ -898,14 +925,6 @@ export function DesignEditor(props: {
             <span>撤销 Moss 的修改</span>
           </Button>
         ) : null}
-        <SpaceToolbarButton
-          icon={PlayIcon}
-          label="播放原型"
-          tooltip={playTarget ? "全屏播放原型" : "当前设计还没有画板"}
-          disabled={!playTarget}
-          onClick={() => playTarget && chromeRef.current.play(playTarget)}
-          testId="design-play"
-        />
         {exportMenu}
       </>
     ),
@@ -913,7 +932,6 @@ export function DesignEditor(props: {
       exportMenu,
       handleUndoAi,
       others,
-      playTarget,
       props.readOnly,
       roomStatus,
       running,
@@ -983,7 +1001,7 @@ export function DesignEditor(props: {
       ) : null}
 
       {surfaceOpen ? (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           <MossCanvasWebSurface
             embedded
             canvasProjectKey={canvasProjectKey}
@@ -996,6 +1014,47 @@ export function DesignEditor(props: {
             {...(handleAskDock ? { onAskDock: handleAskDock } : {})}
             onClose={handleCloseSurface}
           />
+          {canvas.boards.length === 0 &&
+          canvas.notes.length === 0 &&
+          !running &&
+          !props.readOnly ? (
+            <div
+              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              data-design-empty=""
+            >
+              <div className="pointer-events-auto flex w-[420px] max-w-[calc(100%-32px)] flex-col gap-3 rounded-card border border-border bg-background p-4 shadow-sm">
+                <Textarea
+                  size="sm"
+                  aria-label="描述你想要的设计"
+                  autoFocus
+                  rows={3}
+                  value={generateText}
+                  placeholder="比如：一个咖啡店的手机点餐应用，三屏，温暖的配色"
+                  onChange={(event) => setGenerateText(event.target.value)}
+                  onKeyDown={(event) => {
+                    event.stopPropagation();
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !isImeComposingKeyEvent(event)
+                    ) {
+                      event.preventDefault();
+                      generate(generateText);
+                    }
+                  }}
+                />
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    disabled={!generateText.trim()}
+                    onClick={() => generate(generateText)}
+                  >
+                    <SparklesIcon className="size-4" /> 让 Moss 来做
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">

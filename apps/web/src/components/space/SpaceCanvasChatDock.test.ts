@@ -196,6 +196,14 @@ describe("SpaceCanvasChatDock.logic", () => {
       bottomInsetPx: 0,
       rightInsetPx: 480,
     });
+    expect(
+      computeSpaceDockHostInsets({
+        state: "pip",
+        showCollapsedPill: false,
+        containerWidthPx: 1100,
+        pipRect: { left: 700, top: 60, width: 384, height: 600 },
+      }),
+    ).toEqual({ bottomInsetPx: 0, rightInsetPx: 400 });
   });
 
   it("compares selection contexts structurally so identical re-emissions stay idempotent", () => {

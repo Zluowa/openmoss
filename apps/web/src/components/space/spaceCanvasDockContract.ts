@@ -54,6 +54,8 @@ export type SpaceCanvasDockAskOrigin =
 /** Parameters to summon, prefill, or immediately dispatch a turn inside the canvas dock. */
 export interface SpaceCanvasDockRequest {
   readonly prompt?: string;
+  /** Instructions for the agent sent beside the prompt; the person's bubble shows only `prompt`. */
+  readonly context?: string;
   readonly prefillOnly?: boolean;
   readonly autoRun?: boolean;
   readonly preferredState?: SpaceCanvasDockState;

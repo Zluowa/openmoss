@@ -279,14 +279,6 @@ describe("设计 in the 资料空间 (unified canvas host)", () => {
       .element(page.getByRole("menuitem", { name: "SVG", exact: true }))
       .not.toBeInTheDocument();
 
-    // Play prototype full window, then exit cleanly with Escape.
-    await page.getByRole("button", { name: "播放原型", exact: true }).click();
-    await expect.poll(() => document.querySelector("[data-design-player]")).not.toBeNull();
-    await expect
-      .poll(() => document.querySelector("[data-design-player] iframe")?.getAttribute("sandbox"))
-      .toBe("allow-scripts allow-forms");
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    await expect.poll(() => document.querySelector("[data-design-player]")).toBeNull();
     expect(created.kind).toBe("design");
   });
 

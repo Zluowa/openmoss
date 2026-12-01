@@ -178,7 +178,7 @@ export function buildSpaceDockCompanionContext(
   if (selection?.summary?.trim()) {
     lines.push(`summary: ${selection.summary.trim()}`);
   }
-  if (target.kind === "design") {
+  if (target.kind === "design" && !extraContext?.trim()) {
     lines.push(
       "",
       designCanvasRoutingRules({
@@ -310,6 +310,15 @@ export function computeSpaceDockHostInsets(input: {
     };
   }
   if (input.state === "pip") {
+    // A PiP at the right edge covers everything from its left edge to the container's right.
+    const pip = input.pipRect;
+    if (pip && input.containerWidthPx) {
+      const atRightEdge = input.containerWidthPx - (pip.left + pip.width) <= 48;
+      return {
+        bottomInsetPx: 0,
+        rightInsetPx: atRightEdge ? Math.max(0, Math.round(input.containerWidthPx - pip.left)) : 0,
+      };
+    }
     const pipWidth = input.pipRect?.width ?? SPACE_DOCK_DEFAULT_PIP_SIZE.width;
     return {
       bottomInsetPx: 0,

@@ -175,6 +175,8 @@ interface MossCanvasWebSurfaceProps {
   /** Host-shell chrome overrides (hide inner bars, keep bottom/right clear of Space Dock). */
   readonly hostChrome?: {
     readonly hideTopBar?: boolean;
+    /** The host shows its own 问 Moss beside the title; the canvas bar hides its copy. */
+    readonly hideAsk?: boolean;
     readonly bottomInsetPx?: number;
     readonly rightInsetPx?: number;
   };
@@ -516,6 +518,7 @@ export function MossCanvasWebSurface({
     return () => observer?.disconnect();
   }, [frameKey, surfaceReady, bootstrappedFrameKey, src]);
   const hostHideTopBar = hostChrome?.hideTopBar;
+  const hostHideAsk = hostChrome?.hideAsk;
   const hostBottomInsetPx = hostChrome?.bottomInsetPx;
   const hostRightInsetPx = hostChrome?.rightInsetPx;
   useEffect(() => {
@@ -523,6 +526,7 @@ export function MossCanvasWebSurface({
     if (!target || !src || !surfaceReady) return;
     if (
       hostHideTopBar === undefined &&
+      hostHideAsk === undefined &&
       hostBottomInsetPx === undefined &&
       hostRightInsetPx === undefined
     ) {
@@ -534,6 +538,7 @@ export function MossCanvasWebSurface({
         version: 1,
         hostChrome: {
           ...(hostHideTopBar !== undefined ? { hideTopBar: hostHideTopBar } : {}),
+          ...(hostHideAsk !== undefined ? { hideAsk: hostHideAsk } : {}),
           ...(hostBottomInsetPx !== undefined ? { bottomInsetPx: hostBottomInsetPx } : {}),
           ...(hostRightInsetPx !== undefined ? { rightInsetPx: hostRightInsetPx } : {}),
         },
@@ -546,6 +551,7 @@ export function MossCanvasWebSurface({
     bootstrappedFrameKey,
     src,
     hostHideTopBar,
+    hostHideAsk,
     hostBottomInsetPx,
     hostRightInsetPx,
   ]);

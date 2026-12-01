@@ -392,10 +392,11 @@ function TypedItemEditor(
   const hostChrome = useMemo(
     () => ({
       hideTopBar: true,
+      hideAsk: !props.hideHeader && Boolean(props.dock),
       bottomInsetPx: hostInsets.bottomInsetPx,
       rightInsetPx: hostInsets.rightInsetPx,
     }),
-    [hostInsets.bottomInsetPx, hostInsets.rightInsetPx],
+    [hostInsets.bottomInsetPx, hostInsets.rightInsetPx, props.hideHeader, props.dock],
   );
   const editorHostBridgeProps = {
     dock: props.dock ?? null,
