@@ -501,6 +501,29 @@ export function SheetEditor(props: {
     ...(seeded.timeZone ? { timeZone: seeded.timeZone } : {}),
   });
   useEffect(() => setSheetFormulaTimeZone(settings.current.timeZone), []);
+  // Text can reach the selected cell with no key press before it (an input method's first
+  // composition, the emoji panel, handwriting, dictation). The engine starts editing only on a
+  // key press, so give it one first; otherwise the text lands in the hidden editor and is lost.
+  useEffect(() => {
+    const root = shell.current;
+    if (!root || readOnly) return;
+    const startEditing = (event: Event) => {
+      const input = event.target as HTMLElement | null;
+      if (!input?.classList?.contains("luckysheet-cell-input")) return;
+      if (event.type === "beforeinput" && (event as InputEvent).inputType !== "insertText") return;
+      const box = input.closest<HTMLElement>(".luckysheet-input-box");
+      if (!box || Number(box.style.zIndex) > 0 || !selectionRef.current) return;
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Process", keyCode: 229, bubbles: true }),
+      );
+    };
+    root.addEventListener("compositionstart", startEditing, true);
+    root.addEventListener("beforeinput", startEditing, true);
+    return () => {
+      root.removeEventListener("compositionstart", startEditing, true);
+      root.removeEventListener("beforeinput", startEditing, true);
+    };
+  }, [readOnly]);
   // What the polite live region says: the selection as it moves, and each tool's result.
   const [announcement, setAnnouncement] = useState("");
   const [geometry, setGeometry] = useState(0);
