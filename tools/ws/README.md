@@ -71,8 +71,10 @@ A job joins running ones only when all of these hold: a slot is free; its class 
 machine with every running job's (table below) and it is not in the same work tree as one of
 them; the newest running job started at least `lock.admitSettleSeconds` ago; free memory and
 commit headroom are above the admission floor at that moment. Otherwise it waits and says which.
-A job queued ahead that cannot start (its class collides) is passed; a job without a class is
-never passed. Jobs of the old single-slot code have no class, so nothing joins them.
+A queued job never waits for one of another class (a window passes a build that waits for
+memory, and the reverse). Among jobs of one class, a job ahead that cannot start is passed, for
+at most ten minutes. A job without a class is never passed. Jobs of the old single-slot code
+have no class, so nothing joins them.
 
 | May run together | build                           | window        | test | typecheck |
 | ---------------- | ------------------------------- | ------------- | ---- | --------- |

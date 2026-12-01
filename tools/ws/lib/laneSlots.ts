@@ -118,7 +118,10 @@ export interface Queued extends LaneJob {
   readonly sinceMs?: number;
 }
 
-/** A queued job may be passed by jobs behind it for at most this long; then they wait for it. */
+/**
+ * A queued job may be passed by jobs of its own class behind it for at most this long; then they
+ * wait for it. Jobs of another class never wait for it (a window passes a build waiting for memory).
+ */
 export const MAX_PASSED_MS = 10 * 60_000;
 
 export type Admission =
@@ -156,8 +159,10 @@ export function decideAdmission(input: {
     return { go: false, reason: `all ${slots} slot${slots === 1 ? "" : "s"} busy` };
   const index = input.queue.findIndex((q) => q.name === input.mine);
   const ahead = index === -1 ? input.queue : input.queue.slice(0, index);
+  const myClass = index === -1 ? undefined : input.queue[index]!.laneClass;
   for (const q of ahead) {
     if (!q.laneClass) return { go: false, reason: `queued after ${q.lane}, which runs alone` };
+    if (myClass && q.laneClass !== myClass) continue;
     if (!holders.some((h) => collision(q, h)) && !classFull(q.laneClass, holders))
       return { go: false, reason: `${q.lane} is ahead in the queue` };
     if (q.sinceMs !== undefined && input.nowMs - q.sinceMs >= MAX_PASSED_MS)
