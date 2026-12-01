@@ -115,6 +115,14 @@ describe("deriveProviderReadiness", () => {
       state: "error",
       reason: "moss-unavailable",
     });
+    // Hermes installed without its ACP parts is the agent's install, not Moss (R-7).
+    expect(
+      broken("Hermes ACP is not available. Install Hermes with its ACP dependencies.", {
+        driver: "hermes",
+        provider: "hermes",
+        instanceId: "hermes_moss" as never,
+      }),
+    ).toEqual({ state: "error", reason: "failed-to-run" });
     // After Moss updates Claude, both the person's own Claude and Moss's Claude wait for a
     // restart; the Moss row must say that, not "Moss is temporarily unavailable".
     const restart =

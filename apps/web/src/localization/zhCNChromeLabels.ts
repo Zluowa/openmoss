@@ -180,6 +180,8 @@ const CHROME_LABELS: Readonly<Record<string, string>> = {
   "Cancel this request": "取消这个请求",
   "Couldn't turn on Auto-fix CI": "无法开启 CI 自动修复",
   "Paused after an error": "出错后已暂停",
+  "Paused after you stopped the turn": "你停止后已暂停",
+  "Paused: usage limit": "用量已到上限，已暂停",
   "Queue paused": "队列已暂停",
   "Quick Chat reference": "快速对话引用",
   "Context usage": "上下文用量",

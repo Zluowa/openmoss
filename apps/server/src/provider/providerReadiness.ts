@@ -39,6 +39,8 @@ function classifyProviderErrorReason(status: ServerProviderStatus, managed: bool
   // Moss updated (or someone replaced) the agent's program while it ran. Every account on
   // that program, Moss's included, waits for a restart: say so instead of "unavailable".
   if (/program changed\. Restart Moss/iu.test(message)) return "restart-required";
+  // The agent's own install is incomplete: the same on Moss's lane as on the person's (R-7).
+  if (/ACP is not available|ACP dependencies/iu.test(message)) return "failed-to-run";
   if (managed) return "moss-unavailable";
   if (/not supported by this Moss build/iu.test(message)) return "unsupported-driver";
   if (/Git Bash/u.test(message)) return "needs-git-bash";
