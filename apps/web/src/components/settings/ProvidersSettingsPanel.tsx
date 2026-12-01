@@ -65,6 +65,8 @@ import {
   type ProviderInstanceOption,
   type ProviderInstancePatch,
 } from "~/appSettings";
+import { useAgentRuntimeDownloads } from "~/hooks/useAgentRuntimeDownloads";
+import { pendingAgentRuntimeFor } from "~/lib/agentRuntimePreparation";
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
 import { useRefreshProviderStatusesNow } from "~/hooks/useProviderStatusRefresh";
 import { CentralIcon } from "~/lib/central-icons";
@@ -1787,6 +1789,7 @@ export function ProvidersSettingsPanel({
   providerTarget = null,
   resetEpoch,
 }: ProvidersSettingsPanelProps) {
+  const agentRuntimeStates = useAgentRuntimeDownloads();
   const { locale, t } = useTranslation();
   const queryClient = useQueryClient();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
@@ -2369,6 +2372,7 @@ export function ProvidersSettingsPanel({
               statusReconciled: providerStatusesReconciled,
               providerStatus,
               servedByMoss: servedByMossProviders.has(option.provider),
+              runtimeDownload: pendingAgentRuntimeFor(option.provider, agentRuntimeStates),
             }),
           };
         })}

@@ -12,6 +12,8 @@ import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
 import { SelectItem } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { Tabs } from "~/components/ui/tabs";
+import { useAgentRuntimeDownloads } from "~/hooks/useAgentRuntimeDownloads";
+import { pendingAgentRuntimeFor } from "~/lib/agentRuntimePreparation";
 import { agentSettingsAnchorId } from "~/lib/agentInstall";
 import { providerReadinessDescriptionKey } from "~/lib/providerReadinessCopy";
 import { useTranslation } from "~/localization";
@@ -59,12 +61,14 @@ export function CliAgentDetailPane(props: {
   const { locale, t, format } = useTranslation();
   const isZh = locale === "zh-CN";
   const providerStatus = props.providerStatus;
+  const runtimeStates = useAgentRuntimeDownloads();
   const agentState = resolveCliAgentState({
     provider: props.provider,
     enabled: props.enabled,
     statusReconciled: props.statusReconciled,
     providerStatus,
     servedByMoss: props.servedByMoss,
+    runtimeDownload: pendingAgentRuntimeFor(props.provider, runtimeStates),
   });
   const readiness = agentState.readiness;
   const descriptionKey =
@@ -72,7 +76,7 @@ export function CliAgentDetailPane(props: {
   const statusText = descriptionKey
     ? format(descriptionKey, { provider: props.title })
     : agentState.labelKey
-      ? t(agentState.labelKey)
+      ? format(agentState.labelKey, agentState.labelValues ?? {})
       : t("settings.providers.activity.disabled");
 
   const updateActive = Boolean(

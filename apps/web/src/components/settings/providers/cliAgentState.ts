@@ -1,4 +1,4 @@
-import type { ProviderKind, ServerProviderStatus } from "@moss/contracts";
+import type { DesktopAgentRuntimeState, ProviderKind, ServerProviderStatus } from "@moss/contracts";
 
 import { supportsAgentSignIn } from "~/lib/agentSignIn";
 import { resolveAgentReadiness, type AgentReadiness } from "~/lib/providerAvailability";
@@ -11,6 +11,7 @@ export interface CliAgentState {
   readonly readiness: AgentReadiness | null;
   /** The one word the row and the page header show. */
   readonly labelKey: TranslationKey | null;
+  readonly labelValues?: Readonly<Record<string, number>>;
   readonly tone: CliAgentTone;
   /**
    * The one button the state carries, the same wherever the agent shows: `signInGuide` is a
@@ -29,6 +30,8 @@ export function resolveCliAgentState(input: {
   readonly statusReconciled: boolean;
   readonly providerStatus: ServerProviderStatus | undefined;
   readonly servedByMoss: boolean;
+  /** Moss's own copy of this agent still downloading (a download build), else null. */
+  readonly runtimeDownload: DesktopAgentRuntimeState | null;
 }): CliAgentState {
   if (!input.enabled) return { readiness: null, labelKey: null, tone: "off", action: null };
   const readiness =
@@ -46,6 +49,7 @@ export function resolveCliAgentState(input: {
   if (readiness.state === "ready" || (readiness.state === "needsLogin" && input.servedByMoss)) {
     return { readiness, labelKey: PROVIDER_READINESS_LABEL_KEY.ready, tone: "ready", action: null };
   }
+  if (input.runtimeDownload) return runtimeDownloadState(readiness, input.runtimeDownload);
   const labelKey = PROVIDER_READINESS_LABEL_KEY[readiness.state];
   if (readiness.state === "notInstalled") {
     return { readiness, labelKey, tone: "attention", action: "install" };
@@ -59,6 +63,24 @@ export function resolveCliAgentState(input: {
     };
   }
   return { readiness, labelKey, tone: "attention", action: "guide" };
+}
+
+/** 下载中 42% while bytes arrive, 下载暂停 while it waits for the network or a retry, else 准备中. */
+function runtimeDownloadState(
+  readiness: AgentReadiness,
+  download: DesktopAgentRuntimeState,
+): CliAgentState {
+  if (download.phase === "failed" || download.phase === "waiting")
+    return { readiness, labelKey: "agentRuntime.row.stalled", tone: "attention", action: null };
+  if (download.phase === "downloading" && download.bytes > 0 && download.total > 0)
+    return {
+      readiness,
+      labelKey: "agentRuntime.row.downloading",
+      labelValues: { percent: Math.min(99, Math.floor((download.bytes / download.total) * 100)) },
+      tone: "pending",
+      action: null,
+    };
+  return { readiness, labelKey: "agentRuntime.row.preparing", tone: "pending", action: null };
 }
 
 export const CLI_AGENT_TONE_DOT_CLASS: Record<CliAgentTone, string> = {

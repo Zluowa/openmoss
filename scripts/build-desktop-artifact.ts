@@ -3765,8 +3765,8 @@ export function desktopExtraResources(input: {
   return [
     SSH_RUNTIME_EXTRA_RESOURCE,
     ...(bundled ? [BUNDLED_CODEX_EXTRA_RESOURCE] : []),
-    // The Codex licences stay in the installer in both modes (about 19 MB compressed).
-    BUNDLED_CODEX_COMPLIANCE_EXTRA_RESOURCE,
+    // A download build ships the Codex licences inside the Codex archive instead.
+    ...(bundled ? [BUNDLED_CODEX_COMPLIANCE_EXTRA_RESOURCE] : []),
     ...(bundled ? [BUNDLED_CLAUDE_EXTRA_RESOURCE] : []),
     ...(requiresBundledCuaDriver(input.platform) ? [BUNDLED_CUA_DRIVER_EXTRA_RESOURCE] : []),
     ...(input.platform === "win" ? [WINDOWS_JOB_LAUNCHER_EXTRA_RESOURCE] : []),
@@ -4944,6 +4944,15 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
       );
       packedAgentRuntimes = yield* Effect.tryPromise({
         try: async () => {
+          cpSync(
+            path.join(stageAppDir, BUNDLED_CODEX_COMPLIANCE_EXTRA_RESOURCE.from),
+            path.join(
+              stageAppDir,
+              BUNDLED_CODEX_RUNTIME_DIR,
+              BUNDLED_CODEX_COMPLIANCE_EXTRA_RESOURCE.to,
+            ),
+            { recursive: true },
+          );
           const packed = [
             await packAgentRuntimeArchive({
               outputRoot: archiveRoot,
@@ -4975,6 +4984,11 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
             verifyRoot: verifyResources,
             layoutName: "codex-runtime",
           });
+          // The licences come out of the Codex archive into the place the checks below read them.
+          renameSync(
+            path.join(verifyResources, "codex-runtime", BUNDLED_CODEX_COMPLIANCE_EXTRA_RESOURCE.to),
+            path.join(verifyResources, BUNDLED_CODEX_COMPLIANCE_EXTRA_RESOURCE.to),
+          );
           await unpackAgentRuntimeForVerification({
             packed: packed[1]!,
             verifyRoot: verifyResources,
@@ -5352,12 +5366,16 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
 
   let installerResourcesDir: string | null = null;
   if (options.agentRuntimes === "download") {
-    // The installer must not carry the runtimes; the checks below run on the unpacked archives,
-    // next to the Codex licences the installer still ships.
+    // The installer must not carry the runtimes or the Codex licences; the checks below run on
+    // the unpacked archives.
     const packagedResources = yield* Effect.try({
       try: () => {
         const found = findPackagedResourcesDirectory(stageDistDir);
-        for (const folder of ["codex-runtime", "claude-runtime"])
+        for (const folder of [
+          "codex-runtime",
+          "claude-runtime",
+          BUNDLED_CODEX_COMPLIANCE_EXTRA_RESOURCE.to,
+        ])
           if (existsSync(path.join(found, folder)))
             throw new Error(`A download build's installer must not contain resources/${folder}.`);
         return found;
@@ -5369,10 +5387,6 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
         }),
     });
     installerResourcesDir = packagedResources;
-    yield* fs.copy(
-      path.join(packagedResources, "third-party-licenses"),
-      path.join(agentRuntimeVerifyRoot, "resources", "third-party-licenses"),
-    );
   }
 
   const packagedBundledCodexValidation = yield* Effect.try({

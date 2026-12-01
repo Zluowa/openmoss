@@ -30,8 +30,11 @@ export interface ProvidersHomeCliRow {
 }
 
 function RowState({ state }: { readonly state: CliAgentState }) {
-  const { t } = useTranslation();
-  const label = t(state.labelKey ?? "settings.providers.activity.disabled");
+  const { format } = useTranslation();
+  const label = format(
+    state.labelKey ?? "settings.providers.activity.disabled",
+    state.labelValues ?? {},
+  );
   return (
     <span className="inline-flex items-center gap-1.5 text-ui-sm text-muted-foreground">
       <StatusDot aria-hidden="true" className={CLI_AGENT_TONE_DOT_CLASS[state.tone]} />
