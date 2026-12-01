@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "~/localization";
 import { Toast, type ToastObject } from "@base-ui/react/toast";
 import { useMemo, useEffect, useState, type CSSProperties } from "react";
 import { useParams } from "@tanstack/react-router";
@@ -58,7 +59,6 @@ type ThreadToastData = {
   /** Compact Undo toast for chat actions. Archive links to Settings; Done and snooze pass a message. */
   archiveUndo?: {
     onUndo: () => boolean | Promise<boolean>;
-    onViewArchived?: () => void | Promise<void>;
     onNoUndo?: () => void;
     message?: string;
   };
@@ -429,6 +429,7 @@ function ArchiveUndoToastSurface({
   hideCollapsedContent: boolean;
   onDismiss: () => void;
 }) {
+  const { t } = useTranslation();
   const [undoPending, setUndoPending] = useState(false);
   // A pending Undo owns the next navigation; keep the Settings path idle until it settles.
   const actionsDisabled = undoPending;
@@ -451,12 +452,6 @@ function ArchiveUndoToastSurface({
     })();
   };
 
-  const handleViewArchivedClick = () => {
-    if (actionsDisabled) return;
-    archiveUndo.onNoUndo?.();
-    void archiveUndo.onViewArchived?.();
-  };
-
   return (
     <>
       <ThreadToastVisibleAutoDismiss
@@ -477,7 +472,9 @@ function ArchiveUndoToastSurface({
           data-slot="toast-title"
           render={<div />}
         >
-          {archiveUndo.message ? <>{archiveUndo.message}. </> : null}
+          {/* One line, one action: 「已归档 · 撤销」 (W2-10). */}
+          {archiveUndo.message ?? t("toast.archive.archived")}
+          <span aria-hidden> · </span>
           <button
             type="button"
             className={ARCHIVE_UNDO_TOAST_LINK_CLASS_NAME}
@@ -485,22 +482,8 @@ function ArchiveUndoToastSurface({
             disabled={actionsDisabled}
             onClick={handleUndoClick}
           >
-            Undo
+            {t("toast.archive.undo")}
           </button>
-          {archiveUndo.onViewArchived ? (
-            <>
-              {" "}
-              or view archived chats in{" "}
-              <Toast.Close
-                className={ARCHIVE_UNDO_TOAST_LINK_CLASS_NAME}
-                data-base-ui-swipe-ignore
-                disabled={actionsDisabled}
-                onClick={handleViewArchivedClick}
-              >
-                Settings
-              </Toast.Close>
-            </>
-          ) : null}
         </Toast.Title>
         <ToastCloseButton compact disabled={undoPending} onClose={archiveUndo.onNoUndo} />
       </Toast.Content>

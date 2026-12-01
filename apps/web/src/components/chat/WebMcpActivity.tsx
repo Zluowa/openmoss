@@ -6,7 +6,6 @@
 import { useState, type ReactNode } from "react";
 
 import type { CodexWebMcpCall } from "@moss/contracts";
-import { SiteFavicon } from "../SiteFavicon";
 import { GlobeIcon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
 import { formatMcpJson } from "./McpToolResultDetails";
@@ -82,19 +81,14 @@ function WebMcpCallActivity(props: {
   readonly index: number;
   readonly fontSizePx: number;
 }) {
-  const { call, fallbackHostname, parentCallId, index, fontSizePx } = props;
+  const { call, parentCallId, index, fontSizePx } = props;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const label =
     call.kind === "listTools"
       ? t("chat.webMcp.listTools")
       : (call.title ?? humanizeToolCallIdentifier(call.name));
-  const hostname = call.sourceHostname ?? fallbackHostname;
-  const leadingIcon = hostname ? (
-    <SiteFavicon url={`https://${hostname}`} className="icon-xs shrink-0 text-text/60" />
-  ) : (
-    <GlobeIcon className="icon-xs shrink-0 text-text/60" />
-  );
+  const leadingIcon = <GlobeIcon className="icon-xs shrink-0 text-text/60" />;
   const toolFields = webMcpToolFields(call);
   const activityKey = `${parentCallId}:webmcp:${index}:${call.name}`;
   return (

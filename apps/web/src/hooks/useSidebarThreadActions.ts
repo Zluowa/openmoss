@@ -72,7 +72,6 @@ import { useTemporaryThreadStore } from "../temporaryThreadStore";
 import { getThreadFromState } from "../threadDerivation";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import type { Project, SidebarThreadSummary } from "../types";
-import { openSettings as openSettingsDialog } from "~/settingsDialogStore";
 
 const ARCHIVE_UNDO_TOAST_DURATION_MS = 8000;
 /**
@@ -972,9 +971,6 @@ export function useSidebarThreadActions(input: {
                 threadId,
                 returnToThreadOnUndo: options?.returnToThreadOnUndo === true,
               }),
-            onViewArchived: () => {
-              openSettingsDialog({ section: "archived" });
-            },
           },
         },
       });

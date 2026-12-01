@@ -1,7 +1,7 @@
 // FILE: PluginSuggestionCard.tsx
 // Purpose: Inline chat plugin suggestion card styled to Moss's restrained paper
 //          design standard, reusing shared Moss UI primitives (PluginLibraryCardIconBox,
-//          ConnectorIcon, SiteFavicon, Button, TextAction, Badge). Lets users
+//          ConnectorIcon, Button, TextAction, Badge). Lets users
 //          dismiss ("以后再说") or authorize/install ("安装") inline in the chat.
 // Layer: Web chat presentation component
 // Exports: PluginSuggestionCard
@@ -27,7 +27,6 @@ import { ConnectorIcon } from "~/components/ConnectorIcon";
 import { MossAppConnectDialog, type MossAppConnectTarget } from "~/components/MossAppConnectDialog";
 import { MossLogo } from "~/components/MossLogo";
 import { PluginLibraryCardIconBox } from "~/components/PluginLibraryPrimitives";
-import { SiteFavicon } from "~/components/SiteFavicon";
 import {
   McpConnectorConnectDialog,
   mcpConnectorPresetTarget,
@@ -109,13 +108,7 @@ function SuggestionIcon({
         return <ConnectorIcon name={info.name} url={info.connectorUrl} className="size-5" />;
       }
       const FallbackIcon = resolveResourceIcon(info.name, item.shortDescription, PluginIcon);
-      return (
-        <SiteFavicon
-          url={info.iconHost}
-          className="size-5"
-          fallback={<FallbackIcon aria-hidden="true" className="size-5 text-muted-foreground" />}
-        />
-      );
+      return <FallbackIcon aria-hidden="true" className="size-5 text-muted-foreground" />;
     }
   }
 

@@ -91,8 +91,6 @@ import { TASKS_OFFERED_BY_BUILD } from "./tasksSurface";
 import { showContextMenuFallback } from "./contextMenuFallback";
 import { requireHttpExternalUrl } from "./lib/externalUrl";
 import { registerServerBootSnapshotSource } from "./lib/serverBootSnapshots";
-import { withNativeMenuIcons } from "./lib/nativeMenuIcons";
-import { isMacNavigatorPlatform } from "./lib/utils";
 import { WsTransport, type WsThreadStreamFailure, type WsShellStreamFailure } from "./wsTransport";
 import { emitWsCompatibilityIssue, emitWsTransportState } from "./wsTransportEvents";
 import { resolveWsHttpUrl } from "./lib/wsHttpUrl";
@@ -886,11 +884,8 @@ export function createWsNativeApi(): WsNativeApi {
         items: readonly ContextMenuItem<T>[],
         position?: { x: number; y: number },
       ): Promise<T | null> => {
-        if (window.desktopBridge) {
-          // Native icons are macOS-only; other platforms keep the plain menu.
-          const desktopItems = isMacNavigatorPlatform() ? await withNativeMenuIcons(items) : items;
-          return window.desktopBridge.showContextMenu(desktopItems, position);
-        }
+        // Moss's own menu in the desktop app too, as Claude does: one menu look everywhere,
+        // and the OS menu never shows Windows' native chrome in the middle of Moss (W2-1).
         return showContextMenuFallback(items, position);
       },
     },

@@ -555,19 +555,15 @@ export function PressableView({ props, renderNode }) {
 
 // ── Media ──
 
-/** The site's own /favicon.ico (no third-party icon service), with a letter fallback. */
+/** A site's letter mark: a reply never makes a network request to draw a site icon. */
 export function FaviconView({ props }) {
   return <SiteIcon url={props.url} size={clampInt(props.size, 12, 64, 16)} />;
 }
 
 function SiteIcon({ url, size }) {
-  const href = webUrl(url);
-  const host = hostOf(href);
-  const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+  const host = hostOf(webUrl(url));
   const box = { width: size, height: size };
-  // The letter shows until the site's icon has loaded, so a slow or blocked favicon never
-  // leaves a hole in the row.
-  const letter = (
+  return (
     <span
       aria-hidden
       style={{ ...box, fontSize: Math.max(9, size * 0.6) }}
@@ -577,25 +573,6 @@ function SiteIcon({ url, size }) {
       )}
     >
       {host.slice(0, 1) || "?"}
-    </span>
-  );
-  if (!href || state === "failed") return letter;
-  return (
-    <span className="relative inline-flex shrink-0" style={box}>
-      {state === "loading" ? letter : null}
-      <img
-        src={`${new URL(href).origin}/favicon.ico`}
-        alt=""
-        style={box}
-        className={cx(
-          "shrink-0 rounded-inline object-contain",
-          state === "loading" && "absolute inset-0 opacity-0",
-        )}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onLoad={() => setState("loaded")}
-        onError={() => setState("failed")}
-      />
     </span>
   );
 }

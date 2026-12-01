@@ -962,7 +962,6 @@ const EXACT_TRANSLATIONS: Readonly<Record<string, string>> = {
   "Displays the mobile sidebar.": "显示移动端侧边栏。",
   Loading: "加载中",
   "Dismiss toast": "关闭通知",
-  "or view archived chats in": "或在此查看已归档对话：",
 };
 
 const ZH_CN_WEEKDAYS: Readonly<Record<string, string>> = {

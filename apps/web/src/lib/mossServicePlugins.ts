@@ -26,7 +26,6 @@ import {
 } from "@moss/shared/mossServicePlugins";
 
 import type { ProviderPluginDirectoryEntry } from "./pluginLibraryModel";
-import { resolveSiteFaviconUrl } from "./siteFavicon";
 
 export const MOSS_SERVICE_PLUGINS_MARKETPLACE_NAME = "moss-service-plugins";
 const PLUGIN_ID_SUFFIX = `@${MOSS_SERVICE_PLUGINS_MARKETPLACE_NAME}`;
@@ -125,7 +124,7 @@ export function mossServicePluginDescriptor(
       composerIconUrl: null,
       logo: null,
       logoDark: null,
-      logoUrl: resolveSiteFaviconUrl(info.iconHost),
+      logoUrl: null,
       logoUrlDark: null,
       screenshots: [],
       screenshotUrls: [],

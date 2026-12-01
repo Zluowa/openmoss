@@ -634,7 +634,9 @@ export function ChatHeader({
     <div
       ref={headerRef}
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-2",
+        // A size container: when the header runs short, the secondary buttons go first so the
+        // conversation title stays readable (W2-9).
+        "@container/chat-header flex min-w-0 flex-1 items-center gap-2",
         compactAssistantHeader && "mossbot-native-header",
         className,
       )}
@@ -716,7 +718,7 @@ export function ChatHeader({
                     </span>
                   )}
                   <h2
-                    className="max-w-[clamp(12rem,42vw,36rem)] truncate font-system-ui text-ui font-normal text-foreground [-webkit-app-region:no-drag]"
+                    className="max-w-[clamp(12rem,42vw,36rem)] min-w-[5em] truncate font-system-ui text-ui font-normal text-foreground [-webkit-app-region:no-drag]"
                     title={activeThreadTitle}
                     onDoubleClick={() => onRenameThread()}
                   >
@@ -764,13 +766,15 @@ export function ChatHeader({
           compactAssistantHeader && "max-md:hidden",
         )}
       >
-        {!isSplitPane && !editorChatControls ? <WhatsNewHeaderButton /> : null}
-        {!minimalChrome ? (
-          <GuestShareHeaderButton threadId={activeThreadId} compact={compact} />
-        ) : null}
-        {!minimalChrome && !hideHandoffControls && !environment ? (
-          <ProviderUsageMenuControl provider={activeProvider} />
-        ) : null}
+        <div className="contents @max-[36rem]/chat-header:hidden">
+          {!isSplitPane && !editorChatControls ? <WhatsNewHeaderButton /> : null}
+          {!minimalChrome ? (
+            <GuestShareHeaderButton threadId={activeThreadId} compact={compact} />
+          ) : null}
+          {!minimalChrome && !hideHandoffControls && !environment ? (
+            <ProviderUsageMenuControl provider={activeProvider} />
+          ) : null}
+        </div>
         {!minimalChrome && !hideHandoffControls && showHandoffAction ? (
           <Menu modal={false}>
             <Tooltip>
