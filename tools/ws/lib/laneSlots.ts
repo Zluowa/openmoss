@@ -114,7 +114,12 @@ export interface Holder extends LaneJob {
 
 export interface Queued extends LaneJob {
   readonly name: string;
+  /** When it was queued (ms). */
+  readonly sinceMs?: number;
 }
+
+/** A queued job may be passed by jobs behind it for at most this long; then they wait for it. */
+export const MAX_PASSED_MS = 10 * 60_000;
 
 export type Admission =
   /**
@@ -155,6 +160,11 @@ export function decideAdmission(input: {
     if (!q.laneClass) return { go: false, reason: `queued after ${q.lane}, which runs alone` };
     if (!holders.some((h) => collision(q, h)) && !classFull(q.laneClass, holders))
       return { go: false, reason: `${q.lane} is ahead in the queue` };
+    if (q.sinceMs !== undefined && input.nowMs - q.sinceMs >= MAX_PASSED_MS)
+      return {
+        go: false,
+        reason: `${q.lane} has waited ${Math.floor((input.nowMs - q.sinceMs) / 60_000)} min; nothing passes it now`,
+      };
   }
   if (holders.length === 0) return { go: true, beside: false };
   const me = index === -1 ? undefined : input.queue[index];
@@ -256,6 +266,7 @@ export function queuedFromTickets(tickets: readonly Ticket[]): Queued[] {
     owner: t.owner,
     laneClass: parseLaneClass(t.laneClass),
     tree: t.tree,
+    sinceMs: t.sinceMs,
   }));
 }
 
