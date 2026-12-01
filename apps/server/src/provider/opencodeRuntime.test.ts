@@ -917,6 +917,9 @@ describe("OpenCodeRuntime local server pool", () => {
               poolIsolationKey: "moss-thread-a",
             })
             .pipe(Effect.provideService(Scope.Scope, firstScope));
+          // The first thread's start also prepares a spare for the next thread (R-5).
+          for (let i = 0; i < 200; i += 1) yield* Effect.yieldNow;
+          expect(state.spawnUrls).toEqual(["http://127.0.0.1:59000", "http://127.0.0.1:59001"]);
           const second = yield* runtime
             .connectToOpenCodeServer({
               binaryPath: "opencode",
@@ -925,8 +928,8 @@ describe("OpenCodeRuntime local server pool", () => {
             })
             .pipe(Effect.provideService(Scope.Scope, secondScope));
 
-          expect(first.url).not.toBe(second.url);
-          expect(state.spawnUrls).toEqual(["http://127.0.0.1:59000", "http://127.0.0.1:59001"]);
+          expect(first.url).toBe("http://127.0.0.1:59000");
+          expect(second.url).toBe("http://127.0.0.1:59001");
 
           yield* Scope.close(firstScope, Exit.void);
           expect(state.killUrls).toEqual(["http://127.0.0.1:59000"]);
