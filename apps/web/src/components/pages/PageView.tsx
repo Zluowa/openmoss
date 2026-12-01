@@ -22,7 +22,7 @@ import {
 import { ensureNativeApi, ensurePageSharingApi } from "~/nativeApi";
 import { useTheme } from "~/hooks/useTheme";
 import { downloadBlob } from "~/lib/browserDownload";
-import { HistoryIcon, PageCommentIcon, Rows3Icon, XIcon } from "~/lib/icons";
+import { Rows3Icon, XIcon } from "~/lib/icons";
 import { PageDraftJournal } from "~/lib/pageDraftJournal";
 import { mergePageComments } from "~/lib/pageCommentFeed";
 import { PageEditorSession } from "~/lib/pageEditorSession";
@@ -613,24 +613,33 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
             testId="page-toc-button"
           />
         }
-        titleSlot={
+        title={{
+          value: state.title,
+          untitled: "未命名文档",
+          icon: kindMeta.icon,
+          readOnly,
+          label: "文档名称",
+          onRename: (title) => session.change({ title }),
+        }}
+        history={{
+          pressed: panel === "history",
+          onClick: () => setPanel(panel === "history" ? null : "history"),
+        }}
+        comments={{
+          open: panel === "comments",
+          onToggle: () => setPanel(panel === "comments" ? null : "comments"),
+        }}
+        presence={<TopBarPresence context={context} />}
+        share={<TopBarShare context={context} />}
+        menu={
           <PageTitleMenu
-            title={state.title}
-            icon={kindMeta.icon}
             pinned={page.pinned}
             trashed={readOnly}
             sourceEditing={sourceEditing}
             onNavigation={() => setPanel(panel === "navigation" ? null : "navigation")}
-            onShare={openPageShare}
             onTogglePin={() =>
               void perform((saved) => mutate(saved, { op: "pin", pinned: !saved.page.pinned }))
             }
-            onRename={(title) => session.change({ title })}
-            onHistory={() => setPanel(panel === "history" ? null : "history")}
-            comments={{
-              open: panel === "comments",
-              onToggle: () => setPanel(panel === "comments" ? null : "comments"),
-            }}
             onDuplicate={() => void duplicate()}
             onDownload={(format) => void download(format)}
             onFind={
@@ -709,26 +718,6 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
             {saveState === "saving" ? "正在保存…" : saveState === "dirty" ? "未保存" : ""}
           </span>
         }
-        hostActions={
-          <>
-            <SpaceToolbarButton
-              icon={HistoryIcon}
-              label="历史"
-              pressed={panel === "history"}
-              onClick={() => setPanel(panel === "history" ? null : "history")}
-              testId="page-history-button"
-            />
-            <SpaceToolbarButton
-              icon={PageCommentIcon}
-              label="评论"
-              pressed={panel === "comments"}
-              onClick={() => setPanel(panel === "comments" ? null : "comments")}
-              testId="page-comments-button"
-            />
-            <TopBarPresence context={context} />
-          </>
-        }
-        trailingActions={<TopBarShare context={context} />}
         dock={props.dock ?? null}
       />
       {state.error ||

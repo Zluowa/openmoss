@@ -1,9 +1,8 @@
 // FILE: PageTitleMenu.tsx
-// Purpose: The page's title pill and menu, built on SpaceTitleMenu so 文档 shares the unified
-//          资料空间 title menu shape while preserving every document action in 更多操作.
+// Purpose: The document's "…" menu, built on SpaceTitleMenu so 文档 shares the 资料空间 item
+//          menu while keeping every document action in 更多操作.
 // Layer: Space page chrome (owned by space-ui)
 
-import type { LucideIcon } from "~/lib/icons";
 import type { PageExportFormat } from "~/lib/pageExport";
 import {
   PAGE_DOC_LANGUAGES,
@@ -27,14 +26,9 @@ import {
 
 export interface PageTitleMenuActions {
   onNavigation: () => void;
-  onShare: () => void;
   onTogglePin: () => void;
-  /** 重命名: the title pill turns into a field in place; called with the new name. */
-  onRename: (title: string) => void;
   onDuplicate: () => void;
   onDownload: (format: PageExportFormat) => void;
-  onHistory?: (() => void) | undefined;
-  comments?: { readonly open: boolean; readonly onToggle: () => void } | undefined;
   /** 查找 / 查找和替换 in the page editor; absent where the editor is not the rich one. */
   onFind?: ((replace: boolean) => void) | undefined;
   /** 页面宽度 and 字体 for this page on this device. */
@@ -61,8 +55,6 @@ export const PAGE_FIND_SHORTCUT_LABEL = "Ctrl+H";
 
 export function PageTitleMenu(
   props: PageTitleMenuActions & {
-    title: string;
-    icon: LucideIcon;
     pinned: boolean;
     trashed: boolean;
     sourceEditing: boolean;
@@ -112,7 +104,6 @@ export function PageTitleMenu(
         </MenuItem>
         {props.trashed ? null : (
           <>
-            <MenuItem onClick={props.onShare}>分享</MenuItem>
             <MenuItem onClick={props.onTogglePin}>{props.pinned ? "取消置顶" : "置顶"}</MenuItem>
           </>
         )}
@@ -222,15 +213,8 @@ export function PageTitleMenu(
 
   return (
     <SpaceTitleMenu
-      title={props.title}
-      untitled="未命名文档"
-      icon={props.icon}
       readOnly={props.trashed}
       menuLabel="页面菜单"
-      inlineRenameLabel="文档名称"
-      pillKind="page"
-      onRename={props.onRename}
-      onVersionHistory={props.onHistory}
       onDuplicate={props.trashed ? undefined : props.onDuplicate}
       exportItems={[
         { id: "markdown", label: "Markdown (.md)", onSelect: () => props.onDownload("markdown") },
@@ -238,7 +222,6 @@ export function PageTitleMenu(
         { id: "docx", label: "Word (.docx)", onSelect: () => props.onDownload("docx") },
         { id: "pdf", label: "PDF（打印）", onSelect: () => props.onDownload("pdf") },
       ]}
-      comments={props.comments}
       languageMenu={languageMenu}
       moreMenu={moreMenu}
       onTrash={props.trashed ? undefined : props.onTrash}

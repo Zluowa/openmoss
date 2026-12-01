@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   isMossAccessLaneSignedIn,
-  mossAccessLaneSummary,
   mossAccessLaneSwitchTarget,
   resolveActiveMossAccessLane,
 } from "./mossAccessLanes.logic";
@@ -14,12 +13,6 @@ const signedOut = {
 } as const;
 
 describe("Moss access lanes", () => {
-  it("describes what each sign-in method can reach", () => {
-    expect(mossAccessLaneSummary("cn")).toBe("国内模型 · 国内网络直连");
-    expect(mossAccessLaneSummary("global")).toBe("全部模型 · 需要可访问海外的网络");
-    expect(mossAccessLaneSummary("enterprise")).toBe("全部模型 · 国内网络直连");
-  });
-
   it("reports the lane that owns the managed models", () => {
     expect(resolveActiveMossAccessLane(signedOut)).toBeNull();
     expect(

@@ -775,7 +775,6 @@ export function ProviderUsageSettingsPanel({
           {!settings.disabledProviders.includes("codex") ? (
             <SettingsListRow
               title={t("settings.usage.popovers.bankedResetsTitle")}
-              description={t("settings.usage.popovers.bankedResetsDescription")}
               actions={
                 <Switch
                   checked={settings.usagePopoverShowResetCredits}

@@ -364,25 +364,16 @@ function TypedItemEditor(
   }, [draft, item.kind]);
 
   const kindMeta = spaceKindMeta(dashboard ? "dashboard" : item.kind);
-  const titleField = (
+  const itemMenu = (
     <SpaceTitleMenu
-      title={title}
-      untitled="未命名"
-      icon={kindMeta.icon}
       readOnly={readOnly}
-      onRename={(next) => {
-        setTitle(next);
-        latest.current.title = next;
-        schedule();
-      }}
-      onVersionHistory={titleMenuCaps?.onVersionHistory}
       onDuplicate={
         !isTypedSpaceKind(item.kind) || item.kind === "board" || readOnly
           ? undefined
           : () => void duplicateItem()
       }
       exportItems={titleMenuCaps?.exportItems}
-      comments={titleMenuCaps?.comments}
+      importAction={titleMenuCaps?.importAction}
       languageAction={titleMenuCaps?.languageAction}
       onSaveAsTemplate={item.kind === "board" ? undefined : () => void saveAsTemplate()}
       onTrash={props.onTrash && !readOnly ? () => props.onTrash?.(item) : undefined}
@@ -417,7 +408,23 @@ function TypedItemEditor(
   const unifiedTopChrome = props.hideHeader ? null : (
     <SpaceUnifiedTopChrome
       onBack={props.onBack}
-      titleSlot={titleField}
+      title={{
+        value: title,
+        untitled: "未命名",
+        icon: kindMeta.icon,
+        readOnly,
+        onRename: (next) => {
+          setTitle(next);
+          latest.current.title = next;
+          schedule();
+        },
+      }}
+      history={
+        titleMenuCaps?.onVersionHistory ? { onClick: titleMenuCaps.onVersionHistory } : undefined
+      }
+      comments={titleMenuCaps?.comments}
+      share={titleMenuCaps?.onShare}
+      menu={itemMenu}
       statusSlot={
         <>
           {templateNote ? (

@@ -2407,21 +2407,8 @@ export function SheetEditor(props: {
     [readOnly],
   );
 
+  // Inside an item, import and download live in the item's "…" menu (title menu caps below).
   const onHostActionsChange = props.onHostActionsChange;
-  const hostActionsElement = useMemo(() => {
-    if (!onHostActionsChange) return null;
-    return <>{fileMenuElement}</>;
-  }, [fileMenuElement, onHostActionsChange]);
-
-  useEffect(() => {
-    if (!onHostActionsChange) return;
-    onHostActionsChange(hostActionsElement);
-  }, [hostActionsElement, onHostActionsChange]);
-
-  useEffect(() => {
-    if (!onHostActionsChange) return;
-    return () => onHostActionsChange(null);
-  }, [onHostActionsChange]);
 
   const onTitleMenuChange = props.onTitleMenuChange;
   const sheetTitleMenuCaps = useMemo<SpaceTitleMenuHostCapabilities | null>(() => {
@@ -2450,12 +2437,20 @@ export function SheetEditor(props: {
             },
           }
         : {}),
+      ...(readOnly
+        ? {}
+        : {
+            importAction: {
+              label: "导入 CSV 或 Excel…",
+              onSelect: () => fileInput.current?.click(),
+            },
+          }),
       languageAction: {
         label: "区域和时区…",
         onSelect: () => setLocaleDialog(true),
       },
     };
-  }, [commenting, commentsOn, onTitleMenuChange]);
+  }, [commenting, commentsOn, onTitleMenuChange, readOnly]);
 
   useEffect(() => {
     if (!onTitleMenuChange) return;

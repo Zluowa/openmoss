@@ -7,8 +7,7 @@ import { Button } from "~/components/ui/button";
 
 import {
   isMossAccessLaneSignedIn,
-  MOSS_ACCESS_LANE_COPY,
-  mossAccessLaneSummary,
+  MOSS_ACCESS_LANE_METHOD,
   mossAccessLaneSwitchTarget,
   resolveActiveMossAccessLane,
 } from "./mossAccessLanes.logic";
@@ -79,15 +78,12 @@ export function MossAccessLanesPanel({
             <li key={lane} className="flex min-w-0 items-center justify-between gap-4 px-4 py-3">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-ui-lg font-medium">
-                  {MOSS_ACCESS_LANE_COPY[lane].method}
+                  {MOSS_ACCESS_LANE_METHOD[lane]}
                   {isActive ? (
                     <span className="rounded-control bg-muted px-1.5 text-ui-sm font-normal text-muted-foreground">
                       使用中
                     </span>
                   ) : null}
-                </p>
-                <p className="mt-0.5 text-ui-sm text-muted-foreground">
-                  {mossAccessLaneSummary(lane)}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">

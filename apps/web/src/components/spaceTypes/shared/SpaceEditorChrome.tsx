@@ -6,9 +6,16 @@
 // Layer: Web 资料空间 typed editors, shared parts
 // Exports: SpaceToolbarButton, SpaceToolbarSegmented, SpaceSidePanel, SpaceToolbarDivider
 
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 
-import { ArrowLeftIcon, ChevronDownIcon, type LucideIcon, SparklesIcon } from "~/lib/icons";
+import {
+  ArrowLeftIcon,
+  EllipsisIcon,
+  HistoryIcon,
+  PageCommentIcon,
+  type LucideIcon,
+  SparklesIcon,
+} from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import type { SpaceCanvasDockController } from "../../space/spaceCanvasDockContract";
 import { DOCK_HEADER_ICON_BUTTON_CLASS } from "../../chat/chatHeaderControls";
@@ -172,6 +179,7 @@ export interface SpaceTitleMenuExportItem {
   readonly onSelect: () => void;
 }
 
+/** What a typed editor adds to its item's top bar: the bar draws them in its fixed order. */
 export interface SpaceTitleMenuHostCapabilities {
   readonly onVersionHistory?: (() => void) | undefined;
   readonly exportItems?: readonly SpaceTitleMenuExportItem[] | undefined;
@@ -182,6 +190,13 @@ export interface SpaceTitleMenuHostCapabilities {
         readonly disabled?: boolean;
       }
     | undefined;
+  readonly onShare?: (() => void) | undefined;
+  readonly importAction?:
+    | {
+        readonly label: string;
+        readonly onSelect: () => void;
+      }
+    | undefined;
   readonly languageAction?:
     | {
         readonly label: string;
@@ -190,30 +205,18 @@ export interface SpaceTitleMenuHostCapabilities {
     | undefined;
 }
 
+const SpaceTopBarRenameContext = createContext<(() => void) | null>(null);
+
 /**
- * The unified title pill and menu shared by every 资料空间 type (文档, 幻灯片, 电子表格, 设计,
- * 数据看板, 应用页, 画布). 重命名 turns it into a field in place; the top level keeps Claude's
- * uniform item shape using actions each type supports.
+ * The item's "…" menu, the same for every 资料空间 type: 重命名, 复制, 导入, 导出, the type's own
+ * entries, 存为模板, 删除. History, comments and share are buttons on the bar, not menu items.
  */
 export function SpaceTitleMenu(props: {
-  readonly title: string;
-  readonly untitled: string;
-  readonly icon: LucideIcon;
   readonly readOnly: boolean;
   readonly menuLabel?: string | undefined;
-  readonly inlineRenameLabel?: string | undefined;
-  readonly pillKind?: "page" | "space" | undefined;
-  readonly onRename: (title: string) => void;
-  readonly onVersionHistory?: (() => void) | undefined;
   readonly onDuplicate?: (() => void) | undefined;
   readonly exportItems?: readonly SpaceTitleMenuExportItem[] | undefined;
-  readonly comments?:
-    | {
-        readonly open: boolean;
-        readonly onToggle: () => void;
-        readonly disabled?: boolean;
-      }
-    | undefined;
+  readonly importAction?: { readonly label: string; readonly onSelect: () => void } | undefined;
   readonly languageMenu?: ReactNode | undefined;
   readonly languageAction?:
     | {
@@ -225,62 +228,39 @@ export function SpaceTitleMenu(props: {
   readonly moreMenu?: ReactNode | undefined;
   readonly onTrash?: (() => void) | undefined;
 }) {
-  const Icon = props.icon;
-  const [renaming, setRenaming] = useState(false);
-  const shown = props.title.trim() || props.untitled;
-  const pagePillAttr = props.pillKind === "page" ? "" : undefined;
-  if (renaming) {
-    return (
-      <span
-        className={cn(PAGE_CHROME_PILL_CLASS_NAME, "max-w-[min(22rem,100%)] min-w-0 shrink pe-1")}
-        data-space-title-pill
-        data-page-title-pill={pagePillAttr}
-      >
-        <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        <SpaceInlineRename
-          value={props.title}
-          label={props.inlineRenameLabel ?? "名称"}
-          onCommit={props.onRename}
-          onDone={() => setRenaming(false)}
-          className="h-6 w-56 px-1.5 text-ui-sm"
-        />
-      </span>
-    );
-  }
+  const startRename = useContext(SpaceTopBarRenameContext);
   const hasExport = Boolean(props.exportItems && props.exportItems.length > 0);
   const hasDelete = Boolean(props.onTrash && !props.readOnly);
   return (
     <Menu>
       <MenuTrigger
         render={
-          <Button
-            variant="ghost"
-            size="xs"
-            className={cn(
-              PAGE_CHROME_PILL_CLASS_NAME,
-              "max-w-[min(22rem,100%)] min-w-0 shrink font-normal",
-            )}
-            aria-label={`${shown} ${props.menuLabel ?? "菜单"}`}
-            data-space-title-pill
-            data-page-title-pill={pagePillAttr}
-          />
+          <IconButton
+            size="icon-xs"
+            variant="chrome"
+            label={props.menuLabel ?? "更多"}
+            tooltip={props.menuLabel ?? "更多"}
+            tooltipSide="bottom"
+            className={cn(DOCK_HEADER_ICON_BUTTON_CLASS, "text-muted-foreground")}
+            data-space-item-menu
+          >
+            <EllipsisIcon className="size-4" aria-hidden />
+          </IconButton>
         }
-      >
-        <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 truncate">{shown}</span>
-        <ChevronDownIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-      </MenuTrigger>
-      <ComposerPickerMenuPopup align="start" className="w-52 min-w-52">
-        <MenuItem disabled={props.readOnly} onClick={() => setRenaming(true)}>
-          重命名
-        </MenuItem>
-        {props.onVersionHistory ? (
-          <MenuItem onClick={props.onVersionHistory}>版本历史</MenuItem>
+      />
+      <ComposerPickerMenuPopup align="end" className="w-52 min-w-52">
+        {startRename ? (
+          <MenuItem disabled={props.readOnly} onClick={startRename}>
+            重命名
+          </MenuItem>
         ) : null}
         {props.onDuplicate ? (
           <MenuItem disabled={props.readOnly} onClick={props.onDuplicate}>
             复制
           </MenuItem>
+        ) : null}
+        {props.importAction && !props.readOnly ? (
+          <MenuItem onClick={props.importAction.onSelect}>{props.importAction.label}</MenuItem>
         ) : null}
         {hasExport ? (
           <MenuSub>
@@ -293,11 +273,6 @@ export function SpaceTitleMenu(props: {
               ))}
             </ComposerPickerMenuSubPopup>
           </MenuSub>
-        ) : null}
-        {props.comments ? (
-          <MenuItem disabled={props.comments.disabled} onClick={props.comments.onToggle}>
-            {props.comments.open ? "隐藏评论" : "显示评论"}
-          </MenuItem>
         ) : null}
         {props.languageMenu ?? null}
         {props.languageAction ? (
@@ -322,25 +297,45 @@ export function SpaceTitleMenu(props: {
   );
 }
 
+export interface SpaceTopBarTitle {
+  readonly value: string;
+  readonly untitled: string;
+  readonly icon: LucideIcon;
+  readonly readOnly: boolean;
+  readonly onRename: (title: string) => void;
+  /** The rename field's accessible name. */
+  readonly label?: string | undefined;
+}
+
 /**
- * Unified calm 44px Claude-style top bar shared across 文档 and typed Space artifacts. Keeps one
- * subtle hairline row with Back/leading navigation, kind icon, editable title, save status,
- * lifted editor-specific actions (`hostActions`), trailing controls, and the `问 Moss` Dock pill.
+ * One top bar for every 资料空间 item type (文档, 电子表格, 幻灯片, 设计, 数据看板, 应用页, 画布),
+ * after Claude's artifact header: back, the title (click to rename in place), save status; then
+ * the type's own tools and, always in this order, 历史 · 评论 · 分享 · 问 Moss · "…". An action is
+ * left out only when the type cannot do it.
  */
 export function SpaceUnifiedTopChrome(props: {
-  readonly icon?: LucideIcon | undefined;
   readonly onBack?: (() => void) | undefined;
   readonly backLabel?: string | undefined;
   readonly leadingActions?: ReactNode;
-  readonly titleSlot: ReactNode;
+  readonly title: SpaceTopBarTitle;
   readonly statusSlot?: ReactNode;
+  /** The type's own tools, before the shared actions. */
   readonly hostActions?: ReactNode;
-  readonly trailingActions?: ReactNode;
+  readonly history?: { readonly pressed?: boolean; readonly onClick: () => void } | undefined;
+  readonly comments?:
+    | { readonly open: boolean; readonly onToggle: () => void; readonly disabled?: boolean }
+    | undefined;
+  /** Who else is here (documents). */
+  readonly presence?: ReactNode;
+  /** The share control: a node that owns its dialog, or a handler for the type's own dialog. */
+  readonly share?: ReactNode | (() => void) | undefined;
   readonly dock?: SpaceCanvasDockController | null | undefined;
+  /** The "…" menu, a `SpaceTitleMenu`. */
+  readonly menu: ReactNode;
   readonly ariaLabel?: string | undefined;
   readonly testId?: string;
 }) {
-  const Icon = props.icon;
+  const [renaming, setRenaming] = useState(false);
   const dock = props.dock ?? null;
   const dockOpen = Boolean(dock && dock.state !== "collapsed");
   const handleToggleDock = () => {
@@ -351,10 +346,15 @@ export function SpaceUnifiedTopChrome(props: {
       dock.setState("collapsed");
     }
   };
+  const title = props.title;
+  const TitleIcon = title.icon;
+  const shown = title.value.trim() || title.untitled;
+  const startRename = title.readOnly ? null : () => setRenaming(true);
+  const share = props.share;
   return (
     <header
       role="toolbar"
-      aria-label={props.ariaLabel ?? "画布工具栏"}
+      aria-label={props.ariaLabel ?? "工具栏"}
       data-space-unified-chrome
       data-testid={props.testId}
       className="flex h-[44px] shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/95 px-3 select-none"
@@ -373,15 +373,70 @@ export function SpaceUnifiedTopChrome(props: {
           </IconButton>
         ) : null}
         {props.leadingActions}
-        {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
-        <div className="flex min-w-0 items-center gap-2">{props.titleSlot}</div>
+        <span
+          className={cn(PAGE_CHROME_PILL_CLASS_NAME, "max-w-[min(22rem,100%)] min-w-0 shrink")}
+          data-space-title-pill
+        >
+          <TitleIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          {renaming ? (
+            <SpaceInlineRename
+              value={title.value}
+              label={title.label ?? "名称"}
+              onCommit={title.onRename}
+              onDone={() => setRenaming(false)}
+              className="h-6 w-56 px-1.5 text-ui-sm"
+            />
+          ) : startRename ? (
+            <button
+              type="button"
+              className="min-w-0 truncate text-start"
+              aria-label={`重命名 ${shown}`}
+              onClick={startRename}
+            >
+              {shown}
+            </button>
+          ) : (
+            <span className="min-w-0 truncate">{shown}</span>
+          )}
+        </span>
         {props.statusSlot ? (
           <div className="flex shrink-0 items-center gap-2">{props.statusSlot}</div>
         ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-1.5" data-space-unified-chrome-actions>
         {props.hostActions}
-        {props.trailingActions}
+        {props.history ? (
+          <SpaceToolbarButton
+            icon={HistoryIcon}
+            label="历史"
+            pressed={props.history.pressed ?? false}
+            onClick={props.history.onClick}
+            testId="space-history-button"
+          />
+        ) : null}
+        {props.comments ? (
+          <SpaceToolbarButton
+            icon={PageCommentIcon}
+            label="评论"
+            pressed={props.comments.open}
+            disabled={props.comments.disabled ?? false}
+            onClick={props.comments.onToggle}
+            testId="space-comments-button"
+          />
+        ) : null}
+        {props.presence}
+        {typeof share === "function" ? (
+          <Button
+            size="xs"
+            variant="outline"
+            className="h-7 shrink-0 rounded-full px-2.5 text-ui-sm font-medium"
+            onClick={share}
+          >
+            分享
+          </Button>
+        ) : (
+          (share ?? null)
+        )}
         {dock ? (
           <Button
             size="xs"
@@ -402,6 +457,9 @@ export function SpaceUnifiedTopChrome(props: {
             ) : null}
           </Button>
         ) : null}
+        <SpaceTopBarRenameContext.Provider value={startRename}>
+          {props.menu}
+        </SpaceTopBarRenameContext.Provider>
       </div>
     </header>
   );

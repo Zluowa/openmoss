@@ -816,6 +816,7 @@ export function DeckEditorHost(props: {
   const deckTitleMenuCaps = useMemo<SpaceTitleMenuHostCapabilities | null>(() => {
     if (!onTitleMenuChange) return null;
     return {
+      onShare: () => setSharing(true),
       exportItems: [
         { id: "pptx", label: "PowerPoint (.pptx)", onSelect: () => void exportAs("pptx") },
         { id: "pdf", label: "PDF (.pdf)", onSelect: () => void exportAs("pdf") },

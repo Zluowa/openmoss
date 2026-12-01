@@ -13,9 +13,8 @@ import { DisclosureChevron } from "~/components/ui/DisclosureChevron";
 import { SelectItem } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { Tabs } from "~/components/ui/tabs";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { agentSettingsAnchorId } from "~/lib/agentInstall";
-import { ExternalLinkIcon, SlidersIcon } from "~/lib/icons";
+import { ExternalLinkIcon } from "~/lib/icons";
 import { providerReadinessDescriptionKey } from "~/lib/providerReadinessCopy";
 import { useTranslation } from "~/localization";
 import {
@@ -26,7 +25,8 @@ import {
 } from "~/providerUpdates";
 import { AgentInstallButton } from "../AgentInstallButton";
 import { AgentSignInButton } from "../AgentSignInButton";
-import { SettingResetButton, SettingsSelectControl } from "../SettingControls";
+import { SettingsSelectControl } from "../SettingControls";
+import { TextAction } from "~/components/ui/text-action";
 import { SettingsCard, SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
 import { CLI_AGENT_TONE_DOT_CLASS, resolveCliAgentState } from "./cliAgentState";
 import { cliBrandIconId } from "./providerWorkbenchTypes";
@@ -176,27 +176,6 @@ export function CliAgentDetailPane(props: {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {props.isInstalled ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="text-muted-foreground transition-transform duration-120 active:scale-95 motion-reduce:transition-none"
-                    onClick={props.onOpenInstallation}
-                    aria-label={format("settings.providers.installation.title", {
-                      provider: props.title,
-                    })}
-                  >
-                    <SlidersIcon className="size-4" />
-                  </Button>
-                }
-              />
-              <TooltipPopup side="top">{t("settings.providers.installation.manage")}</TooltipPopup>
-            </Tooltip>
-          ) : null}
           {agentState.action === "install" && readiness ? (
             <AgentInstallButton
               provider={props.provider}
@@ -325,14 +304,28 @@ export function CliAgentDetailPane(props: {
               <span>{isZh ? "账号与高级设置" : "Accounts & advanced"}</span>
             </CollapsibleTrigger>
             {props.installFieldsDirty ? (
-              <SettingResetButton label={props.title} onClick={props.onResetProvider} />
+              <TextAction onClick={props.onResetProvider}>
+                {isZh ? "恢复默认" : "Restore defaults"}
+              </TextAction>
             ) : null}
           </div>
           <CollapsiblePanel>
             {props.advancedOpen ? (
-              <SettingsCard divided={false} className="mt-3 p-4">
-                {props.renderAccountsControl()}
-              </SettingsCard>
+              <>
+                {props.isInstalled ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 px-1">
+                    <span className="text-ui text-foreground">
+                      {isZh ? "安装" : "Installation"}
+                    </span>
+                    <TextAction onClick={props.onOpenInstallation}>
+                      {isZh ? "管理" : "Manage"}
+                    </TextAction>
+                  </div>
+                ) : null}
+                <SettingsCard divided={false} className="mt-3 p-4">
+                  {props.renderAccountsControl()}
+                </SettingsCard>
+              </>
             ) : null}
           </CollapsiblePanel>
         </div>

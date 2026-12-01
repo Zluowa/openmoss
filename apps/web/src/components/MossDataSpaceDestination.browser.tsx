@@ -141,7 +141,7 @@ const TITLE_MENU_TOP_LEVEL = new Set([
 
 /** Picks an entry from the open page's title menu (or its 更多操作 submenu). */
 async function titleMenu(entry: string | RegExp, title = "Research page") {
-  await page.getByRole("button", { name: `${title} 页面菜单`, exact: true }).click();
+  await page.getByRole("button", { name: "页面菜单", exact: true }).click();
   const isTopLevel = typeof entry === "string" && TITLE_MENU_TOP_LEVEL.has(entry);
   if (!isTopLevel) {
     await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
@@ -833,7 +833,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     fixture.put(pageDocument("page-one", "Research page", "Saved page content"));
     await mount();
     await openPage();
-    await page.getByRole("button", { name: "Research page 页面菜单", exact: true }).click();
+    await page.getByRole("button", { name: "页面菜单", exact: true }).click();
     await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
     await page.getByRole("menuitem", { name: "页面宽度", exact: true }).hover();
     await page.getByRole("menuitemradio", { name: "宽页面", exact: true }).click();
@@ -847,7 +847,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       width: "wide",
     });
     await shot("docs-wide-page-light");
-    await page.getByRole("button", { name: "Research page 页面菜单", exact: true }).click();
+    await page.getByRole("button", { name: "页面菜单", exact: true }).click();
     await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
     await page.getByRole("menuitem", { name: "键盘快捷键", exact: true }).click();
     await expect.element(page.getByRole("dialog", { name: "键盘快捷键" })).toBeVisible();

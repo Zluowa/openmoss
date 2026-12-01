@@ -9,25 +9,12 @@ import type {
 } from "@moss/contracts";
 import { MOSS_ACCESS_LANE_SPECS, type MossAccessLane } from "@moss/shared/mossRealmCatalog";
 
-export interface MossAccessLaneCopy {
-  /** How the user signs in. */
-  readonly method: string;
-  /** Which models the lane serves. */
-  readonly models: string;
-  /** What network the lane needs. */
-  readonly network: string;
-}
-
-export const MOSS_ACCESS_LANE_COPY: Readonly<Record<MossAccessLane, MossAccessLaneCopy>> = {
-  cn: { method: "手机号", models: "国内模型", network: "国内网络直连" },
-  global: { method: "Google 账号", models: "全部模型", network: "需要可访问海外的网络" },
-  enterprise: { method: "企业 API Key", models: "全部模型", network: "国内网络直连" },
+/** How the user signs in, per lane. */
+export const MOSS_ACCESS_LANE_METHOD: Readonly<Record<MossAccessLane, string>> = {
+  cn: "手机号",
+  global: "Google 账号",
+  enterprise: "企业 API Key",
 };
-
-export function mossAccessLaneSummary(lane: MossAccessLane): string {
-  const copy = MOSS_ACCESS_LANE_COPY[lane];
-  return `${copy.models} · ${copy.network}`;
-}
 
 export interface MossAccessLaneStates {
   readonly phone: Pick<MossAccountSessionState, "authenticated" | "activeRealm"> | null | undefined;

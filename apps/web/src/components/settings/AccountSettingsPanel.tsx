@@ -10,7 +10,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { MossAccessLanesPanel } from "~/components/auth/MossAccessLanesPanel";
-import { mossAccessLaneSummary } from "~/components/auth/mossAccessLanes.logic";
 import type { MossAccountView } from "~/components/auth/mossAccountRoutes.logic";
 import { MossAuthLoading } from "~/components/auth/MossAuthShell";
 import { mossCloudAuthErrorMessage } from "~/components/auth/mossCloudAuth.logic";
@@ -148,7 +147,7 @@ function AccountIdentityBanner({
   readonly eyebrow: string;
   readonly title: string;
   readonly initials?: string | undefined;
-  readonly subtitle: string;
+  readonly subtitle?: string | undefined;
   readonly monoTitle?: boolean;
   readonly onOpenProfile: () => void;
 }) {
@@ -182,7 +181,9 @@ function AccountIdentityBanner({
           >
             {title}
           </p>
-          <p className="mt-0.5 truncate text-ui-sm text-muted-foreground">{subtitle}</p>
+          {subtitle ? (
+            <p className="mt-0.5 truncate text-ui-sm text-muted-foreground">{subtitle}</p>
+          ) : null}
         </div>
       </div>
       <Button type="button" variant="outline" size="sm" onClick={onOpenProfile}>
@@ -365,11 +366,11 @@ function MossCloudAccountSettingsBody({
         <AccountIdentityBanner
           eyebrow="Moss"
           title={account.displayName ?? account.email}
-          subtitle={`${account.emailVerified ? copy.accountSettings.verified : copy.accountSettings.verificationNeeded} · ${
-            state.modelGatewayConfigured
-              ? mossAccessLaneSummary("global")
-              : copy.accountSettings.signedIn
-          }`}
+          subtitle={
+            account.emailVerified
+              ? copy.accountSettings.verified
+              : copy.accountSettings.verificationNeeded
+          }
           onOpenProfile={onOpenProfile}
         />
       ) : (
@@ -579,7 +580,7 @@ function MossEnterpriseAccountSettingsBody({
         eyebrow="Moss 企业账号"
         title="企业 API Key"
         initials="企"
-        subtitle={`${state.modelCount > 0 ? `${state.modelCount} 个可用模型 · ` : ""}${mossAccessLaneSummary("enterprise")}`}
+        subtitle={state.modelCount > 0 ? `${state.modelCount} 个可用模型` : undefined}
         onOpenProfile={onOpenProfile}
       />
 
