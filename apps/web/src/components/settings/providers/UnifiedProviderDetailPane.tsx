@@ -118,11 +118,10 @@ export function UnifiedProviderDetailPane(props: {
         type: "success",
         title: isZh ? "服务商配置已保存" : "Provider configuration saved",
       });
-    } catch (error) {
+    } catch {
       toastManager.add({
         type: "error",
         title: isZh ? "保存失败" : "Failed to save provider",
-        description: error instanceof Error ? error.message : String(error),
       });
     } finally {
       setSaving(false);
@@ -142,11 +141,8 @@ export function UnifiedProviderDetailPane(props: {
         ...(apiKeyDraft.trim() ? { apiKey: apiKeyDraft.trim() } : {}),
       });
       setTestResult(result);
-    } catch (error) {
-      setTestResult({
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-      });
+    } catch {
+      setTestResult({ ok: false });
     } finally {
       setTesting(false);
     }
@@ -159,11 +155,10 @@ export function UnifiedProviderDetailPane(props: {
     try {
       await deleteFn({ id: props.provider.id });
       await props.onDeleted(props.provider.id);
-    } catch (error) {
+    } catch {
       toastManager.add({
         type: "error",
         title: isZh ? "删除服务商失败" : "Failed to delete provider",
-        description: error instanceof Error ? error.message : String(error),
       });
     } finally {
       setDeleting(false);
@@ -444,7 +439,9 @@ export function UnifiedProviderDetailPane(props: {
                   ? isZh
                     ? `可用 · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · ${testResult.discoveredModels.length} 个模型` : ""}`
                     : `Connected · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · ${testResult.discoveredModels.length} models` : ""}`
-                  : testResult.error || (isZh ? "连接失败" : "Connection failed")}
+                  : isZh
+                    ? "连接失败，请检查地址和密钥"
+                    : "Couldn't connect. Check the address and key."}
               </span>
             ) : null}
             {testResult?.ok && (testResult.discoveredModels?.length ?? 0) > 0 ? (

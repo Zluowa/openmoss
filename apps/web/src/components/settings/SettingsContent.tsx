@@ -395,12 +395,8 @@ export function SettingsContent({
         throw new Error("Desktop title bar preference was not persisted.");
       }
       return state;
-    } catch (error) {
-      toastManager.add({
-        type: "error",
-        title: "Could not update title bar",
-        description: error instanceof Error ? error.message : String(error),
-      });
+    } catch {
+      toastManager.add({ type: "error", title: "Could not update title bar" });
       return null;
     }
   }

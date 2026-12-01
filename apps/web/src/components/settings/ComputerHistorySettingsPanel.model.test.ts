@@ -4,7 +4,6 @@ import {
   DEFAULT_SETTINGS,
   browserPermissionSubtitle,
   clearScopeQuestionKey,
-  extractComputerHistoryErrorCode,
   dateHeading,
   fallbackApplicationName,
   formatTimelineEntryTime,
@@ -107,20 +106,6 @@ describe("Computer History settings model", () => {
     expect(browserPermissionSubtitle(false, "block", "allow", 1, format)).toBeNull();
     expect(clearScopeQuestionKey("all")).toBe("settings.history.clearQuestion.all");
     expect(fallbackApplicationName("com.example.Editor")).toBe("Editor");
-  });
-
-  it("extracts native error codes through AggregateError and causes", () => {
-    expect(
-      extractComputerHistoryErrorCode(
-        new AggregateError([new Error("AEGetDesc failed with -1743")]),
-      ),
-    ).toBe("-1743");
-    expect(
-      extractComputerHistoryErrorCode(
-        new Error("Codex Computer Use Apple Event error 1001: denied"),
-      ),
-    ).toBe("1001");
-    expect(extractComputerHistoryErrorCode(new Error("other"))).toBeNull();
   });
 
   it("normalizes website rules to hostnames", () => {

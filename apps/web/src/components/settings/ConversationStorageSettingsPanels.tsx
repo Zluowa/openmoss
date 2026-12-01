@@ -25,6 +25,7 @@ import { formatWorktreePathForDisplay, isThreadAssociatedWithWorktree } from "~/
 import { toastManager } from "../ui/toast";
 import { Alert, AlertTitle } from "~/components/ui/alert";
 import { SettingsEmptyState, SettingsListRow, SettingsSection } from "./SettingsPanelPrimitives";
+import { failureSentence } from "~/lib/localizedError";
 
 type ArchivedSortableThread = {
   id: string;
@@ -152,12 +153,8 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
               ? `${displayName} was removed and ${linkedArchivedThreadIds.length} archived ${pluralize(linkedArchivedThreadIds.length, "conversation")} were deleted.`
               : `${displayName} was removed.`,
         });
-      } catch (error) {
-        toastManager.add({
-          type: "error",
-          title: "Could not delete worktree",
-          description: error instanceof Error ? error.message : "Unable to delete the worktree.",
-        });
+      } catch {
+        toastManager.add({ type: "error", title: "Could not delete worktree" });
       }
     },
     [queryClient, removeDeletedThreadFromClientState, removeWorktreeMutation],
@@ -171,9 +168,7 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
   if (worktreesQuery.isError) {
     return (
       <WorktreesStatus error>
-        {worktreesQuery.error instanceof Error
-          ? worktreesQuery.error.message
-          : "Unable to load worktrees."}
+        {failureSentence(worktreesQuery.error, "Unable to load worktrees.")}
       </WorktreesStatus>
     );
   }
@@ -350,12 +345,8 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
           title: "Thread deleted",
           description: "The archived thread has been permanently removed.",
         });
-      } catch (error) {
-        toastManager.add({
-          type: "error",
-          title: "Could not delete thread",
-          description: error instanceof Error ? error.message : "Unable to delete the thread.",
-        });
+      } catch {
+        toastManager.add({ type: "error", title: "Could not delete thread" });
       }
     },
     [collectSubtreeDeletionOrder, removeDeletedThreadFromClientState],
@@ -389,12 +380,8 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
         title: "Archived threads deleted",
         description: `${rootThreadIds.length} archived ${pluralize(rootThreadIds.length, "thread was", "threads were")} permanently removed.`,
       });
-    } catch (error) {
-      toastManager.add({
-        type: "error",
-        title: "Could not delete all archived threads",
-        description: error instanceof Error ? error.message : "Unable to delete the threads.",
-      });
+    } catch {
+      toastManager.add({ type: "error", title: "Could not delete all archived threads" });
     } finally {
       setIsDeletingAll(false);
     }

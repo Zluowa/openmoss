@@ -8,7 +8,6 @@ import type {
   ProviderListPluginsResult,
   ProviderPluginMarketplaceKind,
   ProviderListSkillsResult,
-  ProviderSkillsCatalogResult,
 } from "@moss/contracts";
 import { queryOptions } from "@tanstack/react-query";
 import { ensureNativeApi } from "~/nativeApi";
@@ -308,7 +307,6 @@ export const providerDiscoveryQueryKeys = {
     includeDisabled = false,
   ) =>
     ["provider-discovery", "skills", provider, instanceId, cwd, agentDir, includeDisabled] as const,
-  skillsCatalog: (cwd: string | null) => ["provider-discovery", "skills-catalog", cwd] as const,
   plugins: (
     provider: ProviderKind,
     cwd: string | null,
@@ -463,23 +461,6 @@ export function providerSkillsQueryOptions(input: {
       !isRetiredDiscoveryProvider(input.provider) && (input.enabled ?? true) && input.cwd !== null,
     staleTime: 30_000,
     placeholderData: (previous) => previous ?? EMPTY_SKILLS_RESULT,
-  });
-}
-
-// Unified cross-provider skills catalog (settings page); not filtered by toggles.
-// Keep prior data during refetches so Settings does not flicker back to "Scanning..."
-// while the server refreshes filesystem discovery in the background.
-export function skillsCatalogQueryOptions(input?: { cwd?: string | null; enabled?: boolean }) {
-  const cwd = input?.cwd ?? null;
-  return queryOptions({
-    queryKey: providerDiscoveryQueryKeys.skillsCatalog(cwd),
-    queryFn: async (): Promise<ProviderSkillsCatalogResult> => {
-      const api = ensureNativeApi();
-      return api.provider.listSkillsCatalog(cwd ? { cwd } : {});
-    },
-    enabled: input?.enabled ?? true,
-    staleTime: 30_000,
-    placeholderData: (previous) => previous,
   });
 }
 

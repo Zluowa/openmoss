@@ -31,6 +31,7 @@ import { cn, getNavigatorPlatform, isMacPlatform, isWindowsPlatform } from "~/li
 import { Button } from "~/components/ui/button";
 import { Kbd, KbdGroup } from "~/components/ui/kbd";
 import { toastManager } from "~/components/ui/toast";
+import { failureSentence } from "~/lib/localizedError";
 
 type ShortcutCheckState =
   | { status: "idle"; availability: null }
@@ -153,7 +154,7 @@ export function AppSnapShortcutControl({
       }
     } catch (error) {
       if (checkId !== checkIdRef.current) return;
-      reportUnavailable(error instanceof Error ? error.message : "Could not check this shortcut.");
+      reportUnavailable(failureSentence(error, "Could not check this shortcut."));
     }
   }
 

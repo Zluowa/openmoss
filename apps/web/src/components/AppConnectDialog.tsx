@@ -79,7 +79,7 @@ export function AppConnectDialog({
   const [terms, setTerms] = useState<ProviderAppConnectorTerms | null>(null);
   const [loading, setLoading] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const activationInFlightRef = useRef(false);
 
   useEffect(() => {
@@ -87,7 +87,7 @@ export function AppConnectDialog({
     let active = true;
     setConnector(null);
     setTerms(null);
-    setError(null);
+    setFailed(false);
     setLoading(true);
     void Promise.all([readConnector(app), readTerms(app)])
       .then(([nextConnector, nextTerms]) => {
@@ -95,9 +95,9 @@ export function AppConnectDialog({
         setConnector(nextConnector);
         setTerms(nextTerms);
       })
-      .catch((cause: unknown) => {
+      .catch(() => {
         if (!active) return;
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setFailed(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -119,7 +119,7 @@ export function AppConnectDialog({
   const disabledByAdmin = connector?.status === "DISABLED_BY_ADMIN";
   const browserRequired =
     !loading &&
-    (error !== null ||
+    (failed ||
       connector === null ||
       connector.requiresLinkParameters ||
       connector.authMode === "UNSUPPORTED");
@@ -148,7 +148,7 @@ export function AppConnectDialog({
       <Spinner decorative className="size-4" />
       {t("settings.mcp.appConnectModal.loading")}
     </span>
-  ) : error !== null ? (
+  ) : failed ? (
     t("settings.mcp.appConnectModal.loadError")
   ) : connector?.requiresLinkParameters ? (
     t("settings.mcp.appConnectModal.linkParameters")
@@ -200,8 +200,8 @@ export function AppConnectDialog({
         });
       }
       if (resolution !== "failed") onOpenChange(false);
-    } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+    } catch {
+      setFailed(true);
     } finally {
       activationInFlightRef.current = false;
       setStarting(false);

@@ -312,6 +312,7 @@ import {
 import { usePluginAuthCallbackRecovery } from "./usePluginAuthCallbackRecovery";
 import "./PluginLibrary.css";
 import { PLUGIN_LIST_REQUEST_TIMEOUT_MS, withRequestTimeout } from "~/lib/requestTimeout";
+import { failureSentence } from "~/lib/localizedError";
 
 // ---------------------------------------------------------------------------
 // Plugin discovery query options. These Moss-era discovery reads (apps, MCP,
@@ -615,16 +616,12 @@ function createPluginAuthSetup(input: Omit<PluginAuthSetup, "sessionId">): Plugi
 
 export function usePluginAppConnectionFailureToast(): (cause: unknown) => void {
   const { t } = useTranslation();
-  return useCallback(
-    (cause: unknown) => {
-      toastManager.add({
-        type: "error",
-        title: t("plugins.installModal.appConnectionCompleteFailed"),
-        description: cause instanceof Error ? cause.message : String(cause),
-      });
-    },
-    [t],
-  );
+  return useCallback(() => {
+    toastManager.add({
+      type: "error",
+      title: t("plugins.installModal.appConnectionCompleteFailed"),
+    });
+  }, [t]);
 }
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -738,11 +735,6 @@ function pluginResourceKey(resource: {
   const marketplace =
     resource.marketplacePath ?? `remote:${resource.remoteMarketplaceName ?? "unknown"}`;
   return `${marketplace}::${resource.plugin.name}`;
-}
-
-function sectionTitle(value: string, fallback: string): string {
-  const n = value.trim();
-  return n.length === 0 ? fallback : n;
 }
 
 function managedMarketplaces(result: ProviderListPluginsResult | undefined): ManagedMarketplace[] {
@@ -914,13 +906,14 @@ function QueryErrorPanel({
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
-  const description = pluginLibraryErrorMessage(error) ?? t("plugins.error.description");
+  // The title says what failed; a reason shows only when Moss knows it in plain words.
+  const reason = failureSentence(error, "");
 
   return (
     <Alert variant="error">
       <CircleAlertIcon aria-hidden="true" />
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{description}</AlertDescription>
+      {reason ? <AlertDescription>{reason}</AlertDescription> : null}
       <AlertAction>
         <Button
           variant="outline"
@@ -936,16 +929,9 @@ function QueryErrorPanel({
   );
 }
 
-function InlineWarning({
-  children,
-  title,
-}: {
-  children: ReactNode;
-  /** The underlying causes, for anyone who hovers to diagnose. */
-  title?: string | undefined;
-}) {
+function InlineWarning({ children }: { children: ReactNode }) {
   return (
-    <Alert variant="warning" role="status" title={title}>
+    <Alert variant="warning" role="status">
       <CircleAlertIcon aria-hidden="true" />
       <AlertTitle>{children}</AlertTitle>
     </Alert>
@@ -2139,15 +2125,15 @@ export function PluginLibrary({
       .filter(isProviderPluginListingLoadError)
       .filter((error) => !(signedOutOfMoss && isSignInRequiredPluginListingError(error)))
       .map((error) => error.message),
+    ...pluginMarketplaceLoadErrors.map((error) => error.message),
   ].filter((message): message is string => Boolean(message));
   // A source failing (a CLI still starting, a lane needing its own sign-in) is
-  // named in words; the adapter's raw cause stays in the warning's tooltip.
+  // named in words; its raw cause is never shown.
   const pluginRemoteSyncErrors = pluginRemoteSyncCauses.map((message) =>
     message === MOSS_LOCAL_PLUGIN_REMOTE_AUTH_WARNING
       ? t("plugins.warning.openAiRemoteAuth")
       : t("plugins.warning.sourcesUnavailable"),
   );
-  const pluginRemoteSyncDetails = [...new Set(pluginRemoteSyncCauses)].join("\n");
   const reReadPlugins = (): Promise<PluginCatalogSnapshot> =>
     readPrimaryPluginCatalog({
       invalidate: () =>
@@ -3177,11 +3163,10 @@ export function PluginLibrary({
             : {}),
         });
       })
-      .catch((error: unknown) =>
+      .catch(() =>
         toastManager.add({
           type: "error",
           title: t("plugins.toast.installFailedTitle"),
-          description: error instanceof Error ? error.message : String(error),
         }),
       );
     return true;
@@ -3275,11 +3260,10 @@ export function PluginLibrary({
             resourceActions.resourceName(resource),
           );
         })
-        .catch((error: unknown) => {
+        .catch(() => {
           toastManager.add({
             type: "error",
             title: t("plugins.toast.installFailedTitle"),
-            description: error instanceof Error ? error.message : String(error),
           });
         })
         .finally(() => {
@@ -3357,14 +3341,15 @@ export function PluginLibrary({
         showPluginInstallSuccess(resource, resourceName);
       })
       .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
+        // A catalog download that failed is a network matter, said in the page's language.
+        const reason =
+          error instanceof Error && MOSS_PLUGIN_CATALOG_DOWNLOAD_FAILURE.test(error.message)
+            ? t("plugins.catalog.downloadFailed")
+            : failureSentence(error, "");
         toastManager.add({
           type: "error",
           title: t("plugins.toast.installFailedTitle"),
-          // A catalog download that failed is a network matter, said in the page's language.
-          description: MOSS_PLUGIN_CATALOG_DOWNLOAD_FAILURE.test(message)
-            ? t("plugins.catalog.downloadFailed")
-            : message,
+          ...(reason ? { description: reason } : {}),
         });
       })
       .finally(() => {
@@ -3420,11 +3405,10 @@ export function PluginLibrary({
         });
         return true;
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         toastManager.add({
           type: "error",
           title: t("plugins.toast.pluginUpdateFailed"),
-          description: error instanceof Error ? error.message : String(error),
         });
         return false;
       })
@@ -3457,11 +3441,10 @@ export function PluginLibrary({
         void queryClient.invalidateQueries({ queryKey: providerDiscoveryQueryKeys.all });
         return true;
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         toastManager.add({
           type: "error",
           title: t("plugins.toast.mcpUpdateFailed"),
-          description: error instanceof Error ? error.message : String(error),
         });
         return false;
       });
@@ -3538,11 +3521,10 @@ export function PluginLibrary({
           toastManager.add({ type: "error", title: t("plugins.toast.nothingToUninstall") });
         }
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         toastManager.add({
           type: "error",
           title: t("plugins.toast.uninstallFailed"),
-          description: error instanceof Error ? error.message : String(error),
         });
       })
       .finally(() => {
@@ -3732,11 +3714,10 @@ export function PluginLibrary({
           title: `${app.name} app ${enabled ? "enabled" : "disabled"}`,
         });
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         toastManager.add({
           type: "error",
           title: "Failed to update app",
-          description: error instanceof Error ? error.message : String(error),
         });
       })
       .finally(() => setUpdatingAppId(null));
@@ -3767,11 +3748,10 @@ export function PluginLibrary({
           title: `Removed ${marketplace.displayName}`,
         });
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         toastManager.add({
           type: "error",
           title: `Could not remove ${marketplace.displayName}`,
-          description: error instanceof Error ? error.message : String(error),
         });
       })
       .finally(() => setPendingRemoveMarketplaceName(null));
@@ -3800,11 +3780,10 @@ export function PluginLibrary({
       .then(() => {
         toastManager.add({ type: "success", title: `Upgraded ${marketplace.displayName}` });
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         toastManager.add({
           type: "error",
           title: `Could not upgrade ${marketplace.displayName}`,
-          description: error instanceof Error ? error.message : String(error),
         });
       })
       .finally(() => setPendingUpgradeMarketplaceName(null));
@@ -3832,11 +3811,10 @@ export function PluginLibrary({
       failureMessage: t("plugins.toast.notSettled"),
     })
       .then(() => toastManager.add({ type: "success", title: "Marketplaces upgraded" }))
-      .catch((error: unknown) => {
+      .catch(() => {
         toastManager.add({
           type: "error",
           title: "Could not upgrade marketplaces",
-          description: error instanceof Error ? error.message : String(error),
         });
       })
       .finally(() => setUpgradingAllMarketplaces(false));
@@ -4162,7 +4140,7 @@ export function PluginLibrary({
               >
                 {pluginRemoteSyncErrors.length > 0 ? (
                   <div className="mx-auto w-full max-w-3xl px-5 pt-5">
-                    <InlineWarning title={pluginRemoteSyncDetails}>
+                    <InlineWarning>
                       {[...new Set(pluginRemoteSyncErrors)].join(" • ")}
                     </InlineWarning>
                   </div>
@@ -4426,7 +4404,7 @@ export function PluginLibrary({
                         <InlineWarning>{t("plugins.sourceWarning.skills")}</InlineWarning>
                       ) : null}
                       {selectedTab === "plugins" && pluginRemoteSyncErrors.length > 0 ? (
-                        <InlineWarning title={pluginRemoteSyncDetails}>
+                        <InlineWarning>
                           {[...new Set(pluginRemoteSyncErrors)].join(" • ")}
                         </InlineWarning>
                       ) : null}
@@ -4436,16 +4414,6 @@ export function PluginLibrary({
                           retrying={primaryPluginsQuery.isFetching}
                           onRetry={refetchPlugins}
                         />
-                      ) : null}
-                      {selectedTab === "plugins" && pluginMarketplaceLoadErrors.length > 0 ? (
-                        <InlineWarning>
-                          {pluginMarketplaceLoadErrors
-                            .map(
-                              (err) =>
-                                `${sectionTitle(err.marketplacePath, t("plugins.unknown"))}: ${err.message}`,
-                            )
-                            .join(" • ")}
-                        </InlineWarning>
                       ) : null}
 
                       {/* Grid content */}

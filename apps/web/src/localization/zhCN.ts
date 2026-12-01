@@ -1444,7 +1444,6 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   "Every skill found across providers, with toggles to control availability.":
     "显示所有服务商发现的技能，并可用开关控制其可用性。",
   "Portable skills": "可移植技能",
-  "Moss skills folder": "Moss 技能文件夹",
   "Shared skills": "共享技能",
   "Provider copies": "服务商副本",
   "Provider copy": "服务商副本",
@@ -2172,13 +2171,9 @@ export function translateZhCnPresentationText(value: string): string {
     return `，主要集中在${slot}`;
   }
 
-  // Moss Beta install progress and import failure rows keep versions and diagnostics verbatim.
+  // Moss Beta install progress keeps its percentage.
   const betaDownloadMatch = /^Downloading Moss Beta — (\d+)%$/.exec(value);
   if (betaDownloadMatch) return `正在下载 Moss Beta——${betaDownloadMatch[1]}%`;
-  const betaImportFailedMatch = /^Last import failed: (.+)$/.exec(value);
-  if (betaImportFailedMatch) return `上次导入失败：${betaImportFailedMatch[1]}`;
-  const betaInstallFailedMatch = /^Install failed: (.+)$/.exec(value);
-  if (betaInstallFailedMatch) return `安装失败：${betaInstallFailedMatch[1]}`;
 
   const exact = lookupPhrase(UI_TEXT, value);
   if (exact) return exact;

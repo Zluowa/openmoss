@@ -4,7 +4,7 @@
 //          publishes on <html data-moss-locale>; the key travels with it so a React
 //          surface can format it again in its own locale.
 // Layer: Web lib
-// Exports: LocalizedError, localizedMessage, describeLocalizedError
+// Exports: LocalizedError, localizedMessage, describeLocalizedError, failureSentence
 
 import { formatMossTranslation, type TranslationKey } from "~/localization";
 import { isMossLocaleCode, type MossLocaleCode } from "~/uiLocale";
@@ -44,4 +44,25 @@ export function describeLocalizedError(
   return error instanceof LocalizedError
     ? format(error.key, { ...error.values })
     : format(fallbackKey, {});
+}
+
+const CONNECTION_CODES = new Set([
+  "WS_REQUEST_TIMEOUT",
+  "WS_REQUEST_RECONNECTED",
+  "WS_REQUEST_NOT_SENT",
+]);
+const SIGNED_OUT_CODES = new Set(["authentication_required", "session_expired"]);
+
+/**
+ * The one sentence a person sees when something failed. A failure Moss knows says so in plain
+ * words (a LocalizedError's own reason, no connection, sign-in expired); anything else gets the
+ * caller's sentence for that situation. The error's raw text never reaches the screen.
+ */
+export function failureSentence(error: unknown, sentence: string): string {
+  if (error instanceof LocalizedError) return error.message;
+  const code =
+    typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+  if (CONNECTION_CODES.has(code)) return localizedMessage("failure.noConnection");
+  if (SIGNED_OUT_CODES.has(code)) return localizedMessage("failure.signedOut");
+  return sentence;
 }

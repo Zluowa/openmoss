@@ -139,10 +139,7 @@ export function AddUnifiedProviderDialog(props: {
   const handleTestConnection = async () => {
     const testFn = ensureNativeApi().server.testUnifiedProvider;
     if (!testFn) {
-      setTestResult({
-        ok: false,
-        error: isZh ? "当前服务端不支持连接测试。" : "Server does not support provider testing.",
-      });
+      setTestResult({ ok: false });
       return;
     }
     setTesting(true);
@@ -154,11 +151,8 @@ export function AddUnifiedProviderDialog(props: {
         ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
       });
       setTestResult(result);
-    } catch (error) {
-      setTestResult({
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-      });
+    } catch {
+      setTestResult({ ok: false });
     } finally {
       setTesting(false);
     }
@@ -193,11 +187,10 @@ export function AddUnifiedProviderDialog(props: {
       });
       await props.onSaved(saved);
       props.onOpenChange(false);
-    } catch (error) {
+    } catch {
       toastManager.add({
         type: "error",
         title: isZh ? "保存服务商失败" : "Failed to save provider",
-        description: error instanceof Error ? error.message : String(error),
       });
     } finally {
       setSaving(false);
@@ -552,7 +545,9 @@ export function AddUnifiedProviderDialog(props: {
                           ? isZh
                             ? `可用 · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · 发现 ${testResult.discoveredModels.length} 个模型` : ""}`
                             : `Connected · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · ${testResult.discoveredModels.length} models` : ""}`
-                          : testResult.error || (isZh ? "连接失败" : "Connection failed")}
+                          : isZh
+                            ? "连接失败，请检查地址和密钥"
+                            : "Couldn't connect. Check the address and key."}
                       </span>
                       {testResult.ok && (testResult.discoveredModels?.length ?? 0) > 0 ? (
                         <Button

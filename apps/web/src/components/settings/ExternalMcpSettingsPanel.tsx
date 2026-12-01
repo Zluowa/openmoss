@@ -56,12 +56,7 @@ function formatDate(value: string | null): string {
 function copyWithToast(value: string, title: string): void {
   void copyTextToClipboard(value).then(
     () => toastManager.add({ type: "success", title }),
-    (error: unknown) =>
-      toastManager.add({
-        type: "error",
-        title: "Could not copy",
-        description: error instanceof Error ? error.message : "Clipboard access failed.",
-      }),
+    () => toastManager.add({ type: "error", title: "Could not copy" }),
   );
 }
 
@@ -133,12 +128,7 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
         description: "Give your agent the setup prompt before the one-time code expires.",
       });
     },
-    onError: (error: unknown) =>
-      toastManager.add({
-        type: "error",
-        title: "Could not create connection",
-        description: error instanceof Error ? error.message : "External MCP setup failed.",
-      }),
+    onError: () => toastManager.add({ type: "error", title: "Could not create connection" }),
   });
 
   const revokeMutation = useMutation({
@@ -156,12 +146,7 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
         description: "Its credential stops working immediately.",
       });
     },
-    onError: (error: unknown) =>
-      toastManager.add({
-        type: "error",
-        title: "Could not revoke connection",
-        description: error instanceof Error ? error.message : "Revocation failed.",
-      }),
+    onError: () => toastManager.add({ type: "error", title: "Could not revoke connection" }),
   });
 
   const refreshPairingMutation = useMutation({
@@ -176,12 +161,7 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
         description: "Copy the refreshed setup prompt. The new one-time code lasts 10 minutes.",
       });
     },
-    onError: (error: unknown) =>
-      toastManager.add({
-        type: "error",
-        title: "Could not resume pairing",
-        description: error instanceof Error ? error.message : "Pairing refresh failed.",
-      }),
+    onError: () => toastManager.add({ type: "error", title: "Could not resume pairing" }),
   });
 
   const continuePairedSetup = (integration: NonNullable<typeof integrationsQuery.data>[number]) => {

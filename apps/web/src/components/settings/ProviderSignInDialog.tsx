@@ -21,6 +21,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../ui/dialog";
+import { failureSentence } from "~/lib/localizedError";
 
 const ignoreMetadata = () => {};
 
@@ -112,11 +113,7 @@ export default function ProviderSignInDialog(props: {
       if (alive.current) props.onClose();
     } catch (error) {
       if (alive.current)
-        setResult(
-          error instanceof Error
-            ? error.message
-            : "Unable to stop sign-in. Retry closing this window.",
-        );
+        setResult(failureSentence(error, "Unable to stop sign-in. Retry closing this window."));
     } finally {
       closingRef.current = false;
       if (alive.current) setClosing(false);
@@ -131,7 +128,7 @@ export default function ProviderSignInDialog(props: {
     } catch (error) {
       if (!alive.current) return;
       setOptionsSent(false);
-      setResult(error instanceof Error ? error.message : "Unable to open sign-in options.");
+      setResult(failureSentence(error, "Unable to open sign-in options."));
     }
   };
 

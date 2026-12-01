@@ -56,6 +56,7 @@ import { Spinner } from "./ui/spinner";
 import { ensureNativeApi } from "~/nativeApi";
 import { skillFilePath, skillMarkdownBody } from "~/lib/skillContent";
 import { cn } from "~/lib/utils";
+import { failureSentence } from "~/lib/localizedError";
 
 const SkillMarkdown = lazy(() => import("./ChatMarkdown"));
 
@@ -409,16 +410,12 @@ const MOSS_CATALOG_DOWNLOAD_FAILURE_PATTERN = /couldn't download this plugin/iu;
 
 function pluginDetailFailureText(
   error: unknown,
-  locale: ReturnType<typeof useTranslation>["locale"],
   t: ReturnType<typeof useTranslation>["t"],
 ): string {
-  const raw =
-    error instanceof Error ? error.message.trim() : typeof error === "string" ? error.trim() : "";
-  if (raw && MOSS_CATALOG_DOWNLOAD_FAILURE_PATTERN.test(raw)) {
+  if (error instanceof Error && MOSS_CATALOG_DOWNLOAD_FAILURE_PATTERN.test(error.message)) {
     return t("plugins.catalog.downloadFailed");
   }
-  if (raw) return localizeAntigravityRuntimeMessage(raw, locale);
-  return t("plugins.error.pluginsTitle");
+  return failureSentence(error, t("failure.pluginDetail"));
 }
 
 function IncludesBody({
@@ -434,7 +431,7 @@ function IncludesBody({
   error?: unknown;
   onRetry?: (() => void) | undefined;
 }) {
-  const { format, locale, t } = useTranslation();
+  const { format, t } = useTranslation();
   if (detail.kind === "plugin") {
     const apps = pluginDetail?.apps ?? [];
     const skills = pluginDetail?.skills ?? [];
@@ -449,7 +446,7 @@ function IncludesBody({
           data-testid="plugin-detail-error"
           className="flex items-center justify-between gap-3 rounded-card border border-border/70 bg-muted/30 px-3.5 py-2.5 text-ui-sm text-muted-foreground"
         >
-          <span className="min-w-0 flex-1">{pluginDetailFailureText(error, locale, t)}</span>
+          <span className="min-w-0 flex-1">{pluginDetailFailureText(error, t)}</span>
           {onRetry ? (
             <Button variant="outline" size="xs" onClick={onRetry}>
               {t("plugins.action.retry")}
@@ -1402,7 +1399,7 @@ export function PluginResourceDetailPage({
                   <div className="flex min-w-0 items-center gap-2.5 text-muted-foreground">
                     <CircleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
                     <span className="min-w-0 break-words">
-                      {pluginDetailFailureText(pluginDetailError, locale, t)}
+                      {pluginDetailFailureText(pluginDetailError, t)}
                     </span>
                   </div>
                   {onRetryPluginDetail ? (

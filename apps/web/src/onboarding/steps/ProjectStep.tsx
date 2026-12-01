@@ -30,6 +30,7 @@ import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { useImportTurnedOffAgents } from "~/projectImport/useImportTurnedOffAgents";
 import { useStore } from "~/store";
 import { useWorkspacePathsStore } from "~/workspacePathsStore";
+import { failureSentence } from "~/lib/localizedError";
 
 export interface OnboardingProjectResult {
   readonly projectId: ProjectId;
@@ -94,7 +95,7 @@ export function ProjectStep(props: {
       });
       setPath("");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not add the project.");
+      setError(failureSentence(caught, "Could not add the project."));
     } finally {
       setSubmitting(false);
     }
@@ -110,7 +111,7 @@ export function ProjectStep(props: {
         await addProject(picked);
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not open the folder picker.");
+      setError(failureSentence(caught, "Could not open the folder picker."));
     } finally {
       setPicking(false);
     }

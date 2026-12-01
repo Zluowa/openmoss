@@ -69,27 +69,6 @@ export function clearScopeQuestionKey(scope: ComputerHistoryClearScope): Transla
   return CLEAR_SCOPE_QUESTION_KEYS[scope];
 }
 
-export function extractComputerHistoryErrorCode(error: unknown): string | null {
-  const pending: unknown[] = [error];
-  const seen = new Set<unknown>();
-  while (pending.length > 0) {
-    const current = pending.shift();
-    if (current === null || current === undefined || seen.has(current)) continue;
-    seen.add(current);
-    const message = current instanceof Error ? current.message : String(current);
-    const first = message.match(/^Codex Computer Use Apple Event error (-?\d+):/u);
-    const second = message.match(/^AE.+ failed with (-?\d+)(?:\s|$)/u);
-    const match = first ?? second;
-    if (match?.[1]) return match[1];
-    if (current instanceof AggregateError) pending.push(...current.errors);
-    if (typeof current === "object") {
-      const cause = (current as { cause?: unknown }).cause;
-      if (cause) pending.push(cause);
-    }
-  }
-  return null;
-}
-
 export function segmentExampleText(
   value: string,
   locale?: string,

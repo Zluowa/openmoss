@@ -56,6 +56,7 @@ import {
 import { McpConnectorGlyph } from "./McpConnectorGlyph";
 import { Alert, AlertTitle } from "~/components/ui/alert";
 import { SettingsEmptyState } from "./SettingsPanelPrimitives";
+import { failureSentence } from "~/lib/localizedError";
 
 const CATEGORY_LABELS: Record<McpConnectorCategory, string> = {
   popular: "Popular",
@@ -283,12 +284,7 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
     mutationFn: (connectorId: string) =>
       ensureNativeApi().server.disconnectMcpConnector({ connectorId }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: MCP_CONNECTORS_QUERY_KEY }),
-    onError: (error) =>
-      toastManager.add({
-        type: "error",
-        title: "Could not disconnect",
-        description: error instanceof Error ? error.message : "Try again.",
-      }),
+    onError: () => toastManager.add({ type: "error", title: "Could not disconnect" }),
   });
 
   const onConnected = useCallback(
@@ -376,9 +372,7 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
       {connectorsQuery.isError ? (
         <Alert variant="error">
           <AlertTitle>
-            {connectorsQuery.error instanceof Error
-              ? connectorsQuery.error.message
-              : "Could not load connectors."}
+            {failureSentence(connectorsQuery.error, "Could not load connectors.")}
           </AlertTitle>
         </Alert>
       ) : null}

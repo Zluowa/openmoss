@@ -61,15 +61,11 @@ function useShortcutEditor() {
         current ? { ...current, keybindings: result.keybindings } : current,
       );
       return true;
-    } catch (error) {
+    } catch {
       // The server refuses edits made from bindings that changed in the meantime; load
       // the current ones so the list and an open dialog show what is really there.
       void queryClient.invalidateQueries({ queryKey: serverQueryKeys.config() });
-      toastManager.add({
-        type: "error",
-        title: "Could not change shortcuts",
-        description: error instanceof Error ? error.message : "Try again.",
-      });
+      toastManager.add({ type: "error", title: "Could not change shortcuts" });
       return false;
     }
   };

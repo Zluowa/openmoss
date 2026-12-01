@@ -347,14 +347,10 @@ export function AppSnapSettingsPanel({
               : "Allow the required macOS permissions, then try again."),
         });
       }
-    } catch (error) {
+    } catch {
       if (!requestGuard.isCurrent(requestId)) return;
       updateSettings({ enableAppSnap: false });
-      toastManager.add({
-        type: "error",
-        title: "AppSnap setup failed",
-        description: error instanceof Error ? error.message : "Could not configure AppSnap.",
-      });
+      toastManager.add({ type: "error", title: "AppSnap setup failed" });
     }
   }
 
@@ -501,16 +497,13 @@ function LeaveBetaDialog({
     setPending(true);
     try {
       const result = await onLeave(canMoveToTrash && moveToTrash).catch(
-        (error: unknown): DesktopBetaActionResult => ({
-          ok: false,
-          message: error instanceof Error ? error.message : String(error),
-        }),
+        (): DesktopBetaActionResult => ({ ok: false }),
       );
       if (!result.ok) {
         toastManager.add({
           type: "warning",
           title: "Could not switch back to Moss",
-          description: result.message ?? "Open Moss from your Applications folder.",
+          description: "Open Moss from your Applications folder.",
         });
         onOpenChange(false);
       }
@@ -602,7 +595,7 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
         toastManager.add({
           type: "warning",
           title: "Could not start the beta handoff",
-          description: result.message ?? "Try again from Settings → General.",
+          description: "Try again from Settings → General.",
         });
         return;
       }
@@ -624,7 +617,7 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
         toastManager.add({
           type: "warning",
           title: "Could not open Moss Beta",
-          description: result.message ?? "The beta install was not found.",
+          description: "The beta install was not found.",
         });
       }
       refresh();
@@ -641,7 +634,7 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
         toastManager.add({
           type: "warning",
           title: "Could not install Moss Beta",
-          description: result.message ?? "Try again from Settings → General.",
+          description: "Try again from Settings → General.",
         });
       }
       refresh();
@@ -713,14 +706,10 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
             </p>
           ) : null}
           {state.lastImportError ? (
-            <p className="text-ui-xs text-destructive">
-              Last import failed: {state.lastImportError}
-            </p>
+            <p className="text-ui-xs text-destructive">Last import failed.</p>
           ) : null}
           {state.install?.phase === "error" ? (
-            <p className="text-ui-xs text-destructive">
-              Install failed: {state.install.message ?? "unknown error"}
-            </p>
+            <p className="text-ui-xs text-destructive">Install failed.</p>
           ) : state.install ? (
             <p className="text-ui-xs text-muted-foreground">
               {state.install.phase === "downloading"

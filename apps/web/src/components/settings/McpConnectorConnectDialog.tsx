@@ -30,6 +30,7 @@ import { ensureNativeApi } from "~/nativeApi";
 
 import { mcpConnectorArtwork } from "./McpConnectorGlyph";
 import { SettingsCard } from "./SettingsPanelPrimitives";
+import { failureSentence } from "~/lib/localizedError";
 
 /** Stop waiting for the browser sign-in after the server forgets the attempt. */
 const SIGN_IN_TIMEOUT_MS = 10 * 60_000;
@@ -192,7 +193,7 @@ export function McpConnectorConnectDialog(props: {
         setAskForOwnApp(true);
         return;
       }
-      setError(cause instanceof Error ? cause.message : `Moss could not connect ${target.name}.`);
+      setError(failureSentence(cause, `Moss could not connect ${target.name}.`));
     }
   };
 

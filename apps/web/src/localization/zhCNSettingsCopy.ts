@@ -644,8 +644,8 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Notifications unavailable": "通知不可用",
   "Your operating system should show the notification.": "你的操作系统应该会显示这条通知。",
   "Desktop notifications are not supported on this device.": "这台设备不支持桌面通知。",
-  "Last import failed:": "上次导入失败：",
-  "Install failed:": "安装失败：",
+  "Last import failed.": "上次导入失败。",
+  "Install failed.": "安装失败。",
   "unknown error": "未知错误",
 
   // MCP connections

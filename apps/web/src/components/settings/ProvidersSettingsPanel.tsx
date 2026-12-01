@@ -732,10 +732,9 @@ function providerUpdateStatusLabel(provider: ServerProviderStatus): string | nul
   return installedVersionLabel(provider, true);
 }
 
-function providerUpdateFailureMessage(provider: ServerProviderStatus | undefined): string | null {
-  const state = provider?.updateState;
-  if (!state || (state.status !== "failed" && state.status !== "unchanged")) return null;
-  return state.output?.trim() || state.message || "The provider update did not complete.";
+function providerUpdateFailed(provider: ServerProviderStatus | undefined): boolean {
+  const status = provider?.updateState?.status;
+  return status === "failed" || status === "unchanged";
 }
 
 function providerStatusDisplayName(status: ServerProviderStatus): string {
@@ -750,14 +749,12 @@ function ProviderUpdateAction(props: {
   disabled: boolean;
   onUpdate: (provider: ProviderKind, instanceId?: ProviderInstanceId) => void;
 }) {
-  const advisory = props.providerStatus.versionAdvisory;
   return (
     <Button
       type="button"
       size="xs"
       variant="outline"
       disabled={props.disabled}
-      title={advisory?.updateCommand ? `Run ${advisory.updateCommand}` : undefined}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
         const driver = props.providerStatus.driver ?? props.providerStatus.provider;
@@ -1060,12 +1057,8 @@ function ProviderAccountsControl(props: {
       // the account's latest settings before it resolves the login environment.
       await props.updateSettingsAndWait({});
       if (mountedRef.current) setSignInAccount(account);
-    } catch (error) {
-      toastManager.add({
-        type: "error",
-        title: "Unable to start sign-in",
-        description: error instanceof Error ? error.message : "Unable to save provider settings.",
-      });
+    } catch {
+      toastManager.add({ type: "error", title: "Unable to start sign-in" });
     } finally {
       signInPendingRef.current = false;
       if (mountedRef.current) setStartingSignIn(false);
@@ -2086,24 +2079,17 @@ export function ProvidersSettingsPanel({
               (status.driver ?? status.provider) === provider &&
               providerStatusInstanceKey(status) === targetId,
           );
-          const failureMessage = providerUpdateFailureMessage(refreshedProvider);
-          if (failureMessage) {
-            const manualCommand = refreshedProvider?.versionAdvisory?.updateCommand?.trim();
+          if (providerUpdateFailed(refreshedProvider)) {
             toastManager.add({
               type: "error",
               title: `Could not update ${refreshedProvider ? providerStatusDisplayName(refreshedProvider) : PROVIDER_DISPLAY_NAMES[provider]}`,
-              description: manualCommand
-                ? `${failureMessage}\n\nCopy the command below to update manually in a terminal.`
-                : failureMessage,
-              ...(manualCommand ? { data: { copyText: manualCommand } } : {}),
             });
           }
         })
-        .catch((error: unknown) => {
+        .catch(() => {
           toastManager.add({
             type: "error",
             title: `Could not update ${PROVIDER_DISPLAY_NAMES[provider]}`,
-            description: error instanceof Error ? error.message : "The provider update failed.",
           });
         })
         .finally(async () => {

@@ -46,7 +46,6 @@ import {
   dateHeading,
   browserPermissionSubtitle,
   clearScopeQuestionKey,
-  extractComputerHistoryErrorCode,
   formatTimelineEntryTime,
   formatTimelineIntervalTooltip,
   fallbackApplicationName,
@@ -62,6 +61,7 @@ import { useHandleNewChat } from "~/hooks/useHandleNewChat";
 import { useTranslation, type TranslationKey } from "~/localization";
 import { cn } from "~/lib/utils";
 import { ensureNativeApi } from "~/nativeApi";
+import { failureSentence } from "~/lib/localizedError";
 
 const COMPUTER_HISTORY_TOOLTIP_CLASS_NAME =
   "!rounded-control !border !border-[var(--color-text-foreground)] !bg-[var(--color-background-primary-solid)] !px-2 !py-1.5 !text-ui !leading-[18px] !text-[var(--color-text-primary-solid)] !shadow-none !backdrop-blur-0";
@@ -728,9 +728,8 @@ export function ComputerHistorySettingsPanel() {
       });
       setResolvedApplications([...resolved.applications]);
     } catch (cause) {
-      const code = extractComputerHistoryErrorCode(cause);
       setPermissionLoadError(
-        `${t("settings.history.error.permissionsLoad")}${code ? ` (error ${code})` : ""}.`,
+        failureSentence(cause, `${t("settings.history.error.permissionsLoad")}.`),
       );
     } finally {
       setPermissionLoading(false);

@@ -23,6 +23,7 @@ import {
 } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
+import { failureSentence } from "~/lib/localizedError";
 
 export interface PluginMarketplaceDialogProps {
   readonly open: boolean;
@@ -35,12 +36,6 @@ const EMPTY_FORM: PluginMarketplaceFormValue = {
   refName: "",
   sparsePaths: "",
 };
-
-function mutationErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message.trim().length > 0) return error.message.trim();
-  if (typeof error === "string" && error.trim().length > 0) return error.trim();
-  return fallback;
-}
 
 export function PluginMarketplaceDialog({
   open,
@@ -72,7 +67,7 @@ export function PluginMarketplaceDialog({
       setForm(EMPTY_FORM);
       onOpenChange(false);
     } catch (reason) {
-      setError(mutationErrorMessage(reason, t("plugins.marketplace.failed")));
+      setError(failureSentence(reason, t("plugins.marketplace.failed")));
       setSubmitting(false);
     }
   };

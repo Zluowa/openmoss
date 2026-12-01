@@ -52,6 +52,7 @@ import { useTranslation, type TranslationKey } from "~/localization";
 import { appHistory } from "~/appNavigation";
 import { closeSettings } from "~/settingsDialogStore";
 import type { SettingsLocation } from "~/settingsLocation";
+import { failureSentence } from "~/lib/localizedError";
 
 type SnippetLanguage = "curl" | "javascript";
 
@@ -344,7 +345,7 @@ export function DeveloperSettingsPanel(_props: {
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: error instanceof Error ? error.message : t("settings.developer.createModalTitle"),
+        title: failureSentence(error, t("failure.keyCreate")),
       });
     }
   };
@@ -360,7 +361,7 @@ export function DeveloperSettingsPanel(_props: {
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: error instanceof Error ? error.message : t("settings.developer.revoke"),
+        title: failureSentence(error, t("failure.keyRevoke")),
       });
     }
   };
@@ -377,11 +378,7 @@ export function DeveloperSettingsPanel(_props: {
     return (
       <Alert variant="error">
         <CircleAlertIcon aria-hidden="true" />
-        <AlertTitle>
-          {keysQuery.error instanceof Error
-            ? keysQuery.error.message
-            : t("settings.developer.creditsTitle")}
-        </AlertTitle>
+        <AlertTitle>{failureSentence(keysQuery.error, t("failure.keysLoad"))}</AlertTitle>
         <AlertAction>
           <Button size="sm" variant="outline" onClick={() => void keysQuery.refetch()}>
             {t("settings.developer.refresh")}
