@@ -18,7 +18,6 @@ describe("resolveUsageLimitStop", () => {
       '{"error":{"code":"token_quota_exhausted","reset_at":"2026-11-23T23:00:00Z"}}',
       "2026-11-23T23:00:00Z",
     ],
-    ["The Moss account's free credit balance cannot cover this request.", null],
     ["Your Moss package usage allowance is exhausted.", null],
     ["You've hit your usage limit. Try again at Aug 28th, 2026 11:43 PM.", "Aug 28, 2026 11:43 PM"],
     ["Weekly limit reached · resets 11pm (America/Los_Angeles)", "11pm (America/Los_Angeles)"],
@@ -49,6 +48,7 @@ import {
   isExplainedProviderFailure,
   isQuotaOwnedThreadError,
   resolveQuotaOwnedThreadError,
+  resolveSendFailurePresentation,
   resolveThreadErrorPresentation,
 } from "./threadErrorPresentation";
 
@@ -817,5 +817,32 @@ describe("a Moss lane whose bearer lapsed mid-task", () => {
     const english = resolveThreadErrorPresentation(raw, "en");
     expect(english.title).toBe(MOSS_MANAGED_SESSION_RENEWED_MESSAGE);
     expect(english.title).not.toMatch(/login|claude auth/iu);
+  });
+});
+
+describe("a request the free quota cannot cover (R-14)", () => {
+  it.each([
+    "Moss free quota cannot cover this request. [moss:free-quota-insufficient]",
+    "API Error: 402 The Moss account's free credit balance cannot cover this request.",
+    `unexpected status 402 Payment Required: {"error":{"code":"insufficient_credits","message":"The Moss account's free credit balance cannot cover this request."}}`,
+  ])("says so in one line and opens usage, never retry: %s", (raw) => {
+    expect(resolveUsageLimitStop(raw)).toBeNull();
+    for (const context of ["thread", "turn-failure", "provider-start-failure"] as const) {
+      const presentation = resolveThreadErrorPresentation(raw, "zh-CN", context);
+      expect(presentation).toMatchObject({
+        title: "免费额度不够这次消息使用。",
+        recoveryAction: "open-usage",
+      });
+      expect(presentation.retryable).toBeUndefined();
+    }
+    expect(
+      resolveSendFailurePresentation({
+        cause: undefined,
+        detail: raw,
+        providerLabel: "Codex",
+        providerSignedOut: false,
+        locale: "zh-CN",
+      }).action,
+    ).toBe("open-usage");
   });
 });

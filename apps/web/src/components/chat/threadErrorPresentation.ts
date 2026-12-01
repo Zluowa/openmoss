@@ -32,7 +32,7 @@ export interface UsageLimitStop {
 }
 
 const QUOTA_CODE_OR_MESSAGE =
-  /\b(?:(?:request|token|credit)_quota_exhausted|insufficient_(?:credits|quota)|usage_limit_reached|service_cost_(?:budget|window)_exhausted)\b|\b(?:exceeded your current quota|quota for this period is exhausted|Moss account quota is exhausted for this period|Moss package usage allowance is exhausted|Moss account (?:five-hour|weekly) usage allowance is exhausted|free credit balance cannot cover this request|Account quota was reached before the response could be settled)\b/iu;
+  /\b(?:(?:request|token|credit)_quota_exhausted|insufficient_(?:credits|quota)|usage_limit_reached|service_cost_(?:budget|window)_exhausted)\b|\b(?:exceeded your current quota|quota for this period is exhausted|Moss account quota is exhausted for this period|Moss package usage allowance is exhausted|Moss account (?:five-hour|weekly) usage allowance is exhausted|Account quota was reached before the response could be settled)\b/iu;
 const USAGE_LIMIT_MESSAGE =
   /\b(?:usage limit (?:has been |is )?(?:reached|exceeded)|(?:hit|reached|exceeded) (?:your |the )?(?:(?:weekly|5[- ]hour|five[- ]hour|daily|monthly) (?:usage )?|usage )limit|(?:weekly|5[- ]hour|five[- ]hour|daily|monthly)(?: usage)? limit(?: (?:reached|exceeded)|[^\r\n]{0,40}\bresets?)|hit your limit[^\r\n]{0,30}\bresets?)\b/iu;
 const HTTP_QUOTA_MESSAGE =
@@ -44,12 +44,19 @@ const RESET_FIELD =
 const NATURAL_RESET_AT =
   /(?:\b(?:try again at|resets?(?: at| on)?))\s+((?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day|sday|nesday|rsday|urday)?,?\s+)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?,?\s+(?:at\s+)?)?(?:[01]?\d|2[0-3])(?::[0-5]\d(?:\s?(?:am|pm))?|\s?(?:am|pm))(?:\s*\([A-Za-z_]+(?:\/[A-Za-z_+-]+){1,2}\))?)(?!\w|:)/iu;
 
+// The gateway refuses a request its free quota cannot cover (HTTP 402) even while quota is left:
+// an agent's request carries its whole context. Every agent delivers it with this marker (R-14);
+// the gateway's own sentence covers one that arrives unwrapped. Retrying cannot help.
+const FREE_QUOTA_INSUFFICIENT_PATTERN =
+  /\[moss:free-quota-insufficient\]|\bfree credit balance cannot cover this request\b/iu;
 /** Keep quota exhaustion distinct from transient HTTP throttling or an ordinary output cap. */
 export function resolveUsageLimitStop(error: string | null | undefined): UsageLimitStop | null {
   const text = error?.slice(0, 16_000);
   if (
     !text ||
     isProviderDeliveryBlockDetail(text) ||
+    // Quota left but too short for this request: its own card, never 额度已用完 (R-14).
+    FREE_QUOTA_INSUFFICIENT_PATTERN.test(text) ||
     (!QUOTA_CODE_OR_MESSAGE.test(text) &&
       !USAGE_LIMIT_MESSAGE.test(text) &&
       !HTTP_QUOTA_MESSAGE.test(text))
@@ -76,7 +83,8 @@ export function resolveUsageLimitStop(error: string | null | undefined): UsageLi
 export interface ThreadErrorPresentation {
   readonly title: string;
   readonly copyText: string;
-  readonly recoveryAction?: "manage-providers";
+  /** The one place that fixes it: provider sign-in, or balance and usage (R-14). */
+  readonly recoveryAction?: "manage-providers" | "open-usage";
   /** Historical provider-start failures already have an inline transcript row. */
   readonly surface?: "toast" | "history";
   /**
@@ -294,6 +302,12 @@ function stripUnsafeDiagnosticFragments(text: string): string {
     .trim();
 }
 
+function freeQuotaInsufficientError(locale: MossLocaleCode): string {
+  return locale === "zh-CN"
+    ? "免费额度不够这次消息使用。"
+    : "Your free quota isn't enough for this message.";
+}
+
 function rateLimitError(locale: MossLocaleCode): string {
   return locale === "zh-CN"
     ? "Moss 当前请求较多，请稍后再试。"
@@ -414,6 +428,9 @@ export function resolveThreadErrorPresentation(
 
   if (missingWorkingDirectory) {
     safeText = missingWorkingDirectory;
+  } else if (FREE_QUOTA_INSUFFICIENT_PATTERN.test(raw)) {
+    safeText = freeQuotaInsufficientError(locale);
+    recoveryAction = "open-usage";
   } else if (isProviderDeliveryBlockDetail(raw)) {
     safeText = deliveryBlockError(locale);
   } else if (isPreviousRuntimeNotStoppedDetail(raw)) {
@@ -528,7 +545,7 @@ export function resolveThreadErrorPresentation(
 /** What a failed message's row says, and the one action that changes it. */
 export interface SendFailurePresentation {
   readonly title: string;
-  readonly action: "sign-in" | "retry" | null;
+  readonly action: "sign-in" | "retry" | "open-usage" | null;
 }
 
 /**
@@ -573,6 +590,11 @@ export function resolveSendFailurePresentation(input: {
   );
   return {
     title: presentation.title,
-    action: presentation.retryable === true ? "retry" : null,
+    action:
+      presentation.recoveryAction === "open-usage"
+        ? "open-usage"
+        : presentation.retryable === true
+          ? "retry"
+          : null,
   };
 }

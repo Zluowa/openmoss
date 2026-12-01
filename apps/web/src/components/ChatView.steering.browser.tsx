@@ -259,7 +259,9 @@ describe("ChatView steering parity & UI stress (full app)", () => {
         await vi.waitFor(
           () => {
             const text = document.body.textContent ?? "";
-            expect(text).toContain("正在引导对话");
+            expect(text).toContain("已完成对 Claude 桌面端白板");
+            // The steered turn has ended, so its message no longer reads as steering (C-59).
+            expect(text).not.toContain("正在引导对话");
             expect(text).not.toContain("已被引导打断");
             expect(text).not.toContain("已中断上轮并继续");
             expect(text).not.toContain("服务商暂时无法完成此请求");

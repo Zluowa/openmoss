@@ -856,6 +856,14 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       : rawTimelineEntries;
   }, [rawTimelineEntries]);
   // 重试 resends the latest message, so only the latest failed message's row offers it.
+  // The newest user message, for the steer chip of a turn whose messages carry no turn id.
+  const latestUserMessageId = useMemo(() => {
+    for (let index = timelineEntries.length - 1; index >= 0; index -= 1) {
+      const entry = timelineEntries[index]!;
+      if (entry.kind === "message" && entry.message.role === "user") return entry.message.id;
+    }
+    return null;
+  }, [timelineEntries]);
   const retryableSendFailureId = useMemo(
     () => latestSendFailureEntry(timelineEntries)?.id ?? null,
     [timelineEntries],
@@ -2061,9 +2069,14 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                   label: t("provider.readiness.signInAction"),
                   onAction: () => sendFailureContext.onSignIn(failedAgent),
                 }
-              : presentation.action === "retry" && onRetry
-                ? { label: t("chat.error.retry"), onAction: onRetry }
-                : null;
+              : presentation.action === "open-usage"
+                ? {
+                    label: t("mossQuota.exhausted.openUsage"),
+                    onAction: () => openSettingsDialog({ section: "usage" }),
+                  }
+                : presentation.action === "retry" && onRetry
+                  ? { label: t("chat.error.retry"), onAction: onRetry }
+                  : null;
           return (
             <div key={entry.id} data-send-failure-row={entry.id}>
               <ThreadErrorBanner
@@ -2093,16 +2106,21 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                   label: t("chat.error.openProviderSettings"),
                   onAction: () => openSettingsDialog({ section: "providers" }),
                 }
-              : !recoverable || waitingForAccountService || !onContinueFailedTurn
-                ? null
-                : presentation.changeModelFirst === true && onChangeRecoveryModel
-                  ? { label: t("chat.error.changeModel"), onAction: onChangeRecoveryModel }
-                  : {
-                      label: t("chat.error.continueTask"),
-                      onAction: () => {
-                        void onContinueFailedTurn(entry.turnId!);
-                      },
-                    };
+              : presentation.recoveryAction === "open-usage"
+                ? {
+                    label: t("mossQuota.exhausted.openUsage"),
+                    onAction: () => openSettingsDialog({ section: "usage" }),
+                  }
+                : !recoverable || waitingForAccountService || !onContinueFailedTurn
+                  ? null
+                  : presentation.changeModelFirst === true && onChangeRecoveryModel
+                    ? { label: t("chat.error.changeModel"), onAction: onChangeRecoveryModel }
+                    : {
+                        label: t("chat.error.continueTask"),
+                        onAction: () => {
+                          void onContinueFailedTurn(entry.turnId!);
+                        },
+                      };
           return (
             <div key={entry.id} data-turn-failure={entry.turnId ?? entry.id}>
               <ThreadErrorBanner
@@ -2558,7 +2576,19 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                     />
                   ) : (
                     <UserDispatchModeChip
-                      dispatchMode={row.message.dispatchMode}
+                      // 「正在引导对话」 describes a turn in progress: it shows while the turn the
+                      // message steered runs, and goes on end, stop and error alike.
+                      dispatchMode={
+                        row.message.dispatchMode === "steer" &&
+                        !(
+                          isWorking &&
+                          (row.message.turnId
+                            ? row.message.turnId === activeTurnId
+                            : row.message.id === latestUserMessageId)
+                        )
+                          ? undefined
+                          : row.message.dispatchMode
+                      }
                       dispatchOrigin={row.message.dispatchOrigin}
                       hasLeadingMedia={hasLeadingMedia}
                     />

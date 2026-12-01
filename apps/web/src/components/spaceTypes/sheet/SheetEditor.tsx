@@ -334,6 +334,13 @@ const ENGINE_RANGE_FIELDS = [
  * interrupted render can). Its fields are accessors over a private store: a frozen object's
  * setters still run, so the second write lands instead of throwing.
  */
+const ARROW_STEPS: Record<string, readonly [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
 function engineRange(s: Selection): Record<string, unknown> {
   const store: Record<string, unknown> = { ...rangeOf(s), row_focus: s.row, column_focus: s.col };
   const range: Record<string, unknown> = {};
@@ -513,6 +520,7 @@ export function SheetEditor(props: {
       if (event.type === "beforeinput" && (event as InputEvent).inputType !== "insertText") return;
       const box = input.closest<HTMLElement>(".luckysheet-input-box");
       if (!box || Number(box.style.zIndex) > 0 || !selectionRef.current) return;
+      editingByTyping.current = true;
       input.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Process", keyCode: 229, bubbles: true }),
       );
@@ -556,6 +564,8 @@ export function SheetEditor(props: {
   /** Where a run of Tabs started (its row and first column), for Enter to return to. */
   const tabRun = useRef<{ row: number; col: number } | null>(null);
   const committingTab = useRef(false);
+  // Excel's Enter mode: a cell opened by typing into it, where arrows commit and move.
+  const editingByTyping = useRef(false);
   const clipboard = useRef<{ rows: unknown[][] } | null>(null);
   const api = () => engine.current;
   /**
@@ -2668,6 +2678,67 @@ export function SheetEditor(props: {
     return true;
   }
 
+  function cellEditor() {
+    const input = shell.current?.querySelector<HTMLElement>(".luckysheet-cell-input") ?? null;
+    const box = shell.current?.querySelector<HTMLElement>(".luckysheet-input-box");
+    return { input, editing: !!box && Number(box.style.zIndex) > 0 };
+  }
+
+  /**
+   * As in Excel: on a selected cell Enter moves down (Shift+Enter up) instead of opening it,
+   * and in a cell opened by typing an arrow keeps what was typed and moves that way.
+   */
+  function excelKeys(event: React.KeyboardEvent): boolean {
+    if (isImeComposingKeyEvent(event)) return false;
+    if (readOnly || event.ctrlKey || event.altKey || event.metaKey) return false;
+    const { input, editing } = cellEditor();
+    const at = selectionRef.current;
+    if (!input || !at || document.activeElement !== input) return false;
+    if (!editing) {
+      editingByTyping.current = event.key.length === 1 || event.key === "Process";
+      if (event.key !== "Enter") return false;
+      event.preventDefault();
+      event.stopPropagation();
+      const arrow = event.shiftKey ? "ArrowUp" : "ArrowDown";
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: arrow,
+          code: arrow,
+          keyCode: event.shiftKey ? 38 : 40,
+          bubbles: true,
+        }),
+      );
+      return true;
+    }
+    const step = ARROW_STEPS[event.key];
+    if (!step || !editingByTyping.current || event.shiftKey) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    committingTab.current = true;
+    try {
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }),
+      );
+    } finally {
+      committingTab.current = false;
+    }
+    editingByTyping.current = false;
+    tabRun.current = null;
+    const row = Math.max(0, at.row + step[0]);
+    const col = Math.max(0, at.col + step[1]);
+    try {
+      api()?.setSelection(
+        [engineRange({ r0: row, r1: row, c0: col, c1: col, row, col })] as never,
+        {
+          id: activeRef.current,
+        },
+      );
+    } catch {
+      // The engine is between sheets; the commit itself has happened.
+    }
+    return true;
+  }
+
   /** Enter after a run of Tabs goes to the next row at the column the run started in. */
   function returnAfterTabs(event: React.KeyboardEvent): boolean {
     if (committingTab.current) return false;
@@ -2798,11 +2869,15 @@ export function SheetEditor(props: {
           return;
         if (event.key === "Enter" && !isImeComposingKeyEvent(event) && returnAfterTabs(event))
           return;
+        if (excelKeys(event)) return;
         if (event.key !== "F6" || !shell.current) return;
         if (nextSheetPart(shell.current, event.shiftKey)) {
           event.preventDefault();
           event.stopPropagation();
         }
+      }}
+      onDoubleClickCapture={() => {
+        editingByTyping.current = false;
       }}
       onContextMenuCapture={(event) => {
         if (

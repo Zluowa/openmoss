@@ -16,14 +16,22 @@ export function agentRuntimeNameForProvider(
   return null;
 }
 
-/** The download state of the runtime this agent needs, when it is not ready yet. */
-export function pendingAgentRuntimeFor(
+/** The download state of Moss's own copy of this agent (a download build), in any phase. */
+export function agentRuntimeStateFor(
   provider: ProviderKind | null | undefined,
   states: ReadonlyArray<DesktopAgentRuntimeState>,
 ): DesktopAgentRuntimeState | null {
   const name = agentRuntimeNameForProvider(provider);
   if (!name) return null;
-  const state = states.find((candidate) => candidate.name === name);
+  return states.find((candidate) => candidate.name === name) ?? null;
+}
+
+/** The download state of the runtime this agent needs, when it is not ready yet. */
+export function pendingAgentRuntimeFor(
+  provider: ProviderKind | null | undefined,
+  states: ReadonlyArray<DesktopAgentRuntimeState>,
+): DesktopAgentRuntimeState | null {
+  const state = agentRuntimeStateFor(provider, states);
   return state && state.phase !== "ready" ? state : null;
 }
 

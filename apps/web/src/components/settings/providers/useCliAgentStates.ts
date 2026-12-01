@@ -5,7 +5,7 @@ import { useCallback, useMemo } from "react";
 import { useAppSettings } from "~/appSettings";
 import { useAgentRuntimeDownloads } from "~/hooks/useAgentRuntimeDownloads";
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
-import { pendingAgentRuntimeFor } from "~/lib/agentRuntimePreparation";
+import { agentRuntimeStateFor } from "~/lib/agentRuntimePreparation";
 import { providerStatusInstanceKey } from "~/lib/providerAvailability";
 import { hasReconciledServerProviderStatuses } from "~/lib/serverReactQuery";
 import { isProviderKind } from "~/providerOrdering";
@@ -51,7 +51,7 @@ export function useCliAgentStates(): {
         statusReconciled,
         providerStatus: statusByProvider.get(provider),
         servedByMoss: servedByMoss.has(provider),
-        runtimeDownload: pendingAgentRuntimeFor(provider, runtimeStates),
+        runtimeDownload: agentRuntimeStateFor(provider, runtimeStates),
       }),
     [runtimeStates, servedByMoss, statusByProvider, statusReconciled],
   );

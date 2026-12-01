@@ -13,7 +13,7 @@ import { SelectItem } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { Tabs } from "~/components/ui/tabs";
 import { useAgentRuntimeDownloads } from "~/hooks/useAgentRuntimeDownloads";
-import { pendingAgentRuntimeFor } from "~/lib/agentRuntimePreparation";
+import { agentRuntimeStateFor } from "~/lib/agentRuntimePreparation";
 import { agentSettingsAnchorId } from "~/lib/agentInstall";
 import { providerReadinessDescriptionKey } from "~/lib/providerReadinessCopy";
 import { useTranslation } from "~/localization";
@@ -68,7 +68,7 @@ export function CliAgentDetailPane(props: {
     statusReconciled: props.statusReconciled,
     providerStatus,
     servedByMoss: props.servedByMoss,
-    runtimeDownload: pendingAgentRuntimeFor(props.provider, runtimeStates),
+    runtimeDownload: agentRuntimeStateFor(props.provider, runtimeStates),
   });
   const readiness = agentState.readiness;
   const descriptionKey =

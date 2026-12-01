@@ -120,8 +120,11 @@ function ThreadErrorBannerContent({
   const canRetry = onRetry !== undefined && presentation.retryable === true;
   const changeModelFirst = presentation.changeModelFirst === true;
   const requiresReauth = presentation.recoveryAction === "manage-providers" && !canRetry;
-  const showContinue = onContinue !== undefined && !requiresReauth;
-  const showChangeModel = onChangeModel !== undefined && (showContinue || requiresReauth);
+  // Quota too short for the request: continuing fails the same way, so usage is the one action (R-14).
+  const quotaShort = presentation.recoveryAction === "open-usage";
+  const showContinue = onContinue !== undefined && !requiresReauth && !quotaShort;
+  const showChangeModel =
+    onChangeModel !== undefined && !quotaShort && (showContinue || requiresReauth);
   return (
     <Alert
       variant="error"
@@ -179,6 +182,15 @@ function ThreadErrorBannerContent({
               onClick={() => openSettingsDialog({ section: "providers" })}
             >
               {t("chat.error.openProviderSettings")}
+            </Button>
+          ) : null}
+          {presentation.recoveryAction === "open-usage" ? (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => openSettingsDialog({ section: "usage" })}
+            >
+              {t("mossQuota.exhausted.openUsage")}
             </Button>
           ) : null}
           {showContinue && showChangeModel && changeModelFirst ? (

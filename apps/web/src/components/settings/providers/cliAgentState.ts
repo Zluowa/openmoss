@@ -30,7 +30,7 @@ export function resolveCliAgentState(input: {
   readonly statusReconciled: boolean;
   readonly providerStatus: ServerProviderStatus | undefined;
   readonly servedByMoss: boolean;
-  /** Moss's own copy of this agent still downloading (a download build), else null. */
+  /** Moss's own copy of this agent in a download build (`agentRuntimeStateFor`, any phase), else null. */
   readonly runtimeDownload: DesktopAgentRuntimeState | null;
 }): CliAgentState {
   if (!input.enabled) return { readiness: null, labelKey: null, tone: "off", action: null };
@@ -38,6 +38,20 @@ export function resolveCliAgentState(input: {
     input.statusReconciled && input.providerStatus
       ? resolveAgentReadiness(input.providerStatus)
       : null;
+  if (readiness?.state === "ready" || (readiness?.state === "needsLogin" && input.servedByMoss)) {
+    return { readiness, labelKey: PROVIDER_READINESS_LABEL_KEY.ready, tone: "ready", action: null };
+  }
+  // Moss's own copy decides while it downloads, and until the server has seen the finished one.
+  const own = input.runtimeDownload;
+  if (
+    own &&
+    (own.phase !== "ready" ||
+      !readiness ||
+      readiness.state === "checking" ||
+      readiness.state === "notInstalled")
+  ) {
+    return runtimeDownloadState(readiness, own);
+  }
   if (!readiness || readiness.state === "checking") {
     return {
       readiness,
@@ -46,10 +60,6 @@ export function resolveCliAgentState(input: {
       action: null,
     };
   }
-  if (readiness.state === "ready" || (readiness.state === "needsLogin" && input.servedByMoss)) {
-    return { readiness, labelKey: PROVIDER_READINESS_LABEL_KEY.ready, tone: "ready", action: null };
-  }
-  if (input.runtimeDownload) return runtimeDownloadState(readiness, input.runtimeDownload);
   const labelKey = PROVIDER_READINESS_LABEL_KEY[readiness.state];
   if (readiness.state === "notInstalled") {
     return { readiness, labelKey, tone: "attention", action: "install" };
@@ -67,7 +77,7 @@ export function resolveCliAgentState(input: {
 
 /** 下载中 42% while bytes arrive, 下载暂停 while it waits for the network or a retry, else 准备中. */
 function runtimeDownloadState(
-  readiness: AgentReadiness,
+  readiness: AgentReadiness | null,
   download: DesktopAgentRuntimeState,
 ): CliAgentState {
   if (download.phase === "failed" || download.phase === "waiting")
