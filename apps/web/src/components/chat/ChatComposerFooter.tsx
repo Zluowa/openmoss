@@ -196,7 +196,22 @@ export function ChatComposerFooter({
           />
         ) : null}
         {realtimeVoice?.active ? null : resumeControl ? (
-          resumeControl
+          // Resume takes the send slot only; the rest of the bar stays as it was (C-46).
+          <>
+            {realtimeVoice?.button ?? null}
+            {voice.enabled && !voice.recording && !voice.transcribing ? (
+              <ComposerVoiceButton
+                appearance="circle"
+                disabled={submission.connecting || submission.busy || submission.expired}
+                isRecording={false}
+                isStarting={voice.starting}
+                isTranscribing={false}
+                durationLabel={voice.durationLabel}
+                onClick={voice.onToggle}
+              />
+            ) : null}
+            {resumeControl}
+          </>
         ) : pendingInput?.progress ? (
           <Button
             type="submit"

@@ -5,7 +5,17 @@ import {
   HoverCardContent,
   HoverCardTrigger as HoverCardTriggerPrimitive,
 } from "@ui-sdk/react/hover-card";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import { cn } from "~/lib/utils";
 import { POPUP_INHERITANCE_RESET_CLASS_NAME } from "./tooltip";
@@ -15,18 +25,51 @@ import { definedProps, type Loose, type LooseRender } from "./uiSdkProps";
 // Hover-triggered, interactive card (UI SDK HoverCard). Unlike a Tooltip it
 // stays open while the pointer moves into the popup, so its content can hold
 // clickable controls (used by the sidebar project/folder hover card).
-function PreviewCard({ children, ...props }: Loose<ComponentProps<typeof HoverCardPrimitive>>) {
+/** Lets a trigger shut its card: a right-click opens a menu, and the card must not sit beside it. */
+const PreviewCardDismiss = createContext<{ dismiss: () => void; release: () => void } | null>(null);
+
+function PreviewCard({
+  children,
+  onOpenChange,
+  ...props
+}: Loose<ComponentProps<typeof HoverCardPrimitive>>) {
   const [fromTrigger, provide] = useTriggerOptions();
+  const [ownOpen, setOwnOpen] = useState(false);
+  const dismissedRef = useRef(false);
+  const controlled = props.open !== undefined;
+  const dismiss = useMemo(
+    () => ({
+      dismiss: () => {
+        dismissedRef.current = true;
+        if (!controlled) setOwnOpen(false);
+      },
+      release: () => {
+        dismissedRef.current = false;
+      },
+    }),
+    [controlled],
+  );
   return (
-    <HoverCardPrimitive
-      {...definedProps<object, ComponentProps<typeof HoverCardPrimitive>>({
-        ...props,
-        delay: props.delay ?? fromTrigger.delay,
-        closeDelay: props.closeDelay ?? fromTrigger.closeDelay,
-      })}
-    >
-      {provide(children as ReactNode)}
-    </HoverCardPrimitive>
+    <PreviewCardDismiss.Provider value={dismiss}>
+      <HoverCardPrimitive
+        {...definedProps<object, ComponentProps<typeof HoverCardPrimitive>>({
+          ...props,
+          ...(controlled ? {} : { open: ownOpen }),
+          delay: props.delay ?? fromTrigger.delay,
+          closeDelay: props.closeDelay ?? fromTrigger.closeDelay,
+          onOpenChange: (next: boolean, details: unknown) => {
+            if (next && dismissedRef.current) return;
+            if (!controlled) setOwnOpen(next);
+            (onOpenChange as ((next: boolean, details: unknown) => void) | undefined)?.(
+              next,
+              details,
+            );
+          },
+        })}
+      >
+        {provide(children as ReactNode)}
+      </HoverCardPrimitive>
+    </PreviewCardDismiss.Provider>
   );
 }
 
@@ -40,10 +83,19 @@ type PreviewCardTriggerProps = Loose<
 
 function PreviewCardTrigger({ delay, closeDelay, ...props }: PreviewCardTriggerProps) {
   useProvideTriggerOptions({ delay, closeDelay });
+  const card = useContext(PreviewCardDismiss);
   return (
     <HoverCardTriggerPrimitive
       {...definedProps<object, ComponentProps<typeof HoverCardTriggerPrimitive>>(props)}
       data-slot="preview-card-trigger"
+      onContextMenuCapture={(event: MouseEvent<HTMLAnchorElement>) => {
+        card?.dismiss();
+        props.onContextMenuCapture?.(event);
+      }}
+      onPointerLeave={(event: PointerEvent<HTMLAnchorElement>) => {
+        card?.release();
+        props.onPointerLeave?.(event);
+      }}
     />
   );
 }

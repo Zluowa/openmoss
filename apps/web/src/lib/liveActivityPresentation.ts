@@ -256,7 +256,8 @@ export function formatLiveActivityMeta(
     );
   }
 
-  if (elapsed !== null) {
+  // While the person decides, the clock is paused: a counter frozen at 0 reads as stuck (C-12).
+  if (elapsed !== null && !(options?.awaitingApproval && isLiveActivityInProgress(activity))) {
     parts.push(zh ? `已用时 ${elapsed}` : `${elapsed} elapsed`);
   }
   if (activity.progress !== undefined) {

@@ -24,7 +24,10 @@ export function resolveStoredRightDockWidth(input: {
 const RIGHT_DOCK_ADAPTIVE_MAIN_CONTENT_RESERVE = 500;
 const RIGHT_DOCK_ADAPTIVE_MAX_WIDTH = 640;
 const RIGHT_DOCK_ADAPTIVE_HEIGHT_MULTIPLIER = 16 / 10;
-const RIGHT_DOCK_REGULAR_MAIN_CONTENT_MIN_WIDTH = 352;
+// The conversation keeps a readable column beside the dock: the same floor the narrow-window
+// rule keeps (hooks/useNarrowWindowSidebarCollapse.ts), so its title and text never shrink to a
+// few characters (W2-9, C-50).
+const RIGHT_DOCK_REGULAR_MAIN_CONTENT_MIN_WIDTH = 480;
 
 export type RightDockWidthMode = "regular" | "full";
 

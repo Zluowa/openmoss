@@ -16,7 +16,7 @@ import {
   COMPOSER_INLINE_CHIP_INLINE_ICON_CLASS_NAME,
   COMPOSER_INLINE_LINK_CHIP_CLASS_NAME,
 } from "./composerInlineChip";
-import { InlineChipContent } from "./InlineChip";
+import { InlineLinkChipContent } from "./InlineChip";
 import { LinkChipIcon } from "./LinkChipIcon";
 
 export interface InlineLinkChipProps {
@@ -62,7 +62,7 @@ export function InlineLinkChip({
   };
 
   const content = (
-    <InlineChipContent
+    <InlineLinkChipContent
       icon={<LinkChipIcon url={url} className={COMPOSER_INLINE_CHIP_INLINE_ICON_CLASS_NAME} />}
       label={label}
     />

@@ -1665,6 +1665,7 @@ function LocalOpenableFileChip(props: {
             ...(revealPath ? { revealPath } : {}),
             position: { x: event.clientX, y: event.clientY },
             onReferenceInChat: undefined,
+            onOpen: () => openWorkspaceFileReference(opener, props.targetPath),
           });
         }}
         {...(opener?.prefetchFile

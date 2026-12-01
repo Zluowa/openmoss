@@ -72,6 +72,7 @@ import {
 } from "effect";
 import {
   buildPromptThreadTitleFallback,
+  promptTextWithoutContextBlocks,
   buildThreadTitleConversationContext,
   isGenericChatThreadTitle,
   isUsableGeneratedThreadTitle,
@@ -5759,7 +5760,8 @@ const make = Effect.gen(function* () {
     });
     const titleGenerationInput: ThreadTitleGenerationInput = {
       cwd: cwd ?? process.cwd(),
-      message: input.messageText,
+      // Only the person's own words name the conversation, not the context Moss appended (C-54).
+      message: promptTextWithoutContextBlocks(input.messageText),
       ...(input.attachments?.length ? { attachments: input.attachments } : {}),
       modelSelection: textGenerationInput.modelSelection,
       ...(textGenerationInput.providerOptions

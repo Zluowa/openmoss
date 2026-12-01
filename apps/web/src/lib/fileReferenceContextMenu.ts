@@ -33,6 +33,8 @@ export async function showFileReferenceContextMenu(input: {
   selection?: Omit<ChatFileReference, "path"> | null;
   onReferenceInChat: ((reference: ChatFileReference) => void) | undefined;
   onAskWhyInChat?: ((reference: ChatFileReference) => void) | undefined;
+  /** Opens the file where a click on the reference would (C-53). */
+  onOpen?: (() => void) | undefined;
 }): Promise<void> {
   const api = readNativeApi();
   if (!api) {
@@ -50,6 +52,7 @@ export async function showFileReferenceContextMenu(input: {
   const hasSnippet = typeof reference.snippet === "string" && reference.snippet.trim().length > 0;
   const clicked = await api.contextMenu.show(
     [
+      ...(input.onOpen ? [{ id: "open" as const, label: "Open" }] : []),
       ...(input.onReferenceInChat
         ? [
             {
@@ -82,6 +85,10 @@ export async function showFileReferenceContextMenu(input: {
     ],
     input.position,
   );
+  if (clicked === "open") {
+    input.onOpen?.();
+    return;
+  }
   if (clicked === "reference-in-chat") {
     input.onReferenceInChat?.(reference);
     return;

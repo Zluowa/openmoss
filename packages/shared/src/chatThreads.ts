@@ -186,8 +186,21 @@ export function truncateChatThreadTitle(
 }
 
 // Build a short deterministic title while the model-generated rename is pending.
+// Blocks Moss appends to a prompt for the agent (pasted text, terminal output, selections,
+// comments, page annotations): machine-written, never part of a title.
+const PROMPT_CONTEXT_BLOCK_PATTERN =
+  /\n*<(pasted_text|terminal_context|file_comments|assistant_selection|pull_request_context|browser_annotations)>\n[\s\S]*?\n<\/\1>/gu;
+
+/** The person's own words of a prompt: its appended context blocks removed (C-54). */
+export function promptTextWithoutContextBlocks(message: string): string {
+  return message.replace(PROMPT_CONTEXT_BLOCK_PATTERN, "").trim();
+}
+
 export function buildPromptThreadTitleFallback(message: string): string {
-  const words = titleWords(message).slice(0, MAX_CHAT_THREAD_TITLE_WORDS);
+  const words = titleWords(promptTextWithoutContextBlocks(message)).slice(
+    0,
+    MAX_CHAT_THREAD_TITLE_WORDS,
+  );
   if (words.length === 0) {
     return GENERIC_CHAT_THREAD_TITLE;
   }

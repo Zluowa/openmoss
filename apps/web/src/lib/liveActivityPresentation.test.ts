@@ -88,7 +88,7 @@ describe("live activity presentation", () => {
       awaitingApproval: true,
       locale: "zh-CN",
     });
-    expect(zhPausedMeta).toBe("等待批准 · 已用时 13 秒");
+    expect(zhPausedMeta).toBe("等待批准");
     expect(zhPausedMeta).not.toContain("没有动静");
 
     expect(
@@ -96,7 +96,7 @@ describe("live activity presentation", () => {
         awaitingApproval: true,
         locale: "en",
       }),
-    ).toBe("Waiting for approval · 13s elapsed");
+    ).toBe("Waiting for approval");
 
     const resumedAtMs = Date.parse("2026-07-26T14:01:20.000Z");
     const pausedIntervals = [
