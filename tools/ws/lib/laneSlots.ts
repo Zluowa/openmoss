@@ -40,8 +40,8 @@ export type LaneClass = (typeof LANE_CLASSES)[number];
 
 /**
  * Which classes may run at the same time (the table is symmetric). What may not, and why:
- * - build + build: installer and package builds share electron-builder's download and signing-tool
- *   cache in %LOCALAPPDATA%, the build wrappers write fixed output folders, and each takes gigabytes.
+ * - build + build: at most MAX_BUILDS at once, and the second only while BUILD_BESIDE_BUILD_FREE_GB of
+ *   memory is free (a web build peaks at about 4 GB); a third stays out.
  * - build + window: a window run is timed (screenshots, 15 s tool limits) and a build saturates the
  *   processors and the disk; not shown to be safe, so not allowed.
  * Windows run beside each other, up to MAX_WINDOWS at once: each is an isolated off-screen instance
@@ -51,7 +51,7 @@ export type LaneClass = (typeof LANE_CLASSES)[number];
  * folders) and per-run TEMP; Vitest's browser API port moves to the next free port when taken.
  */
 export const MAY_OVERLAP: Readonly<Record<LaneClass, readonly LaneClass[]>> = {
-  build: ["test", "typecheck"],
+  build: ["build", "test", "typecheck"],
   window: ["window", "test", "typecheck"],
   test: ["build", "window", "test", "typecheck"],
   typecheck: ["build", "window", "test", "typecheck"],
@@ -59,6 +59,12 @@ export const MAY_OVERLAP: Readonly<Record<LaneClass, readonly LaneClass[]>> = {
 
 /** Most window jobs running at the same time. */
 export const MAX_WINDOWS = 3;
+/** Most build jobs running at the same time. */
+export const MAX_BUILDS = 2;
+/** Free memory a build needs to start beside another build. */
+export const BUILD_BESIDE_BUILD_FREE_GB = 9;
+/** A job that names no class is treated as this one. */
+export const DEFAULT_LANE_CLASS: LaneClass = "build";
 
 /** A job admitted beside running ones waits this long after the newest of them started. */
 export const ADMIT_SETTLE_MS = 60_000;
@@ -103,8 +109,12 @@ export interface Queued extends LaneJob {
 }
 
 export type Admission =
-  /** `beside`: other jobs are running, so the admission floors of memory must hold first. */
-  { readonly go: true; readonly beside: boolean } | { readonly go: false; readonly reason: string };
+  /**
+   * `beside`: other jobs are running, so the admission floors of memory must hold first;
+   * `minFreeGB`: a higher free-memory floor for this admission (a build beside a build).
+   */
+  | { readonly go: true; readonly beside: boolean; readonly minFreeGB?: number }
+  | { readonly go: false; readonly reason: string };
 
 /** Whether the ticket `mine` may take a slot now (memory aside). Pure. `queue` is in queue order. */
 export function decideAdmission(input: {
@@ -137,6 +147,9 @@ export function decideAdmission(input: {
     holders.filter((h) => h.laneClass === "window").length >= MAX_WINDOWS
   )
     return { go: false, reason: `${MAX_WINDOWS} windows are already running` };
+  const buildsRunning = holders.filter((h) => h.laneClass === "build").length;
+  if (me.laneClass === "build" && buildsRunning >= MAX_BUILDS)
+    return { go: false, reason: `${MAX_BUILDS} builds are already running` };
   const newest = Math.max(...holders.map((h) => h.startedMs));
   const settle = input.settleMs ?? ADMIT_SETTLE_MS;
   if (input.nowMs - newest < settle)
@@ -144,7 +157,9 @@ export function decideAdmission(input: {
       go: false,
       reason: `letting the newest run take its memory (${Math.ceil((settle - (input.nowMs - newest)) / 1000)} s)`,
     };
-  return { go: true, beside: true };
+  return buildsRunning > 0 && me.laneClass === "build"
+    ? { go: true, beside: true, minFreeGB: BUILD_BESIDE_BUILD_FREE_GB }
+    : { go: true, beside: true };
 }
 
 /** Slot k's lock directory: slot 1 is `<name>` itself (the old single-slot lock), then `<name>-k`. */
@@ -243,7 +258,7 @@ export interface LaneSlotOptions {
   /** Read at every poll too; default ADMIT_SETTLE_MS. */
   readonly settleMs?: () => number;
   /** Why memory is under the admission floors right now (empty: admit). Asked only for a slot beside running jobs. */
-  readonly admissionShortfall: () => string[];
+  readonly admissionShortfall: (minFreeGB?: number) => string[];
   readonly log?: (line: string) => void;
   readonly label?: string;
   readonly now?: () => number;
@@ -315,7 +330,7 @@ export async function acquireLaneSlot(options: LaneSlotOptions): Promise<HeldSlo
       });
       let reason = decision.go ? "" : decision.reason;
       if (decision.go) {
-        const short = decision.beside ? options.admissionShortfall() : [];
+        const short = decision.beside ? options.admissionShortfall(decision.minFreeGB) : [];
         if (short.length) reason = `a slot is free but memory is short: ${short.join("; ")}`;
         else {
           const owner = { ...job, started: new Date(now()).toISOString() };
@@ -452,10 +467,16 @@ export function laneReport(input: LaneReportInput): { lines: string[]; problems:
       nowMs: input.nowMs,
       ...(input.settleMs === undefined ? {} : { settleMs: input.settleMs }),
     });
+    const floorShort =
+      d.go && d.minFreeGB !== undefined && (input.memory.freeGB ?? 0) < d.minFreeGB
+        ? [
+            `free memory ${(input.memory.freeGB ?? 0).toFixed(1)} GB (a second build needs ${d.minFreeGB} GB)`,
+          ]
+        : [];
     const state = !d.go
       ? `waits: ${d.reason}`
-      : d.beside && admitShort.length
-        ? `waits: memory short (${admitShort.join("; ")})`
+      : d.beside && (admitShort.length || floorShort.length)
+        ? `waits: memory short (${[...admitShort, ...floorShort].join("; ")})`
         : "starts at its next poll";
     lines.push(
       `  ${index + 1}. ${t.owner || "?"} (${t.lane ?? "?"}, ${parseLaneClass(t.laneClass) ?? "no class"}` +

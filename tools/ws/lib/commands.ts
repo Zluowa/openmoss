@@ -32,7 +32,13 @@ import {
   type ProcessInfo,
 } from "./proc.ts";
 import { managedRoots, rereadProfile, type Profile } from "./profile.ts";
-import { acquireLaneSlot, LANE_CLASSES, laneReport, parseLaneClass } from "./laneSlots.ts";
+import {
+  acquireLaneSlot,
+  DEFAULT_LANE_CLASS,
+  LANE_CLASSES,
+  laneReport,
+  parseLaneClass,
+} from "./laneSlots.ts";
 import {
   BASE_SERVER_PORT,
   BASE_WEB_PORT,
@@ -828,23 +834,27 @@ export async function cmdLane(
     memory?: () => MemoryState;
   } = {},
 ): Promise<number> {
+  if (args.flags.has("status")) {
+    for (const line of laneStatusLines(profile)) io.out(line);
+    return 0;
+  }
   const lane = args.positionals[0];
   const command = args.rest;
   if (!lane || command.length === 0) {
     io.err(
-      `usage: ws lane <name> [--owner <session>] [--shell] [--quick] [--class ${LANE_CLASSES.join("|")}] -- <command...>`,
+      `usage: ws lane <name> [--owner <session>] [--shell] [--quick] [--class ${LANE_CLASSES.join("|")}] -- <command...>\n       ws lane --status   (who holds the lane, who waits, how long, and why)`,
     );
     io.err(
       "--quick: a short job (one test file, one typecheck, a code-update build); it goes ahead of long jobs in the queue and is stopped after lock.quickCapMinutes (10).",
     );
     io.err(
-      "--class: what the job is, so it may run beside others when lock.heavySlots > 1 (build: installer or full build; window: opens a Moss window; test; typecheck). Without it the job runs alone.",
+      `--class: what the job is, so it may run beside others (build: installer or full build; window: opens a Moss window; test; typecheck). Without it the job counts as ${DEFAULT_LANE_CLASS}.`,
     );
     return 2;
   }
   const classFlag = args.flags.get("class");
-  const laneClass = parseLaneClass(classFlag);
-  if (classFlag !== undefined && !laneClass) {
+  const laneClass = classFlag === undefined ? DEFAULT_LANE_CLASS : parseLaneClass(classFlag);
+  if (!laneClass) {
     io.err(`ws lane: --class must be one of ${LANE_CLASSES.join(", ")}`);
     return 2;
   }
@@ -909,10 +919,10 @@ export async function cmdLane(
     // The profile is read again at each admission, so the lead's change counts for the next job.
     slots: () => rereadProfile(profile).lock.heavySlots,
     settleMs: () => rereadProfile(profile).lock.admitSettleSeconds * 1000,
-    admissionShortfall: () => {
+    admissionShortfall: (minFreeGB) => {
       const now = rereadProfile(profile).memory;
       return memoryShortfall((deps.memory ?? memoryState)(), {
-        freeGB: now.admitFreeGB,
+        freeGB: Math.max(now.admitFreeGB, minFreeGB ?? 0),
         commitHeadroomGB: now.admitCommitHeadroomGB,
       }).map((r) => r.replace("(floor", "(admission floor"));
     },
@@ -1064,23 +1074,7 @@ export async function cmdDoctor(profile: Profile, args: ParsedArgs, io: Io): Pro
           .join(", ") || "none measured"),
     );
   }
-  const mem = memoryState();
-  const lane = laneReport({
-    dir: path.join(profile.stateDir, "locks"),
-    name: HEAVY_LOCK,
-    staleMs: profile.lock.staleHours * 3600_000,
-    slots: profile.lock.heavySlots,
-    settleMs: profile.lock.admitSettleSeconds * 1000,
-    priorityOwners: profile.lock.priorityOwners,
-    memory: mem,
-    totalGB: os.totalmem() / 1024 ** 3,
-    runFloor: profile.memory,
-    admitFloor: {
-      freeGB: profile.memory.admitFreeGB,
-      commitHeadroomGB: profile.memory.admitCommitHeadroomGB,
-    },
-    nowMs: Date.now(),
-  });
+  const lane = laneReportFor(profile);
   for (const line of lane.lines) io.out(line);
   problems.push(...lane.problems);
 
@@ -1135,4 +1129,28 @@ export async function cmdDoctor(profile: Profile, args: ParsedArgs, io: Io): Pro
 
   io.out(problems.length ? `over limits: ${problems.join("; ")}` : "everything within limits");
   return problems.length && !args.flags.has("no-fail") ? 1 : 0;
+}
+
+/** The heavy lane as `ws doctor` and `ws lane --status` print it: holders, queue, waits, reasons. */
+function laneReportFor(profile: Profile): { lines: string[]; problems: string[] } {
+  return laneReport({
+    dir: path.join(profile.stateDir, "locks"),
+    name: HEAVY_LOCK,
+    staleMs: profile.lock.staleHours * 3600_000,
+    slots: profile.lock.heavySlots,
+    settleMs: profile.lock.admitSettleSeconds * 1000,
+    priorityOwners: profile.lock.priorityOwners,
+    memory: memoryState(),
+    totalGB: os.totalmem() / 1024 ** 3,
+    runFloor: profile.memory,
+    admitFloor: {
+      freeGB: profile.memory.admitFreeGB,
+      commitHeadroomGB: profile.memory.admitCommitHeadroomGB,
+    },
+    nowMs: Date.now(),
+  });
+}
+
+function laneStatusLines(profile: Profile): string[] {
+  return laneReportFor(profile).lines;
 }
