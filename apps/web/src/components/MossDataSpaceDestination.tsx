@@ -1541,6 +1541,8 @@ function DataSpaceWorkspace({
                     <SpaceAppViewer
                       item={openedItem}
                       dock={dock}
+                      onBack={handleTypedItemBack}
+                      onTrash={() => void trashItem(openedItem).then(() => setOpen(null))}
                       onContinueInChat={(item) => void continueInChat(item)}
                     />
                   ) : (

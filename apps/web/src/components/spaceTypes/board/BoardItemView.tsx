@@ -3,7 +3,7 @@
 // Layer: 资料空间 types stream. Drawing, storage and the tldraw license stay inside Moss Canvas;
 //        this file only hosts the existing Canvas surface.
 
-import { parseBoardItem } from "@moss/shared/spaceItems/itemData";
+import { parseBoardItem, type BoardItem } from "@moss/shared/spaceItems/itemData";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { spaceKindMeta } from "../../space/spaceKinds";
@@ -21,6 +21,8 @@ export function BoardItemView(props: {
   data: string;
   pageId: string;
   scopeSpaceId: string | null;
+  /** Saves the board item (the card's cover picture lives in it). */
+  onChange?: (next: BoardItem) => void;
   onLeaveGuardChange?: (guard: (() => Promise<boolean>) | null) => void;
   dock?: SpaceCanvasDockController | null;
   hostInsets?: SpaceCanvasHostInsets;
@@ -48,6 +50,13 @@ export function BoardItemView(props: {
   }, [props.data]);
   const [open, setOpen] = useState(true);
   const handleClose = useCallback(() => setOpen(false), []);
+  const onChange = props.onChange;
+  const handleCover = useCallback(
+    (cover: string) => {
+      if (board && cover !== board.cover) onChange?.({ ...board, cover });
+    },
+    [board, onChange],
+  );
   useEffect(() => () => props.onHostActionsChange?.(null), [props.onHostActionsChange]);
   const boardScope = useMemo(
     () =>
@@ -119,6 +128,7 @@ export function BoardItemView(props: {
         {...(boardScope ? { boardScope } : {})}
         {...(effectiveHostChrome ? { hostChrome: effectiveHostChrome } : {})}
         {...(handleAskDock ? { onAskDock: handleAskDock } : {})}
+        {...(props.onChange ? { onCover: handleCover } : {})}
         onClose={handleClose}
         {...(props.onLeaveGuardChange ? { onLeaveGuardChange: props.onLeaveGuardChange } : {})}
       />

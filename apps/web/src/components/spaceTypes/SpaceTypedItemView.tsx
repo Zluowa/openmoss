@@ -531,6 +531,7 @@ function TypedItemEditor(
           data={item.data}
           pageId={item.page.id}
           scopeSpaceId={props.scopeSpaceId}
+          {...(!readOnly ? { onChange: (next) => change(JSON.stringify(next)) } : {})}
           {...editorHostBridgeProps}
         />
       ) : item.kind === "app" && item.data ? (

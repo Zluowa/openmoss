@@ -177,9 +177,13 @@ interface MossCanvasWebSurfaceProps {
     readonly hideTopBar?: boolean;
     /** The host shows its own 问 Moss beside the title; the canvas bar hides its copy. */
     readonly hideAsk?: boolean;
+    /** The host has its own 导出 (设计); the canvas bar hides its PNG/SVG export. */
+    readonly hideExport?: boolean;
     readonly bottomInsetPx?: number;
     readonly rightInsetPx?: number;
   };
+  /** A 资料空间 board sends a small JPEG of its page after edits settle, for its card. */
+  readonly onCover?: (dataUrl: string) => void;
   /** Emitted when the board's "问 Moss" toolbar or selection button is pressed. */
   readonly onAskDock?: (request: {
     prompt?: string;
@@ -281,6 +285,7 @@ export function MossCanvasWebSurface({
   onImportStateChange,
   hostChrome,
   onAskDock,
+  onCover,
   defaultKits,
   designSync,
   onDesignChange,
@@ -519,6 +524,7 @@ export function MossCanvasWebSurface({
   }, [frameKey, surfaceReady, bootstrappedFrameKey, src]);
   const hostHideTopBar = hostChrome?.hideTopBar;
   const hostHideAsk = hostChrome?.hideAsk;
+  const hostHideExport = hostChrome?.hideExport;
   const hostBottomInsetPx = hostChrome?.bottomInsetPx;
   const hostRightInsetPx = hostChrome?.rightInsetPx;
   useEffect(() => {
@@ -527,6 +533,7 @@ export function MossCanvasWebSurface({
     if (
       hostHideTopBar === undefined &&
       hostHideAsk === undefined &&
+      hostHideExport === undefined &&
       hostBottomInsetPx === undefined &&
       hostRightInsetPx === undefined
     ) {
@@ -539,6 +546,7 @@ export function MossCanvasWebSurface({
         hostChrome: {
           ...(hostHideTopBar !== undefined ? { hideTopBar: hostHideTopBar } : {}),
           ...(hostHideAsk !== undefined ? { hideAsk: hostHideAsk } : {}),
+          ...(hostHideExport !== undefined ? { hideExport: hostHideExport } : {}),
           ...(hostBottomInsetPx !== undefined ? { bottomInsetPx: hostBottomInsetPx } : {}),
           ...(hostRightInsetPx !== undefined ? { rightInsetPx: hostRightInsetPx } : {}),
         },
@@ -552,6 +560,7 @@ export function MossCanvasWebSurface({
     src,
     hostHideTopBar,
     hostHideAsk,
+    hostHideExport,
     hostBottomInsetPx,
     hostRightInsetPx,
   ]);
@@ -567,6 +576,8 @@ export function MossCanvasWebSurface({
   imageOpenCallback.current = onImageOpen;
   const askDockCallback = useRef(onAskDock);
   askDockCallback.current = onAskDock;
+  const coverCallback = useRef(onCover);
+  coverCallback.current = onCover;
   const designChangeCallback = useRef(onDesignChange);
   designChangeCallback.current = onDesignChange;
   const designPlayCallback = useRef(onDesignPlay);
@@ -982,6 +993,21 @@ export function MossCanvasWebSurface({
         const open = parseMossCanvasImageOpen(event.data, resolvedThread);
         if (open && binding.current && acceptEpoch(open.documentEpoch))
           imageOpenCallback.current?.(open, binding.current);
+        return;
+      }
+      if (event.data?.type === "moss-canvas-cover" && event.data.version === 1) {
+        const currentBoardScope = boardScopeRef.current;
+        const dataUrl: unknown = event.data.dataUrl;
+        if (
+          currentBoardScope &&
+          event.data.boardScope?.pageId === currentBoardScope.pageId &&
+          event.data.boardScope?.canvasProjectKey === currentBoardScope.canvasProjectKey &&
+          typeof dataUrl === "string" &&
+          dataUrl.startsWith("data:image/jpeg;base64,") &&
+          dataUrl.length <= 600_000
+        ) {
+          coverCallback.current?.(dataUrl);
+        }
         return;
       }
       if (event.data?.type === "moss-canvas-ask-dock" && event.data.version === 1) {

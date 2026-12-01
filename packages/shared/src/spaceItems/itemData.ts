@@ -22,7 +22,11 @@ export interface BoardItem {
   /** Stable Canvas project key, `space-board-<pageId>` for boards made here. */
   readonly canvasProjectKey: string;
   readonly note?: string;
+  /** A small JPEG of the board's current page, sent by the canvas after edits; the card shows it. */
+  readonly cover?: string;
 }
+
+const BOARD_COVER_MAX_CHARS = 600_000;
 
 /** The app-page capability names an 应用页 may declare (apps-runtime owns their behavior). */
 export const APP_CAPABILITIES = ["db", "ai", "downloads", "user", "permissions"] as const;
@@ -57,11 +61,18 @@ export function parseBoardItem(input: string | unknown): BoardItem {
   if (value.note !== undefined && (typeof value.note !== "string" || value.note.length > 2_000)) {
     throw new Error("Invalid board: note must be at most 2000 characters");
   }
+  const cover =
+    typeof value.cover === "string" &&
+    value.cover.length <= BOARD_COVER_MAX_CHARS &&
+    value.cover.startsWith("data:image/jpeg;base64,")
+      ? value.cover
+      : undefined;
   return {
     version: value.version,
     ...(value.version === 2 ? { storage: "isolated" as const } : {}),
     canvasProjectKey: value.canvasProjectKey,
     ...(value.note ? { note: value.note as string } : {}),
+    ...(cover ? { cover } : {}),
   };
 }
 

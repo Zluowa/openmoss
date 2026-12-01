@@ -787,6 +787,7 @@ export function DesignEditor(props: {
       0;
     return {
       hideTopBar: props.hostChrome?.hideTopBar ?? true,
+      hideExport: true,
       ...(props.hostChrome?.hideAsk !== undefined ? { hideAsk: props.hostChrome.hideAsk } : {}),
       bottomInsetPx,
       rightInsetPx,

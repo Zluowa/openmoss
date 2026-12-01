@@ -7,7 +7,7 @@
 //            board / template; sharing: site; apps-runtime: AppPageFrame for `app`).
 
 import type { ReactNode } from "react";
-import { PROJECT_PREVIEW_READ_FILE_MAX_BYTES } from "@moss/contracts";
+import { PROJECT_PREVIEW_READ_FILE_MAX_BYTES, type PageAppId } from "@moss/contracts";
 
 import { ensureNativeApi } from "~/nativeApi";
 import {
@@ -21,6 +21,8 @@ import { PAGE_TITLE_CLASS_NAME } from "~/surfaceStyles";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 
 import { AppPageFrame } from "../pageApps/AppPageFrame";
+import { pageAppsClient } from "../pageApps/pageAppsClient";
+import { SpaceTitleMenu, SpaceUnifiedTopChrome } from "../spaceTypes/shared/SpaceEditorChrome";
 import { PageChromeButton } from "../pages/chrome/PageChromeButton";
 import { Button } from "../ui/button";
 import { WorkspaceFilePreview } from "../WorkspaceFilePreview";
@@ -191,6 +193,8 @@ export function SpaceOutputViewer(props: {
 export function SpaceAppViewer(props: {
   item: SpaceItem;
   dock?: SpaceCanvasDockController | null | undefined;
+  onBack?: (() => void) | undefined;
+  onTrash?: (() => void) | undefined;
   onContinueInChat: (item: SpaceItem) => void;
 }) {
   if (props.item.source.type !== "app") return null;
@@ -201,15 +205,37 @@ export function SpaceAppViewer(props: {
       data-space-app-viewer
       data-app-page-id={app.id}
     >
-      <ViewerHeader item={props.item}>
-        {app.sourceThreadId ? (
-          <PageChromeButton
-            icon={ChatBubbleIcon}
-            label="在对话中继续"
-            onClick={() => props.onContinueInChat(props.item)}
-          />
-        ) : null}
-      </ViewerHeader>
+      <SpaceUnifiedTopChrome
+        onBack={props.onBack}
+        title={{
+          value: props.item.title,
+          untitled: "未命名",
+          icon: spaceItemMeta(props.item).icon,
+          readOnly: false,
+          onRename: (next) => {
+            const title = next.trim();
+            if (!title || title === app.title) return;
+            void pageAppsClient.mutate({
+              op: "rename",
+              requestId: crypto.randomUUID(),
+              appId: app.id as PageAppId,
+              expectedRevision: app.revision,
+              title,
+            });
+          },
+        }}
+        hostActions={
+          app.sourceThreadId ? (
+            <PageChromeButton
+              icon={ChatBubbleIcon}
+              label="在对话中继续"
+              onClick={() => props.onContinueInChat(props.item)}
+            />
+          ) : null
+        }
+        dock={props.dock ?? null}
+        menu={<SpaceTitleMenu readOnly={false} onTrash={props.onTrash} />}
+      />
       <div className="flex min-h-0 flex-1 flex-col">
         <AppPageFrame
           key={app.id}
