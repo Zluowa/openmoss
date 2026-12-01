@@ -330,8 +330,11 @@ export function isMossGatewayToolName(value: unknown): boolean {
   );
 }
 
-/** Moss tools that only open or focus a panel in the window: they never ask for approval. */
-export const MOSS_PANEL_TOOL_NAMES = ["moss_canvas_open"] as const;
+/**
+ * Moss tools that only open or draw something in the window (the 画布, the next-step box at the end of
+ * a turn): they never ask for approval.
+ */
+export const MOSS_PANEL_TOOL_NAMES = ["moss_canvas_open", "moss_wrap_up"] as const;
 
 /**
  * Moss tools that create or edit the user's own 资料空间 items, where every write lands as a page

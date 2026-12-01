@@ -32,8 +32,36 @@ import {
   appendOpenCodeAssistantTextDelta,
   makeOpenCodeAdapterLive,
   normalizeOpenCodeTokenUsage,
+  openCodePermissionDetail,
   resolveOpenCodePermissionPolicyReply,
 } from "./OpenCodeAdapter.ts";
+
+describe("OpenCode approval card text", () => {
+  it("shows a command whole, as sent, not OpenCode's split of it", () => {
+    const command = `powershell.exe" -NoProfile -Command "Get-ChildItem 'a\*.txt' | ForEach-Object { $_.Name }"`;
+    expect(
+      openCodePermissionDetail({
+        permission: "bash",
+        patterns: [
+          `powershell.exe" -NoProfile -Command "Get-ChildItem 'a\*.txt'`,
+          "ForEach-Object { $_.Name }",
+        ],
+        metadata: { command },
+      }),
+    ).toBe(command);
+  });
+
+  it("keeps the patterns of a permission that carries no command", () => {
+    expect(
+      openCodePermissionDetail({
+        permission: "external_directory",
+        patterns: ["D:\tmp\*"],
+        metadata: {},
+      }),
+    ).toBe("D:\tmp\*");
+    expect(openCodePermissionDetail({ permission: "webfetch", patterns: [] })).toBe("webfetch");
+  });
+});
 
 describe("OpenCode permission policy", () => {
   const computerPermission = {

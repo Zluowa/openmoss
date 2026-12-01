@@ -126,6 +126,26 @@ import { isOpenCodeV2Client, openCodeV2ExecutionOutcome } from "../openCodeV2Cli
 
 export { flattenOpenCodeCliModels, flattenOpenCodeModels, resolvePreferredOpenCodeModelProviders };
 
+/**
+ * What an OpenCode approval card shows. A command is shown whole, exactly as sent: OpenCode's
+ * `patterns` are its own split of the command (at top-level pipes and `&&`), and joining them lost
+ * the `|` when the model's quoting was unbalanced (12-01: `…*.txt' ForEach-Object` for
+ * `…*.txt' | ForEach-Object`). Other permissions keep their patterns (paths, globs) or, without
+ * any, the permission's name.
+ */
+export function openCodePermissionDetail(properties: {
+  readonly permission: string;
+  readonly patterns: ReadonlyArray<string>;
+  readonly metadata?: unknown;
+}): string {
+  const command =
+    properties.metadata !== null && typeof properties.metadata === "object"
+      ? Reflect.get(properties.metadata, "command")
+      : undefined;
+  if (typeof command === "string" && command.trim().length > 0) return command;
+  return properties.patterns.length > 0 ? properties.patterns.join("\n") : properties.permission;
+}
+
 export function resolveOpenCodePermissionPolicyReply(input: {
   readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode | undefined;
@@ -2893,10 +2913,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               type: "request.opened",
               payload: {
                 requestType: mapPermissionToRequestType(event.properties.permission),
-                detail:
-                  event.properties.patterns.length > 0
-                    ? event.properties.patterns.join("\n")
-                    : event.properties.permission,
+                detail: openCodePermissionDetail(event.properties),
                 args: event.properties.metadata,
               },
             });

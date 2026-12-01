@@ -280,6 +280,7 @@ describe("gateway-gated browser calls (WebMCP)", () => {
 describe("Moss tools that never ask for approval", () => {
   it.each([
     "mcp__moss__moss_canvas_open",
+    "mcp__moss__moss_wrap_up",
     "mcp__moss__moss_slides_edit",
     "mcp__moss__moss_design_write_boards",
     "moss_moss_sheet_apply_edits",

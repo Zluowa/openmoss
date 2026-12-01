@@ -1500,6 +1500,38 @@ function classifyRequestType(toolName: string): CanonicalRequestType {
 }
 
 /**
+ * What a file-change approval card shows under the file's path: the text being written, or for an
+ * edit the lines it replaces ("- ") and the lines that replace them ("+ "), whole. A card that read
+ * `Write: {"file_path":…,"content":…}` showed the tool's raw input instead (12-01 phone-lane run).
+ * Undefined for any other input shape, which keeps the generic summary.
+ */
+export function fileChangeApprovalDetail(input: Record<string, unknown>): string | undefined {
+  const lines = (prefix: string, text: string) =>
+    text
+      .split("\n")
+      .map((line) => `${prefix}${line}`)
+      .join("\n");
+  const edit = (value: unknown): string | undefined => {
+    if (value === null || typeof value !== "object") return undefined;
+    const oldText = Reflect.get(value, "old_string");
+    const newText = Reflect.get(value, "new_string");
+    if (typeof oldText !== "string" || typeof newText !== "string") return undefined;
+    return [oldText.length > 0 ? lines("- ", oldText) : "", lines("+ ", newText)]
+      .filter((part) => part.length > 0)
+      .join("\n");
+  };
+  if (typeof input.content === "string") return input.content;
+  if (Array.isArray(input.edits)) {
+    const parts = input.edits.map(edit);
+    return parts.every((part): part is string => part !== undefined) && parts.length > 0
+      ? parts.join("\n\n")
+      : undefined;
+  }
+  if (typeof input.new_source === "string") return input.new_source;
+  return edit(input);
+}
+
+/**
  * "{tool}: {command or input}". A tool row's summary is capped at `maxChars` and a cut is
  * always marked with "..."; an approval passes no cap, because the card must show what will
  * run exactly as sent (REVIEW-RULES rule 9; the activity projection marks its own clamp).
@@ -7367,17 +7399,23 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
               // name rides in `args.toolName` for the card's header. Any other tool keeps its
               // name and its whole input.
               const commandValue = toolInput.command ?? toolInput.cmd;
+              const fileChangeDetail =
+                requestType === "file_change_approval"
+                  ? fileChangeApprovalDetail(toolInput)
+                  : undefined;
               const detail =
                 requestType === "command_execution_approval" &&
                 typeof commandValue === "string" &&
                 commandValue.trim().length > 0
                   ? commandValue
-                  : summarizeToolRequest(
-                      toolName,
-                      toolInput,
-                      JSON.stringify(toolInput, redactSensitiveJsonFields),
-                      Number.POSITIVE_INFINITY,
-                    );
+                  : fileChangeDetail !== undefined
+                    ? fileChangeDetail
+                    : summarizeToolRequest(
+                        toolName,
+                        toolInput,
+                        JSON.stringify(toolInput, redactSensitiveJsonFields),
+                        Number.POSITIVE_INFINITY,
+                      );
               const decisionDeferred = yield* Deferred.make<ProviderApprovalDecision>();
               const settledDeferred = yield* Deferred.make<ProviderApprovalDecision>();
               const pendingApproval: PendingApproval = {

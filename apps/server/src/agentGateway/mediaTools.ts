@@ -231,6 +231,11 @@ function imageChatGuidance(job: HoolaCanvasJobSnapshot, now: number) {
       image: "shown",
       note: "The finished image is already shown to the person in this chat, where the placeholder was. Do not say it was submitted, queued or will appear later, and do not paste, link or download it. Reply with at most one short sentence.",
     };
+  if (job.status === "succeeded" && job.persistenceStatus === "failed")
+    return {
+      image: "failed",
+      note: "The image was made but could not be saved, so the person sees 「图片没有生成出来」 with a retry button where the placeholder was. Say truthfully in one short sentence that the image did not come through and they can press retry; do not say it is done.",
+    };
   if (job.status !== "queued" && job.status !== "running") return undefined;
   return waitedTooLong(job, now)
     ? {
@@ -249,6 +254,11 @@ function videoChatGuidance(job: HoolaCanvasJobSnapshot, now: number) {
     return {
       video: "shown",
       note: "The finished video is already shown to the person in this chat as a player, where the placeholder was. Do not say it was submitted, queued or will appear later, and do not paste, link, download or describe its file. Reply with at most one short sentence.",
+    };
+  if (job.status === "succeeded" && job.persistenceStatus === "failed")
+    return {
+      video: "failed",
+      note: "The video was made but could not be saved, so the person sees that it did not come through, with a retry button, where the placeholder was. Say truthfully in one short sentence that the video did not come through and they can press retry; do not say it is done.",
     };
   if (job.status !== "queued" && job.status !== "running") return undefined;
   return waitedTooLong(job, now)

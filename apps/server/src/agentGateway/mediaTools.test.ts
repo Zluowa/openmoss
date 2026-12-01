@@ -806,6 +806,21 @@ describe("native official media tools", () => {
       expect(service.check).not.toHaveBeenCalled();
     });
 
+    it("tells the agent an image that was made but not saved did not come through", async () => {
+      const queued = fresh();
+      const unsaved = {
+        ...queued,
+        status: "succeeded" as const,
+        persistenceStatus: "failed" as const,
+        imageUrls: ["https://upstream.example/cat.png"],
+      };
+      const { service } = waitingService([queued, unsaved]);
+      const { body } = await harness(service).invoke("moss_media_generate", generateArgs);
+      expect(body.chat).toMatchObject({ image: "failed" });
+      expect(body.chat.note).toContain("did not come through");
+      expect(body.chat.note).toContain("do not say it is done");
+    });
+
     it("waits longer per call on Codex and Claude, whose Moss tool timeout allows it", async () => {
       const queued = {
         ...fresh(),
