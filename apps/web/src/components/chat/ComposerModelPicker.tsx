@@ -748,11 +748,13 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
     return true;
   };
 
+  const [checkingCatalog, setCheckingCatalog] = useState(false);
   const shortcutModifierLabel = isMacNavigatorPlatform() ? "⌘" : "Ctrl ";
   const isTabLoading =
     tabAccount !== null &&
     rows.length === 0 &&
-    ((props.loadingModelProviders?.[tabAccount.provider] ?? false) ||
+    (checkingCatalog ||
+      (props.loadingModelProviders?.[tabAccount.provider] ?? false) ||
       (props.modelDiscoveryPendingByProviderInstance?.[tabAccount.instanceId] ?? false));
   const discoveryError =
     tabAccount === null ? undefined : props.discoveryErrorsByProvider?.[tabAccount.provider];
@@ -962,6 +964,7 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
                   provider={tabAccount.provider}
                   instanceId={tabAccount.instanceId}
                   onRefresh={props.onRefreshModels}
+                  onChecking={setCheckingCatalog}
                 />
               ) : null}
               {refreshStarredModels

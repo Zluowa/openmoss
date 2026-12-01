@@ -1461,7 +1461,9 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
       "opencode-go/kimi-k2.6",
     ]);
     expect(runtime.connectCalls).toHaveLength(1);
-    expect(runtime.connectCalls[0]).toMatchObject({ cwd: "/repo/model-discovery-config" });
+    // One discovery server for every folder; the folder travels with each request (R-5).
+    expect(runtime.connectCalls[0]).toMatchObject({ cwd: process.cwd() });
+    expect(runtime.createClientCalls.at(-1)?.directory).toBe("/repo/model-discovery-config");
     expect(runtime.cliModelCalls).toHaveLength(1);
     expect(runtime.cliModelCalls[0]).toMatchObject({ cwd: "/repo/model-discovery-config" });
   });
@@ -1721,7 +1723,8 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
     });
     expect(result?.models.map((model) => model.slug)).toEqual(["opencode/nemotron-3-ultra-free"]);
     expect(runtime.connectCalls).toHaveLength(1);
-    expect(runtime.connectCalls[0]).toMatchObject({ cwd: "/repo/server-startup-fails" });
+    // One discovery server for every folder; the folder travels with each request (R-5).
+    expect(runtime.connectCalls[0]).toMatchObject({ cwd: process.cwd() });
     expect(runtime.cliModelCalls).toHaveLength(1);
     expect(runtime.cliModelCalls[0]).toMatchObject({ cwd: "/repo/server-startup-fails" });
   });
@@ -1808,7 +1811,9 @@ describe("OpenCodeAdapter runtime lifecycle", () => {
       ],
     });
     expect(runtime.connectCalls).toHaveLength(1);
-    expect(runtime.connectCalls[0]).toMatchObject({ cwd: "/repo/agent-discovery-config" });
+    // One discovery server for every folder; the folder travels with each request (R-5).
+    expect(runtime.connectCalls[0]).toMatchObject({ cwd: process.cwd() });
+    expect(runtime.createClientCalls.at(-1)?.directory).toBe("/repo/agent-discovery-config");
   });
 
   it("does not reuse an unrelated active OpenCode session for command discovery", async () => {

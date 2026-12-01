@@ -103,6 +103,22 @@ function selectQueryAnswerStates(
     .join("");
 }
 
+/**
+ * The models a provider lists before its own catalog arrives. OpenCode's models are whatever its
+ * config and accounts offer, so it shows only the person's own entries until then, never built-in
+ * stand-ins they may not be able to run (R-6).
+ */
+function placeholderModelOptions(
+  provider: ProviderKind,
+  customModels: readonly string[],
+  selectedModel?: string | null,
+): ReturnType<typeof getAppModelOptions> {
+  const options = getAppModelOptions(provider, customModels, selectedModel);
+  if (provider !== "opencode") return options;
+  const selected = selectedModel?.trim().toLowerCase();
+  return options.filter((option) => option.isCustom || option.slug.toLowerCase() === selected);
+}
+
 const CWD_SCOPED_MODEL_DISCOVERY_PROVIDERS: ReadonlySet<ProviderKind> = new Set([
   "antigravity",
   "droid",
@@ -561,7 +577,7 @@ export function useProviderModelCatalog(input: {
       ),
       grok: getAppModelOptions("grok", customModelsByProvider.grok, modelHintByProvider?.grok),
       droid: getAppModelOptions("droid", customModelsByProvider.droid, modelHintByProvider?.droid),
-      opencode: getAppModelOptions(
+      opencode: placeholderModelOptions(
         "opencode",
         customModelsByProvider.opencode,
         modelHintByProvider?.opencode,
@@ -678,7 +694,7 @@ export function useProviderModelCatalog(input: {
         instance.provider === selectedProvider && instance.instanceId === selectedInstanceId
           ? modelHintByProvider?.[instance.provider]
           : null;
-      const staticOptions = getAppModelOptions(
+      const staticOptions = placeholderModelOptions(
         instance.provider,
         customModels,
         instance.provider === "omp" && selectedModelHint?.trim().startsWith("role:")

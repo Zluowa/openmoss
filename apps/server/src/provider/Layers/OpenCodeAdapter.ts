@@ -5142,7 +5142,10 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 .connectToOpenCodeServer({
                   binaryPath: yield* resolveAdapterCliBinary(input.binaryPath),
                   cliSpec: adapterConfig.cliSpec,
-                  cwd: input.cwd?.trim() || serverConfig.cwd,
+                  // The client names the folder on every request (`directory` below), so one
+                  // server answers for all folders; one per folder started another OpenCode on
+                  // every new chat (R-5).
+                  cwd: serverConfig.cwd,
                   homeDir: serverConfig.homeDir,
                   isolationRootDir: serverConfig.stateDir,
                   ...(input.instanceId != null ? { instanceId: input.instanceId } : {}),

@@ -14,20 +14,24 @@ export function ModelCatalogRefresh(props: {
   provider: ProviderKind;
   instanceId: ProviderInstanceId;
   onRefresh: ProviderModelCatalog["refreshModels"];
+  /** While this check runs, an empty list is still loading, not empty (R-6). */
+  onChecking?: (checking: boolean) => void;
 }) {
-  const { provider, instanceId, onRefresh } = props;
+  const { provider, instanceId, onRefresh, onChecking } = props;
   const inFlight = useRef(false);
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
+    onChecking?.(true);
     try {
       await onRefresh(provider, instanceId, "if-stale");
     } catch {
       // The listed models stay usable; the query keeps the failure for the empty state.
     } finally {
       inFlight.current = false;
+      onChecking?.(false);
     }
-  }, [provider, instanceId, onRefresh]);
+  }, [provider, instanceId, onRefresh, onChecking]);
 
   const checkOnMount = useEffectEvent(() => void refresh());
   useEffect(() => {
