@@ -84,9 +84,10 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Open GitHub links": "GitHub 链接打开位置",
   "Also show the original project": "同时列出原项目的内容",
   "Wrap long lines in changes": "改动里的长行自动换行",
-  // Git and models
+  // General › Git, and the feature models in Models & agents › Preferences
   "How commit notes are written": "提交说明怎么写",
   "Model that writes commit notes": "写提交说明的模型",
+  "Canvas model": "画布用的模型",
   "Like the project's earlier commits": "照项目以往的写法",
   "My own instructions": "按我的要求",
   "Model name": "模型名称",

@@ -5,6 +5,7 @@ import {
   buildClaudeLoginEnvironment,
   buildCodexLoginEnvironment,
   createClaudeBrowserPromptResponder,
+  createDevinBrowserMenuResponder,
   makeProviderLoginManager,
   ProviderLoginAlreadyRunningError,
   type ProviderLoginCompletion,
@@ -262,5 +263,42 @@ describe("providerLoginManager", () => {
 
     expect(write).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledWith("\r");
+  });
+
+  it("picks Devin's 「Log in with browser」 choice exactly once", () => {
+    const write = vi.fn();
+    const respond = createDevinBrowserMenuResponder(write);
+    respond("\u001b[?2004h\u001b[1mHow would you like to log in?\u001b[0m\r\n");
+    respond(" \u001b[38;5;81m❭\u001b[0m 1 \u001b[1mLog in with browser\u001b[0m\r\n");
+    respond("   2 Paste a token manually");
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith("\r");
+  });
+
+  it("runs Devin's own `devin auth login` and finishes when its credentials file lands", async () => {
+    const pending = deferred<ProviderLoginCompletion>();
+    const runDevin = vi.fn<ProviderLoginProcessRunner>(() => ({
+      completion: pending.promise,
+      cancel: () => pending.resolve({ status: "cancelled" }),
+    }));
+    let fingerprint = "-";
+    const manager = makeProviderLoginManager({
+      runDevin,
+      credentialFingerprint: () => fingerprint,
+      credentialPollMs: 5,
+      credentialExitGraceMs: 0,
+    });
+    const handle = manager.start({
+      provider: "devin",
+      instanceId: instanceId("devin"),
+      executable: "devin",
+      cwd: "/workspace",
+      env: { APPDATA: "/appdata" },
+      credentialPaths: ["/appdata/devin/credentials.toml"],
+    });
+    expect(runDevin.mock.calls[0]?.[0].args).toEqual(["auth", "login"]);
+    fingerprint = "12:1700000000000";
+    await expect(handle.completion).resolves.toEqual({ status: "succeeded" });
+    expect(manager.hasRunning()).toBe(false);
   });
 });

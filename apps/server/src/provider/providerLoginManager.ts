@@ -27,7 +27,9 @@ import {
   CLAUDE_EXTERNAL_AUTH_ENV_KEYS,
 } from "./claudeProcessEnv.ts";
 
-export type ProviderLoginDriver = "codex" | "claudeAgent";
+export type ProviderLoginDriver = "codex" | "claudeAgent" | "devin";
+/** The agents whose program Moss updates itself; their sign-in waits out an update. */
+type UpdatedLoginDriver = Exclude<ProviderLoginDriver, "devin">;
 
 export interface ProviderLoginTarget {
   readonly provider: ProviderLoginDriver;
@@ -71,9 +73,10 @@ export type ProviderLoginProcessRunner = (
 ) => ProviderLoginProcess;
 
 export interface ProviderLoginManagerDependencies {
-  readonly runtimePrograms?: (provider: ProviderLoginDriver) => AgentProgramOwnership;
+  readonly runtimePrograms?: (provider: UpdatedLoginDriver) => AgentProgramOwnership;
   readonly runCodex?: ProviderLoginProcessRunner;
   readonly runClaude?: ProviderLoginProcessRunner;
+  readonly runDevin?: ProviderLoginProcessRunner;
   /** Test seams for the credential watch. */
   readonly credentialFingerprint?: (paths: ReadonlyArray<string>) => Promise<string> | string;
   readonly credentialPollMs?: number;
@@ -106,6 +109,7 @@ export async function credentialFilesFingerprint(paths: ReadonlyArray<string>): 
 
 const CODEX_LOGIN_ARGS = ["login", "-c", 'cli_auth_credentials_store="file"'] as const;
 const CLAUDE_LOGIN_ARGS = ["auth", "login", "--claudeai"] as const;
+const DEVIN_LOGIN_ARGS = ["auth", "login"] as const;
 
 // Moss relay credentials are deliberately server-only. Keep this list explicit
 // so a new non-secret MOSS_* process-control variable is not accidentally lost.
@@ -278,7 +282,17 @@ function makeChildProcessLoginRunner(programs: AgentProgramOwnership): ProviderL
   };
 }
 
-function makeNodePtyLoginRunner(programs: AgentProgramOwnership): ProviderLoginProcessRunner {
+interface PtyLoginAgent {
+  /** Used in the failure messages the card shows. */
+  readonly label: string;
+  /** Program-update coordination, for the agents Moss updates itself (Claude). */
+  readonly programs?: AgentProgramOwnership;
+  /** Answers the CLI's own prompt so its browser sign-in starts; output is never kept. */
+  readonly responder: (write: (data: string) => void) => (data: string) => void;
+}
+
+function makeNodePtyLoginRunner(agent: PtyLoginAgent): ProviderLoginProcessRunner {
+  const programs = agent.programs;
   return (input) => {
     let ptyProcess: import("node-pty").IPty | null = null;
     let cancelRequested = false;
@@ -298,13 +312,13 @@ function makeNodePtyLoginRunner(programs: AgentProgramOwnership): ProviderLoginP
                 message:
                   cause instanceof Error
                     ? cause.message
-                    : "Claude 账户绑定已失效，请重新选择账户。",
+                    : `${agent.label} 账户绑定已失效，请重新选择账户。`,
               });
               return;
             }
             let operation: ReturnType<AgentProgramOwnership["beginOperation"]> | undefined;
             try {
-              operation = programs.beginOperation({
+              operation = programs?.beginOperation({
                 binaryPath: input.executable,
                 cwd: input.cwd,
                 env: input.env,
@@ -321,10 +335,8 @@ function makeNodePtyLoginRunner(programs: AgentProgramOwnership): ProviderLoginP
                 env: copyDefinedEnvironment(input.env) as Record<string, string>,
                 name: embeddedTerminalName(),
               });
-              operation.spawned();
-              ptyProcess.onData(
-                createClaudeBrowserPromptResponder((data) => ptyProcess?.write(data)),
-              );
+              operation?.spawned();
+              ptyProcess.onData(agent.responder((data) => ptyProcess?.write(data)));
             } catch (cause) {
               if (!ptyProcess) operation?.failedToSpawn();
               resolve({
@@ -332,7 +344,7 @@ function makeNodePtyLoginRunner(programs: AgentProgramOwnership): ProviderLoginP
                 message:
                   cause instanceof AgentProgramOwnershipError
                     ? cause.message
-                    : "Claude sign-in could not be started.",
+                    : `${agent.label} sign-in could not be started.`,
               });
               return;
             }
@@ -348,7 +360,7 @@ function makeNodePtyLoginRunner(programs: AgentProgramOwnership): ProviderLoginP
                   ? { status: "succeeded" }
                   : {
                       status: "failed",
-                      message: `Claude sign-in exited with code ${exitCode}.`,
+                      message: `${agent.label} sign-in exited with code ${exitCode}.`,
                     },
               );
             });
@@ -357,7 +369,7 @@ function makeNodePtyLoginRunner(programs: AgentProgramOwnership): ProviderLoginP
       .catch(
         (): ProviderLoginCompletion => ({
           status: "failed",
-          message: "Claude sign-in could not load its terminal support.",
+          message: `${agent.label} sign-in could not load its terminal support.`,
         }),
       );
     return {
@@ -393,6 +405,30 @@ export function createClaudeBrowserPromptResponder(write: (data: string) => void
   };
 }
 
+/**
+ * `devin auth login` opens a menu (「How would you like to log in?」) whose first and selected
+ * choice is 「Log in with browser」; Enter picks it, then Devin opens the browser and waits on
+ * its own localhost redirect. Submit once; never keep or expose the PTY output.
+ */
+export function createDevinBrowserMenuResponder(write: (data: string) => void) {
+  let promptTail = "";
+  let submitted = false;
+  return (data: string): void => {
+    if (submitted) return;
+    promptTail = `${promptTail}${stripAnsiControlSequences(data)}`.slice(-2_048);
+    if (
+      !/how\s+would\s+you\s+like\s+to\s+log\s+in[\s\S]{0,400}log\s+in\s+with\s+browser/iu.test(
+        promptTail,
+      )
+    ) {
+      return;
+    }
+    submitted = true;
+    promptTail = "";
+    write("\r");
+  };
+}
+
 export class ProviderLoginAlreadyRunningError extends Error {
   override readonly name = "ProviderLoginAlreadyRunningError";
 }
@@ -415,11 +451,20 @@ export function makeProviderLoginManager(
   const active = new Map<string, ActiveProviderLogin>();
   const programs =
     dependencies.runtimePrograms ??
-    ((provider: ProviderLoginDriver) => makeAgentProgramOwnership(provider));
+    ((provider: UpdatedLoginDriver) => makeAgentProgramOwnership(provider));
   const codexPrograms = programs("codex");
   const claudePrograms = programs("claudeAgent");
   const runCodex = dependencies.runCodex ?? makeChildProcessLoginRunner(codexPrograms);
-  const runClaude = dependencies.runClaude ?? makeNodePtyLoginRunner(claudePrograms);
+  const runClaude =
+    dependencies.runClaude ??
+    makeNodePtyLoginRunner({
+      label: "Claude",
+      programs: claudePrograms,
+      responder: createClaudeBrowserPromptResponder,
+    });
+  const runDevin =
+    dependencies.runDevin ??
+    makeNodePtyLoginRunner({ label: "Devin", responder: createDevinBrowserMenuResponder });
   const fingerprint = dependencies.credentialFingerprint ?? credentialFilesFingerprint;
   const pollMs = dependencies.credentialPollMs ?? CREDENTIAL_POLL_MS;
   const exitGraceMs = dependencies.credentialExitGraceMs ?? CREDENTIAL_EXIT_GRACE_MS;
@@ -431,17 +476,26 @@ export function makeProviderLoginManager(
         throw new ProviderLoginAlreadyRunningError("Another provider sign-in is already running.");
       }
       target.assertStateBindingCurrent?.();
-      (target.provider === "codex" ? codexPrograms : claudePrograms).assertCompatible({
-        binaryPath: target.executable,
-        cwd: target.cwd,
-        env: target.env,
-        sourceHomePath:
-          target.programSourceHomePath ??
-          agentProgramSourceHome(target.provider, target.env, target.cwd),
-      });
-      const loginProcess = (target.provider === "codex" ? runCodex : runClaude)({
+      if (target.provider !== "devin") {
+        (target.provider === "codex" ? codexPrograms : claudePrograms).assertCompatible({
+          binaryPath: target.executable,
+          cwd: target.cwd,
+          env: target.env,
+          sourceHomePath:
+            target.programSourceHomePath ??
+            agentProgramSourceHome(target.provider, target.env, target.cwd),
+        });
+      }
+      const loginProcess = (
+        target.provider === "codex" ? runCodex : target.provider === "devin" ? runDevin : runClaude
+      )({
         ...target,
-        args: target.provider === "codex" ? CODEX_LOGIN_ARGS : CLAUDE_LOGIN_ARGS,
+        args:
+          target.provider === "codex"
+            ? CODEX_LOGIN_ARGS
+            : target.provider === "devin"
+              ? DEVIN_LOGIN_ARGS
+              : CLAUDE_LOGIN_ARGS,
       });
       const activeLogin: ActiveProviderLogin = {
         cancel: loginProcess.cancel,

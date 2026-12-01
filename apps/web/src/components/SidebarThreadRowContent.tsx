@@ -27,6 +27,8 @@ import type { SidebarThreadSummary } from "../types";
 import { TerminalIcon, WindowAppIcon } from "../lib/icons";
 import { isImeComposingKeyEvent } from "../lib/imeKeyEvent";
 import { cn } from "../lib/utils";
+import { isMossManagedSourceInstanceId } from "./chat/providerAccountSources";
+import { MossLogo } from "./MossLogo";
 import { ProviderIcon } from "./ProviderIcon";
 import { SubagentMark } from "./chat/SubagentMark";
 import { SidebarGlyph } from "./sidebarGlyphs";
@@ -78,7 +80,14 @@ function ProviderAvatarWithTerminal({
     </span>
   ) : (
     <span className={containerClass}>
-      <ProviderIcon provider={provider} className="size-3" />
+      {/* A conversation on a Moss model wears the Moss mark, as its composer, title and tab
+          do (S-32). */}
+      {thread.modelSelection.instanceId !== undefined &&
+      isMossManagedSourceInstanceId(thread.modelSelection.instanceId) ? (
+        <MossLogo aria-hidden="true" className="size-3" />
+      ) : (
+        <ProviderIcon provider={provider} className="size-3" />
+      )}
     </span>
   );
 

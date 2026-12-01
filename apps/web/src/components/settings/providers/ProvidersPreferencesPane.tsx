@@ -23,15 +23,27 @@ import {
   SettingsSelectControl,
 } from "../SettingControls";
 import { SettingsListRow, SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
+import { settingRowAnchorId } from "~/settingsNavigation";
+import { PROVIDER_MODEL_CHOICE_TARGETS, ProviderModelChoices } from "./ProviderModelChoices";
 
 const NEW_CHAT_MODEL_SOURCE_OPTIONS: ReadonlyArray<SettingsSegmentedOption<NewChatModelSource>> = [
   { value: "moss", label: "Moss" },
   { value: "own", label: "Local account" },
 ];
 
+/** Deep-link anchors on this pane (settings search results); a link to one opens it. */
+export const PROVIDER_PREFERENCES_TARGETS: ReadonlySet<string> = new Set([
+  ...PROVIDER_MODEL_CHOICE_TARGETS,
+  settingRowAnchorId("Automatic CLI update checks"),
+  settingRowAnchorId("Provider updates"),
+  settingRowAnchorId("Keep Moss responsive"),
+  settingRowAnchorId("Available CLIs"),
+]);
+
 export function ProvidersPreferencesPane(props: {
   readonly settings: AppSettings;
   readonly defaults: AppSettings;
+  readonly resetEpoch: number;
   readonly serverSettings: ServerSettings | undefined;
   readonly unifiedProviders: ReadonlyArray<UnifiedModelProviderConfig>;
   readonly enabledProviderCount: number;
@@ -114,6 +126,13 @@ export function ProvidersPreferencesPane(props: {
           }
         />
       </SettingsSection>
+
+      <ProviderModelChoices
+        settings={props.settings}
+        defaults={props.defaults}
+        updateSettings={props.updateSettings}
+        resetEpoch={props.resetEpoch}
+      />
 
       <SettingsSection title={isZh ? "更新与性能" : "Updates & performance"}>
         <SettingsRow

@@ -1,5 +1,5 @@
 // FILE: agentSignIn.ts
-// Purpose: Signing in to an agent the person runs with their own account (Codex, Claude):
+// Purpose: Signing in to an agent the person runs with their own account (Codex, Claude, Devin):
 //   Moss runs the agent's own sign-in in the background, the browser opens on the agent's
 //   page, and the agent turns ready once its credential lands. No terminal, no command.
 // Layer: Web app domain logic
@@ -15,7 +15,11 @@ import { isMossManagedProviderStatus } from "./providerAvailability";
 import { reconcileServerProviderStatuses } from "./serverReactQuery";
 
 /** Agents whose own sign-in Moss can run for the person. */
-const IN_APP_SIGN_IN_PROVIDERS: ReadonlySet<ProviderKind> = new Set(["codex", "claudeAgent"]);
+const IN_APP_SIGN_IN_PROVIDERS: ReadonlySet<ProviderKind> = new Set([
+  "codex",
+  "claudeAgent",
+  "devin",
+]);
 
 /**
  * Whether Moss can sign this agent account in by itself. Moss's own provider signs in

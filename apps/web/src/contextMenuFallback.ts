@@ -204,6 +204,9 @@ export function showContextMenuFallback<T extends string>(
         }
 
         const label = document.createElement("span");
+        // One line per item: the menu widens to its longest label instead of leaving
+        // 「开」 alone on a line.
+        label.className = "whitespace-nowrap";
         label.textContent = item.label;
         btn.appendChild(label);
 

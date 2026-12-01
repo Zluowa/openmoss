@@ -1,15 +1,14 @@
-// FILE: ModelsSettingsPanel.tsx
-// Purpose: Own model-setting discovery, selection, and custom-model editing workflows.
+// FILE: ProviderModelChoices.tsx
+// Purpose: The model choices of features outside a chat (commit notes, the canvas) and the
+//          saved custom model names, shown in 模型与智能体 › 偏好与默认设置.
 // Layer: Settings panel
 
 import {
   DEFAULT_GIT_TEXT_GENERATION_MODEL,
   GIT_TEXT_GENERATION_PROVIDERS,
   PROVIDER_DISPLAY_NAMES,
-  MAX_SOURCE_CONTROL_CUSTOM_INSTRUCTIONS_LENGTH,
   type GitTextGenerationProvider,
   type ProviderKind,
-  type SourceControlWritingStyle,
 } from "@moss/contracts";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { getModelOptions, normalizeModelSlug } from "@moss/shared/model";
@@ -19,10 +18,10 @@ import { useCallback, useMemo, useState } from "react";
 import {
   CUSTOM_MODEL_EDITOR_PROVIDER_SETTINGS,
   type AppSettings,
-  type AppSettingsBinding,
   MAX_CUSTOM_MODEL_LENGTH,
   getCustomModelsForProvider,
   getProviderInstanceOptions,
+  isGitTextGenerationSettingsDirty,
   patchCustomModels,
 } from "~/appSettings";
 import { useProviderModelCatalog } from "~/hooks/useProviderModelCatalog";
@@ -31,29 +30,35 @@ import { PlusIcon, XIcon } from "~/lib/icons";
 import { resolveProviderDiscoveryCwd } from "~/lib/providerDiscovery";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
+import { settingRowAnchorId } from "~/settingsNavigation";
 import {
   SETTINGS_CARD_ROW_CLASS_NAME,
   SETTINGS_INSET_LIST_CLASS_NAME,
 } from "~/settingsPanelStyles";
-
-import { Button } from "../ui/button";
-import { DisclosureRegion } from "../ui/DisclosureRegion";
-import { IconButton } from "../ui/icon-button";
-import { Input } from "../ui/input";
-import { Select, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { SettingsSelectControl, useSettingsRestoreSignal } from "./SettingControls";
-import { SettingsRow, SettingsSection, SettingsSelectPopup } from "./SettingsPanelPrimitives";
-import { DebouncedSettingTextarea } from "./DebouncedSettingTextInput";
 import { useTranslation } from "~/localization";
 
-const SOURCE_CONTROL_WRITING_OPTIONS: readonly {
-  value: SourceControlWritingStyle;
-  label: string;
-}[] = [
-  { value: "repository", label: "Like the project's earlier commits" },
-  { value: "conventional", label: "Conventional Commits" },
-  { value: "custom", label: "My own instructions" },
-];
+import { Button } from "~/components/ui/button";
+import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
+import { IconButton } from "~/components/ui/icon-button";
+import { Input } from "~/components/ui/input";
+import { Select, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import {
+  SettingResetButton,
+  SettingsSelectControl,
+  useSettingsRestoreSignal,
+} from "../SettingControls";
+import { SettingsRow, SettingsSection, SettingsSelectPopup } from "../SettingsPanelPrimitives";
+
+const GIT_WRITING_MODEL_TITLE = "Model that writes commit notes";
+const CANVAS_MODEL_TITLE = "Canvas model";
+const CUSTOM_MODELS_TITLE = "Custom models";
+
+/** Deep-link anchors of the rows below; a link to one opens 偏好与默认设置. */
+export const PROVIDER_MODEL_CHOICE_TARGETS = [
+  settingRowAnchorId(GIT_WRITING_MODEL_TITLE),
+  settingRowAnchorId(CANVAS_MODEL_TITLE),
+  settingRowAnchorId(CUSTOM_MODELS_TITLE),
+] as const;
 
 type CustomModelValidationResult =
   | { readonly model: string; readonly error?: never }
@@ -84,12 +89,17 @@ function isCustomModelEditorProvider(value: string | null): value is ProviderKin
   return CUSTOM_MODEL_EDITOR_PROVIDER_SETTINGS.some((config) => config.provider === value);
 }
 
-export function ModelsSettingsPanel({
+export function ProviderModelChoices({
   settings,
+  defaults,
   updateSettings,
   resetEpoch,
-  active,
-}: AppSettingsBinding & { readonly resetEpoch: number; readonly active: boolean }) {
+}: {
+  readonly settings: AppSettings;
+  readonly defaults: AppSettings;
+  readonly updateSettings: (patch: Partial<AppSettings>) => void;
+  readonly resetEpoch: number;
+}) {
   const { t } = useTranslation();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const [selectedCustomModelProvider, setSelectedCustomModelProvider] =
@@ -137,7 +147,7 @@ export function ModelsSettingsPanel({
     useProviderModelCatalog({
       selectedProvider: currentGitTextGenerationProvider,
       selectedProviderInstanceId: currentGitTextGenerationInstanceId,
-      discoveryEnabled: active,
+      discoveryEnabled: true,
       cwd: providerModelDiscoveryCwd,
       modelHintByProvider: gitWritingModelHintByProvider,
       prefetchProviders: GIT_TEXT_GENERATION_PROVIDERS,
@@ -270,52 +280,38 @@ export function ModelsSettingsPanel({
     </div>
   );
 
-  if (!active) return null;
-
-  const writingOption = SOURCE_CONTROL_WRITING_OPTIONS.find(
-    (option) => option.value === settings.sourceControlWritingStyle,
-  )!;
+  const customBoardModel = settings.boardAssistCustomModel;
+  const customBoardOptionValue = customBoardModel
+    ? `${customBoardModel.instanceId ?? customBoardModel.provider}:${customBoardModel.provider}:${customBoardModel.model}`
+    : "__none__";
+  const matchedCustomBoardOption = gitTextGenerationPickerOptions.find(
+    (entry) => entry.value === customBoardOptionValue,
+  );
+  const customBoardLabel = customBoardModel
+    ? matchedCustomBoardOption
+      ? `${matchedCustomBoardOption.instance.label} / ${matchedCustomBoardOption.option.name}`
+      : `${customBoardModel.provider} / ${customBoardModel.model}`
+    : t("settings.models.canvasModel.unset");
 
   return (
-    <div className="space-y-6">
-      <SettingsSection title="Generation defaults">
+    <>
+      <SettingsSection title={t("settings.providers.featureModels.title")}>
         <SettingsRow
-          title="How commit notes are written"
-          control={
-            <SettingsSelectControl
-              value={settings.sourceControlWritingStyle}
-              onValueChange={(value) => {
-                const option = SOURCE_CONTROL_WRITING_OPTIONS.find(
-                  (option) => option.value === value,
-                );
-                if (option) updateSettings({ sourceControlWritingStyle: option.value });
-              }}
-              ariaLabel="How commit notes are written"
-              triggerClassName="w-full sm:w-60"
-              valueContent={writingOption.label}
-            >
-              {SOURCE_CONTROL_WRITING_OPTIONS.map((option) => (
-                <SelectItem hideIndicator key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SettingsSelectControl>
+          title={GIT_WRITING_MODEL_TITLE}
+          resetAction={
+            isGitTextGenerationSettingsDirty(settings, defaults) ? (
+              <SettingResetButton
+                label={GIT_WRITING_MODEL_TITLE}
+                onClick={() =>
+                  updateSettings({
+                    textGenerationProvider: defaults.textGenerationProvider,
+                    textGenerationProviderInstanceId: defaults.textGenerationProviderInstanceId,
+                    textGenerationModel: defaults.textGenerationModel,
+                  })
+                }
+              />
+            ) : null
           }
-        >
-          <DisclosureRegion open={settings.sourceControlWritingStyle === "custom"}>
-            <DebouncedSettingTextarea
-              key={resetEpoch}
-              className="mt-3 [&_textarea]:min-h-28 [&_textarea]:resize-y"
-              aria-label="Custom source control writing instructions"
-              placeholder="Keep titles concise. Use short bullet points in descriptions."
-              maxLength={MAX_SOURCE_CONTROL_CUSTOM_INSTRUCTIONS_LENGTH}
-              value={settings.sourceControlCustomInstructions}
-              onCommit={(value) => updateSettings({ sourceControlCustomInstructions: value })}
-            />
-          </DisclosureRegion>
-        </SettingsRow>
-        <SettingsRow
-          title="Model that writes commit notes"
           control={
             <SettingsSelectControl
               value={currentGitTextGenerationValue}
@@ -330,7 +326,7 @@ export function ModelsSettingsPanel({
                   textGenerationModel: model,
                 });
               }}
-              ariaLabel="Model that writes commit notes"
+              ariaLabel={GIT_WRITING_MODEL_TITLE}
               triggerClassName="w-full sm:w-52"
               valueContent={selectedGitTextGenerationModelLabel}
             >
@@ -342,165 +338,161 @@ export function ModelsSettingsPanel({
             </SettingsSelectControl>
           }
         />
-        {(() => {
-          const customBoardModel = settings.boardAssistCustomModel;
-          const customBoardOptionValue = customBoardModel
-            ? `${customBoardModel.instanceId ?? customBoardModel.provider}:${customBoardModel.provider}:${customBoardModel.model}`
-            : "__none__";
-          const matchedCustomOption = gitTextGenerationPickerOptions.find(
-            (entry) => entry.value === customBoardOptionValue,
-          );
-          const customBoardLabel = customBoardModel
-            ? matchedCustomOption
-              ? `${matchedCustomOption.instance.label} / ${matchedCustomOption.option.name}`
-              : `${customBoardModel.provider} / ${customBoardModel.model}`
-            : t("settings.models.canvasModel.unset");
-          return (
-            <SettingsRow
-              title={t("settings.models.canvasModel.title")}
-              control={
-                <SettingsSelectControl
-                  value={customBoardOptionValue}
-                  onValueChange={(value) => {
-                    if (value === "__none__") {
-                      updateSettings({ boardAssistCustomModel: null });
-                      return;
-                    }
-                    if (!value) return;
-                    const [instanceId, provider, ...modelParts] = value.split(":");
-                    const model = modelParts.join(":");
-                    if (!instanceId || !provider || !model) return;
-                    updateSettings({
-                      boardAssistCustomModel: {
-                        provider: provider as ProviderKind,
-                        instanceId,
-                        model,
-                      } as AppSettings["boardAssistCustomModel"],
-                    });
-                  }}
-                  ariaLabel={t("settings.models.canvasModel.title")}
-                  triggerClassName="w-full sm:w-52"
-                  valueContent={customBoardLabel}
-                >
-                  <SelectItem hideIndicator value="__none__">
-                    {t("settings.models.canvasModel.unset")}
-                  </SelectItem>
-                  {gitTextGenerationPickerOptions.map(({ instance, key, option, value }) => (
-                    <SelectItem hideIndicator key={`canvas:${key}`} value={value}>
-                      {instance.label} / {option.name}
-                    </SelectItem>
-                  ))}
-                </SettingsSelectControl>
-              }
-            />
-          );
-        })()}
+        <SettingsRow
+          title={CANVAS_MODEL_TITLE}
+          resetAction={
+            customBoardModel !== defaults.boardAssistCustomModel ? (
+              <SettingResetButton
+                label={CANVAS_MODEL_TITLE}
+                onClick={() =>
+                  updateSettings({ boardAssistCustomModel: defaults.boardAssistCustomModel })
+                }
+              />
+            ) : null
+          }
+          control={
+            <SettingsSelectControl
+              value={customBoardOptionValue}
+              onValueChange={(value) => {
+                if (value === "__none__") {
+                  updateSettings({ boardAssistCustomModel: null });
+                  return;
+                }
+                if (!value) return;
+                const [instanceId, provider, ...modelParts] = value.split(":");
+                const model = modelParts.join(":");
+                if (!instanceId || !provider || !model) return;
+                updateSettings({
+                  boardAssistCustomModel: {
+                    provider: provider as ProviderKind,
+                    instanceId,
+                    model,
+                  } as AppSettings["boardAssistCustomModel"],
+                });
+              }}
+              ariaLabel={CANVAS_MODEL_TITLE}
+              triggerClassName="w-full sm:w-52"
+              valueContent={customBoardLabel}
+            >
+              <SelectItem hideIndicator value="__none__">
+                {t("settings.models.canvasModel.unset")}
+              </SelectItem>
+              {gitTextGenerationPickerOptions.map(({ instance, key, option, value }) => (
+                <SelectItem hideIndicator key={`canvas:${key}`} value={value}>
+                  {instance.label} / {option.name}
+                </SelectItem>
+              ))}
+            </SettingsSelectControl>
+          }
+        />
       </SettingsSection>
 
-      <SettingsSection title="Custom models">
-        <div className={SETTINGS_CARD_ROW_CLASS_NAME}>
-          <div>
-            {selectedCustomModelProviderSettings ? (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <Select
-                  value={activeCustomModelProvider}
-                  onValueChange={(value) => {
-                    if (isCustomModelEditorProvider(value)) {
-                      setSelectedCustomModelProvider(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="w-full sm:w-40"
-                    aria-label="Custom model provider"
+      <div id={settingRowAnchorId(CUSTOM_MODELS_TITLE)} className="scroll-mt-24">
+        <SettingsSection title={CUSTOM_MODELS_TITLE}>
+          <div className={SETTINGS_CARD_ROW_CLASS_NAME}>
+            <div>
+              {selectedCustomModelProviderSettings ? (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Select
+                    value={activeCustomModelProvider}
+                    onValueChange={(value) => {
+                      if (isCustomModelEditorProvider(value)) {
+                        setSelectedCustomModelProvider(value);
+                      }
+                    }}
                   >
-                    <SelectValue>{selectedCustomModelProviderSettings.title}</SelectValue>
-                  </SelectTrigger>
-                  <SettingsSelectPopup align="start">
-                    {enabledCustomModelProviderSettings.map((config) => (
-                      <SelectItem hideIndicator key={config.provider} value={config.provider}>
-                        {config.title}
-                      </SelectItem>
-                    ))}
-                  </SettingsSelectPopup>
-                </Select>
-                <Input
-                  id="custom-model-slug"
-                  size="sm"
-                  variant="soft"
-                  value={selectedCustomModelInput}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setCustomModelInputByProvider((existing) => ({
-                      ...existing,
-                      [activeCustomModelProvider]: value,
-                    }));
-                    if (selectedCustomModelError) {
-                      setCustomModelErrorByProvider((existing) => ({
-                        ...existing,
-                        [activeCustomModelProvider]: null,
-                      }));
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (isImeComposingKeyEvent(event)) return;
-                    if (event.key !== "Enter") return;
-                    event.preventDefault();
-                    addCustomModel(activeCustomModelProvider);
-                  }}
-                  placeholder="Model name"
-                  spellCheck={false}
-                />
-                <Button
-                  className="shrink-0"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => addCustomModel(activeCustomModelProvider)}
-                >
-                  <PlusIcon className="size-4" />
-                  Add
-                </Button>
-              </div>
-            ) : (
-              <p className="text-ui text-muted-foreground">
-                Enable a provider in Settings → Providers to add custom models.
-              </p>
-            )}
-
-            {selectedCustomModelError ? (
-              <p className="mt-2 text-ui leading-snug text-destructive">
-                {selectedCustomModelError}
-              </p>
-            ) : null}
-
-            {savedCustomModelRows.length > 0 ? (
-              <div className={cn("mt-3", SETTINGS_INSET_LIST_CLASS_NAME)}>
-                {visibleCustomModelRows.map((row) => renderCustomModelRow(row, true))}
-                {overflowCustomModelRows.length > 0 ? (
-                  <>
-                    <DisclosureRegion open={showAllCustomModels}>
-                      <div>
-                        {overflowCustomModelRows.map((row) => renderCustomModelRow(row, false))}
-                      </div>
-                    </DisclosureRegion>
-                    <button
-                      type="button"
-                      className="mt-2 text-ui leading-snug text-muted-foreground transition-colors hover:text-foreground"
-                      aria-expanded={showAllCustomModels}
-                      onClick={() => setShowAllCustomModels((value) => !value)}
+                    <SelectTrigger
+                      size="sm"
+                      className="w-full sm:w-40"
+                      aria-label="Custom model provider"
                     >
-                      {showAllCustomModels
-                        ? "Show less"
-                        : `Show more (${overflowCustomModelRows.length})`}
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
+                      <SelectValue>{selectedCustomModelProviderSettings.title}</SelectValue>
+                    </SelectTrigger>
+                    <SettingsSelectPopup align="start">
+                      {enabledCustomModelProviderSettings.map((config) => (
+                        <SelectItem hideIndicator key={config.provider} value={config.provider}>
+                          {config.title}
+                        </SelectItem>
+                      ))}
+                    </SettingsSelectPopup>
+                  </Select>
+                  <Input
+                    id="custom-model-slug"
+                    size="sm"
+                    variant="soft"
+                    value={selectedCustomModelInput}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setCustomModelInputByProvider((existing) => ({
+                        ...existing,
+                        [activeCustomModelProvider]: value,
+                      }));
+                      if (selectedCustomModelError) {
+                        setCustomModelErrorByProvider((existing) => ({
+                          ...existing,
+                          [activeCustomModelProvider]: null,
+                        }));
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (isImeComposingKeyEvent(event)) return;
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      addCustomModel(activeCustomModelProvider);
+                    }}
+                    placeholder="Model name"
+                    spellCheck={false}
+                  />
+                  <Button
+                    className="shrink-0"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => addCustomModel(activeCustomModelProvider)}
+                  >
+                    <PlusIcon className="size-4" />
+                    Add
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-ui text-muted-foreground">
+                  Enable a provider in Settings → Providers to add custom models.
+                </p>
+              )}
+
+              {selectedCustomModelError ? (
+                <p className="mt-2 text-ui leading-snug text-destructive">
+                  {selectedCustomModelError}
+                </p>
+              ) : null}
+
+              {savedCustomModelRows.length > 0 ? (
+                <div className={cn("mt-3", SETTINGS_INSET_LIST_CLASS_NAME)}>
+                  {visibleCustomModelRows.map((row) => renderCustomModelRow(row, true))}
+                  {overflowCustomModelRows.length > 0 ? (
+                    <>
+                      <DisclosureRegion open={showAllCustomModels}>
+                        <div>
+                          {overflowCustomModelRows.map((row) => renderCustomModelRow(row, false))}
+                        </div>
+                      </DisclosureRegion>
+                      <button
+                        type="button"
+                        className="mt-2 text-ui leading-snug text-muted-foreground transition-colors hover:text-foreground"
+                        aria-expanded={showAllCustomModels}
+                        onClick={() => setShowAllCustomModels((value) => !value)}
+                      >
+                        {showAllCustomModels
+                          ? "Show less"
+                          : `Show more (${overflowCustomModelRows.length})`}
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
-        </div>
-      </SettingsSection>
-    </div>
+        </SettingsSection>
+      </div>
+    </>
   );
 }

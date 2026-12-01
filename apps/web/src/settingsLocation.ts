@@ -5,7 +5,11 @@
 // Exports: SettingsLocation, resolveSettingsLocation, settingsLocationFromSearch
 
 import { CONNECTION_TABS, type ConnectionTab } from "./connectionSettingsNavigation";
-import { normalizeSettingsSection, type SettingsSectionId } from "./settingsNavigation";
+import {
+  normalizeSettingsSection,
+  settingRowAnchorId,
+  type SettingsSectionId,
+} from "./settingsNavigation";
 import {
   PLUGIN_SETTINGS_TABS,
   type PluginSettingsTab,
@@ -23,7 +27,9 @@ export interface SettingsLocation {
 
 /**
  * Old sections that now live somewhere else. MCP connections and the agent MCP list moved
- * into Plugins › MCP, skills into Plugins › Skills, System tools into General.
+ * into Plugins › MCP, skills into Plugins › Skills, System tools into General. Git & models
+ * split: its model choices went to Models & agents › Preferences (the target opens that pane),
+ * the commit note style to General.
  */
 const SECTION_REDIRECTS: Readonly<Record<string, SettingsLocation>> = {
   connectors: { section: "plugins", pluginTab: "mcp" },
@@ -31,7 +37,10 @@ const SECTION_REDIRECTS: Readonly<Record<string, SettingsLocation>> = {
   skills: { section: "plugins", pluginTab: "skills" },
   advanced: { section: "general" },
   computer: { section: "computer-use" },
+  models: { section: "providers", target: settingRowAnchorId("Model that writes commit notes") },
 };
+
+const GIT_WRITING_STYLE_TARGET = settingRowAnchorId("How commit notes are written");
 
 function isConnectionTab(value: unknown): value is ConnectionTab {
   return CONNECTION_TABS.some((tab) => tab === value);
@@ -42,8 +51,12 @@ function isPluginSettingsTab(value: unknown): value is PluginSettingsTab {
 }
 
 export function resolveSettingsLocation(request: SettingsOpenRequest = {}): SettingsLocation {
-  const redirected =
-    typeof request.section === "string" ? SECTION_REDIRECTS[request.section] : undefined;
+  const redirected: SettingsLocation | undefined =
+    request.section === "models" && request.target === GIT_WRITING_STYLE_TARGET
+      ? { section: "general" }
+      : typeof request.section === "string"
+        ? SECTION_REDIRECTS[request.section]
+        : undefined;
   // Legacy "Control this computer" links meant the computer-use page.
   const legacyComputerTab = request.section === "connections" && request.connectionTab === "this";
   const base: SettingsLocation = legacyComputerTab
@@ -53,7 +66,11 @@ export function resolveSettingsLocation(request: SettingsOpenRequest = {}): Sett
   const pluginTab = isPluginSettingsTab(request.pluginTab) ? request.pluginTab : base.pluginTab;
   return {
     section: base.section,
-    ...(typeof request.target === "string" && request.target ? { target: request.target } : {}),
+    ...(typeof request.target === "string" && request.target
+      ? { target: request.target }
+      : base.target
+        ? { target: base.target }
+        : {}),
     ...(typeof request.provider === "string" && request.provider
       ? { provider: request.provider }
       : {}),

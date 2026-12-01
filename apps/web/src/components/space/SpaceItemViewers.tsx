@@ -205,46 +205,49 @@ export function SpaceAppViewer(props: {
       data-space-app-viewer
       data-app-page-id={app.id}
     >
-      <SpaceUnifiedTopChrome
-        onBack={props.onBack}
-        title={{
-          value: props.item.title,
-          untitled: "未命名",
-          icon: spaceItemMeta(props.item).icon,
-          readOnly: false,
-          onRename: (next) => {
-            const title = next.trim();
-            if (!title || title === app.title) return;
-            void pageAppsClient.mutate({
-              op: "rename",
-              requestId: crypto.randomUUID(),
-              appId: app.id as PageAppId,
-              expectedRevision: app.revision,
-              title,
-            });
-          },
-        }}
-        hostActions={
-          app.sourceThreadId ? (
-            <PageChromeButton
-              icon={ChatBubbleIcon}
-              label="在对话中继续"
-              onClick={() => props.onContinueInChat(props.item)}
-            />
-          ) : null
-        }
-        dock={props.dock ?? null}
-        menu={<SpaceTitleMenu readOnly={false} onTrash={props.onTrash} />}
+      <AppPageFrame
+        key={app.id}
+        appPageId={app.id}
+        mode="full"
+        dock={props.dock}
+        className="min-h-0 flex-1"
+        renderHostBar={({ actions, menuItems }) => (
+          <SpaceUnifiedTopChrome
+            onBack={props.onBack}
+            title={{
+              value: props.item.title,
+              untitled: "未命名",
+              icon: spaceItemMeta(props.item).icon,
+              readOnly: false,
+              onRename: (next) => {
+                const title = next.trim();
+                if (!title || title === app.title) return;
+                void pageAppsClient.mutate({
+                  op: "rename",
+                  requestId: crypto.randomUUID(),
+                  appId: app.id as PageAppId,
+                  expectedRevision: app.revision,
+                  title,
+                });
+              },
+            }}
+            hostActions={
+              <>
+                {app.sourceThreadId ? (
+                  <PageChromeButton
+                    icon={ChatBubbleIcon}
+                    label="在对话中继续"
+                    onClick={() => props.onContinueInChat(props.item)}
+                  />
+                ) : null}
+                {actions}
+              </>
+            }
+            dock={props.dock ?? null}
+            menu={<SpaceTitleMenu readOnly={false} moreMenu={menuItems} onTrash={props.onTrash} />}
+          />
+        )}
       />
-      <div className="flex min-h-0 flex-1 flex-col">
-        <AppPageFrame
-          key={app.id}
-          appPageId={app.id}
-          mode="full"
-          dock={props.dock}
-          className="min-h-0 flex-1"
-        />
-      </div>
     </div>
   );
 }

@@ -566,6 +566,15 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     target: null,
   },
 
+  // ── Git (General) ─────────────────────────────────────────────────────────────
+  {
+    id: "general:source-control-writing-style",
+    section: "general",
+    title: "How commit notes are written",
+    keywords:
+      "git source control writing style repository conventions Conventional Commits custom instructions commit messages PR titles descriptions 提交说明",
+  },
+
   // ── Worktrees ─────────────────────────────────────────────────────────────────
   {
     id: "worktrees:managed-worktrees",
@@ -584,29 +593,26 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     target: null,
   },
 
-  // ── Models ────────────────────────────────────────────────────────────────────
-  {
-    id: "models:source-control-writing-style",
-    section: "models",
-    title: "How commit notes are written",
-    keywords:
-      "source control writing style repository conventions Conventional Commits custom instructions commit messages PR titles descriptions",
-  },
-  {
-    id: "models:git-writing-model",
-    section: "models",
-    title: "Model that writes commit notes",
-    keywords: "git writing model generated commit messages, PR titles, and branch names.",
-  },
-  {
-    id: "models:saved-model-slugs",
-    section: "models",
-    title: "Custom models",
-    keywords: "Add custom model slugs for supported providers. custom model saved",
-    target: null,
-  },
-
   // ── Providers ─────────────────────────────────────────────────────────────────
+  {
+    id: "providers:git-writing-model",
+    section: "providers",
+    title: "Model that writes commit notes",
+    keywords:
+      "git writing model generated commit messages, PR titles, and branch names. 提交说明 写作模型 Git 写作模型",
+  },
+  {
+    id: "providers:canvas-model",
+    section: "providers",
+    title: "Canvas model",
+    keywords: "board whiteboard canvas assistant custom model 画布 画布模型 白板",
+  },
+  {
+    id: "providers:saved-model-slugs",
+    section: "providers",
+    title: "Custom models",
+    keywords: "Add custom model slugs for supported providers. custom model saved 自定义模型",
+  },
   {
     id: "providers:cpu-priority",
     section: "providers",

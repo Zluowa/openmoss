@@ -664,7 +664,7 @@ export function ComposerModelPickerSourceNotice(props: {
   const descriptionKey = providerReadinessDescriptionKey(source.readiness);
   const body = descriptionKey ? format(descriptionKey, { provider: source.agentLabel }) : null;
   const openAgentSettings = () => props.onOpenAgentSettings(source.provider);
-  // Codex and Claude sign in from here in one step: Moss runs the agent's own login and the
+  // Codex, Claude and Devin sign in from here in one step: Moss runs the agent's own login and the
   // browser opens on its page. Other agents still go to their settings.
   const inAppSignIn = !moss && supportsAgentSignIn(source.provider, props.status);
   const action =

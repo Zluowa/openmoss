@@ -3479,8 +3479,9 @@ body [class*="openui-theme-portal-"] {
 
 .chat-markdown .chat-markdown-table__actions {
   position: absolute;
-  top: 0.25rem;
-  right: 0;
+  top: 0;
+  /* Just outside the table's right edge, so it never covers a header cell. */
+  left: calc(100% + 0.25rem);
   z-index: 1;
   display: flex;
   justify-content: flex-end;
@@ -4392,9 +4393,11 @@ diffs-container {
 }
 
 /* Permission mode picker: wider, calmer rows matching the native approval menu. */
+/* Grows to its longest one-line description (W3-4); only a window narrower than that wraps. */
 .runtime-mode-menu {
-  width: min(26rem, 92vw);
-  min-width: min(26rem, 92vw);
+  width: max-content;
+  min-width: min(28rem, 92vw);
+  max-width: 92vw;
   --picker-menu-body-p: 0.375rem;
   --picker-option-min-h: 2.75rem;
   --picker-option-px: 0.625rem;

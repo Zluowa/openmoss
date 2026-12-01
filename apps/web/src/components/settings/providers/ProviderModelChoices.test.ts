@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_CUSTOM_MODEL_LENGTH } from "~/appSettings";
 
-import { validateCustomModelInput } from "./ModelsSettingsPanel";
+import { validateCustomModelInput } from "./ProviderModelChoices";
 
 describe("validateCustomModelInput", () => {
   it("returns the same validation messages as the custom-model editor", () => {

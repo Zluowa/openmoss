@@ -48,6 +48,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -142,7 +143,10 @@ import {
 } from "./SettingControls";
 import { AddUnifiedProviderDialog } from "./providers/AddUnifiedProviderDialog";
 import { CliAgentDetailPane } from "./providers/CliAgentDetailPane";
-import { ProvidersPreferencesPane } from "./providers/ProvidersPreferencesPane";
+import {
+  PROVIDER_PREFERENCES_TARGETS,
+  ProvidersPreferencesPane,
+} from "./providers/ProvidersPreferencesPane";
 import { ProvidersHome } from "./providers/ProvidersHome";
 import { ProvidersPage } from "./providers/ProvidersPage";
 import { useCliAgentStates } from "./providers/useCliAgentStates";
@@ -1766,6 +1770,8 @@ function ProviderInstanceAdvancedSection(props: { children: ReactNode }) {
 export type ProvidersSettingsPanelProps = AppSettingsBinding & {
   readonly active: boolean;
   readonly providerTarget?: ProviderKind | null;
+  /** A deep-link row anchor; one inside 偏好与默认设置 opens that pane. */
+  readonly target?: string | null;
   readonly resetEpoch: number;
   readonly updateSettingsAndWait: (patch: Partial<AppSettings>) => Promise<void>;
 };
@@ -1777,6 +1783,7 @@ export function ProvidersSettingsPanel({
   updateSettingsAndWait,
   active,
   providerTarget = null,
+  target = null,
   resetEpoch,
 }: ProvidersSettingsPanelProps) {
   const { locale, t } = useTranslation();
@@ -1791,7 +1798,9 @@ export function ProvidersSettingsPanel({
   const [selection, setSelection] = useState<ProviderWorkbenchSelection>(() =>
     providerTarget && isMossActiveProvider(providerTarget)
       ? { kind: "cli", provider: providerTarget }
-      : { kind: "home" },
+      : target && PROVIDER_PREFERENCES_TARGETS.has(target)
+        ? { kind: "preferences" }
+        : { kind: "home" },
   );
   const [addUnifiedDialogOpen, setAddUnifiedDialogOpen] = useState(false);
   const [openInstallProviders, setOpenInstallProviders] = useState<Record<ProviderKind, boolean>>(
@@ -2011,11 +2020,17 @@ export function ProvidersSettingsPanel({
   });
 
   // Every settings navigation is a new request, a click on 模型与智能体 in the list too: one
-  // without an agent to show returns this page to its list.
+  // without an agent to show returns this page to its list, or opens 偏好与默认设置 when it
+  // points at one of its rows. Before paint, so the deep-link scroll finds the row.
   const settingsRequest = useStore(settingsDialogStore, (state) => state.request);
-  useEffect(() => {
-    if (active && !providerTarget) setSelection({ kind: "home" });
-  }, [active, providerTarget, settingsRequest]);
+  useLayoutEffect(() => {
+    if (!active || providerTarget) return;
+    setSelection(
+      target && PROVIDER_PREFERENCES_TARGETS.has(target)
+        ? { kind: "preferences" }
+        : { kind: "home" },
+    );
+  }, [active, providerTarget, settingsRequest, target]);
 
   useEffect(() => {
     if (!active || !providerTarget || !isMossActiveProvider(providerTarget)) return;
@@ -2248,6 +2263,7 @@ export function ProvidersSettingsPanel({
       <ProvidersPreferencesPane
         settings={settings}
         defaults={defaults}
+        resetEpoch={resetEpoch}
         serverSettings={serverSettingsQuery.data}
         unifiedProviders={unifiedProviders}
         enabledProviderCount={enabledProviderCount}

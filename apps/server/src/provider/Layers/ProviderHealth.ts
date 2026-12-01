@@ -139,6 +139,7 @@ import {
   hasDevinApiKeyEnv,
   readDevinStoredCredentials,
   resolveDevinBinaryPath,
+  resolveDevinCredentialsPath,
 } from "../acp/DevinAcpSupport";
 import {
   claudeAuthMetadata,
@@ -4624,10 +4625,14 @@ export function makeProviderHealthLive(options?: {
         readonly provider: ProviderKind;
         readonly instanceId: ProviderInstanceId;
       }) {
-        if (input.provider !== CODEX_PROVIDER && input.provider !== CLAUDE_AGENT_PROVIDER) {
+        if (
+          input.provider !== CODEX_PROVIDER &&
+          input.provider !== CLAUDE_AGENT_PROVIDER &&
+          input.provider !== DEVIN_PROVIDER
+        ) {
           return yield* makeLoginError(
             input,
-            "Only Codex and Claude support account sign-in from Moss.",
+            "Only Codex, Claude and Devin support account sign-in from Moss.",
           );
         }
         const settings = yield* serverSettings.getSettings.pipe(
@@ -4656,6 +4661,21 @@ export function makeProviderHealthLive(options?: {
 
         const startOptions = providerStartOptionsFromInstance(instance);
         const configuredExecutable = providerRuntimeBinaryPath(instance);
+
+        if (input.provider === DEVIN_PROVIDER) {
+          // The CLI's own `devin auth login`: the browser opens on Devin's page and the key it
+          // stores (credentials.toml) is what the status check reads, in the same environment.
+          const environment = makeProviderProbeEnv(DEVIN_PROVIDER, instance.environment);
+          const credentialsPath = resolveDevinCredentialsPath(environment);
+          return {
+            provider: DEVIN_PROVIDER,
+            instanceId: input.instanceId,
+            executable: resolveDevinBinaryPath(configuredExecutable, { env: environment }),
+            cwd: serverConfig.cwd,
+            env: environment,
+            ...(credentialsPath ? { credentialPaths: [credentialsPath] } : {}),
+          };
+        }
 
         if (input.provider === CODEX_PROVIDER) {
           const executable = yield* Effect.try({
@@ -4934,10 +4954,14 @@ export function makeProviderHealthLive(options?: {
       const cancelLogin: ProviderHealthShape["cancelLogin"] = Effect.fn(
         "ProviderHealth.cancelLogin",
       )(function* (input) {
-        if (input.provider !== CODEX_PROVIDER && input.provider !== CLAUDE_AGENT_PROVIDER) {
+        if (
+          input.provider !== CODEX_PROVIDER &&
+          input.provider !== CLAUDE_AGENT_PROVIDER &&
+          input.provider !== DEVIN_PROVIDER
+        ) {
           return yield* makeLoginError(
             input,
-            "Only Codex and Claude support account sign-in from Moss.",
+            "Only Codex, Claude and Devin support account sign-in from Moss.",
           );
         }
         const target = {

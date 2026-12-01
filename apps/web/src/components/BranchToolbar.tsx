@@ -262,7 +262,7 @@ export function RuntimeUsageControls({
           <ComposerPickerMenuPopup
             align="start"
             side="top"
-            className="runtime-mode-menu w-[26rem] min-w-[26rem]"
+            className="runtime-mode-menu w-max max-w-[92vw] min-w-[min(28rem,92vw)]"
           >
             {/* Codex parity: the three tiers stand alone; the detailed risk copy lives
                 behind Learn more instead of a text wall. */}

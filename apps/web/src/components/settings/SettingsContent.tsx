@@ -65,7 +65,7 @@ import {
 } from "./DesktopSettingsPanels";
 import { DesktopTraySettingsSection } from "./DesktopTraySettingsSection";
 import { ImportSettingsPanel } from "./ImportSettingsPanel";
-import { ModelsSettingsPanel } from "./ModelsSettingsPanel";
+import { GitWritingStyleSection } from "./GitWritingStyleSection";
 import { isProviderInstallSettingsDirty, ProvidersSettingsPanel } from "./ProvidersSettingsPanel";
 import { ProviderOptionLabel } from "~/components/ProviderIcon";
 import {
@@ -868,6 +868,12 @@ export function SettingsContent({
         </SettingsSection>
       </div>
 
+      <GitWritingStyleSection
+        settings={settings}
+        updateSettings={updateSettings}
+        resetEpoch={resetEpoch}
+      />
+
       <AgentFeedbackSettingsSection />
       <ErrorReportsSettingsSection
         checked={settings.errorReportsEnabled}
@@ -1418,16 +1424,10 @@ export function SettingsContent({
             />
             <WorktreesSettingsPanel active={activeSection === "worktrees"} />
             <ArchivedSettingsPanel active={activeSection === "archived"} />
-            <ModelsSettingsPanel
-              active={activeSection === "models"}
-              settings={settings}
-              defaults={defaults}
-              updateSettings={updateSettings}
-              resetEpoch={resetEpoch}
-            />
             <ProvidersSettingsPanel
               active={activeSection === "providers"}
               providerTarget={settingsProviderTarget}
+              target={settingsTarget}
               settings={settings}
               defaults={defaults}
               updateSettings={updateSettings}

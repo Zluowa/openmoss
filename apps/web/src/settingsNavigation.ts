@@ -69,13 +69,15 @@ export type SettingsNavItem = {
 /**
  * Sections retained for old links while their controls live elsewhere: Connectors,
  * MCP connections and Agent skills are tabs of Plugins, System tools moved into
- * General (About) and Keybindings. `resolveSettingsLocation` redirects them.
+ * General (About) and Keybindings, Git & models into Models & agents (every model choice)
+ * and General (commit note style). `resolveSettingsLocation` redirects them.
  */
 export const CODEX_RESOURCE_LEGACY_SECTIONS = [
   "connectors",
   "skills",
   "integrations",
   "advanced",
+  "models",
 ] as const satisfies ReadonlyArray<SettingsSectionId>;
 
 export const SETTINGS_NAV_GROUPS: ReadonlyArray<{
@@ -258,10 +260,10 @@ const ALL_SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
   {
     id: "models",
     group: "coding",
-    label: "Git & models",
-    description: "Commit message style and the model that writes it.",
+    label: "Git",
+    description: "How commit notes are written.",
     icon: "brain",
-    eyebrow: "Model configuration",
+    eyebrow: "Git",
   },
   {
     id: "skills",

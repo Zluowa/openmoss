@@ -3586,8 +3586,8 @@ const EN_TRANSLATIONS = {
   "settings.nav.worktrees.description": "Workspaces Moss created for tasks.",
   "settings.nav.archived.label": "Archived threads",
   "settings.nav.archived.description": "Find and restore archived chats.",
-  "settings.nav.models.label": "Git & models",
-  "settings.nav.models.description": "Commit message style and the model that writes it.",
+  "settings.nav.models.label": "Git",
+  "settings.nav.models.description": "How commit notes are written.",
   "settings.nav.providers.label": "Models & agents",
   "settings.nav.providers.description": "Sign in, install and order your coding agents.",
   "settings.nav.developer.label": "Developer API",
@@ -4063,7 +4063,7 @@ const EN_TRANSLATIONS = {
   "settings.behavior.pullRequestDiffColors.title": "Color added and removed lines",
   "settings.behavior.pullRequestDiffColors.aria": "Color added and removed lines",
 
-  "settings.models.canvasModel.title": "Canvas model",
+  "settings.providers.featureModels.title": "Models for other features",
   "settings.models.canvasModel.unset": "Default",
 
   "releaseHistory.dialog.title": "Release history",
@@ -7794,8 +7794,8 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "settings.nav.worktrees.description": "Moss 为任务创建的工作区。",
   "settings.nav.archived.label": "已归档对话",
   "settings.nav.archived.description": "查找并恢复已归档的对话。",
-  "settings.nav.models.label": "Git 与模型",
-  "settings.nav.models.description": "提交说明的写法和用哪个模型来写。",
+  "settings.nav.models.label": "Git",
+  "settings.nav.models.description": "提交说明的写法。",
   "settings.nav.providers.label": "模型与智能体",
   "settings.nav.providers.description": "登录、安装和排序你的编码智能体。",
   "settings.nav.developer.label": "开发者 API",
@@ -8249,7 +8249,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "settings.behavior.pullRequestDiffColors.title": "增删的行用红绿色标出",
   "settings.behavior.pullRequestDiffColors.aria": "增删的行用红绿色标出",
 
-  "settings.models.canvasModel.title": "画布用的模型",
+  "settings.providers.featureModels.title": "其他功能用的模型",
   "settings.models.canvasModel.unset": "默认",
 
   "releaseHistory.dialog.title": "更新记录",

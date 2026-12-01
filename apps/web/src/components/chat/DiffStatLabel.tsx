@@ -11,7 +11,10 @@ export function DiffStatLabel(props: { additions: number; deletions: number }) {
         <span className="text-[var(--color-decoration-added)]">+{additions}</span>
       ) : null}
       {deletions > 0 ? (
-        <span className="text-[var(--color-decoration-deleted)]">-{deletions}</span>
+        <span className="text-[var(--color-decoration-deleted)]">
+          {"−"}
+          {deletions}
+        </span>
       ) : null}
     </span>
   );

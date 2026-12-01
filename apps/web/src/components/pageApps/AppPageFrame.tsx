@@ -22,7 +22,7 @@ import type {
   PageAppConfirmRequest,
   PageAppConfirmResult,
 } from "@moss/shared/pageAppCapabilityPlugin";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BrowserAnnotationButton } from "~/components/BrowserPanel";
 import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPopup";
@@ -104,6 +104,14 @@ export interface AppPageFrameProps {
    * route top bar, which drags the window and clears the window buttons and traffic lights.
    */
   readonly topBar?: boolean;
+  /**
+   * The host draws the item bar (资料空间's shared top bar): instead of its own header row the
+   * frame hands over its tools and its menu items. Rename and delete stay with the host's bar.
+   */
+  readonly renderHostBar?: (parts: {
+    readonly actions: ReactNode;
+    readonly menuItems: ReactNode;
+  }) => ReactNode;
   /** Standalone desktop window runtime: hides Moss chrome and keeps only a dismissible attribution pill. */
   readonly standalone?: boolean;
   readonly chrome?: "default" | "none";
@@ -212,6 +220,7 @@ export function AppPageFrame({
   height,
   className,
   topBar = false,
+  renderHostBar,
   standalone = false,
   chrome,
   transparent = false,
@@ -1195,6 +1204,373 @@ export function AppPageFrame({
   const hasDesktopInstalledFooter = mode === "full" && desktopAvailable && Boolean(installedApp);
   const canDeleteApp = mode === "full" && Boolean(onDeleted);
 
+  const titleMenuItems = (
+    <>
+      {editedCaption ? (
+        <div
+          data-testid="page-app-title-menu-about"
+          className="px-2.5 pt-1.5 pb-1 text-ui-xs text-muted-foreground"
+        >
+          {editedCaption}
+        </div>
+      ) : null}
+      <MenuItem
+        disabled={!frame}
+        onClick={() => void exportHtml()}
+        data-testid="page-app-title-menu-export-item"
+      >
+        <DownloadIcon aria-hidden className="size-4" />
+        <span>{t("pageApps.frame.exportHtml")}</span>
+      </MenuItem>
+      {mode === "full" && desktopAvailable && installedApp ? (
+        <>
+          <MenuItem
+            disabled={!frame}
+            onClick={() => void openInDesktopApp()}
+            data-testid="page-app-title-menu-open-item"
+          >
+            <PopOutIcon aria-hidden className="size-4" />
+            <span>{t("pageApps.frame.openStandaloneApp")}</span>
+          </MenuItem>
+          <MenuItem
+            disabled={!frame}
+            onClick={() => void showInstalledInFolder()}
+            data-testid="page-app-title-menu-folder-item"
+          >
+            <FolderOpenIcon aria-hidden className="size-4" />
+            <span>{t("pageApps.frame.showInFolder")}</span>
+          </MenuItem>
+          {desktopBridge?.setDesktopShortcut ? (
+            <MenuItem
+              disabled={!frame}
+              onClick={() => void toggleDesktopShortcut()}
+              data-testid="page-app-title-menu-desktop-shortcut-item"
+            >
+              <AppsIcon aria-hidden className="size-4" />
+              <span>{installedApp.places.includes("desktop") ? "从桌面移除" : "添加到桌面"}</span>
+            </MenuItem>
+          ) : null}
+        </>
+      ) : null}
+      <MenuSeparator />
+      {mode === "full" ? (
+        <MenuItem disabled={!frame} onClick={() => void toggleFavorite()}>
+          {favorite ? (
+            <StarFilledIcon aria-hidden className="size-4" />
+          ) : (
+            <StarIcon aria-hidden className="size-4" />
+          )}
+          <span>{favorite ? t("pageApps.frame.unfavorite") : t("pageApps.frame.favorite")}</span>
+        </MenuItem>
+      ) : null}
+      {mode === "full" && desktopAvailable && !installedApp ? (
+        <MenuItem
+          disabled={!frame || installingDesktop}
+          onClick={() => void installFromDesktop()}
+          data-testid="page-app-title-menu-install-item"
+        >
+          <WindowAppIcon aria-hidden className="size-4" />
+          <span className="flex-1 truncate">{t("pageApps.frame.installAsApp")}</span>
+          <Badge size="sm" variant="default" className="ms-auto">
+            {t("pageApps.frame.betaBadge")}
+          </Badge>
+        </MenuItem>
+      ) : null}
+      {mode === "full" && frame?.viewer.isOwner ? (
+        <MenuItem
+          disabled={!frame || generatingCover}
+          onClick={() => void generateAiCover()}
+          data-testid="page-app-title-menu-generate-cover-item"
+        >
+          <SparklesIcon aria-hidden className="size-4" />
+          <span>
+            {locale.toLowerCase().startsWith("zh")
+              ? generatingCover
+                ? "正在生成封面…"
+                : "AI 生成封面"
+              : generatingCover
+                ? "Generating cover…"
+                : "Generate AI cover"}
+          </span>
+        </MenuItem>
+      ) : null}
+      {mode === "full" && !renderHostBar ? (
+        <MenuItem
+          disabled={!frame}
+          onClick={() => setRenaming(true)}
+          data-testid="page-app-title-menu-rename-item"
+        >
+          <PencilIcon aria-hidden className="size-4" />
+          <span>{t("pageApps.frame.rename")}</span>
+        </MenuItem>
+      ) : null}
+      <MenuItem onClick={() => setReloadKey((key) => key + 1)}>
+        <RefreshCwIcon aria-hidden className="size-4" />
+        <span>{t("pageApps.frame.reload")}</span>
+      </MenuItem>
+      {mode === "full" && desktopAvailable ? (
+        <MenuItem
+          disabled={!frame}
+          onClick={openDesktopPermissions}
+          data-testid="page-app-title-menu-desktop-perms-item"
+        >
+          <LockIcon aria-hidden className="size-4" />
+          <span>{t("pageApps.frame.desktopPermissions")}</span>
+        </MenuItem>
+      ) : null}
+      <MenuItem disabled={!frame} onClick={() => setPermissionsOpen(() => () => undefined)}>
+        <SlidersIcon aria-hidden className="size-4" />
+        <span>{t("pageApps.frame.capabilityPermissions")}</span>
+      </MenuItem>
+      {onCloseTab ? (
+        <>
+          <MenuSeparator />
+          <MenuItem onClick={onCloseTab} data-testid="page-app-title-menu-close-tab-item">
+            <XIcon aria-hidden className="size-4" />
+            <span>{t("pageApps.frame.closeTab")}</span>
+          </MenuItem>
+        </>
+      ) : null}
+      {hasDesktopInstalledFooter || (canDeleteApp && !renderHostBar) ? (
+        <>
+          {!onCloseTab ? <MenuSeparator /> : null}
+          {hasDesktopInstalledFooter ? (
+            <MenuItem
+              variant="destructive"
+              disabled={!frame}
+              onClick={() => void uninstallDesktopApp()}
+              data-testid="page-app-title-menu-uninstall-item"
+            >
+              <TrashCanIcon aria-hidden className="size-4" />
+              <span>{t("pageApps.frame.uninstallApp")}</span>
+            </MenuItem>
+          ) : null}
+          {canDeleteApp && !renderHostBar ? (
+            <MenuItem
+              variant="destructive"
+              disabled={!frame}
+              onClick={() => void trashApp()}
+              data-testid="page-app-title-menu-delete-item"
+            >
+              <TrashCanIcon aria-hidden className="size-4" />
+              <span>{t("pageApps.frame.delete")}</span>
+            </MenuItem>
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+  const versionMenu = (
+    <>
+      {mode === "full" && frame && frame.viewer.isOwner && !renaming ? (
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="xs"
+                className="h-7 shrink-0 gap-1 rounded-control px-2 text-ui-xs font-normal text-muted-foreground hover:bg-accent hover:text-foreground data-[popup-open]:bg-accent"
+                disabled={pinningRevision}
+                onClick={() => void loadVersions(frame.app.id)}
+                data-testid="page-app-version-menu-trigger"
+              />
+            }
+          >
+            {frame.app.pinnedRevision != null ? (
+              <PinIcon aria-hidden className="size-3 text-[var(--color-text-accent)]" />
+            ) : (
+              <HistoryIcon aria-hidden className="size-3" />
+            )}
+            <span>v{frame.revision}</span>
+            {frame.app.pinnedRevision != null ? (
+              <Badge size="sm" variant="secondary" data-testid="page-app-version-pinned-badge">
+                已锁定
+              </Badge>
+            ) : null}
+          </MenuTrigger>
+          <ComposerPickerMenuPopup
+            align="start"
+            sideOffset={4}
+            className="w-60 min-w-60 bg-popover! text-popover-foreground backdrop-blur-none!"
+            data-testid="page-app-version-menu-popup"
+          >
+            <MenuItem
+              disabled={pinningRevision}
+              onClick={() => void pinAppVersion(null)}
+              data-testid="page-app-version-follow-latest"
+            >
+              <CheckIcon
+                aria-hidden
+                className={cn(
+                  "size-4",
+                  frame.app.pinnedRevision == null ? "opacity-100" : "opacity-0",
+                )}
+              />
+              <span className="flex-1 truncate">跟随最新 (v{frame.app.revision})</span>
+            </MenuItem>
+            {versions.length > 0 ? <MenuSeparator /> : null}
+            {versions.map((ver) => {
+              const isPinned = frame.app.pinnedRevision === ver.revision;
+              return (
+                <MenuItem
+                  key={ver.revision}
+                  disabled={pinningRevision}
+                  onClick={() => void pinAppVersion(ver.revision)}
+                  data-testid={`page-app-version-item-${ver.revision}`}
+                >
+                  <PinIcon
+                    aria-hidden
+                    className={cn(
+                      "size-4",
+                      isPinned ? "text-[var(--color-text-accent)] opacity-100" : "opacity-35",
+                    )}
+                  />
+                  <span className="flex-1 truncate">
+                    v{ver.revision} · {ver.title}
+                  </span>
+                  {isPinned ? (
+                    <Badge size="sm" variant="secondary">
+                      锁定
+                    </Badge>
+                  ) : null}
+                </MenuItem>
+              );
+            })}
+          </ComposerPickerMenuPopup>
+        </Menu>
+      ) : null}
+    </>
+  );
+  const headerTools = (
+    <>
+      {mode === "full" && !isStandalone && !isTransparent ? (
+        <>
+          <BrowserAnnotationButton controller={markup.buttonController} disabled={!frame} />
+          <div className="flex shrink-0 items-center" data-page-comments-control="">
+            <IconButton
+              label={
+                locale.toLowerCase().startsWith("zh")
+                  ? commentMode
+                    ? "退出评论模式"
+                    : "在页面上评论"
+                  : commentMode
+                    ? "Leave comment mode"
+                    : "Comment on the page"
+              }
+              tooltip={
+                locale.toLowerCase().startsWith("zh")
+                  ? commentMode
+                    ? "退出评论模式 (Esc)"
+                    : "在页面上评论"
+                  : commentMode
+                    ? "Leave comment mode (Esc)"
+                    : "Comment on the page"
+              }
+              tooltipSide="bottom"
+              aria-pressed={commentMode}
+              disabled={!frame}
+              size="icon-sm"
+              variant="ghost"
+              className={cn(
+                "relative size-7 rounded-e-none text-foreground/80 hover:text-foreground",
+                commentMode &&
+                  "bg-[color-mix(in_srgb,var(--color-text-accent)_13%,transparent)]! text-[var(--color-text-accent)]!",
+              )}
+              data-page-comments-toggle=""
+              onClick={() => {
+                if (!commentMode && markup.open) {
+                  markup.close();
+                }
+                setFrameSelection(null);
+                setCommentMode((on) => !on);
+                setCommentsPanelOpen((open) => (commentMode ? false : open));
+              }}
+            >
+              <PageCommentIcon />
+              {hasUnreadComments ? (
+                <StatusDot
+                  aria-hidden
+                  data-page-comments-unread=""
+                  className="absolute top-1 right-1 bg-[var(--color-text-accent)] ring-1 ring-background"
+                />
+              ) : null}
+            </IconButton>
+            <Menu modal={false} open={commentsMenuOpen} onOpenChange={setCommentsMenuOpen}>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <MenuTrigger
+                      render={
+                        <Button
+                          aria-label={
+                            locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"
+                          }
+                          disabled={!frame}
+                          size="icon-sm"
+                          variant="ghost"
+                          className="h-7 w-4 rounded-s-none text-muted-foreground [&_[data-slot=central-icon]]:size-3"
+                        />
+                      }
+                    />
+                  }
+                >
+                  <ChevronDownIcon />
+                </TooltipTrigger>
+                {!commentsMenuOpen ? (
+                  <TooltipPopup side="bottom">
+                    {locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"}
+                  </TooltipPopup>
+                ) : null}
+              </Tooltip>
+              <ComposerPickerMenuPopup
+                align="end"
+                side="bottom"
+                className="bg-popover! text-popover-foreground backdrop-blur-none!"
+              >
+                <MenuItem
+                  data-page-comments-menu="all"
+                  onClick={() => setCommentsPanelOpen((open) => !open)}
+                >
+                  {locale.toLowerCase().startsWith("zh")
+                    ? commentsPanelOpen
+                      ? "隐藏全部评论"
+                      : "全部评论"
+                    : commentsPanelOpen
+                      ? "Hide all comments"
+                      : "All comments"}
+                </MenuItem>
+                <MenuItem
+                  data-page-comments-menu="markers"
+                  onClick={() => setCommentMarkersVisible((visible) => !visible)}
+                >
+                  {locale.toLowerCase().startsWith("zh")
+                    ? commentMarkersVisible
+                      ? "隐藏评论标记"
+                      : "显示评论标记"
+                    : commentMarkersVisible
+                      ? "Hide comment markers"
+                      : "Show comment markers"}
+                </MenuItem>
+              </ComposerPickerMenuPopup>
+            </Menu>
+          </div>
+        </>
+      ) : null}
+      {mode === "full" && desktopAvailable && installedApp ? (
+        <IconButton
+          variant="chrome"
+          size="icon-sm"
+          label={t("pageApps.frame.openStandaloneApp")}
+          tooltip={t("pageApps.frame.openStandaloneApp")}
+          disabled={!frame}
+          onClick={() => void openInDesktopApp()}
+          data-testid="page-app-open-standalone-btn"
+        >
+          <PopOutIcon />
+        </IconButton>
+      ) : null}
+    </>
+  );
   const headerContent = (
     <>
       <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -1237,370 +1613,14 @@ export function AppPageFrame({
               className="w-60 min-w-60 bg-popover! text-popover-foreground backdrop-blur-none!"
               data-testid="page-app-title-menu-popup"
             >
-              {editedCaption ? (
-                <div
-                  data-testid="page-app-title-menu-about"
-                  className="px-2.5 pt-1.5 pb-1 text-ui-xs text-muted-foreground"
-                >
-                  {editedCaption}
-                </div>
-              ) : null}
-              <MenuItem
-                disabled={!frame}
-                onClick={() => void exportHtml()}
-                data-testid="page-app-title-menu-export-item"
-              >
-                <DownloadIcon aria-hidden className="size-4" />
-                <span>{t("pageApps.frame.exportHtml")}</span>
-              </MenuItem>
-              {mode === "full" && desktopAvailable && installedApp ? (
-                <>
-                  <MenuItem
-                    disabled={!frame}
-                    onClick={() => void openInDesktopApp()}
-                    data-testid="page-app-title-menu-open-item"
-                  >
-                    <PopOutIcon aria-hidden className="size-4" />
-                    <span>{t("pageApps.frame.openStandaloneApp")}</span>
-                  </MenuItem>
-                  <MenuItem
-                    disabled={!frame}
-                    onClick={() => void showInstalledInFolder()}
-                    data-testid="page-app-title-menu-folder-item"
-                  >
-                    <FolderOpenIcon aria-hidden className="size-4" />
-                    <span>{t("pageApps.frame.showInFolder")}</span>
-                  </MenuItem>
-                  {desktopBridge?.setDesktopShortcut ? (
-                    <MenuItem
-                      disabled={!frame}
-                      onClick={() => void toggleDesktopShortcut()}
-                      data-testid="page-app-title-menu-desktop-shortcut-item"
-                    >
-                      <AppsIcon aria-hidden className="size-4" />
-                      <span>
-                        {installedApp.places.includes("desktop") ? "从桌面移除" : "添加到桌面"}
-                      </span>
-                    </MenuItem>
-                  ) : null}
-                </>
-              ) : null}
-              <MenuSeparator />
-              {mode === "full" ? (
-                <MenuItem disabled={!frame} onClick={() => void toggleFavorite()}>
-                  {favorite ? (
-                    <StarFilledIcon aria-hidden className="size-4" />
-                  ) : (
-                    <StarIcon aria-hidden className="size-4" />
-                  )}
-                  <span>
-                    {favorite ? t("pageApps.frame.unfavorite") : t("pageApps.frame.favorite")}
-                  </span>
-                </MenuItem>
-              ) : null}
-              {mode === "full" && desktopAvailable && !installedApp ? (
-                <MenuItem
-                  disabled={!frame || installingDesktop}
-                  onClick={() => void installFromDesktop()}
-                  data-testid="page-app-title-menu-install-item"
-                >
-                  <WindowAppIcon aria-hidden className="size-4" />
-                  <span className="flex-1 truncate">{t("pageApps.frame.installAsApp")}</span>
-                  <Badge size="sm" variant="default" className="ms-auto">
-                    {t("pageApps.frame.betaBadge")}
-                  </Badge>
-                </MenuItem>
-              ) : null}
-              {mode === "full" && frame?.viewer.isOwner ? (
-                <MenuItem
-                  disabled={!frame || generatingCover}
-                  onClick={() => void generateAiCover()}
-                  data-testid="page-app-title-menu-generate-cover-item"
-                >
-                  <SparklesIcon aria-hidden className="size-4" />
-                  <span>
-                    {locale.toLowerCase().startsWith("zh")
-                      ? generatingCover
-                        ? "正在生成封面…"
-                        : "AI 生成封面"
-                      : generatingCover
-                        ? "Generating cover…"
-                        : "Generate AI cover"}
-                  </span>
-                </MenuItem>
-              ) : null}
-              {mode === "full" ? (
-                <MenuItem
-                  disabled={!frame}
-                  onClick={() => setRenaming(true)}
-                  data-testid="page-app-title-menu-rename-item"
-                >
-                  <PencilIcon aria-hidden className="size-4" />
-                  <span>{t("pageApps.frame.rename")}</span>
-                </MenuItem>
-              ) : null}
-              <MenuItem onClick={() => setReloadKey((key) => key + 1)}>
-                <RefreshCwIcon aria-hidden className="size-4" />
-                <span>{t("pageApps.frame.reload")}</span>
-              </MenuItem>
-              {mode === "full" && desktopAvailable ? (
-                <MenuItem
-                  disabled={!frame}
-                  onClick={openDesktopPermissions}
-                  data-testid="page-app-title-menu-desktop-perms-item"
-                >
-                  <LockIcon aria-hidden className="size-4" />
-                  <span>{t("pageApps.frame.desktopPermissions")}</span>
-                </MenuItem>
-              ) : null}
-              <MenuItem disabled={!frame} onClick={() => setPermissionsOpen(() => () => undefined)}>
-                <SlidersIcon aria-hidden className="size-4" />
-                <span>{t("pageApps.frame.capabilityPermissions")}</span>
-              </MenuItem>
-              {onCloseTab ? (
-                <>
-                  <MenuSeparator />
-                  <MenuItem onClick={onCloseTab} data-testid="page-app-title-menu-close-tab-item">
-                    <XIcon aria-hidden className="size-4" />
-                    <span>{t("pageApps.frame.closeTab")}</span>
-                  </MenuItem>
-                </>
-              ) : null}
-              {hasDesktopInstalledFooter || canDeleteApp ? (
-                <>
-                  {!onCloseTab ? <MenuSeparator /> : null}
-                  {hasDesktopInstalledFooter ? (
-                    <MenuItem
-                      variant="destructive"
-                      disabled={!frame}
-                      onClick={() => void uninstallDesktopApp()}
-                      data-testid="page-app-title-menu-uninstall-item"
-                    >
-                      <TrashCanIcon aria-hidden className="size-4" />
-                      <span>{t("pageApps.frame.uninstallApp")}</span>
-                    </MenuItem>
-                  ) : null}
-                  {canDeleteApp ? (
-                    <MenuItem
-                      variant="destructive"
-                      disabled={!frame}
-                      onClick={() => void trashApp()}
-                      data-testid="page-app-title-menu-delete-item"
-                    >
-                      <TrashCanIcon aria-hidden className="size-4" />
-                      <span>{t("pageApps.frame.delete")}</span>
-                    </MenuItem>
-                  ) : null}
-                </>
-              ) : null}
+              {titleMenuItems}
             </ComposerPickerMenuPopup>
           </Menu>
         )}
-        {mode === "full" && frame && frame.viewer.isOwner && !renaming ? (
-          <Menu>
-            <MenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="h-7 shrink-0 gap-1 rounded-control px-2 text-ui-xs font-normal text-muted-foreground hover:bg-accent hover:text-foreground data-[popup-open]:bg-accent"
-                  disabled={pinningRevision}
-                  onClick={() => void loadVersions(frame.app.id)}
-                  data-testid="page-app-version-menu-trigger"
-                />
-              }
-            >
-              {frame.app.pinnedRevision != null ? (
-                <PinIcon aria-hidden className="size-3 text-[var(--color-text-accent)]" />
-              ) : (
-                <HistoryIcon aria-hidden className="size-3" />
-              )}
-              <span>v{frame.revision}</span>
-              {frame.app.pinnedRevision != null ? (
-                <Badge size="sm" variant="secondary" data-testid="page-app-version-pinned-badge">
-                  已锁定
-                </Badge>
-              ) : null}
-            </MenuTrigger>
-            <ComposerPickerMenuPopup
-              align="start"
-              sideOffset={4}
-              className="w-60 min-w-60 bg-popover! text-popover-foreground backdrop-blur-none!"
-              data-testid="page-app-version-menu-popup"
-            >
-              <MenuItem
-                disabled={pinningRevision}
-                onClick={() => void pinAppVersion(null)}
-                data-testid="page-app-version-follow-latest"
-              >
-                <CheckIcon
-                  aria-hidden
-                  className={cn(
-                    "size-4",
-                    frame.app.pinnedRevision == null ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <span className="flex-1 truncate">跟随最新 (v{frame.app.revision})</span>
-              </MenuItem>
-              {versions.length > 0 ? <MenuSeparator /> : null}
-              {versions.map((ver) => {
-                const isPinned = frame.app.pinnedRevision === ver.revision;
-                return (
-                  <MenuItem
-                    key={ver.revision}
-                    disabled={pinningRevision}
-                    onClick={() => void pinAppVersion(ver.revision)}
-                    data-testid={`page-app-version-item-${ver.revision}`}
-                  >
-                    <PinIcon
-                      aria-hidden
-                      className={cn(
-                        "size-4",
-                        isPinned ? "text-[var(--color-text-accent)] opacity-100" : "opacity-35",
-                      )}
-                    />
-                    <span className="flex-1 truncate">
-                      v{ver.revision} · {ver.title}
-                    </span>
-                    {isPinned ? (
-                      <Badge size="sm" variant="secondary">
-                        锁定
-                      </Badge>
-                    ) : null}
-                  </MenuItem>
-                );
-              })}
-            </ComposerPickerMenuPopup>
-          </Menu>
-        ) : null}
+        {versionMenu}
       </div>
       <div className="flex shrink-0 items-center gap-1" data-testid="page-app-header-actions">
-        {mode === "full" && !isStandalone && !isTransparent ? (
-          <>
-            <BrowserAnnotationButton controller={markup.buttonController} disabled={!frame} />
-            <div className="flex shrink-0 items-center" data-page-comments-control="">
-              <IconButton
-                label={
-                  locale.toLowerCase().startsWith("zh")
-                    ? commentMode
-                      ? "退出评论模式"
-                      : "在页面上评论"
-                    : commentMode
-                      ? "Leave comment mode"
-                      : "Comment on the page"
-                }
-                tooltip={
-                  locale.toLowerCase().startsWith("zh")
-                    ? commentMode
-                      ? "退出评论模式 (Esc)"
-                      : "在页面上评论"
-                    : commentMode
-                      ? "Leave comment mode (Esc)"
-                      : "Comment on the page"
-                }
-                tooltipSide="bottom"
-                aria-pressed={commentMode}
-                disabled={!frame}
-                size="icon-sm"
-                variant="ghost"
-                className={cn(
-                  "relative size-7 rounded-e-none text-foreground/80 hover:text-foreground",
-                  commentMode &&
-                    "bg-[color-mix(in_srgb,var(--color-text-accent)_13%,transparent)]! text-[var(--color-text-accent)]!",
-                )}
-                data-page-comments-toggle=""
-                onClick={() => {
-                  if (!commentMode && markup.open) {
-                    markup.close();
-                  }
-                  setFrameSelection(null);
-                  setCommentMode((on) => !on);
-                  setCommentsPanelOpen((open) => (commentMode ? false : open));
-                }}
-              >
-                <PageCommentIcon />
-                {hasUnreadComments ? (
-                  <StatusDot
-                    aria-hidden
-                    data-page-comments-unread=""
-                    className="absolute top-1 right-1 bg-[var(--color-text-accent)] ring-1 ring-background"
-                  />
-                ) : null}
-              </IconButton>
-              <Menu modal={false} open={commentsMenuOpen} onOpenChange={setCommentsMenuOpen}>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <MenuTrigger
-                        render={
-                          <Button
-                            aria-label={
-                              locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"
-                            }
-                            disabled={!frame}
-                            size="icon-sm"
-                            variant="ghost"
-                            className="h-7 w-4 rounded-s-none text-muted-foreground [&_[data-slot=central-icon]]:size-3"
-                          />
-                        }
-                      />
-                    }
-                  >
-                    <ChevronDownIcon />
-                  </TooltipTrigger>
-                  {!commentsMenuOpen ? (
-                    <TooltipPopup side="bottom">
-                      {locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"}
-                    </TooltipPopup>
-                  ) : null}
-                </Tooltip>
-                <ComposerPickerMenuPopup
-                  align="end"
-                  side="bottom"
-                  className="bg-popover! text-popover-foreground backdrop-blur-none!"
-                >
-                  <MenuItem
-                    data-page-comments-menu="all"
-                    onClick={() => setCommentsPanelOpen((open) => !open)}
-                  >
-                    {locale.toLowerCase().startsWith("zh")
-                      ? commentsPanelOpen
-                        ? "隐藏全部评论"
-                        : "全部评论"
-                      : commentsPanelOpen
-                        ? "Hide all comments"
-                        : "All comments"}
-                  </MenuItem>
-                  <MenuItem
-                    data-page-comments-menu="markers"
-                    onClick={() => setCommentMarkersVisible((visible) => !visible)}
-                  >
-                    {locale.toLowerCase().startsWith("zh")
-                      ? commentMarkersVisible
-                        ? "隐藏评论标记"
-                        : "显示评论标记"
-                      : commentMarkersVisible
-                        ? "Hide comment markers"
-                        : "Show comment markers"}
-                  </MenuItem>
-                </ComposerPickerMenuPopup>
-              </Menu>
-            </div>
-          </>
-        ) : null}
-        {mode === "full" && desktopAvailable && installedApp ? (
-          <IconButton
-            variant="chrome"
-            size="icon-sm"
-            label={t("pageApps.frame.openStandaloneApp")}
-            tooltip={t("pageApps.frame.openStandaloneApp")}
-            disabled={!frame}
-            onClick={() => void openInDesktopApp()}
-            data-testid="page-app-open-standalone-btn"
-          >
-            <PopOutIcon />
-          </IconButton>
-        ) : null}
+        {headerTools}
         <Menu>
           <MenuTrigger
             render={
@@ -1729,7 +1749,17 @@ export function AppPageFrame({
       data-page-app-transparent={isTransparent ? "true" : undefined}
       data-testid="app-page-frame"
     >
-      {!isStandalone && mode !== "embed" && topBar ? (
+      {!isStandalone && mode !== "embed" && renderHostBar ? (
+        renderHostBar({
+          actions: (
+            <>
+              {versionMenu}
+              {headerTools}
+            </>
+          ),
+          menuItems: titleMenuItems,
+        })
+      ) : !isStandalone && mode !== "embed" && topBar ? (
         <RouteSurfaceHeader>{headerContent}</RouteSurfaceHeader>
       ) : !isStandalone && mode !== "embed" ? (
         <header
