@@ -772,7 +772,7 @@ describe("wsRpc Moss cloud account", () => {
         accountId: "account-1" as MossCloudAccountId,
       }),
     );
-    await Effect.runPromise(handlers[WS_METHODS.serverMossCloudAccountStartGoogleOAuth]());
+    await Effect.runPromise(handlers[WS_METHODS.serverMossCloudAccountStartGoogleOAuth]({}));
     await Effect.runPromise(
       handlers[WS_METHODS.serverMossCloudAccountExchangeGoogleOAuthCode]({
         code: "google-code",
@@ -856,7 +856,7 @@ describe("wsRpc Moss cloud account", () => {
     const handlers = makeMossCloudAccountRpcHandlers(service);
 
     const failure = await Effect.runPromise(
-      handlers[WS_METHODS.serverMossCloudAccountStartGoogleOAuth]().pipe(Effect.flip),
+      handlers[WS_METHODS.serverMossCloudAccountStartGoogleOAuth]({}).pipe(Effect.flip),
     );
 
     expect(failure).toMatchObject({ code: "network_error" });

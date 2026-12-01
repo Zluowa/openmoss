@@ -201,6 +201,43 @@ const makeLayer = (
   );
 
 describe("MossCloudAccountService", () => {
+  it("returns Google to a loopback port only when the Google config allows it", async () => {
+    const createAuthorizeUrl = vi.fn<SupabaseGoogleAuthClient["createAuthorizeUrl"]>(
+      async ({ flowId, pkce, loopbackPort }) =>
+        `https://moss-test.supabase.co/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(
+          `${loopbackPort ? `http://127.0.0.1:${loopbackPort}/auth/callback` : "moss://auth/callback"}?flow_id=${flowId}`,
+        )}&code_challenge=${pkce.codeChallenge}&code_challenge_method=s256`,
+    );
+    const off = makeGoogleClient({ createAuthorizeUrl });
+    const on = makeGoogleClient({
+      createAuthorizeUrl,
+      config: { ...off.config, loopbackRedirect: true },
+    });
+    const secrets = makeSecretStore();
+    const managed = makeManagedProvider();
+
+    await Effect.gen(function* () {
+      const offService = yield* makeMossCloudAccountService({ auth: availableGoogleAuth(off) });
+      const refused = yield* offService
+        .startGoogleOAuth({ loopbackPort: 49_152 })
+        .pipe(Effect.flip);
+      expect(refused.code).toBe("provider_error");
+      expect(createAuthorizeUrl).not.toHaveBeenCalled();
+      expect((yield* offService.getState()).googleLoopbackRedirect).toBeUndefined();
+
+      const onService = yield* makeMossCloudAccountService({ auth: availableGoogleAuth(on) });
+      expect((yield* onService.getState()).googleLoopbackRedirect).toBe(true);
+      const started = yield* onService.startGoogleOAuth({ loopbackPort: 49_152 });
+      expect(new URL(started.authorizationUrl).searchParams.get("redirect_to")).toBe(
+        `http://127.0.0.1:49152/auth/callback?flow_id=${started.flowId}`,
+      );
+      const moss = yield* onService.startGoogleOAuth();
+      expect(new URL(moss.authorizationUrl).searchParams.get("redirect_to")).toBe(
+        `moss://auth/callback?flow_id=${moss.flowId}`,
+      );
+    }).pipe(Effect.provide(makeLayer(secrets.service, managed.service)), Effect.runPromise);
+  });
+
   it.each(["logout", "remove", "switch"] as const)(
     "fences local ownership during an entered account %s",
     async (operation) => {

@@ -98,6 +98,7 @@ import {
   type MossCloudSignUpInput,
   type MossCloudSignInInput,
   type MossCloudExchangeGoogleOAuthCodeInput,
+  type MossCloudStartGoogleOAuthInput,
   type MossCloudRequestPasswordResetInput,
   type MossCloudExchangeCodeInput,
   type MossCloudUpdatePasswordInput,
@@ -6559,8 +6560,11 @@ export const makeMossCloudAccountRpcHandlers = (
       service.signIn(input).pipe(Effect.tap(() => onAccountChanged())),
       "Failed to sign in to the Moss cloud account",
     ),
-  [WS_METHODS.serverMossCloudAccountStartGoogleOAuth]: () =>
-    mossCloudAccountRpcEffect(service.startGoogleOAuth(), "Failed to start Google authentication"),
+  [WS_METHODS.serverMossCloudAccountStartGoogleOAuth]: (input: MossCloudStartGoogleOAuthInput) =>
+    mossCloudAccountRpcEffect(
+      service.startGoogleOAuth(input),
+      "Failed to start Google authentication",
+    ),
   [WS_METHODS.serverMossCloudAccountExchangeGoogleOAuthCode]: (
     input: MossCloudExchangeGoogleOAuthCodeInput,
   ) =>

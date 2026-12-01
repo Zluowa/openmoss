@@ -38,9 +38,67 @@ export const MOSS_SUPABASE_GOOGLE_AUTH_ENV_KEYS = {
   redirectUrl: "MOSS_SUPABASE_GOOGLE_AUTH_REDIRECT_URL",
   modelGatewayUrl: "MOSS_SUPABASE_GOOGLE_MODEL_GATEWAY_URL",
   realtimeRelayUrl: "MOSS_SUPABASE_GOOGLE_REALTIME_RELAY_URL",
+  /** `enabled` lets the desktop's one-use 127.0.0.1 listener receive the callback; else off. */
+  loopbackRedirect: "MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT",
 } as const;
 
 export const MOSS_GOOGLE_AUTH_REDIRECT_ALLOWLIST = ["moss://auth/callback"] as const;
+
+/**
+ * The only other Google return Moss accepts (RFC 8252 §7.3): plain http to the IPv4
+ * loopback literal, a non-privileged port chosen by the OS for one sign-in, and the
+ * fixed callback path. Nothing else (no host name, user info, query or fragment) is
+ * part of the pattern; the flow id is added as `flow_id` like the moss:// form.
+ */
+export const MOSS_GOOGLE_AUTH_LOOPBACK_REDIRECT = {
+  protocol: "http:",
+  hostname: "127.0.0.1",
+  pathname: "/auth/callback",
+  minPort: 1024,
+  maxPort: 65_535,
+} as const;
+
+export function isMossGoogleAuthLoopbackPort(port: unknown): port is number {
+  return (
+    typeof port === "number" &&
+    Number.isInteger(port) &&
+    port >= MOSS_GOOGLE_AUTH_LOOPBACK_REDIRECT.minPort &&
+    port <= MOSS_GOOGLE_AUTH_LOOPBACK_REDIRECT.maxPort
+  );
+}
+
+/** `http://127.0.0.1:<port>/auth/callback`, or null when the port is outside the pattern. */
+export function buildMossGoogleAuthLoopbackRedirectUrl(port: unknown): string | null {
+  if (!isMossGoogleAuthLoopbackPort(port)) return null;
+  const { protocol, hostname, pathname } = MOSS_GOOGLE_AUTH_LOOPBACK_REDIRECT;
+  return `${protocol}//${hostname}:${port}${pathname}`;
+}
+
+/**
+ * True only for the bare loopback redirect form (no query), optionally for one port.
+ * Port 80 never appears because the pattern starts at 1024, so URL never drops it.
+ */
+export function isMossGoogleAuthLoopbackRedirectUrl(rawUrl: string, port?: number): boolean {
+  try {
+    const url = new URL(rawUrl);
+    const urlPort = Number(url.port);
+    return (
+      rawUrl === url.toString() &&
+      url.protocol === MOSS_GOOGLE_AUTH_LOOPBACK_REDIRECT.protocol &&
+      url.hostname === MOSS_GOOGLE_AUTH_LOOPBACK_REDIRECT.hostname &&
+      url.username === "" &&
+      url.password === "" &&
+      /^[0-9]{4,5}$/u.test(url.port) &&
+      isMossGoogleAuthLoopbackPort(urlPort) &&
+      (port === undefined || urlPort === port) &&
+      url.pathname === MOSS_GOOGLE_AUTH_LOOPBACK_REDIRECT.pathname &&
+      url.search === "" &&
+      url.hash === ""
+    );
+  } catch {
+    return false;
+  }
+}
 
 export type SupabaseMossAuthOperation =
   | "authorize_google"
@@ -117,6 +175,8 @@ export interface SupabaseGoogleAuthPublicConfig extends MossRealmAuthPublicConfi
   readonly realm: "supabase-google";
   readonly cloudRegion: "global";
   readonly redirectUrl: (typeof MOSS_GOOGLE_AUTH_REDIRECT_ALLOWLIST)[number];
+  /** The loopback return is allowed by this deployment's Auth redirect list. Off when absent. */
+  readonly loopbackRedirect?: boolean;
 }
 
 export interface MemFirePhoneAuthClient {
@@ -132,6 +192,8 @@ export interface MemFirePhoneAuthClient {
 export interface SupabaseGoogleAuthorizeInput {
   readonly flowId: string;
   readonly pkce: SupabaseMossPkceChallenge;
+  /** Return to the desktop's loopback listener on this port instead of moss://. */
+  readonly loopbackPort?: number;
 }
 
 export interface SupabaseGoogleAuthClient {
@@ -1243,6 +1305,8 @@ export const createSupabaseGoogleAuth = (
     : null;
   const modelGatewayUrl = normalizeManagedGatewayUrl(modelGatewayUrlValue, env);
   const realtimeRelayUrl = normalizeStrictHttpsOrigin(realtimeRelayUrlValue);
+  const loopbackRedirect =
+    readTrimmed(env, MOSS_SUPABASE_GOOGLE_AUTH_ENV_KEYS.loopbackRedirect) === "enabled";
   const invalid: string[] = [];
   if (!supabaseUrl) invalid.push(MOSS_SUPABASE_GOOGLE_AUTH_ENV_KEYS.url);
   if (!redirectUrl) invalid.push(MOSS_SUPABASE_GOOGLE_AUTH_ENV_KEYS.redirectUrl);
@@ -1276,6 +1340,7 @@ export const createSupabaseGoogleAuth = (
     issuer: `${supabaseUrl}/auth/v1`,
     cloudRegion: "global",
     redirectUrl,
+    loopbackRedirect,
     modelGatewayUrl,
     realtimeRelayUrl,
   };
@@ -1284,9 +1349,16 @@ export const createSupabaseGoogleAuth = (
     createAuthorizeUrl: async (input) => {
       const flowId = requireOAuthFlowId(input.flowId);
       const codeChallenge = requirePkceChallenge(input.pkce);
+      const loopbackRedirectUrl =
+        input.loopbackPort === undefined
+          ? null
+          : buildMossGoogleAuthLoopbackRedirectUrl(input.loopbackPort);
+      if (input.loopbackPort !== undefined && (!loopbackRedirect || !loopbackRedirectUrl)) {
+        throw inputError("authorize_google");
+      }
       await verifyCloudRegion("authorize_google");
       const url = new URL(`${supabaseUrl}/auth/v1/authorize`);
-      const callbackUrl = new URL(redirectUrl);
+      const callbackUrl = new URL(loopbackRedirectUrl ?? redirectUrl);
       callbackUrl.searchParams.set("flow_id", flowId);
       url.searchParams.set("provider", "google");
       url.searchParams.set("redirect_to", callbackUrl.toString());

@@ -591,6 +591,7 @@ import type {
   MossCloudSignInResult,
   MossCloudSignUpInput,
   MossCloudSignUpResult,
+  MossCloudStartGoogleOAuthInput,
   MossCloudStartGoogleOAuthResult,
   MossCloudUpdatePasswordInput,
 } from "./mossCloudAccount";
@@ -1734,6 +1735,18 @@ export interface DesktopBridge {
   ) => Promise<void>;
   openExternal: (url: string) => Promise<boolean>;
   openMossCanvasApp?: (input?: { surface?: string }) => Promise<boolean>;
+  /**
+   * Opens a one-use listener on 127.0.0.1 (OS-chosen port) for the Google sign-in return,
+   * replacing any earlier one. Null when the loopback return is off or it can't listen.
+   */
+  startGoogleLoopback?: () => Promise<{ port: number } | null>;
+  /**
+   * Binds the listener on `port` to the flow the server just started, before the browser
+   * opens. False when that listener is no longer the active one.
+   */
+  expectGoogleLoopbackFlow?: (port: number, flowId: string, expiresAt: string) => Promise<boolean>;
+  /** Closes the listener when the sign-in it waits for is done or abandoned. */
+  closeGoogleLoopback?: () => Promise<void>;
   showInFolder: (path: string) => Promise<void>;
   shell?: {
     showInFolder: (path: string) => Promise<void>;
@@ -2278,7 +2291,9 @@ export interface NativeApi {
     signUpMossCloudAccount: (input: MossCloudSignUpInput) => Promise<MossCloudSignUpResult>;
     signInMossCloudAccount: (input: MossCloudSignInInput) => Promise<MossCloudSignInResult>;
     refreshMossCloudAccount: () => Promise<MossCloudAccountState>;
-    startMossCloudGoogleOAuth: () => Promise<MossCloudStartGoogleOAuthResult>;
+    startMossCloudGoogleOAuth: (
+      input?: MossCloudStartGoogleOAuthInput,
+    ) => Promise<MossCloudStartGoogleOAuthResult>;
     exchangeMossCloudGoogleOAuthCode: (
       input: MossCloudExchangeGoogleOAuthCodeInput,
     ) => Promise<MossCloudAccountState>;

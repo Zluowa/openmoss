@@ -22,6 +22,7 @@ import type {
   MossCloudSelectAccountInput,
   MossCloudSignInInput,
   MossCloudSignUpInput,
+  MossCloudStartGoogleOAuthInput,
   MossCloudUpdatePasswordInput,
   MossDeveloperCreateApiKeyInput,
   MossDeveloperRevokeApiKeyInput,
@@ -389,9 +390,9 @@ export function serverMossCloudRefreshMutationOptions(input: { queryClient: Quer
 export function serverMossCloudStartGoogleOAuthMutationOptions() {
   return mutationOptions({
     mutationKey: mossServerMutationKeys.mossCloudStartGoogleOAuth(),
-    mutationFn: async () => {
+    mutationFn: async (input: MossCloudStartGoogleOAuthInput = {}) => {
       const api = ensureNativeApi();
-      return api.server.startMossCloudGoogleOAuth();
+      return api.server.startMossCloudGoogleOAuth(input);
     },
   });
 }

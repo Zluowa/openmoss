@@ -1036,8 +1036,8 @@ export function createWsNativeApi(): WsNativeApi {
       signInMossCloudAccount: (input) =>
         transport.request(WS_METHODS.serverMossCloudAccountSignIn, input),
       refreshMossCloudAccount: () => transport.request(WS_METHODS.serverMossCloudAccountRefresh),
-      startMossCloudGoogleOAuth: () =>
-        transport.request(WS_METHODS.serverMossCloudAccountStartGoogleOAuth),
+      startMossCloudGoogleOAuth: (input) =>
+        transport.request(WS_METHODS.serverMossCloudAccountStartGoogleOAuth, input ?? {}),
       exchangeMossCloudGoogleOAuthCode: (input) =>
         transport.request(WS_METHODS.serverMossCloudAccountExchangeGoogleOAuthCode, input),
       requestMossCloudPasswordReset: (input) =>

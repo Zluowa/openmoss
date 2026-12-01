@@ -11,6 +11,7 @@ import type {
   MossCloudExchangeGoogleOAuthCodeInput,
   MossCloudGoogleAuthorizationUrl,
   MossCloudGoogleOAuthFlowId,
+  MossCloudStartGoogleOAuthInput,
   MossCloudStartGoogleOAuthResult,
 } from "@moss/contracts";
 import { Duration, Effect, Layer, Schedule, Semaphore } from "effect";
@@ -32,6 +33,7 @@ import { mossBearerRefreshLeadMs } from "../managedCredentialFreshness";
 import { describeMossErrorCauses } from "../mossAccountErrors";
 import { MossCloudAccountServiceError } from "../mossCloudAccountErrors";
 import {
+  buildMossGoogleAuthLoopbackRedirectUrl,
   createSupabaseGoogleAuth,
   SupabaseMossAuthError,
   type SupabaseGoogleAuthAvailable,
@@ -804,6 +806,9 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
         session?.recoveryAuthorizedUntil !== undefined && session.recoveryAuthorizedUntil > now()
           ? "recovery"
           : null,
+      ...(isGoogleAuthAvailable(auth) && auth.config.loopbackRedirect === true
+        ? { googleLoopbackRedirect: true }
+        : {}),
     });
 
     const accountSummary = (
@@ -2122,19 +2127,37 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
         }),
       );
 
-    const startGoogleOAuth = (): Effect.Effect<
-      MossCloudStartGoogleOAuthResult,
-      MossCloudAccountServiceError
-    > =>
+    const startGoogleOAuth = (
+      input: MossCloudStartGoogleOAuthInput = {},
+    ): Effect.Effect<MossCloudStartGoogleOAuthResult, MossCloudAccountServiceError> =>
       serialize(
         Effect.gen(function* () {
           const client = yield* requireGoogleClient();
+          const loopbackPort = input.loopbackPort;
+          const loopbackRedirectUrl =
+            loopbackPort === undefined
+              ? null
+              : buildMossGoogleAuthLoopbackRedirectUrl(loopbackPort);
+          // The loopback return works only once the Auth project allows it, so it stays off
+          // unless this deployment's Google configuration turns it on.
+          if (
+            loopbackPort !== undefined &&
+            (client.config.loopbackRedirect !== true || loopbackRedirectUrl === null)
+          ) {
+            return yield* Effect.fail(
+              new MossCloudAccountServiceError({
+                code: "provider_error",
+                message: "Google sign-in can't return to this port.",
+              }),
+            );
+          }
           const value = yield* writeGooglePkce(client.config.issuer);
           const authorizationUrl = yield* Effect.tryPromise({
             try: () =>
               client.createAuthorizeUrl({
                 flowId: value.stored.flowId,
                 pkce: value.challenge,
+                ...(loopbackPort === undefined ? {} : { loopbackPort }),
               }),
             catch: mapSupabaseMossAuthError,
           }).pipe(
@@ -2152,7 +2175,7 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
               }),
           });
           const issuer = new URL(client.config.issuer);
-          const expectedRedirectUrl = new URL(client.config.redirectUrl);
+          const expectedRedirectUrl = new URL(loopbackRedirectUrl ?? client.config.redirectUrl);
           expectedRedirectUrl.searchParams.set("flow_id", value.stored.flowId);
           const expectedRedirect = expectedRedirectUrl.toString();
           if (

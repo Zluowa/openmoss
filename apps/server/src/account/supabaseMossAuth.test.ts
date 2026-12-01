@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  buildMossGoogleAuthLoopbackRedirectUrl,
   createMemFirePhoneAuth,
   createSupabaseGoogleAuth,
+  isMossGoogleAuthLoopbackRedirectUrl,
   createSupabaseMossAuth,
   SupabaseMossAuthError,
   type MemFirePhoneAuthClient,
@@ -830,6 +832,7 @@ describe("createSupabaseGoogleAuth", () => {
       issuer: "https://moss-global.supabase.co/auth/v1",
       cloudRegion: "global",
       redirectUrl: "moss://auth/callback",
+      loopbackRedirect: false,
       modelGatewayUrl: "https://moss-global.supabase.co/functions/v1/moss-model-gateway/v1",
       realtimeRelayUrl: "https://realtime-global.moss.example",
     });
@@ -863,6 +866,88 @@ describe("createSupabaseGoogleAuth", () => {
     expect(vi.mocked(fetchImpl).mock.calls.map(([url]) => String(url))).toEqual([
       "https://moss-global.supabase.co/rest/v1/rpc/moss_get_public_cloud_region",
     ]);
+  });
+
+  it("builds the loopback return only for 127.0.0.1, a port from 1024 and the callback path", () => {
+    expect(buildMossGoogleAuthLoopbackRedirectUrl(49_152)).toBe(
+      "http://127.0.0.1:49152/auth/callback",
+    );
+    for (const port of [0, 80, 443, 1023, 65_536, 4.5, Number.NaN, "8080"]) {
+      expect(buildMossGoogleAuthLoopbackRedirectUrl(port)).toBeNull();
+    }
+    expect(isMossGoogleAuthLoopbackRedirectUrl("http://127.0.0.1:49152/auth/callback")).toBe(true);
+    expect(
+      isMossGoogleAuthLoopbackRedirectUrl("http://127.0.0.1:49152/auth/callback", 49_152),
+    ).toBe(true);
+    for (const value of [
+      "http://127.0.0.1:49152/auth/callback/",
+      "http://127.0.0.1:49152/auth/other",
+      "http://127.0.0.1:49152/callback",
+      "http://127.0.0.1:1023/auth/callback",
+      "http://127.0.0.1:80/auth/callback",
+      "http://127.0.0.1/auth/callback",
+      "http://localhost:49152/auth/callback",
+      "http://[::1]:49152/auth/callback",
+      "http://0.0.0.0:49152/auth/callback",
+      "http://127.0.0.2:49152/auth/callback",
+      "http://127.0.0.1.evil.example:49152/auth/callback",
+      "http://user@127.0.0.1:49152/auth/callback",
+      "https://127.0.0.1:49152/auth/callback",
+      "http://127.0.0.1:49152/auth/callback?next=x",
+      "http://127.0.0.1:49152/auth/callback#x",
+    ]) {
+      expect(isMossGoogleAuthLoopbackRedirectUrl(value)).toBe(false);
+    }
+    expect(
+      isMossGoogleAuthLoopbackRedirectUrl("http://127.0.0.1:49152/auth/callback", 49_153),
+    ).toBe(false);
+  });
+
+  it("keeps the loopback return off unless the Google config enables it", async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify("global"), { status: 200 }),
+    ) as unknown as typeof fetch;
+    const input = {
+      flowId: "flow_abcdefghijklmnopqrstuvwxyz-0123456789",
+      pkce: {
+        codeChallenge: "abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKLMNOP",
+        codeChallengeMethod: "s256" as const,
+      },
+      loopbackPort: 49_152,
+    };
+
+    for (const value of [undefined, "", "true", "on", "Enabled"]) {
+      const off = createSupabaseGoogleAuth({
+        env: { ...supabaseGoogleEnv, MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT: value },
+        fetchImpl,
+      });
+      if (!off.available) throw new Error(off.message);
+      expect(off.config.loopbackRedirect).toBe(false);
+      await expect(off.client.createAuthorizeUrl(input)).rejects.toMatchObject({
+        code: "invalid_input",
+      });
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    const on = createSupabaseGoogleAuth({
+      env: { ...supabaseGoogleEnv, MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT: "enabled" },
+      fetchImpl,
+    });
+    if (!on.available) throw new Error(on.message);
+    expect(on.config.loopbackRedirect).toBe(true);
+    const parsed = new URL(await on.client.createAuthorizeUrl(input));
+    expect(parsed.searchParams.get("redirect_to")).toBe(
+      "http://127.0.0.1:49152/auth/callback?flow_id=flow_abcdefghijklmnopqrstuvwxyz-0123456789",
+    );
+    await expect(
+      on.client.createAuthorizeUrl({ ...input, loopbackPort: 1023 }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
+    const moss = new URL(
+      await on.client.createAuthorizeUrl({ flowId: input.flowId, pkce: input.pkce }),
+    );
+    expect(moss.searchParams.get("redirect_to")).toBe(
+      "moss://auth/callback?flow_id=flow_abcdefghijklmnopqrstuvwxyz-0123456789",
+    );
   });
 
   it("does not create an authorize URL when Supabase declares another region", async () => {

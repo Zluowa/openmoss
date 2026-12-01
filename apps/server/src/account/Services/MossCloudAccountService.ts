@@ -13,6 +13,7 @@ import type {
   MossCloudSignInResult,
   MossCloudSignUpInput,
   MossCloudSignUpResult,
+  MossCloudStartGoogleOAuthInput,
   MossCloudStartGoogleOAuthResult,
   MossCloudUpdatePasswordInput,
   MossAccountActiveRealmState,
@@ -57,10 +58,9 @@ export interface MossCloudAccountServiceShape {
   readonly signIn: (
     input: MossCloudSignInInput,
   ) => Effect.Effect<MossCloudSignInResult, MossCloudAccountServiceError>;
-  readonly startGoogleOAuth: () => Effect.Effect<
-    MossCloudStartGoogleOAuthResult,
-    MossCloudAccountServiceError
-  >;
+  readonly startGoogleOAuth: (
+    input?: MossCloudStartGoogleOAuthInput,
+  ) => Effect.Effect<MossCloudStartGoogleOAuthResult, MossCloudAccountServiceError>;
   readonly exchangeGoogleOAuthCode: (
     input: MossCloudExchangeGoogleOAuthCodeInput,
   ) => Effect.Effect<MossCloudAccountState, MossCloudAccountServiceError>;

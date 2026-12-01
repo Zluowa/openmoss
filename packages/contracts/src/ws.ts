@@ -190,6 +190,7 @@ import {
 } from "./mossAccount";
 import {
   MossCloudExchangeGoogleOAuthCodeInput,
+  MossCloudStartGoogleOAuthInput,
   MossCloudExchangeCodeInput,
   MossCloudRemoveAccountInput,
   MossCloudRequestPasswordResetInput,
@@ -1091,7 +1092,7 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.serverMossCloudAccountSignUp, MossCloudSignUpInput),
   tagRequestBody(WS_METHODS.serverMossCloudAccountSignIn, MossCloudSignInInput),
   tagRequestBody(WS_METHODS.serverMossCloudAccountRefresh, Schema.Struct({})),
-  tagRequestBody(WS_METHODS.serverMossCloudAccountStartGoogleOAuth, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.serverMossCloudAccountStartGoogleOAuth, MossCloudStartGoogleOAuthInput),
   tagRequestBody(
     WS_METHODS.serverMossCloudAccountExchangeGoogleOAuthCode,
     MossCloudExchangeGoogleOAuthCodeInput,

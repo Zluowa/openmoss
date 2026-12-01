@@ -366,6 +366,8 @@ import {
   requestDesktopBackendVoiceTranscription,
 } from "./voiceTranscription";
 import { isMossGoogleOAuthExternalUrl } from "./mossGoogleOAuthExternalUrl";
+import { MOSS_SUPABASE_GOOGLE_AUTH_ENV_KEYS } from "@moss/shared/supabaseMossAuth";
+import { createMossGoogleLoopbackManager } from "./mossGoogleLoopback";
 import {
   readDesktopErrorReportsPreference,
   writeDesktopErrorReportsPreference,
@@ -4277,11 +4279,39 @@ function flushPendingMossAuthCallback(): void {
     });
 }
 
+/**
+ * The Google loopback return is on only when the backend's Google config turns it on:
+ * the same projection of the release config and launch environment the backend gets.
+ */
+function googleLoopbackRedirectEnabled(): boolean {
+  const env = mergeMossProductionPublicConfigIntoEnv(process.env, desktopProductionPublicConfig(), {
+    isPackaged: app.isPackaged,
+  });
+  return env[MOSS_SUPABASE_GOOGLE_AUTH_ENV_KEYS.loopbackRedirect]?.trim() === "enabled";
+}
+
+/** The one-use 127.0.0.1 listener of the Google sign-in in progress, if any. */
+const googleLoopback = createMossGoogleLoopbackManager({
+  enabled: googleLoopbackRedirectEnabled,
+  onCallback: (route) => {
+    pendingMossAuthCallbackRoute = route;
+    writeDesktopLogHeader("Moss auth callback accepted from the loopback listener");
+    focusMainWindow({ stealAppFocus: true });
+    flushPendingMossAuthCallback();
+  },
+});
+
+function closeGoogleLoopback(): void {
+  googleLoopback.close();
+}
+
 function queueMossAuthCallback(rawUrl: unknown): boolean {
   const route = resolveMossAuthCallbackRoute(rawUrl);
   if (!route) {
     return false;
   }
+  // The deep link won the race; the loopback listener has nothing left to wait for.
+  closeGoogleLoopback();
   pendingMossAuthCallbackRoute = route;
   writeDesktopLogHeader("Moss auth callback accepted");
   flushPendingMossAuthCallback();
@@ -4293,6 +4323,7 @@ function queueMossAuthCallbackFromArgv(argv: ReadonlyArray<string>): boolean {
   if (!route) {
     return false;
   }
+  closeGoogleLoopback();
   pendingMossAuthCallbackRoute = route;
   writeDesktopLogHeader("Moss auth callback accepted from process arguments");
   flushPendingMossAuthCallback();
@@ -8746,7 +8777,13 @@ function registerIpcHandlers(): void {
       const configuredGoogleAuthUrl =
         desktopProductionPublicConfig()?.authRealms["supabase-google"].authUrl ??
         process.env.MOSS_SUPABASE_GOOGLE_URL;
-      if (isMossGoogleOAuthExternalUrl(externalUrl, configuredGoogleAuthUrl)) {
+      if (
+        isMossGoogleOAuthExternalUrl(
+          externalUrl,
+          configuredGoogleAuthUrl,
+          googleLoopback.activePort(),
+        )
+      ) {
         // Development builds can coexist with another Moss (Dev), and macOS
         // lets the most recently registered bundle steal the shared `moss:`
         // callback. Refresh this exact app's claim immediately before opening
@@ -8758,6 +8795,21 @@ function registerIpcHandlers(): void {
     } catch {
       return false;
     }
+  });
+
+  ipcMain.removeHandler(IPC.googleLoopbackStart);
+  registerIpcHandle(IPC.googleLoopbackStart, async () => await googleLoopback.start());
+
+  ipcMain.removeHandler(IPC.googleLoopbackExpect);
+  registerIpcHandle(IPC.googleLoopbackExpect, async (_event, rawInput: unknown) => {
+    const input =
+      rawInput && typeof rawInput === "object" ? (rawInput as Record<string, unknown>) : null;
+    return googleLoopback.expect(input?.port, input?.flowId, input?.expiresAt);
+  });
+
+  ipcMain.removeHandler(IPC.googleLoopbackClose);
+  registerIpcHandle(IPC.googleLoopbackClose, async () => {
+    googleLoopback.close();
   });
 
   ipcMain.removeHandler(IPC.openMossCanvasApp);

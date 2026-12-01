@@ -28,6 +28,7 @@ export const MOSS_PRODUCTION_PUBLIC_CONFIG_ENV_KEYS = [
   "MOSS_SUPABASE_GOOGLE_MODEL_GATEWAY_URL",
   "MOSS_SUPABASE_GOOGLE_REALTIME_RELAY_URL",
   "MOSS_SUPABASE_GOOGLE_REALTIME_RELAY_FALLBACK_URLS",
+  "MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT",
 ] as const;
 
 /** @deprecated Prefer MOSS_PRODUCTION_PUBLIC_CONFIG_ENV_KEYS for the v2 environment projection. */
@@ -42,6 +43,7 @@ export const MOSS_OPTIONAL_PRODUCTION_PUBLIC_CONFIG_ENV_KEYS = [
   "MOSS_MEMFIRE_PHONE_PAY_FALLBACK_BASE_URLS",
   "MOSS_MEMFIRE_PHONE_REALTIME_RELAY_FALLBACK_URLS",
   "MOSS_SUPABASE_GOOGLE_REALTIME_RELAY_FALLBACK_URLS",
+  "MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT",
 ] as const satisfies ReadonlyArray<MossProductionPublicConfigKey>;
 
 /** At most this many fallback entries per service, so a bad manifest cannot fan out probes. */
@@ -117,6 +119,11 @@ export interface MossSupabaseGooglePublicRealm {
   readonly realtimeRelayUrl: string;
   /** Other entries to the same global realtime relay. Absent in older releases. */
   readonly realtimeRelayFallbackUrls?: ReadonlyArray<string>;
+  /**
+   * Google may also return to the desktop's one-use http://127.0.0.1 listener. Only true
+   * once that pattern is on the Supabase project's redirect list; absent means off.
+   */
+  readonly loopbackRedirect?: boolean;
 }
 
 /** Map keys for visual replies; each may be empty. */
@@ -503,6 +510,9 @@ export function resolveMossProductionPublicConfig(
     );
   }
 
+  // Anything but the exact word leaves the loopback return off, as it is today.
+  const googleLoopbackRedirect = input.MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT?.trim() === "enabled";
+
   const phonePayValue = input.MOSS_MEMFIRE_PHONE_PAY_BASE_URL?.trim();
   const phonePayBaseUrl = phonePayValue ? requirePhonePaymentBaseUrl(phonePayValue) : undefined;
   const maps = resolvePublicMaps(input);
@@ -566,6 +576,7 @@ export function resolveMossProductionPublicConfig(
         ...(supabaseRelayFallbackUrls.length > 0
           ? { realtimeRelayFallbackUrls: supabaseRelayFallbackUrls }
           : {}),
+        ...(googleLoopbackRedirect ? { loopbackRedirect: true } : {}),
       },
     },
   };
@@ -683,8 +694,13 @@ export function parseMossProductionPublicConfig(rawJson: string): MossProduction
       "realtimeRelayUrl",
     ],
     "Production public config authRealms.supabase-google",
-    ["realtimeRelayFallbackUrls"],
+    ["realtimeRelayFallbackUrls", "loopbackRedirect"],
   );
+  if ("loopbackRedirect" in supabase && typeof supabase.loopbackRedirect !== "boolean") {
+    throw new MossProductionPublicConfigError(
+      "supabase-google.loopbackRedirect must be a boolean.",
+    );
+  }
   if (memFire.authority !== "memfire-phone" || memFire.region !== "cn") {
     throw new MossProductionPublicConfigError(
       "The memfire-phone realm must be fixed to authority memfire-phone and region cn.",
@@ -753,6 +769,8 @@ export function parseMossProductionPublicConfig(rawJson: string): MossProduction
       "realtimeRelayFallbackUrls",
       "supabase-google",
     ),
+    MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT:
+      supabase.loopbackRedirect === true ? "enabled" : undefined,
     [MOSS_PUBLIC_MAPS_ENV.googleApiKey]: mapKey("googleApiKey"),
     [MOSS_PUBLIC_MAPS_ENV.amapKey]: mapKey("amapKey"),
     [MOSS_PUBLIC_MAPS_ENV.amapSecurityCode]: mapKey("amapSecurityCode"),
@@ -794,6 +812,7 @@ export function toMossProductionPublicConfigEnv(
     MOSS_SUPABASE_GOOGLE_REALTIME_RELAY_FALLBACK_URLS: (
       supabase.realtimeRelayFallbackUrls ?? []
     ).join(","),
+    MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT: supabase.loopbackRedirect === true ? "enabled" : "",
     // Only a release that ships map keys projects them, so older releases project as before.
     ...(validated.maps
       ? {

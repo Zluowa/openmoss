@@ -69,6 +69,8 @@ export const MossCloudAccountState = Schema.Struct({
   activeRealm: Schema.optional(MossAccountRealm),
   /** Present after a PKCE code exchange so UI routing never trusts callback query hints. */
   lastAuthFlow: Schema.optional(Schema.NullOr(Schema.Literals(["signup", "recovery", "google"]))),
+  /** Google may return to the desktop's one-use 127.0.0.1 listener. Absent means off. */
+  googleLoopbackRedirect: Schema.optional(Schema.Boolean),
 });
 export type MossCloudAccountState = typeof MossCloudAccountState.Type;
 
@@ -158,6 +160,18 @@ export const MossCloudGoogleAuthorizationUrl = TrimmedNonEmptyString.check(
   ),
 ).pipe(Schema.brand("MossCloudGoogleAuthorizationUrl"));
 export type MossCloudGoogleAuthorizationUrl = typeof MossCloudGoogleAuthorizationUrl.Type;
+
+/** Port of the desktop's one-use 127.0.0.1 listener (RFC 8252 §7.3); only 1024–65535. */
+export const MossCloudGoogleOAuthLoopbackPort = Schema.Int.check(
+  Schema.isGreaterThanOrEqualTo(1024),
+  Schema.isLessThanOrEqualTo(65_535),
+);
+
+export const MossCloudStartGoogleOAuthInput = Schema.Struct({
+  /** When given, Google returns to http://127.0.0.1:<port>/auth/callback instead of moss://. */
+  loopbackPort: Schema.optional(MossCloudGoogleOAuthLoopbackPort),
+});
+export type MossCloudStartGoogleOAuthInput = typeof MossCloudStartGoogleOAuthInput.Type;
 
 export const MossCloudStartGoogleOAuthResult = Schema.Struct({
   authorizationUrl: MossCloudGoogleAuthorizationUrl,

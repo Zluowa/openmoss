@@ -428,6 +428,7 @@ import {
   MossCloudSignInResult,
   MossCloudSignUpInput,
   MossCloudSignUpResult,
+  MossCloudStartGoogleOAuthInput,
   MossCloudStartGoogleOAuthResult,
   MossCloudUpdatePasswordInput,
 } from "./mossCloudAccount";
@@ -2336,7 +2337,7 @@ export const WsServerMossCloudAccountRefreshRpc = Rpc.make(
 export const WsServerMossCloudAccountStartGoogleOAuthRpc = Rpc.make(
   WS_METHODS.serverMossCloudAccountStartGoogleOAuth,
   {
-    payload: Schema.Struct({}),
+    payload: MossCloudStartGoogleOAuthInput,
     success: MossCloudStartGoogleOAuthResult,
     error: WsRpcError,
   },

@@ -1,3 +1,5 @@
+import { buildMossGoogleAuthLoopbackRedirectUrl } from "@moss/shared/supabaseMossAuth";
+
 const SUPABASE_PROJECT_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.supabase\.co$/u;
 const OPAQUE_FLOW_ID = /^[A-Za-z0-9._~-]{32,512}$/u;
 const PKCE_CHALLENGE = /^[A-Za-z0-9._~-]{43,128}$/u;
@@ -32,10 +34,26 @@ function configuredSupabaseOrigin(rawUrl: string | undefined): string | null {
   }
 }
 
-function isMossGoogleOAuthRedirect(rawUrl: string): boolean {
+function isMossGoogleOAuthRedirect(rawUrl: string, loopbackPort: number | null): boolean {
   try {
     const url = new URL(rawUrl);
     const flowId = singleSearchValue(url, "flow_id");
+    const onlyFlowId =
+      url.hash === "" &&
+      [...url.searchParams.keys()].every((name) => name === "flow_id") &&
+      OPAQUE_FLOW_ID.test(flowId ?? "");
+    if (url.protocol === "http:") {
+      // The loopback form, only for the port this desktop is listening on right now.
+      const expected =
+        loopbackPort === null ? null : buildMossGoogleAuthLoopbackRedirectUrl(loopbackPort);
+      return (
+        expected !== null &&
+        onlyFlowId &&
+        `${url.origin}${url.pathname}` === expected &&
+        url.username === "" &&
+        url.password === ""
+      );
+    }
     return (
       url.protocol === "moss:" &&
       url.hostname === "auth" &&
@@ -43,9 +61,7 @@ function isMossGoogleOAuthRedirect(rawUrl: string): boolean {
       url.password === "" &&
       url.port === "" &&
       url.pathname === "/callback" &&
-      url.hash === "" &&
-      [...url.searchParams.keys()].every((name) => name === "flow_id") &&
-      OPAQUE_FLOW_ID.test(flowId ?? "")
+      onlyFlowId
     );
   } catch {
     return false;
@@ -60,6 +76,7 @@ function isMossGoogleOAuthRedirect(rawUrl: string): boolean {
 export function isMossGoogleOAuthExternalUrl(
   rawUrl: string,
   configuredAuthUrl: string | undefined,
+  loopbackPort: number | null = null,
 ): boolean {
   const expectedOrigin = configuredSupabaseOrigin(configuredAuthUrl);
   if (!expectedOrigin || rawUrl !== rawUrl.trim() || rawUrl.length === 0 || rawUrl.length > 4_096) {
@@ -77,7 +94,7 @@ export function isMossGoogleOAuthExternalUrl(
       url.pathname === "/auth/v1/authorize" &&
       url.hash === "" &&
       singleSearchValue(url, "provider") === "google" &&
-      isMossGoogleOAuthRedirect(singleSearchValue(url, "redirect_to") ?? "") &&
+      isMossGoogleOAuthRedirect(singleSearchValue(url, "redirect_to") ?? "", loopbackPort) &&
       !url.searchParams.has("state") &&
       singleSearchValue(url, "code_challenge_method") === "s256" &&
       PKCE_CHALLENGE.test(singleSearchValue(url, "code_challenge") ?? "")

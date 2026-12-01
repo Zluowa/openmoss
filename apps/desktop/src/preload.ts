@@ -318,6 +318,10 @@ const desktopBridge = {
   openExternal: (url: string) => ipcRenderer.invoke(IPC.openExternal, url),
   openMossCanvasApp: (input?: { surface?: string }) =>
     ipcRenderer.invoke(IPC.openMossCanvasApp, input ?? {}),
+  startGoogleLoopback: () => ipcRenderer.invoke(IPC.googleLoopbackStart),
+  expectGoogleLoopbackFlow: (port: number, flowId: string, expiresAt: string) =>
+    ipcRenderer.invoke(IPC.googleLoopbackExpect, { port, flowId, expiresAt }),
+  closeGoogleLoopback: () => ipcRenderer.invoke(IPC.googleLoopbackClose),
   showInFolder: (path: string) => ipcRenderer.invoke(IPC.showInFolder, path),
   shell: {
     showInFolder: (path: string) => ipcRenderer.invoke(IPC.showInFolder, path),

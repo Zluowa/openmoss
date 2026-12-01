@@ -45,6 +45,9 @@ export const DESKTOP_IPC_CHANNELS = {
   applicationMenu: "desktop:application-menu",
   openExternal: "desktop:open-external",
   openMossCanvasApp: "desktop:open-moss-canvas-app",
+  googleLoopbackStart: "desktop:google-loopback-start",
+  googleLoopbackExpect: "desktop:google-loopback-expect",
+  googleLoopbackClose: "desktop:google-loopback-close",
   safariAccess: {
     getInfo: "desktop:safari-access-info",
     openSettings: "desktop:safari-access-settings",

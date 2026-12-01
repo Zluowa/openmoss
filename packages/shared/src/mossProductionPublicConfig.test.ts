@@ -68,7 +68,45 @@ describe("mossProductionPublicConfig v2", () => {
       MOSS_MEMFIRE_PHONE_PAY_FALLBACK_BASE_URLS: "",
       MOSS_MEMFIRE_PHONE_REALTIME_RELAY_FALLBACK_URLS: "",
       MOSS_SUPABASE_GOOGLE_REALTIME_RELAY_FALLBACK_URLS: "",
+      MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT: "",
     });
+  });
+
+  it("keeps the Google loopback return off unless it is exactly enabled", () => {
+    for (const value of [undefined, "", "true", "on"]) {
+      const config = resolveMossProductionPublicConfig({
+        ...validEnv,
+        MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT: value,
+      });
+      assert.strictEqual("loopbackRedirect" in config.authRealms["supabase-google"], false);
+    }
+    const enabled = resolveMossProductionPublicConfig({
+      ...validEnv,
+      MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT: "enabled",
+    });
+    assert.strictEqual(enabled.authRealms["supabase-google"].loopbackRedirect, true);
+    assert.deepStrictEqual(
+      parseMossProductionPublicConfig(serializeMossProductionPublicConfig(enabled)),
+      enabled,
+    );
+    assert.strictEqual(
+      toMossProductionPublicConfigEnv(enabled).MOSS_SUPABASE_GOOGLE_LOOPBACK_REDIRECT,
+      "enabled",
+    );
+    assert.throws(() =>
+      parseMossProductionPublicConfig(
+        JSON.stringify({
+          ...enabled,
+          authRealms: {
+            ...enabled.authRealms,
+            "supabase-google": {
+              ...enabled.authRealms["supabase-google"],
+              loopbackRedirect: "yes",
+            },
+          },
+        }),
+      ),
+    );
   });
 
   it("carries optional map keys, empty or set, and never echoes a bad one", () => {
