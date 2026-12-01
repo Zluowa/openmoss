@@ -12,6 +12,7 @@ import type { DiffLineBlameTarget } from "./DiffLineBlamePopover";
 import { DiffPanelLoadingState } from "./DiffPanelShell";
 import { PanelStateMessage } from "./chat/PanelStateMessage";
 import { Button } from "./ui/button";
+import { useGT, T } from "gt-react";
 
 type DiffRenderMode = "stacked" | "split";
 
@@ -38,6 +39,8 @@ export const DiffPanelPatchViewport = memo(
     unavailableLabel: string;
     viewKind: "repo" | "turn";
   }) {
+    const gt = useGT();
+
     const viewportClassName = "flex h-full min-h-0 w-full flex-1 flex-col";
     const refreshStatus = props.refreshStatus ? (
       <p role="status" className="shrink-0 px-3 py-2 text-ui-xs text-muted-foreground/75">
@@ -57,7 +60,7 @@ export const DiffPanelPatchViewport = memo(
               <p className="text-left text-ui-sm text-red-500/80">{props.error}</p>
               {props.onRetry ? (
                 <Button variant="outline" size="xs" className="font-normal" onClick={props.onRetry}>
-                  Retry
+                  <T>Retry</T>
                 </Button>
               ) : null}
             </div>
@@ -91,7 +94,7 @@ export const DiffPanelPatchViewport = memo(
                 ? props.emptyLabel
                 : props.viewKind === "repo"
                   ? props.unavailableLabel
-                  : "No patch available for this selection."}
+                  : gt("No patch available for this selection.")}
             </p>
           </PanelStateMessage>
         </div>

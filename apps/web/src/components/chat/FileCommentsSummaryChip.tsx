@@ -7,6 +7,7 @@ import { pluralize } from "@moss/shared/text";
 import { formatFileCommentLabel } from "~/lib/fileComments";
 import { MessageCircleIcon } from "~/lib/icons";
 import { AttachmentSummaryChip } from "./AttachmentSummaryChip";
+import { useGT } from "gt-react";
 
 // Minimal shape shared by composer drafts (FileCommentDraft) and parsed bubble
 // entries (ParsedFileCommentEntry) so one chip renders both without an id.
@@ -27,6 +28,8 @@ function commentCountLabel(count: number): string {
 }
 
 export function FileCommentsSummaryChip(props: FileCommentsSummaryChipProps) {
+  const gt = useGT();
+
   if (props.comments.length === 0) {
     return null;
   }
@@ -35,7 +38,7 @@ export function FileCommentsSummaryChip(props: FileCommentsSummaryChipProps) {
     <AttachmentSummaryChip
       icon={MessageCircleIcon}
       label={commentCountLabel(props.comments.length)}
-      removeLabel="Remove comments"
+      removeLabel={gt("Remove comments")}
       onRemove={props.onRemove}
       tooltip={props.comments.map((comment, index) => (
         <div key={`${formatFileCommentLabel(comment)}:${index}`} className="space-y-0.5">

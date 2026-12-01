@@ -21,6 +21,8 @@ import {
   type ScreenshotInput,
   type SelfReportCaptureBridge,
 } from "./screenshot";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const SELF_REPORT_VERSION = 1;
 
@@ -42,12 +44,15 @@ const RUN_ID_SCHEMA = { type: ["string", "number"] } as const;
 export const SELF_REPORT_TOOLS = [
   {
     name: "screen_report",
-    description:
-      "What the Moss window shows now: route, window size, theme, open dialogs/menus/popups with titles, the focused element, and the visible text in reading order (bounded). Never field values or secrets.",
+    description: m(
+      msg(
+        "What the Moss window shows now: route, window size, theme, open dialogs/menus/popups with titles, the focused element, and the visible text in reading order (bounded). Never field values or secrets.",
+      ),
+    ),
     inputSchema: {
       type: "object",
       properties: {
-        maxChars: { type: "number", description: "Text kept, at most (4000)." },
+        maxChars: { type: "number", description: m(msg("Text kept, at most (4000).")) },
         runId: RUN_ID_SCHEMA,
       },
       additionalProperties: false,
@@ -55,13 +60,16 @@ export const SELF_REPORT_TOOLS = [
   },
   {
     name: "layout_report",
-    description:
-      "Layout defects as a person sees them: overflowing or clipped elements, text cut without an ellipsis, popups partly outside the window, overlapping controls, controls under the window's own buttons. Each with a selector, its rectangle and what it breaks.",
+    description: m(
+      msg(
+        "Layout defects as a person sees them: overflowing or clipped elements, text cut without an ellipsis, popups partly outside the window, overlapping controls, controls under the window's own buttons. Each with a selector, its rectangle and what it breaks.",
+      ),
+    ),
     inputSchema: {
       type: "object",
       properties: {
-        root: { type: "string", description: "Only elements inside this selector." },
-        max: { type: "number", description: "Findings kept, at most (100)." },
+        root: { type: "string", description: m(msg("Only elements inside this selector.")) },
+        max: { type: "number", description: m(msg("Findings kept, at most (100).")) },
         windowControls: { type: "string", enum: ["auto", "windows", "mac", "none"] },
         runId: RUN_ID_SCHEMA,
       },
@@ -70,8 +78,11 @@ export const SELF_REPORT_TOOLS = [
   },
   {
     name: "screenshot",
-    description:
-      'The window or one element as PNG files, at the current size or at sizes (a list, or "standard": 1101x782, 1375x886, 390x844). Returns the files\' paths.',
+    description: m(
+      msg(
+        'The window or one element as PNG files, at the current size or at sizes (a list, or "standard": 1101x782, 1375x886, 390x844). Returns the files\' paths.',
+      ),
+    ),
     inputSchema: {
       type: "object",
       properties: {
@@ -82,7 +93,7 @@ export const SELF_REPORT_TOOLS = [
             { type: "string", enum: ["standard"] },
           ],
         },
-        dir: { type: "string", description: "An absolute folder for the files." },
+        dir: { type: "string", description: m(msg("An absolute folder for the files.")) },
         runId: RUN_ID_SCHEMA,
       },
       additionalProperties: false,
@@ -90,8 +101,11 @@ export const SELF_REPORT_TOOLS = [
   },
   {
     name: "console_report",
-    description:
-      "The renderer's console errors and warnings, uncaught errors and unhandled rejections since the last call.",
+    description: m(
+      msg(
+        "The renderer's console errors and warnings, uncaught errors and unhandled rejections since the last call.",
+      ),
+    ),
     inputSchema: {
       type: "object",
       properties: { runId: RUN_ID_SCHEMA },
@@ -135,7 +149,7 @@ function runTool(
     case "console_report":
       return Promise.resolve(consoleReport());
     default:
-      return Promise.resolve({ error: `Unknown self-report tool ${name}.` });
+      return Promise.resolve({ error: m(msg("Unknown self-report tool {name}.", { name })) });
   }
 }
 

@@ -35,6 +35,8 @@ import {
   toSubagentStripItem,
   type ComposerSubagentStripItem,
 } from "./ComposerSubagentStrip.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SUBAGENT_RUN_ENTRY_ID_PREFIX = "subagent-run:";
 const OUTCOME_PREVIEW_MAX_LENGTH = 160;
@@ -224,7 +226,7 @@ function toSubagentRunEntry(run: RunDraft): WorkLogEntry {
     createdAt: anchor.createdAt,
     ...(anchor.sequence !== undefined ? { sequence: anchor.sequence } : {}),
     ...(anchor.turnId !== undefined ? { turnId: anchor.turnId } : {}),
-    label: "Subagents",
+    label: m(msg("Subagents")),
     // Not a tool call: it never folds into "Ran N tool calls" or the inline
     // tool cap, and renders in the status block of its message.
     tone: "info",
@@ -893,7 +895,10 @@ export function describeSubagentRunHeader(
   }
   return {
     title: `${card.rows.length} ${pluralize(card.rows.length, "subagent")}`,
-    nestedLabel: card.nestedCount > 0 ? `+${card.nestedCount} nested` : null,
+    nestedLabel:
+      card.nestedCount > 0
+        ? m(msg("+{nestedCount} nested", { $locale: locale, nestedCount: card.nestedCount }))
+        : null,
     segments,
     durationLabel: elapsedLabel(card.startedAtMs, card.endedAtMs, card.isLive, nowMs, locale),
   };

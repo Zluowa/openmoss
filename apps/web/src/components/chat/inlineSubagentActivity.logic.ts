@@ -1,6 +1,10 @@
 // Inline subagent sentence.
 // i18n: subagents.activity.summary
 
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
+
 export type InlineSubagentStatus =
   | "active"
   | "updated"
@@ -25,18 +29,21 @@ export function selectInlineSubagentNames(names: readonly string[]): InlineSubag
 
 export function formatInlineSubagentNameList(names: readonly string[], locale: string): string {
   const { visibleNames, hiddenCount } = selectInlineSubagentNames(names);
-  if (visibleNames.length === 0) return "";
-  const chinese = locale.toLowerCase().startsWith("zh");
-  const joiner = chinese ? "、" : ", ";
-  const andWord = chinese ? "和" : "and";
-  const more =
-    hiddenCount > 0 ? (chinese ? `另外 ${hiddenCount} 个` : `${hiddenCount} more`) : null;
-  if (visibleNames.length === 1 && !more) return visibleNames[0]!;
-  if (visibleNames.length === 2 && !more) {
-    return `${visibleNames[0]} ${andWord} ${visibleNames[1]}`;
+  const [first, second, third] = visibleNames;
+  if (first === undefined) return "";
+  if (second === undefined) return first;
+  if (hiddenCount > 0) {
+    return m(
+      msg("{first}, {second} and {count} more", {
+        $locale: locale,
+        first,
+        second,
+        count: hiddenCount,
+      }),
+    );
   }
-  if (!more) {
-    return `${visibleNames[0]}${joiner}${visibleNames[1]} ${andWord} ${visibleNames[2]}`;
+  if (third === undefined) {
+    return m(msg("{first} and {second}", { $locale: locale, first, second }));
   }
-  return `${visibleNames[0]}${joiner}${visibleNames[1]} ${andWord} ${more}`;
+  return m(msg("{first}, {second} and {third}", { $locale: locale, first, second, third }));
 }

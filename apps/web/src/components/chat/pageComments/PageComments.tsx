@@ -63,6 +63,8 @@ import {
   removePageCommentAgentMention,
   resolvePageCommentAgentReply,
 } from "./pageComments.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const AGENT_NAME = "Moss";
 // Comment fields are prose, not code: the global field reset would make them monospace.
@@ -170,7 +172,7 @@ function DictationButton(props: {
     }
     void recorder.startRecording().catch(() => undefined);
   };
-  const label = recorder.isRecording ? "Stop dictation" : "Dictate";
+  const label = recorder.isRecording ? m(msg("Stop dictation")) : m(msg("Dictate"));
   return (
     <IconButton
       label={label}
@@ -199,6 +201,8 @@ export function NewCommentCard(props: {
   readonly onPost: (body: string, sendToAgent: boolean) => void;
   readonly onCancel: () => void;
 }) {
+  const gt = useGT();
+
   const [body, setBody] = useState("");
   const [sendToAgent, setSendToAgent] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -210,7 +214,7 @@ export function NewCommentCard(props: {
     props.onPost(text, asksAgent);
   };
   return (
-    <CardFrame label="New comment" style={props.position}>
+    <CardFrame label={gt("New comment")} style={props.position}>
       <div className="flex flex-col gap-2 p-3">
         <Breadcrumb pageTitle={props.pageTitle} anchor={props.anchor} />
         <div className="flex flex-wrap items-start gap-1.5">
@@ -224,11 +228,11 @@ export function NewCommentCard(props: {
           ) : null}
           <textarea
             ref={fieldRef}
-            aria-label="Comment"
+            aria-label={gt("Comment")}
             rows={1}
             maxLength={PAGE_COMMENT_MAX_LENGTH}
             value={body}
-            placeholder={asksAgent ? "Ask Moss about this…" : "Add a comment…"}
+            placeholder={asksAgent ? gt("Ask Moss about this…") : gt("Add a comment…")}
             style={UI_FONT}
             className="min-h-6 min-w-24 flex-1 resize-none bg-transparent text-ui leading-6 text-foreground outline-none [field-sizing:content] max-h-40 placeholder:text-muted-foreground/70"
             onChange={(event) => {
@@ -262,15 +266,15 @@ export function NewCommentCard(props: {
               }}
               data-page-comment-send-to-agent=""
             />
-            <span className="truncate">{`Send to ${AGENT_NAME}`}</span>
+            <span className="truncate">{gt("Send to {AGENT_NAME}", { AGENT_NAME })}</span>
           </label>
           <DictationButton
             threadId={props.threadId}
             onText={(spoken) => setBody((current) => (current ? `${current} ${spoken}` : spoken))}
           />
           <IconButton
-            label="Post comment"
-            tooltip="Post (Enter)"
+            label={gt("Post comment")}
+            tooltip={gt("Post (Enter)")}
             variant="default"
             className="size-7 rounded-full"
             disabled={text.length === 0}
@@ -295,6 +299,8 @@ function CommentEntry(props: {
   readonly body: ReactNode;
   readonly sentToAgent?: boolean;
 }) {
+  const gt = useGT();
+
   const name = props.agentVia ? `${AGENT_NAME} · via ${props.agentVia}` : props.author.name;
   return (
     <div className="flex gap-2.5">
@@ -310,7 +316,10 @@ function CommentEntry(props: {
             {pageCommentAge(props.createdAt)}
           </span>
           {props.sentToAgent ? (
-            <MossLogoMark aria-label={`Sent to ${AGENT_NAME}`} className="size-3.5 shrink-0" />
+            <MossLogoMark
+              aria-label={gt("Sent to {AGENT_NAME}", { AGENT_NAME })}
+              className="size-3.5 shrink-0"
+            />
           ) : null}
         </div>
         <div className="mt-0.5 whitespace-pre-wrap break-words text-ui leading-5 text-foreground">
@@ -326,7 +335,11 @@ function AgentReplyBody(props: { readonly status: string; readonly body: string 
     return <span className="text-muted-foreground motion-safe:animate-pulse">thinking…</span>;
   }
   if (props.status === "failed") {
-    return <span className="text-muted-foreground">Moss finished without replying here.</span>;
+    return (
+      <span className="text-muted-foreground">
+        <T>Moss finished without replying here.</T>
+      </span>
+    );
   }
   return <span className="line-clamp-[12]">{props.body}</span>;
 }
@@ -340,10 +353,12 @@ export function ThreadCard(props: {
   readonly onDelete: () => void;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+
   const [reply, setReply] = useState("");
   const { comment } = props;
   return (
-    <CardFrame label="Comment thread" style={props.position} pulse={props.pulse}>
+    <CardFrame label={gt("Comment thread")} style={props.position} pulse={props.pulse}>
       <div className="flex items-center justify-between gap-2 px-3 pt-2.5">
         <span className="min-w-0 truncate font-mono text-ui-2xs text-muted-foreground">
           {comment.anchor.label}
@@ -358,7 +373,7 @@ export function ThreadCard(props: {
             Delete
           </Button>
           <IconButton
-            label="Close comment"
+            label={gt("Close comment")}
             className="size-6 text-muted-foreground"
             onClick={props.onClose}
           >
@@ -391,11 +406,11 @@ export function ThreadCard(props: {
       </div>
       <div className="border-border/70 border-t px-3 py-2">
         <textarea
-          aria-label="Reply"
+          aria-label={gt("Reply")}
           rows={1}
           value={reply}
           maxLength={PAGE_COMMENT_MAX_LENGTH}
-          placeholder="Reply…"
+          placeholder={gt("Reply…")}
           style={UI_FONT}
           className="w-full resize-none bg-transparent text-ui leading-5 outline-none [field-sizing:content] max-h-24 placeholder:text-muted-foreground/70"
           onChange={(event) => setReply(event.target.value)}
@@ -437,7 +452,7 @@ export function CommentPin(props: {
       type="button"
       data-page-comment-pin={props.comment.id}
       data-unread={unread ? "" : undefined}
-      aria-label={`${unread ? "Unread comment" : "Comment"} from ${props.comment.author.name}`}
+      aria-label={`${unread ? "Unread comment" : m(msg("Comment"))} from ${props.comment.author.name}`}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={props.onOpen}
       className={cn(
@@ -473,6 +488,8 @@ export function PageCommentsPanel(props: {
   readonly onPick: (comment: PageComment) => void;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+
   const [newestFirst, setNewestFirst] = useState(true);
   const ordered = useMemo(() => {
     const list = props.comments.toSorted(
@@ -483,16 +500,18 @@ export function PageCommentsPanel(props: {
   return (
     <div
       role="dialog"
-      aria-label="All comments"
+      aria-label={gt("All comments")}
       data-page-comments-panel=""
       onPointerDown={(event) => event.stopPropagation()}
       className="pointer-events-auto absolute top-2 right-2 z-30 flex max-h-[calc(100%-16px)] w-[360px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-panel border border-border bg-popover text-popover-foreground shadow-lg motion-safe:animate-[moss-comment-card-in_280ms_cubic-bezier(.4,0,.2,1)]"
     >
       <div className="flex items-center gap-1 py-2 ps-3.5 pe-2">
-        <span className="flex-1 text-ui font-medium">All comments</span>
+        <span className="flex-1 text-ui font-medium">
+          <T>All comments</T>
+        </span>
         <IconButton
-          label={newestFirst ? "Newest first" : "Oldest first"}
-          tooltip={newestFirst ? "Newest first" : "Oldest first"}
+          label={newestFirst ? gt("Newest first") : gt("Oldest first")}
+          tooltip={newestFirst ? gt("Newest first") : gt("Oldest first")}
           className="size-7 text-muted-foreground"
           data-page-comments-sort={newestFirst ? "newest" : "oldest"}
           onClick={() => setNewestFirst((value) => !value)}
@@ -500,7 +519,7 @@ export function PageCommentsPanel(props: {
           <SortIcon />
         </IconButton>
         <IconButton
-          label="Close comments"
+          label={gt("Close comments")}
           className="size-7 text-muted-foreground"
           onClick={props.onClose}
         >
@@ -510,7 +529,7 @@ export function PageCommentsPanel(props: {
       <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-1.5">
         {ordered.length === 0 ? (
           <p className="px-2 pt-1 pb-3 text-ui-sm text-muted-foreground">
-            No comments yet. Turn on comment mode, then click anywhere on the page.
+            <T>No comments yet. Turn on comment mode, then click anywhere on the page.</T>
           </p>
         ) : (
           ordered.map((comment) => (
@@ -529,7 +548,9 @@ export function PageCommentsPanel(props: {
               />
               {comment.replies.length > 0 ? (
                 <span className="ps-[38px] text-ui-sm font-medium text-[var(--color-text-accent)]">
-                  {comment.replies.length === 1 ? "1 reply" : `${comment.replies.length} replies`}
+                  {comment.replies.length === 1
+                    ? gt("1 reply")
+                    : `${comment.replies.length} replies`}
                 </span>
               ) : null}
             </button>

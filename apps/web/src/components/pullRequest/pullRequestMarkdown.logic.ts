@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: pullRequestMarkdown.logic.ts
 // Purpose: Pure GitHub-flavored preprocessing for PR descriptions and comments. Bot and
 //          template bodies lean on raw HTML that the chat renderer escapes into visible tags:
@@ -99,7 +101,7 @@ export function splitPullRequestMarkdownSections(markdown: string): PullRequestM
     if (insideAnyRange(match.index, ranges)) continue;
     const leading = markdown.slice(cursor, match.index).trim();
     if (leading.length > 0) sections.push({ kind: "markdown", text: leading });
-    const summary = (match[1] ?? "").replace(HTML_TAG_PATTERN, "").trim() || "Details";
+    const summary = (match[1] ?? "").replace(HTML_TAG_PATTERN, "").trim() || m(msg("Details"));
     sections.push({ kind: "details", summary, body: (match[2] ?? "").trim() });
     cursor = match.index + match[0].length;
   }

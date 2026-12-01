@@ -9,6 +9,8 @@ import { pluralize } from "@moss/shared/text";
 
 import { formatClockElapsed } from "../../session-logic";
 import type { WorkLogBackgroundTask } from "../../workLog";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface BackgroundTaskStatusDisplay {
   status: WorkLogBackgroundTask["status"];
@@ -31,7 +33,10 @@ export function describeBackgroundTaskStatus(
     case "failed":
       return {
         status: task.status,
-        label: task.exitCode !== null ? `failed · exit ${task.exitCode}` : "failed",
+        label:
+          task.exitCode !== null
+            ? m(msg("failed · exit {exitCode}", { exitCode: task.exitCode }))
+            : "failed",
         elapsed,
       };
     case "stopped":

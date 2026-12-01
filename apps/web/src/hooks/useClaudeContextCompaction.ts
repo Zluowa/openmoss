@@ -13,6 +13,7 @@ import {
   derivePendingApprovals,
   derivePendingUserInputs,
 } from "../session-logic";
+import { useGT } from "gt-react";
 
 /** Request Claude's native command through the normal durable user-turn path. */
 export function useClaudeContextCompaction({
@@ -28,6 +29,8 @@ export function useClaudeContextCompaction({
   onAccepted: (threadId: ThreadId) => void;
   onFailure: () => void;
 }) {
+  const gt = useGT();
+
   const inFlightThreadIdsRef = useRef(new Set<ThreadId>());
   const activeThreadIdRef = useRef(threadId);
   const [submittingThreadIds, setSubmittingThreadIds] = useState<ReadonlySet<ThreadId>>(
@@ -146,11 +149,11 @@ export function useClaudeContextCompaction({
       if (activeThreadIdRef.current === threadId) onFailure();
       const toastId = toastManager.add({
         type: "error",
-        title: rejected ? "Could not request compaction" : "Could not confirm compaction",
+        title: rejected ? gt("Could not request compaction") : gt("Could not confirm compaction"),
         description:
           rejected && error instanceof Error
             ? error.message
-            : "Retry to confirm the same request. A second compaction will not be created.",
+            : gt("Retry to confirm the same request. A second compaction will not be created."),
       });
       reportToastIssue(toastId, {
         code: rejected ? "claude.compaction.request-failed" : "claude.compaction.uncertain",
@@ -162,7 +165,7 @@ export function useClaudeContextCompaction({
       inFlightThreadIdsRef.current.delete(threadId);
       setSubmittingThreadIds((current) => new Set([...current].filter((id) => id !== threadId)));
     }
-  }, [disabledReason, onAccepted, onBegin, onFailure, threadId]);
+  }, [disabledReason, onAccepted, onBegin, onFailure, threadId, gt]);
 
   return { compact, isSubmitting: submittingThreadIds.has(threadId) };
 }

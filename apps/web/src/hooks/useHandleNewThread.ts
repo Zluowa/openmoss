@@ -99,6 +99,7 @@ import { useProjectEnvironmentStore } from "../projectEnvironmentStore";
 import { setPendingSidebarPlacement } from "../pendingSidebarPlacement";
 import { useTemporaryThreadStore } from "../temporaryThreadStore";
 import { useTerminalStateStore } from "../terminalStateStore";
+import { useGT } from "gt-react";
 
 const inFlightArtifactPrepare = new Map<string, Promise<ThreadId | null>>();
 
@@ -154,6 +155,8 @@ type CanvasThreadPreparation = { readonly listedAfterFirstSend?: true };
 // Groups new-chat path uses. Stored/route reuse paths keep the user's
 // existing selections.
 export function useHandleNewThread() {
+  const gt = useGT();
+
   const projects = useStore((store) => store.projects);
   const { settings, serverSettings } = useAppSettings();
   const settingsRef = useRef(settings);
@@ -278,7 +281,14 @@ export function useHandleNewThread() {
       throw new LocalizedError("newThread.error.pageWorkspaceMismatch");
     const threadId = createDraftThread({
       projectId: project.id,
-      prompt: `请读取资料空间页面“${document.page.title}”（页面 ID：${document.page.id}，当前版本：${document.page.revision}），在这份页面的基础上继续工作。请用资料空间工具读取最新内容，需要修改时更新同一页面并保留版本记录。`,
+      prompt: gt(
+        'Read the Space page "{title}" (page ID: {pageId}, current revision: {revision}) and continue working from it. Use the Space tools to read its latest content; when it needs changes, update the same page so its revision history is kept.',
+        {
+          title: document.page.title,
+          pageId: document.page.id,
+          revision: String(document.page.revision),
+        },
+      ),
       modelSelection: creation.modelSelection,
       runtimeMode: creation.runtimeMode,
       interactionMode: creation.interactionMode,
@@ -759,7 +769,7 @@ export function useHandleNewThread() {
       await createDraftThreadWithoutTurn({
         threadId,
         projectId: project.id,
-        title: options?.title ?? `${target.title} · 临时对话`,
+        title: options?.title ?? gt("{title} · Temporary chat", { title: target.title }),
         defaultProvider: selection.provider,
         providerInstances,
         spaceItem: spaceItemOfTarget(target),
@@ -1308,7 +1318,7 @@ export function useHandleNewThread() {
           commandId: newCommandId(),
           threadId,
           projectId,
-          title: "New terminal",
+          title: gt("New terminal"),
           modelSelection: creationState.modelSelection,
           runtimeMode: creationState.runtimeMode,
           interactionMode: creationState.interactionMode,

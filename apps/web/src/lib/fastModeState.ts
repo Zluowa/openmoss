@@ -1,4 +1,6 @@
 import type { OrchestrationThreadActivity } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Why a requested fast mode is not the speed the thread is getting. */
 export interface FastModeNotice {
@@ -50,8 +52,10 @@ export function fastModeNoticeFromActivity(
   if (payload?.state === "cooldown") {
     return {
       kind: "cooldown",
-      label: "Fast paused",
-      detail: "Fast mode is paused after a rate limit. Requests run at standard speed for now.",
+      label: m(msg("Fast paused")),
+      detail: m(
+        msg("Fast mode is paused after a rate limit. Requests run at standard speed for now."),
+      ),
     };
   }
   if (payload?.state !== "off") {
@@ -61,10 +65,10 @@ export function fastModeNoticeFromActivity(
   if (reason === null || NOT_REQUESTED_REASONS.has(reason)) {
     return null;
   }
-  const cause = BLOCKED_DETAIL_BY_REASON[reason] ?? "Claude reported it as unavailable";
+  const cause = BLOCKED_DETAIL_BY_REASON[reason] ?? m(msg("Claude reported it as unavailable"));
   return {
     kind: "blocked",
-    label: "Fast unavailable",
-    detail: `Fast mode is not active: ${cause}. Requests run at standard speed.`,
+    label: m(msg("Fast unavailable")),
+    detail: m(msg("Fast mode is not active: {cause}. Requests run at standard speed.", { cause })),
   };
 }

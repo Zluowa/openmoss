@@ -44,7 +44,7 @@ function makePage(id: string, overrides: Partial<Page> = {}): Page {
 
 describe("spaceGallery domain", () => {
   it("exposes Claude 1:1 tabs and all 8 active kinds plus 站点/文件", () => {
-    expect(SPACE_TABS.map((t) => t.label)).toEqual(["全部", "你的条目", "与你共享"]);
+    expect(SPACE_TABS.map((t) => t.label)).toEqual(["All", "Your items", "Shared with you"]);
     const ids = SPACE_KIND_FILTERS.map((f) => f.id);
     for (const expected of [
       "any",
@@ -144,7 +144,7 @@ describe("spaceGallery domain", () => {
       pageItem(makePage("d", { updatedAt: "2026-11-01T14:00:00.000Z" })),
     ];
     const groups = groupRecentItems(items, now);
-    expect(groups.map((g) => g.label)).toEqual(["今天", "昨天", "近 7 天", "更早"]);
+    expect(groups.map((g) => g.label)).toEqual(["Today", "Yesterday", "Last 7 days", "Earlier"]);
 
     setSyncedSpaceHomeKind("sheet");
     expect(getSyncedSpaceHomeKind()).toBe("sheet");
@@ -153,9 +153,9 @@ describe("spaceGallery domain", () => {
   });
 
   it("provides kind metadata for 数据看板 & 白板 and keepItemOpen launch metadata for templates", () => {
-    expect(spaceKindMeta("dashboard").label).toBe("数据看板");
-    expect(spaceKindMeta("board").label).toBe("画布");
-    expect(spaceKindMeta("sheet").label).toBe("电子表格");
+    expect(spaceKindMeta("dashboard").label).toBe("Dashboard");
+    expect(spaceKindMeta("board").label).toBe("Canvas");
+    expect(spaceKindMeta("sheet").label).toBe("Sheet");
 
     const launch = getTemplateLaunchMetadata({
       id: "builtin:meeting-notes",

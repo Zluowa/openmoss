@@ -10,6 +10,7 @@ import { memo } from "react";
 import type { ChatImageAttachment } from "../../types";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
 import { FileEntryIcon } from "./FileEntryIcon";
+import { useGT } from "gt-react";
 
 export const UserImageAttachmentThumbnail = memo(function UserImageAttachmentThumbnail(props: {
   image: ChatImageAttachment;
@@ -19,11 +20,13 @@ export const UserImageAttachmentThumbnail = memo(function UserImageAttachmentThu
   onTimelineImageLoad?: (() => void) | undefined;
   resolvedTheme: "light" | "dark";
 }) {
+  const gt = useGT();
+
   return (
     <button
       type="button"
       className="flex size-15 shrink-0 items-center justify-center overflow-hidden rounded-card border border-border/70 bg-background/82 text-left shadow-[0_1px_0_rgba(255,255,255,0.2)_inset] transition-colors hover:bg-background/94"
-      aria-label={`Preview ${props.image.name}`}
+      aria-label={gt("Preview {name}", { name: props.image.name })}
       title={props.image.name}
       onClick={() => {
         const preview = buildExpandedImagePreview(props.userImages, props.image.id);

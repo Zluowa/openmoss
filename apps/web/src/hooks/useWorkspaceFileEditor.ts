@@ -11,6 +11,8 @@ import {
   isWorkspaceFileEditorDirty,
   resolveWorkspaceFileEditorReadOnlyReason,
 } from "~/lib/workspaceFileEditor";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface UseWorkspaceFileEditorInput {
   cwd: string | null;
@@ -100,7 +102,7 @@ export function useWorkspaceFileEditor(input: UseWorkspaceFileEditorInput) {
       fileQuery.error instanceof Error
         ? fileQuery.error.message
         : fileQuery.error
-          ? "Could not read file."
+          ? m(msg("Could not read file."))
           : null,
   };
 }

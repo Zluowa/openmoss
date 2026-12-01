@@ -9,6 +9,8 @@ import {
   type TerminalCliKind,
   type TerminalVisualState,
 } from "@moss/shared/terminalThreads";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface RepresentativeTerminalVisualIdentity {
   terminalId: string;
@@ -63,7 +65,7 @@ export function resolveTerminalVisualIdentityMap(input: {
       terminalId,
       resolveTerminalVisualIdentity({
         cliKind: input.terminalCliKindsById[terminalId] ?? null,
-        fallbackTitle: `Terminal ${index + 1}`,
+        fallbackTitle: m(msg("Terminal {value}", { value: index + 1 })),
         state: resolveTerminalVisualStateFromSet({
           runningTerminalIdSet,
           terminalAttentionStatesById: input.terminalAttentionStatesById,

@@ -13,6 +13,8 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { DisclosureRegion } from "../ui/DisclosureRegion";
 
 import { SandboxedHtmlDocument } from "./SandboxedHtmlDocument";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // T3's inline visual frame starts with `group/html-render relative`: it is a
 // document in the transcript, not a bordered card. Keep the shared chrome
@@ -47,7 +49,7 @@ export function InlineVisualizationFrame(props: {
     };
   }, [props.directive.path, props.threadId]);
   const unavailable = src === null || !props.directive.path || !props.threadId;
-  const title = props.directive.title ?? "Visualization";
+  const title = props.directive.title ?? m(msg("Visualization"));
   if (unavailable) {
     return (
       <div

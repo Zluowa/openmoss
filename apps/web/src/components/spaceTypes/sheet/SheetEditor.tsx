@@ -155,6 +155,8 @@ import {
   type SheetToolActions,
   type SheetToolState,
 } from "./SheetToolCard";
+import { useGT, T, msg } from "gt-react";
+import { m as mt } from "~/i18n/catalog";
 
 type EngineApi = ComponentRef<typeof Workbook>;
 type Selection = { r0: number; c0: number; r1: number; c1: number; row: number; col: number };
@@ -172,35 +174,37 @@ export interface SheetAskRequest {
 }
 
 const ERROR_EXPLANATIONS: Record<string, string> = {
-  "#DIV/0!": "这个公式除以了 0 或空单元格。",
-  "#REF!": "这个公式引用的单元格或工作表已经不在了。",
-  "#NAME?": "公式里有无法识别的函数或名称。",
-  "#VALUE!": "公式里有类型不对的值，常见的是该填数字的地方是文字。",
-  "#N/A": "要查找的值没有找到。",
-  "#NUM!": "数字太大，或超出了函数能接受的范围。",
-  "#NULL!": "两个区域没有交集。",
-  "#ERROR!": "这个公式读不懂，请检查有没有写错。",
+  "#DIV/0!": msg("This formula divides by 0 or an empty cell."),
+  "#REF!": msg("This formula refers to a cell or sheet that no longer exists."),
+  "#NAME?": msg("The formula has a function or name that isn’t recognized."),
+  "#VALUE!": msg("The formula has a value of the wrong type, often text where a number belongs."),
+  "#N/A": msg("The value being looked up wasn’t found."),
+  "#NUM!": msg("The number is too large, or outside the range the function accepts."),
+  "#NULL!": msg("The two ranges don’t intersect."),
+  "#ERROR!": msg("This formula can’t be read. Check it for mistakes."),
 };
-const SHORTCUTS: readonly [string, string][] = [
-  ["移动", "方向键、Tab、Enter"],
-  ["扩大选区", "Shift + 方向键"],
-  ["跳到数据边缘", "Ctrl + 方向键"],
-  ["全选", "Ctrl + A"],
-  ["编辑单元格", "F2 或直接输入"],
-  ["单元格内换行", "Alt + Enter"],
-  ["取消输入", "Esc"],
-  ["复制 / 剪切 / 粘贴", "Ctrl + C / X / V"],
-  ["撤销 / 重做", "Ctrl + Z / Ctrl + Y"],
-  ["加粗 / 斜体 / 下划线", "Ctrl + B / I / U"],
-  ["删除线", "Ctrl + Shift + X"],
-  ["清除内容", "Delete"],
-  ["查找", "Ctrl + F"],
-  ["查找和替换", "Ctrl + H"],
-  ["切换绝对 / 相对引用", "F4（写公式时）"],
-  ["在编辑栏、表格、工具和工作表之间移动", "F6 / Shift + F6"],
-  ["向下 / 向右填充", "Ctrl + D / Ctrl + R"],
-  ["快捷键列表", "Ctrl + /"],
-];
+function shortcuts(): readonly [string, string][] {
+  return [
+    [mt(msg("Move")), mt(msg("Arrow keys, Tab, Enter"))],
+    [mt(msg("Extend selection")), mt(msg("Shift + arrow keys"))],
+    [mt(msg("Jump to the edge of the data")), mt(msg("Ctrl + arrow keys"))],
+    [mt(msg("Select all")), "Ctrl + A"],
+    [mt(msg("Edit cell")), mt(msg("F2 or start typing"))],
+    [mt(msg("New line in a cell")), "Alt + Enter"],
+    [mt(msg("Cancel entry")), "Esc"],
+    [mt(msg("Copy / Cut / Paste")), "Ctrl + C / X / V"],
+    [mt(msg("Undo / Redo")), "Ctrl + Z / Ctrl + Y"],
+    [mt(msg("Bold / Italic / Underline")), "Ctrl + B / I / U"],
+    [mt(msg("Strikethrough")), "Ctrl + Shift + X"],
+    [mt(msg("Clear contents")), "Delete"],
+    [mt(msg("Find")), "Ctrl + F"],
+    [mt(msg("Find and replace")), "Ctrl + H"],
+    [mt(msg("Toggle absolute / relative reference")), mt(msg("F4 (while writing a formula)"))],
+    [mt(msg("Move between the formula bar, grid, tools and sheets")), "F6 / Shift + F6"],
+    [mt(msg("Fill down / right")), "Ctrl + D / Ctrl + R"],
+    [mt(msg("Shortcut list")), "Ctrl + /"],
+  ];
+}
 const DENSITY_KEY = "moss.sheet.density";
 /** A formula with an open range: whole columns (B:B), a column from a cell down (B2:B), whole rows. */
 const OPEN_RANGE =
@@ -211,64 +215,75 @@ const NO_MENU: string[] = [];
 const MAY_SPILL =
   /\{|\b(?:FILTER|SORT|UNIQUE|SEQUENCE|TRANSPOSE|MMULT)\s*\(|:\$?[A-Z]{1,3}\$?\d+\s*[-+*/^&=<>]|[-+*/^&=<>]\s*\$?[A-Z]{1,3}\$?\d+:/iu;
 
-const LOOK_WORDS = { bold: "加粗", italic: "斜体", underline: "下划线", strike: "删除线" } as const;
+const LOOK_WORDS = {
+  bold: msg("Bold toggled"),
+  italic: msg("Italic toggled"),
+  underline: msg("Underline toggled"),
+  strike: msg("Strikethrough toggled"),
+} as const;
 const INSERT_WORDS = {
-  rowAbove: "已在上方插入行",
-  rowBelow: "已在下方插入行",
-  columnLeft: "已在左侧插入列",
-  columnRight: "已在右侧插入列",
+  rowAbove: msg("Row inserted above"),
+  rowBelow: msg("Row inserted below"),
+  columnLeft: msg("Column inserted to the left"),
+  columnRight: msg("Column inserted to the right"),
 } as const;
 /** The sentence a screen reader hears after a tool, or null when a dialog or pane says it. */
 function actionWords(name: keyof SheetToolActions, args: readonly unknown[]): string | null {
   const [first] = args;
   switch (name) {
-    case "toggle":
-      return `已切换${LOOK_WORDS[first as keyof typeof LOOK_WORDS] ?? ""}`;
+    case "toggle": {
+      const look = LOOK_WORDS[first as keyof typeof LOOK_WORDS];
+      return look ? mt(look) : null;
+    }
     case "fontSize":
-      return `字号 ${String(first)}`;
+      return mt(msg("Font size {value}", { value: String(first) }));
     case "color":
-      return first === "fill" ? "已设置填充颜色" : "已设置文字颜色";
+      return first === "fill" ? mt(msg("Fill color set")) : mt(msg("Text color set"));
     case "align":
     case "valign":
-      return "已设置对齐方式";
+      return mt(msg("Alignment set"));
     case "wrap":
-      return first ? "已自动换行" : "已取消自动换行";
+      return first ? mt(msg("Text wrapping on")) : mt(msg("Text wrapping off"));
     case "numberFormat":
-      return "已设置数字格式";
+      return mt(msg("Number format set"));
     case "decimals":
-      return Number(first) > 0 ? "已增加小数位" : "已减少小数位";
+      return Number(first) > 0
+        ? mt(msg("Decimal places increased"))
+        : mt(msg("Decimal places decreased"));
     case "borders":
-      return "已设置边框";
+      return mt(msg("Borders set"));
     case "merge":
-      return first ? "已合并单元格" : "已取消合并";
+      return first ? mt(msg("Cells merged")) : mt(msg("Cells unmerged"));
     case "insert":
-      return INSERT_WORDS[first as keyof typeof INSERT_WORDS] ?? "已插入";
+      return mt(INSERT_WORDS[first as keyof typeof INSERT_WORDS] ?? msg("Inserted"));
     case "remove":
-      return first === "columns" ? "已删除所选列" : "已删除所选行";
+      return first === "columns"
+        ? mt(msg("Selected columns deleted"))
+        : mt(msg("Selected rows deleted"));
     case "sort":
-      return first === "descending" ? "已降序排序" : "已升序排序";
+      return first === "descending" ? mt(msg("Sorted descending")) : mt(msg("Sorted ascending"));
     case "filter":
-      return "已切换筛选";
+      return mt(msg("Filter toggled"));
     case "chart":
-      return "已插入图表";
+      return mt(msg("Chart inserted"));
     case "freeze":
-      return first === "none" ? "已取消冻结" : "已冻结";
+      return first === "none" ? mt(msg("Unfrozen")) : mt(msg("Frozen"));
     case "clearFormatting":
-      return "已清除格式";
+      return mt(msg("Formatting cleared"));
     case "table":
-      return first ? "已设为表格" : "已取消表格样式";
+      return first ? mt(msg("Set as table")) : mt(msg("Table style removed"));
     case "checkbox":
-      return "已插入复选框";
+      return mt(msg("Checkbox inserted"));
     case "gridlines":
-      return first ? "已隐藏网格线" : "已显示网格线";
+      return first ? mt(msg("Gridlines hidden")) : mt(msg("Gridlines shown"));
     case "group":
       return args[1] === "ungroup"
-        ? "已取消组合"
+        ? mt(msg("Ungrouped"))
         : args[1] === "toggle"
-          ? "已收起或展开"
-          : "已组合";
+          ? mt(msg("Collapsed or expanded"))
+          : mt(msg("Grouped"));
     case "askMoss":
-      return "已交给 Moss";
+      return mt(msg("Handed to Moss"));
     default:
       return null;
   }
@@ -305,7 +320,7 @@ function shouldTakeFocusOnOpen(root: HTMLElement): boolean {
 }
 
 function safeName(title: string, extension: string) {
-  return `${title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu, "-").trim() || "电子表格"}.${extension}`;
+  return `${title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu, "-").trim() || mt(msg("Spreadsheet"))}.${extension}`;
 }
 const rangeOf = (s: Selection) => ({
   row: [s.r0, s.r1] as [number, number],
@@ -443,6 +458,8 @@ export function SheetEditor(props: {
   loading?: boolean;
   mossWorkingLabel?: string | null;
 }) {
+  const gt = useGT();
+
   const readOnly = props.readOnly ?? false;
   applyEngineUiFont();
   const engine = useRef<EngineApi | null>(null);
@@ -450,7 +467,7 @@ export function SheetEditor(props: {
   const fileInput = useRef<HTMLInputElement>(null);
   const { resolvedTheme } = useTheme();
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"xlsx" | "csv" | "import" | null>(null);
   // The engine owns live cells; it is seeded once per mount (the host remounts on import).
   const seeded = useMemo(() => computeWorkbookFormulas(props.workbook), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [live, setLive] = useState<SheetWorkbook>(seeded);
@@ -766,7 +783,7 @@ export function SheetEditor(props: {
       try {
         props.onChange(workbook);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "无法保存这次修改。");
+        setError(cause instanceof Error ? cause.message : gt("Couldn’t save this change."));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -782,11 +799,11 @@ export function SheetEditor(props: {
           if (cause.refusal !== "nothingToChange") setError(refusalText(cause));
           return null;
         }
-        setError(cause instanceof Error ? cause.message : "这次修改没有完成。");
+        setError(cause instanceof Error ? cause.message : gt("This change didn’t finish."));
         return null;
       }
     },
-    [current],
+    [current, gt],
   );
   /** Takes the layers (dropdowns, rules, charts…) of an edited workbook and saves. */
   const keepLayers = useCallback(
@@ -1142,7 +1159,7 @@ export function SheetEditor(props: {
       return next;
     });
     showReaderFilter(sheetId, filter);
-    setAnnouncement(filter ? "已筛选" : "已清除筛选");
+    setAnnouncement(filter ? gt("Filtered") : gt("Filter cleared"));
   };
   // A reader's filters come back when the sheet opens.
   useEffect(() => {
@@ -1160,18 +1177,26 @@ export function SheetEditor(props: {
     if (!selection) return;
     const single = selection.r0 === selection.r1 && selection.c0 === selection.c1;
     if (!single) {
-      setAnnouncement(`已选择 ${formatSheetRange(toRange(selection))}`);
+      setAnnouncement(gt("Selected {range}", { range: formatSheetRange(toRange(selection)) }));
       return;
     }
     const cell = byKey.get(cellKey(selection.row, selection.col));
-    const shown =
+    const address = cellAddress(selection.row, selection.col);
+    const value =
       cell?.v === null || cell?.v === undefined || cell.v === ""
-        ? "空"
+        ? null
         : typeof cell.v === "number" && cell.s?.format
           ? formatSheetNumber(cell.s.format, cell.v)
           : String(cell.v);
+    const formula = cell?.f;
     setAnnouncement(
-      `${cellAddress(selection.row, selection.col)}，${shown}${cell?.f ? `，公式 ${cell.f}` : ""}`,
+      value === null
+        ? formula
+          ? gt("{address}, empty, formula {formula}", { address, formula })
+          : gt("{address}, empty", { address })
+        : formula
+          ? gt("{address}, {value}, formula {formula}", { address, value, formula })
+          : gt("{address}, {value}", { address, value }),
     );
     // The words follow the selection; the cells are read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1205,8 +1230,9 @@ export function SheetEditor(props: {
     return figuresOf(values, first && !isDateFormat(first) ? first : undefined);
   }, [selection, byKey]);
   const isBlank = filledRange(activeSheet) === null;
-  const errorText =
+  const errorExplanation =
     typeof activeCell?.v === "string" ? ERROR_EXPLANATIONS[activeCell.v] : undefined;
+  const errorText = errorExplanation ? mt(errorExplanation) : undefined;
 
   const ask = (kind: SheetAskRequest["kind"], text: string) => {
     if (!props.moss) return;
@@ -1227,7 +1253,7 @@ export function SheetEditor(props: {
             .map((cell) => ({
               cell: cellAddress(cell.r, cell.c),
               error: String(cell.v),
-              explanation: ERROR_EXPLANATIONS[String(cell.v)]!,
+              explanation: mt(ERROR_EXPLANATIONS[String(cell.v)]!),
             }))
         : undefined;
     props.moss.onAsk({
@@ -1434,7 +1460,7 @@ export function SheetEditor(props: {
     for (const sheet of next.sheets) layers.current.set(sheet.id, sheetLayersOf(sheet));
     syncConfig(next);
     setGeometry((n) => n + 1);
-    setAnnouncement(group.collapsed ? "已展开" : "已收起");
+    setAnnouncement(group.collapsed ? gt("Expanded") : gt("Collapsed"));
   };
   /** The top left of the cell area within the grid, for marks in the header gutters. */
   const cellsOrigin = (() => {
@@ -1477,7 +1503,7 @@ export function SheetEditor(props: {
       };
     });
     if (!changed) {
-      setError("所选单元格里没有能转换成数字的文字。");
+      setError(gt("The selected cells have no text that can be converted to numbers."));
       return;
     }
     writeSheetBack(
@@ -1651,7 +1677,7 @@ export function SheetEditor(props: {
         const places = match?.[1] ? match[1].length - 1 : 0;
         const want = places + step;
         if (want < 0) {
-          setError("已经是 0 位小数了。");
+          setError(gt("Already at 0 decimal places."));
           return;
         }
         next = match ? pattern.replace(match[0], want ? `0.${"0".repeat(want)}` : "0") : pattern;
@@ -1689,7 +1715,8 @@ export function SheetEditor(props: {
               cell.c >= s.c0 &&
               cell.c <= s.c1,
           );
-          if (filled.length > 1) setError("合并后只保留左上角单元格的内容。");
+          if (filled.length > 1)
+            setError(gt("Only the top-left cell’s content is kept after merging."));
           e.mergeCells([rangeOf(s)], "merge-all", { id: activeRef.current });
         } else e.cancelMerge([rangeOf(s)], { id: activeRef.current });
       }),
@@ -1728,7 +1755,7 @@ export function SheetEditor(props: {
               }
             : tableAround(activeSheet, s.row, s.col);
           if (!around) {
-            setError("先选择要排序的单元格。");
+            setError(gt("Select the cells to sort first."));
             return;
           }
           // A table's header row stays where it is.
@@ -1769,7 +1796,7 @@ export function SheetEditor(props: {
             ? tableAround(activeSheet, s.row, s.col)
             : toRange(s);
         if (!block) {
-          setError("先选择要筛选的表格。");
+          setError(gt("Select the table to filter first."));
           return;
         }
         e.applyOp([
@@ -1786,7 +1813,7 @@ export function SheetEditor(props: {
         const block =
           s.r0 === s.r1 && s.c0 === s.c1 ? tableAround(activeSheet, s.row, s.col) : toRange(s);
         if (!block) {
-          setError("先选择有数据的单元格，再插入图表。");
+          setError(gt("Select cells with data before inserting a chart."));
           return;
         }
         const header = byKey.get(cellKey(block.r0, block.c0 + 1))?.v;
@@ -1797,7 +1824,7 @@ export function SheetEditor(props: {
           {
             kind: "addChart",
             chart: {
-              name: typeof header === "string" && header ? header : "图表",
+              name: typeof header === "string" && header ? header : gt("Chart"),
               caption: "",
               kind,
               cells: {
@@ -1863,7 +1890,7 @@ export function SheetEditor(props: {
         const block =
           s.r0 === s.r1 && s.c0 === s.c1 ? tableAround(activeSheet, s.row, s.col) : toRange(s);
         if (!block) {
-          setError("先选择表格的单元格。");
+          setError(gt("Select a cell in the table first."));
           return;
         }
         const next = edit([
@@ -2127,7 +2154,7 @@ export function SheetEditor(props: {
   // ── Import / export ──────────────────────────────────────────────────────────────────────
   const exportAs = async (format: "xlsx" | "csv") => {
     setError(null);
-    setBusy(format === "xlsx" ? "正在导出 Excel…" : "正在导出 CSV…");
+    setBusy(format);
     try {
       const { workbookToXlsx, workbookSheetToCsv } = await import("./sheetXlsx");
       const workbook = current();
@@ -2150,16 +2177,21 @@ export function SheetEditor(props: {
         );
       }
     } catch (cause) {
-      setError(cause instanceof Error ? `导出失败：${cause.message}` : "导出失败。");
+      setError(
+        cause instanceof Error
+          ? gt("Export failed: {message}", { message: cause.message })
+          : gt("Export failed."),
+      );
     } finally {
       setBusy(null);
     }
   };
   const importFile = async (file: File) => {
     setError(null);
-    setBusy("正在导入…");
+    setBusy("import");
     try {
-      if (file.size > 20 * 1024 * 1024) throw new Error("文件太大，请导入 20 MB 以内的文件。");
+      if (file.size > 20 * 1024 * 1024)
+        throw new Error(gt("The file is too large. Import a file under 20 MB."));
       if (/\.(csv|tsv|txt)$/iu.test(file.name)) {
         // A text file shows how it reads first; it lands from the dialog.
         const text = await file.text();
@@ -2173,11 +2205,15 @@ export function SheetEditor(props: {
       props.onReplace(appendImportedSheets(before, imported));
       toastManager.add({
         type: "success",
-        title: `已导入 ${imported.sheets.length} 张工作表`,
-        actionProps: { children: "撤销导入", onClick: () => props.onReplace(before) },
+        title: gt("Imported {count} sheets", { count: imported.sheets.length }),
+        actionProps: { children: gt("Undo import"), onClick: () => props.onReplace(before) },
       });
     } catch (cause) {
-      setError(cause instanceof Error ? `导入失败：${cause.message}` : "导入失败。");
+      setError(
+        cause instanceof Error
+          ? gt("Import failed: {message}", { message: cause.message })
+          : gt("Import failed."),
+      );
     } finally {
       setBusy(null);
     }
@@ -2194,17 +2230,31 @@ export function SheetEditor(props: {
         type: "success",
         title:
           outcome.updated !== undefined
-            ? `“${target?.name ?? ""}”更新了 ${outcome.updated} 行，新增 ${outcome.added ?? 0} 行`
-            : `已导入 ${outcome.rowCount} 行到“${target?.name ?? plan.sheetName}”`,
+            ? gt("“{value}”: {updated} rows updated, {value2} rows added", {
+                value: target?.name ?? "",
+                updated: outcome.updated,
+                value2: outcome.added ?? 0,
+              })
+            : gt("Imported {rowCount} rows into “{value}”", {
+                rowCount: outcome.rowCount,
+                value: target?.name ?? plan.sheetName,
+              }),
         ...(outcome.unmatched.length
           ? {
-              description: `${outcome.unmatched.map((name) => `“${name}”`).join("、")} 在这张表里没有对应的列，没有导入。`,
+              description: gt(
+                "{value} has no matching column in this sheet. Nothing was imported.",
+                { value: outcome.unmatched.map((name) => `“${name}”`).join("、") },
+              ),
             }
           : {}),
-        actionProps: { children: "撤销导入", onClick: () => props.onReplace(before) },
+        actionProps: { children: gt("Undo import"), onClick: () => props.onReplace(before) },
       });
     } catch (cause) {
-      setError(cause instanceof Error ? `导入失败：${cause.message}` : "导入失败。");
+      setError(
+        cause instanceof Error
+          ? gt("Import failed: {message}", { message: cause.message })
+          : gt("Import failed."),
+      );
       setImporting(null);
     }
   };
@@ -2214,7 +2264,10 @@ export function SheetEditor(props: {
     const sheet = live.sheets.find((s) => s.id === id);
     if (!sheet || sheet.name === name) return null;
     const next = edit([{ kind: "renameSheet", sheet: sheet.name, name }]);
-    if (!next) return "这个名称不能用：可能已有同名工作表，或含有 \\ / ? * [ ] :。";
+    if (!next)
+      return gt(
+        "This name can’t be used. A sheet with the same name may already exist, or it contains \\ / ? * [ ] :.",
+      );
     setError(null);
     api()?.setSheetName(name, { id });
     // Formulas on every sheet that name it follow.
@@ -2228,9 +2281,9 @@ export function SheetEditor(props: {
     const workbook = current();
     const sheet = workbook.sheets.find((s) => s.id === id);
     if (!sheet) return;
-    let name = `${sheet.name} 副本`;
+    let name = gt("{name} copy", { name: sheet.name });
     for (let n = 2; workbook.sheets.some((s) => s.name.toLowerCase() === name.toLowerCase()); n++)
-      name = `${sheet.name} 副本 ${n}`;
+      name = gt("{name} copy {n}", { name: sheet.name, n });
     const copyId = `sheet${Date.now().toString(36)}`;
     // The copy's charts are new charts; one that drew from this sheet draws from the copy.
     const fixed: Sheet = {
@@ -2280,8 +2333,8 @@ export function SheetEditor(props: {
   const addSheet = () => {
     const workbook = current();
     let n = workbook.sheets.length + 1;
-    while (workbook.sheets.some((s) => s.name === `工作表${n}`)) n += 1;
-    const next = edit([{ kind: "addSheet", name: `工作表${n}` }]);
+    while (workbook.sheets.some((s) => s.name === gt("Sheet{n}", { n }))) n += 1;
+    const next = edit([{ kind: "addSheet", name: gt("Sheet{n}", { n }) }]);
     if (next) props.onReplace(next);
   };
 
@@ -2408,8 +2461,8 @@ export function SheetEditor(props: {
             <IconButton
               size="icon-xs"
               variant="chrome"
-              label="导入和下载"
-              tooltip="导入和下载"
+              label={gt("Import and download")}
+              tooltip={gt("Import and download")}
               tooltipSide="bottom"
               className={cn(DOCK_HEADER_ICON_BUTTON_CLASS, "text-muted-foreground")}
             >
@@ -2422,22 +2475,24 @@ export function SheetEditor(props: {
           {readOnly ? null : (
             <>
               <MenuItem onClick={() => fileInput.current?.click()}>
-                <FileAddIcon aria-hidden /> 导入 CSV 或 Excel…
+                <FileAddIcon aria-hidden /> <T>Import CSV or Excel…</T>
               </MenuItem>
               <MenuSeparator />
             </>
           )}
-          <MenuGroupLabel>下载</MenuGroupLabel>
+          <MenuGroupLabel>
+            <T>Download</T>
+          </MenuGroupLabel>
           <MenuItem onClick={() => void exportAsRef.current("xlsx")}>
-            <DownloadIcon aria-hidden /> Excel 工作簿（.xlsx）
+            <DownloadIcon aria-hidden /> <T>Excel workbook (.xlsx)</T>
           </MenuItem>
           <MenuItem onClick={() => void exportAsRef.current("csv")}>
-            <DownloadIcon aria-hidden /> 当前工作表（.csv）
+            <DownloadIcon aria-hidden /> <T>Current sheet (.csv)</T>
           </MenuItem>
         </ComposerPickerMenuPopup>
       </Menu>
     ),
-    [readOnly],
+    [readOnly, gt],
   );
 
   // Inside an item, import and download live in the item's "…" menu (title menu caps below).
@@ -2450,12 +2505,12 @@ export function SheetEditor(props: {
       exportItems: [
         {
           id: "xlsx",
-          label: "Excel 工作簿（.xlsx）",
+          label: gt("Excel workbook (.xlsx)"),
           onSelect: () => void exportAsRef.current("xlsx"),
         },
         {
           id: "csv",
-          label: "当前工作表（.csv）",
+          label: gt("Current sheet (.csv)"),
           onSelect: () => void exportAsRef.current("csv"),
         },
       ],
@@ -2474,16 +2529,16 @@ export function SheetEditor(props: {
         ? {}
         : {
             importAction: {
-              label: "导入 CSV 或 Excel…",
+              label: gt("Import CSV or Excel…"),
               onSelect: () => fileInput.current?.click(),
             },
           }),
       languageAction: {
-        label: "区域和时区…",
+        label: gt("Region and time zone…"),
         onSelect: () => setLocaleDialog(true),
       },
     };
-  }, [commenting, commentsOn, onTitleMenuChange, readOnly]);
+  }, [commenting, commentsOn, onTitleMenuChange, readOnly, gt]);
 
   useEffect(() => {
     if (!onTitleMenuChange) return;
@@ -2508,9 +2563,9 @@ export function SheetEditor(props: {
               size="xs"
               variant="ghost"
               disabled={toolState.mossBusy}
-              onClick={() => ask("fix", "修复这些单元格里的错误。")}
+              onClick={() => ask("fix", gt("Fix the errors in these cells."))}
             >
-              <SparklesIcon /> 让 Moss 修复
+              <SparklesIcon /> <T>Ask Moss to fix</T>
             </Button>
           ) : null}
         </span>
@@ -2525,10 +2580,10 @@ export function SheetEditor(props: {
                 aria-pressed={commenting}
                 aria-label={
                   commentThreads.size
-                    ? `评论，${commentThreads.size} 条未解决`
+                    ? gt("Comments, {size} unresolved", { size: commentThreads.size })
                     : commenting
-                      ? "退出评论"
-                      : "评论"
+                      ? gt("Exit comments")
+                      : gt("Comments")
                 }
                 data-testid="sheet-comments"
                 className={cn(
@@ -2546,7 +2601,7 @@ export function SheetEditor(props: {
             {commentThreads.size ? commentThreads.size : null}
           </TooltipTrigger>
           <TooltipPopup side="bottom">
-            <p>{commenting ? "退出评论 (Esc)" : "评论单元格"}</p>
+            <p>{commenting ? gt("Exit comments (Esc)") : gt("Comment on cell")}</p>
           </TooltipPopup>
         </Tooltip>
       ) : null}
@@ -2558,7 +2613,7 @@ export function SheetEditor(props: {
               variant="ghost"
               className="tabular-nums text-muted-foreground"
               data-testid="sheet-zoom"
-              aria-label={`缩放 ${Math.round(zoom * 100)}%`}
+              aria-label={gt("Zoom {value}%", { value: Math.round(zoom * 100) })}
             />
           }
         >
@@ -2567,56 +2622,60 @@ export function SheetEditor(props: {
         <ComposerPickerMenuPopup align="end" className="w-60">
           <MenuGroup>
             <MenuItem closeOnClick={false} onClick={() => setEngineZoom(zoom + 0.1)}>
-              <ZoomInIcon aria-hidden /> 放大
+              <ZoomInIcon aria-hidden /> <T>Zoom in</T>
             </MenuItem>
             <MenuItem closeOnClick={false} onClick={() => setEngineZoom(zoom - 0.1)}>
-              <ZoomOutIcon aria-hidden /> 缩小
+              <ZoomOutIcon aria-hidden /> <T>Zoom out</T>
             </MenuItem>
-            <MenuItem onClick={() => setEngineZoom(1)}>恢复到 100%</MenuItem>
+            <MenuItem onClick={() => setEngineZoom(1)}>
+              <T>Reset to 100%</T>
+            </MenuItem>
           </MenuGroup>
           <MenuSeparator />
           <MenuItem
             onClick={() => setShowFormulas((on) => !on)}
             data-checked={showFormulas ? "" : undefined}
           >
-            {showFormulas ? "隐藏公式" : "显示公式"}
+            {showFormulas ? gt("Hide formulas") : gt("Show formulas")}
           </MenuItem>
           <MenuSub>
-            <MenuSubTrigger>行距（只对你生效）</MenuSubTrigger>
+            <MenuSubTrigger>
+              <T>Row height (only for you)</T>
+            </MenuSubTrigger>
             <ComposerPickerMenuSubPopup className="w-36">
               <MenuItem
                 onClick={() => chooseDensity("comfortable")}
                 data-checked={density === "comfortable" ? "" : undefined}
               >
-                舒适
+                <T>Comfortable</T>
               </MenuItem>
               <MenuItem
                 onClick={() => chooseDensity("compact")}
                 data-checked={density === "compact" ? "" : undefined}
               >
-                紧凑
+                <T>Compact</T>
               </MenuItem>
             </ComposerPickerMenuSubPopup>
           </MenuSub>
           <MenuSeparator />
           <MenuItem disabled={readOnly} onClick={() => api()?.handleUndo()}>
-            <Undo2Icon aria-hidden /> 撤销
+            <Undo2Icon aria-hidden /> <T>Undo</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => api()?.handleRedo()}>
-            <Redo2Icon aria-hidden /> 重做
+            <Redo2Icon aria-hidden /> <T>Redo</T>
           </MenuItem>
           <MenuSeparator />
           <MenuItem onClick={() => pressEngineKey("f")}>
-            <SearchIcon aria-hidden /> 查找
+            <SearchIcon aria-hidden /> <T>Find</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => pressEngineKey("h")}>
-            查找和替换
+            <T>Find and replace</T>
           </MenuItem>
           <MenuItem onClick={() => setKeysOpen(true)}>
-            <KeyboardIcon aria-hidden /> 键盘快捷键
+            <KeyboardIcon aria-hidden /> <T>Keyboard shortcuts</T>
           </MenuItem>
           <MenuItem onClick={() => setLocaleDialog(true)} data-testid="sheet-locale-open">
-            区域和时区…
+            <T>Region and time zone…</T>
           </MenuItem>
         </ComposerPickerMenuPopup>
       </Menu>
@@ -2624,8 +2683,8 @@ export function SheetEditor(props: {
         <IconButton
           size="icon-xs"
           variant="chrome"
-          label="版本历史"
-          tooltip="版本历史"
+          label={gt("Version history")}
+          tooltip={gt("Version history")}
           tooltipSide="bottom"
           aria-pressed={props.history.open}
           data-testid="sheet-history-button"
@@ -2839,7 +2898,7 @@ export function SheetEditor(props: {
         ...settings.current,
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "无法保存这次修改。");
+      setError(cause instanceof Error ? cause.message : gt("Couldn’t save this change."));
     }
   };
   return (
@@ -2850,7 +2909,7 @@ export function SheetEditor(props: {
       data-sheet-theme={resolvedTheme === "dark" ? "dark" : "light"}
       data-sheet-density={density}
       role="region"
-      aria-label={`电子表格：${props.title}`}
+      aria-label={gt("Sheet: {title}", { title: props.title })}
       onPointerDownCapture={(event) => {
         pointer.current = { x: event.clientX, y: event.clientY };
         tabRun.current = null;
@@ -2911,11 +2970,11 @@ export function SheetEditor(props: {
         <Input
           unstyled
           nativeInput
-          aria-label="编辑栏"
+          aria-label={gt("Formula bar")}
           data-testid="sheet-formula-field"
           value={shownInField}
           readOnly={readOnly || !selection}
-          placeholder={readOnly ? "" : "输入 = 开始写公式"}
+          placeholder={readOnly ? "" : gt("Type = to start a formula")}
           onFocus={() => setDraft(shownInField)}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => commitDraft()}
@@ -2946,7 +3005,11 @@ export function SheetEditor(props: {
         />
         {busy ? (
           <span role="status" className="px-2 text-ui-sm text-muted-foreground">
-            {busy}
+            {busy === "xlsx"
+              ? gt("Exporting Excel…")
+              : busy === "csv"
+                ? gt("Exporting CSV…")
+                : gt("Importing…")}
           </span>
         ) : null}
         {error ? (
@@ -2955,7 +3018,7 @@ export function SheetEditor(props: {
             <IconButton
               size="icon-xs"
               variant="ghost"
-              label="关闭提示"
+              label={gt("Dismiss tip")}
               onClick={() => setError(null)}
             >
               <XIcon className="size-3" aria-hidden />
@@ -2971,8 +3034,8 @@ export function SheetEditor(props: {
           data-sheet-reader-filter-strip
         >
           <span className="min-w-0 flex-1 truncate text-muted-foreground">
-            已筛选 {columnName(activeReaderFilter.column)} 列：保留 {activeReaderFilter.keep.length}{" "}
-            个值。只有你看到。
+            <T>Filtered</T> {columnName(activeReaderFilter.column)} <T>Column: keep</T>{" "}
+            {activeReaderFilter.keep.length} <T>values. Only you can see this.</T>
           </span>
           <Button
             size="xs"
@@ -2984,10 +3047,10 @@ export function SheetEditor(props: {
               })
             }
           >
-            修改
+            <T>Edit</T>
           </Button>
           <Button size="xs" variant="ghost" onClick={() => setReaderFilter(activeSheet.id, null)}>
-            清除筛选
+            <T>Clear filters</T>
           </Button>
         </div>
       ) : null}
@@ -3075,15 +3138,15 @@ export function SheetEditor(props: {
                         )}
                       >
                         <SparklesIcon className="size-3" aria-hidden />
-                        <span>{props.mossWorkingLabel ?? "Moss · 正在思考..."}</span>
+                        <span>{props.mossWorkingLabel ?? gt("Moss · Thinking...")}</span>
                       </span>
                     </div>
                   );
                 })()
               : null}
-            {props.loading || busy === "正在导入…" ? (
+            {props.loading || busy === "import" ? (
               <div
-                aria-label="表格载入中"
+                aria-label={gt("Loading sheet")}
                 data-testid="sheet-shimmer"
                 className="pointer-events-none absolute inset-0 grid grid-cols-6 gap-px bg-background/90 p-3 backdrop-blur-[1px]"
               >
@@ -3143,13 +3206,15 @@ export function SheetEditor(props: {
                       {props.moss ? (
                         <SpaceToolbarButton
                           icon={SparklesIcon}
-                          label="让 Moss 修改这个图表"
-                          onClick={() => ask("chart", `修改图表“${chart.name}”：`)}
+                          label={gt("Ask Moss to edit this chart")}
+                          onClick={() =>
+                            ask("chart", gt("Edit the chart “{name}”: ", { name: chart.name }))
+                          }
                         />
                       ) : null}
                       <SpaceToolbarButton
                         icon={TrashCanIcon}
-                        label="删除图表"
+                        label={gt("Delete chart")}
                         shortcut="Delete"
                         onClick={() => deleteChart(chart.id)}
                         testId="sheet-chart-delete"
@@ -3258,7 +3323,7 @@ export function SheetEditor(props: {
               setPicker(null);
             }}
           >
-            清除
+            <T>Clear</T>
           </MenuItem>
         </ComposerPickerMenuPopup>
       </Menu>
@@ -3274,15 +3339,17 @@ export function SheetEditor(props: {
           className="w-60"
           data-sheet-cell-menu
         >
-          <MenuItem onClick={() => copyCells(false)}>复制</MenuItem>
+          <MenuItem onClick={() => copyCells(false)}>
+            <T>Copy</T>
+          </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => copyCells(true)}>
-            剪切
+            <T>Cut</T>
           </MenuItem>
           <MenuItem disabled={readOnly || !clipboard.current} onClick={() => pasteCells(false)}>
-            粘贴
+            <T>Paste</T>
           </MenuItem>
           <MenuItem disabled={readOnly || !clipboard.current} onClick={() => pasteCells(true)}>
-            只粘贴值
+            <T>Paste values only</T>
           </MenuItem>
           <MenuSeparator />
           <MenuItem
@@ -3299,55 +3366,57 @@ export function SheetEditor(props: {
               )
             }
           >
-            清除内容
+            <T>Clear contents</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={actions.clearFormatting}>
-            清除格式
+            <T>Clear formatting</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={convertTextToNumbers}>
-            把文字转换成数字
+            <T>Convert text to numbers</T>
           </MenuItem>
           {inDropdown ? (
             <MenuItem disabled={readOnly} onClick={removeDropdowns}>
-              删除下拉列表
+              <T>Remove dropdown</T>
             </MenuItem>
           ) : null}
           <MenuItem disabled={readOnly} onClick={fitColumnsToText}>
-            列宽适应内容
+            <T>Fit column width to content</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => setSizeDialog("column")}>
-            设置列宽…
+            <T>Set column width…</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => setSizeDialog("row")}>
-            设置行高…
+            <T>Set row height…</T>
           </MenuItem>
           <MenuSeparator />
           <MenuItem disabled={readOnly} onClick={() => actions.insert("rowAbove")}>
-            在上方插入行
+            <T>Insert row above</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => actions.insert("rowBelow")}>
-            在下方插入行
+            <T>Insert row below</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => actions.insert("columnLeft")}>
-            在左侧插入列
+            <T>Insert column left</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => actions.insert("columnRight")}>
-            在右侧插入列
+            <T>Insert column right</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => actions.remove("rows")}>
-            删除所选行
+            <T>Delete selected rows</T>
           </MenuItem>
           <MenuItem disabled={readOnly} onClick={() => actions.remove("columns")}>
-            删除所选列
+            <T>Delete selected columns</T>
           </MenuItem>
           <MenuSeparator />
           <MenuItem
             disabled={readOnly || (!toolState.isMerged && !toolState.canMerge)}
             onClick={() => actions.merge(!toolState.isMerged)}
           >
-            {toolState.isMerged ? "取消合并" : "合并单元格"}
+            {toolState.isMerged ? gt("Unmerge") : gt("Merge cells")}
           </MenuItem>
-          <MenuItem onClick={() => setRulesOpen(true)}>条件格式…</MenuItem>
+          <MenuItem onClick={() => setRulesOpen(true)}>
+            <T>Conditional formatting…</T>
+          </MenuItem>
           {readOnly && selection ? (
             <MenuItem
               data-testid="sheet-reader-filter-open"
@@ -3363,7 +3432,7 @@ export function SheetEditor(props: {
                 setReaderDialog({ block, column });
               }}
             >
-              筛选这一列…
+              <T>Filter this column…</T>
             </MenuItem>
           ) : null}
           {props.onCellHistory && selection ? (
@@ -3377,17 +3446,21 @@ export function SheetEditor(props: {
                 })
               }
             >
-              查看编辑历史
+              <T>View edit history</T>
             </MenuItem>
           ) : null}
           {toolState.rowGroup ? (
             <MenuItem disabled={readOnly} onClick={() => actions.group("row", "toggle")}>
-              {toolState.rowGroup.collapsed ? "展开这组行" : "收起这组行"}
+              {toolState.rowGroup.collapsed
+                ? gt("Expand this row group")
+                : gt("Collapse this row group")}
             </MenuItem>
           ) : null}
           {toolState.columnGroup ? (
             <MenuItem disabled={readOnly} onClick={() => actions.group("column", "toggle")}>
-              {toolState.columnGroup.collapsed ? "展开这组列" : "收起这组列"}
+              {toolState.columnGroup.collapsed
+                ? gt("Expand this column group")
+                : gt("Collapse this column group")}
             </MenuItem>
           ) : null}
           {commentsOn ? (
@@ -3402,8 +3475,8 @@ export function SheetEditor(props: {
                 <PageCommentIcon aria-hidden />
                 {selection &&
                 commentThreads.has(`${activeSheet.id}|${selection.row}:${selection.col}`)
-                  ? "打开评论"
-                  : "评论"}
+                  ? gt("Open comments")
+                  : gt("Comments")}
               </MenuItem>
             </>
           ) : null}
@@ -3411,7 +3484,7 @@ export function SheetEditor(props: {
             <>
               <MenuSeparator />
               <MenuItem disabled={readOnly || props.moss.busy} onClick={() => ask("change", "")}>
-                <SparklesIcon aria-hidden /> 让 Moss 处理这些单元格
+                <SparklesIcon aria-hidden /> <T>Ask Moss to work on these cells</T>
               </MenuItem>
             </>
           ) : null}
@@ -3457,9 +3530,11 @@ export function SheetEditor(props: {
       <Dialog open={keysOpen} onOpenChange={setKeysOpen}>
         <DialogPopup className="max-w-md" showCloseButton>
           <div className="flex flex-col gap-3 p-5" data-sheet-keys>
-            <DialogTitle>键盘快捷键</DialogTitle>
+            <DialogTitle>
+              <T>Keyboard shortcuts</T>
+            </DialogTitle>
             <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-ui-sm">
-              {SHORTCUTS.map(([what, keys]) => (
+              {shortcuts().map(([what, keys]) => (
                 <div key={what} className="contents">
                   <dt className="text-muted-foreground">{what}</dt>
                   <dd className="text-right tabular-nums">{keys}</dd>
@@ -3486,22 +3561,24 @@ export function SheetEditor(props: {
                 );
               }}
             >
-              <DialogTitle>描述一个格式</DialogTitle>
+              <DialogTitle>
+                <T>Describe a format</T>
+              </DialogTitle>
               <Input
                 size="sm"
                 autoFocus
-                aria-label="想要的格式"
-                placeholder="比如：显示成万元，保留一位小数"
+                aria-label={gt("Format you want")}
+                placeholder={gt("For example: show in 10,000s, one decimal place")}
                 value={formatAsk}
                 onChange={(event) => setFormatAsk(event.target.value)}
                 onKeyDown={(event) => event.stopPropagation()}
               />
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={() => setFormatAsk(null)}>
-                  取消
+                  <T>Cancel</T>
                 </Button>
                 <Button type="submit" disabled={!formatAsk.trim()}>
-                  交给 Moss
+                  <T>Hand to Moss</T>
                 </Button>
               </div>
             </form>
@@ -3517,7 +3594,10 @@ export function SheetEditor(props: {
             const same = activeReaderFilter && activeReaderFilter.column === readerDialog.column;
             return (
               <SheetReaderFilterDialog
-                columnLabel={`${columnName(readerDialog.column)} 列${heading ? `（${heading}）` : ""}`}
+                columnLabel={gt("{value} column {value2}", {
+                  value: columnName(readerDialog.column),
+                  value2: heading ? `（${heading}）` : "",
+                })}
                 values={values}
                 keep={same && activeReaderFilter ? activeReaderFilter.keep : values}
                 onCancel={() => setReaderDialog(null)}
@@ -3574,12 +3654,14 @@ export function SheetEditor(props: {
         // is a canvas.
         <table
           className="sr-only"
-          aria-label={`${activeSheet.name}：所选单元格附近`}
+          aria-label={gt("{name}: near the selected cells", { name: activeSheet.name })}
           data-sheet-reader-table
         >
           <thead>
             <tr>
-              <th scope="col">行</th>
+              <th scope="col">
+                <T>Row</T>
+              </th>
               {Array.from({ length: 10 }, (_, j) => Math.max(0, selection.col - 4) + j).map((c) => (
                 <th key={c} scope="col">
                   {columnName(c)}
@@ -3603,8 +3685,8 @@ export function SheetEditor(props: {
                     return (
                       <td key={c}>
                         {shown}
-                        {cell?.f ? `（公式 ${cell.f}）` : ""}
-                        {r === selection.row && c === selection.col ? "（选中）" : ""}
+                        {cell?.f ? gt("(formula {f})", { f: cell.f }) : ""}
+                        {r === selection.row && c === selection.col ? gt("(selected)") : ""}
                       </td>
                     );
                   },
@@ -3696,20 +3778,26 @@ export function SheetEditor(props: {
 function refusalText(cause: SheetEditRefusal): string {
   switch (cause.refusal) {
     case "notAnOption":
-      return `${cause.address ?? "有的单元格"}里的内容不是下拉菜单的选项。`;
+      return cause.address
+        ? mt(
+            msg("The content in {value} isn’t one of the dropdown options.", {
+              value: cause.address,
+            }),
+          )
+        : mt(msg("The content in some cells isn’t one of the dropdown options."));
     case "wouldSplitMerge":
     case "insideAMergedRange":
-      return "选区里有合并的单元格，先取消合并。";
+      return mt(msg("The selection contains merged cells. Unmerge them first."));
     case "mergeHasContent":
-      return "合并区域里不止一个单元格有内容。";
+      return mt(msg("More than one cell in the merged area has content."));
     case "sheetNameTaken":
-      return "已经有同名的工作表。";
+      return mt(msg("A sheet with this name already exists."));
     case "onlySheet":
-      return "这是唯一的工作表，不能删除。";
+      return mt(msg("This is the only sheet and can’t be deleted."));
     case "outsideTheSheet":
-      return "选区超出了工作表。";
+      return mt(msg("The selection extends beyond the sheet."));
     default:
-      return "这次修改没有完成。";
+      return mt(msg("This change didn’t finish."));
   }
 }
 
@@ -3720,11 +3808,13 @@ function SizeDialog(props: {
   onApply: (pixels: number) => void;
   onCancel: () => void;
 }) {
+  const gt = useGT();
+
   const [text, setText] = useState(String(Math.round(props.current)));
   const pixels = Number(text);
   const max = props.axis === "column" ? 2000 : 800;
   const ok = Number.isInteger(pixels) && pixels >= 10 && pixels <= max;
-  const label = props.axis === "column" ? "列宽" : "行高";
+
   return (
     <Dialog open onOpenChange={(open) => !open && props.onCancel()}>
       <DialogPopup className="max-w-xs" showCloseButton>
@@ -3736,30 +3826,36 @@ function SizeDialog(props: {
             if (ok) props.onApply(pixels);
           }}
         >
-          <DialogTitle>设置{label}</DialogTitle>
+          <DialogTitle>
+            {props.axis === "column" ? <T>Set column width</T> : <T>Set row height</T>}
+          </DialogTitle>
           <label className="flex items-center gap-2 text-ui">
             <Input
               size="sm"
               autoFocus
               inputMode="numeric"
-              aria-label={`${label}（像素）`}
+              aria-label={
+                props.axis === "column" ? gt("Column width (pixels)") : gt("Row height (pixels)")
+              }
               aria-invalid={!ok}
               value={text}
               className="w-24"
               onChange={(event) => setText(event.target.value.replace(/[^0-9]/gu, ""))}
               onKeyDown={(event) => event.stopPropagation()}
             />
-            像素
+            <T>Pixels</T>
           </label>
           {ok ? null : (
-            <p className="text-ui-sm text-destructive">请输入 10 到 {max} 之间的整数。</p>
+            <p className="text-ui-sm text-destructive">
+              {gt("Enter a whole number from 10 to {max}.", { max })}
+            </p>
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={props.onCancel}>
-              取消
+              <T>Cancel</T>
             </Button>
             <Button type="submit" disabled={!ok}>
-              确定
+              <T>OK</T>
             </Button>
           </div>
         </form>
@@ -3773,7 +3869,9 @@ function DropdownDialog(props: {
   onOpenChange: (open: boolean) => void;
   onMake: (labels: string[]) => void;
 }) {
-  const [text, setText] = useState("待办\n进行中\n完成");
+  const gt = useGT();
+
+  const [text, setText] = useState(() => [gt("To do"), gt("In progress"), gt("Done")].join("\n"));
   const labels = [
     ...new Set(
       text
@@ -3795,13 +3893,17 @@ function DropdownDialog(props: {
             props.onOpenChange(false);
           }}
         >
-          <DialogTitle>添加下拉菜单</DialogTitle>
+          <DialogTitle>
+            <T>Add dropdown</T>
+          </DialogTitle>
           <p className="text-ui-sm text-muted-foreground">
-            每行一个选项。所选单元格和下面 10 行都会用这个下拉菜单。
+            <T>
+              One option per line. The selected cells and the 10 rows below will use this dropdown.
+            </T>
           </p>
           <Textarea
             size="sm"
-            aria-label="下拉菜单选项"
+            aria-label={gt("Dropdown options")}
             value={text}
             rows={5}
             onChange={(event) => setText(event.target.value)}
@@ -3809,10 +3911,10 @@ function DropdownDialog(props: {
           />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => props.onOpenChange(false)}>
-              取消
+              <T>Cancel</T>
             </Button>
             <Button type="submit" disabled={!labels.length}>
-              添加
+              <T>Add</T>
             </Button>
           </div>
         </form>

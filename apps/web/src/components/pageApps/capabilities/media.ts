@@ -7,6 +7,8 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const METHODS = new Set(["listModels", "generateImage", "generateVideo", "getJob"]);
 
@@ -14,8 +16,8 @@ export const mediaShellPlugin: PageAppShellPlugin = {
   name: "media",
   consent: "standing",
   modes: ["full", "embed"],
-  label: "媒体生成",
-  purpose: "允许此应用页生成图片和视频并消耗账户额度",
+  label: m(msg("Media generation")),
+  purpose: m(msg("Lets this app page generate images and videos, using your account credits.")),
   rateLimit: { burst: 4, perMinute: 15 },
   call: (ctx, method, args) => {
     if (!METHODS.has(method)) {

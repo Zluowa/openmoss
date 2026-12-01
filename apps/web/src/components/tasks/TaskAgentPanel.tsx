@@ -30,6 +30,8 @@ import {
 } from "./tasks.logic";
 import { useOpenChat } from "./useOpenChat";
 import { useTaskAgentActions, useTaskAgentThread } from "./useTaskAgent";
+import { T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const APPROVAL_ASK: Record<PendingApproval["requestKind"], string> = {
   command: "wants to run a command",
@@ -101,7 +103,7 @@ export function TaskAgentPanel({
         <>
           <TaskWell>
             {headline(
-              status.kind === "running" ? `${agentName} is working on it` : "Starting…",
+              status.kind === "running" ? `${agentName} is working on it` : m(msg("Starting…")),
               "shimmer",
             )}
             {recentActivity.map((entry) => (
@@ -118,10 +120,12 @@ export function TaskAgentPanel({
                 interrupts whatever turn is active. */}
             {status.kind === "running" ? (
               <TaskPillButton disabled={isStopping} onClick={() => void stop()}>
-                Stop
+                <T>Stop</T>
               </TaskPillButton>
             ) : null}
-            <TaskPillButton onClick={openChat}>Open chat</TaskPillButton>
+            <TaskPillButton onClick={openChat}>
+              <T>Open chat</T>
+            </TaskPillButton>
           </TaskActionRow>
         </>
       ) : null}
@@ -146,7 +150,7 @@ export function TaskAgentPanel({
           </TaskWell>
           <TaskActionRow>
             <TaskTextAction onClick={openChat} className="mr-auto">
-              More choices
+              <T>More choices</T>
             </TaskTextAction>
             <TaskPillButton
               disabled={respondingKey === approval.requestId}
@@ -159,7 +163,7 @@ export function TaskAgentPanel({
                 )
               }
             >
-              Deny
+              <T>Deny</T>
             </TaskPillButton>
             <TaskActionButton
               disabled={respondingKey === approval.requestId}
@@ -172,7 +176,7 @@ export function TaskAgentPanel({
                 )
               }
             >
-              Allow
+              <T>Allow</T>
             </TaskActionButton>
           </TaskActionRow>
         </>
@@ -182,7 +186,9 @@ export function TaskAgentPanel({
         <>
           <TaskWell>{headline(`${agentName} asked you a question`)}</TaskWell>
           <TaskActionRow>
-            <TaskActionButton onClick={openChat}>Answer in the chat</TaskActionButton>
+            <TaskActionButton onClick={openChat}>
+              <T>Answer in the chat</T>
+            </TaskActionButton>
           </TaskActionRow>
         </>
       ) : null}
@@ -191,7 +197,9 @@ export function TaskAgentPanel({
         <>
           <TaskWell>{headline(`${agentName} is waiting for your OK`)}</TaskWell>
           <TaskActionRow>
-            <TaskActionButton onClick={openChat}>Open chat</TaskActionButton>
+            <TaskActionButton onClick={openChat}>
+              <T>Open chat</T>
+            </TaskActionButton>
           </TaskActionRow>
         </>
       ) : null}
@@ -199,7 +207,10 @@ export function TaskAgentPanel({
       {status.kind === "review" ? (
         <>
           <TaskWell>
-            {headline(formatAgentActivity(status, summary) ?? "Finished", "text-muted-foreground")}
+            {headline(
+              formatAgentActivity(status, summary) ?? m(msg("Finished")),
+              "text-muted-foreground",
+            )}
             {latestReply ? (
               <div className="max-h-72 overflow-y-auto">
                 <ChatMarkdown
@@ -211,8 +222,12 @@ export function TaskAgentPanel({
             ) : null}
           </TaskWell>
           <TaskActionRow>
-            <TaskPillButton onClick={openChat}>Open chat</TaskPillButton>
-            <TaskActionButton onClick={markDone}>Mark as done</TaskActionButton>
+            <TaskPillButton onClick={openChat}>
+              <T>Open chat</T>
+            </TaskPillButton>
+            <TaskActionButton onClick={markDone}>
+              <T>Mark as done</T>
+            </TaskActionButton>
           </TaskActionRow>
         </>
       ) : null}
@@ -226,8 +241,12 @@ export function TaskAgentPanel({
             ) : null}
           </TaskWell>
           <TaskActionRow>
-            <TaskPillButton onClick={openChat}>Open chat</TaskPillButton>
-            <TaskPillButton onClick={markDone}>Mark as done</TaskPillButton>
+            <TaskPillButton onClick={openChat}>
+              <T>Open chat</T>
+            </TaskPillButton>
+            <TaskPillButton onClick={markDone}>
+              <T>Mark as done</T>
+            </TaskPillButton>
           </TaskActionRow>
         </>
       ) : null}

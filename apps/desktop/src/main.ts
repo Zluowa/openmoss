@@ -88,7 +88,6 @@ import type {
   DesktopRealtimeVoiceOverlayCommand,
   DesktopRealtimeVoiceOverlayHandoff,
   DesktopTheme,
-  DesktopUiLocale,
   ContextMenuIconKey,
   ContextMenuShortcutKey,
   DesktopUpdateActionResult,
@@ -406,8 +405,12 @@ import {
   reduceDesktopUpdateStateOnUpdateAvailable,
 } from "./updateMachine";
 import {
-  translateNativeAppSnapMessage,
+  desktopText,
+  getDesktopLocale,
+  isNativeMenuLocale,
+  setDesktopLocale,
   translateNativeMenuLabel,
+  type LocalizedText,
   type NativeMenuLocale,
 } from "./nativeMenuLocalization";
 import {
@@ -942,7 +945,7 @@ let restoreStdIoCapture: (() => void) | null = null;
 let unreadBackgroundNotificationCount = 0;
 const desktopNotificationRetainer = createDesktopNotificationRetainer<Notification>();
 let browserPerfInterval: ReturnType<typeof setInterval> | null = null;
-let desktopUiLocale: NativeMenuLocale = readPersistedDesktopUiLocale();
+setDesktopLocale(readPersistedDesktopUiLocale());
 let desktopPreferences: DesktopPreferences = readDesktopPreferences(
   DESKTOP_PREFERENCES_PATH,
   process.platform,
@@ -950,9 +953,9 @@ let desktopPreferences: DesktopPreferences = readDesktopPreferences(
 let latestTrayRunningTaskCount = 0;
 let desktopTray: DesktopTrayController | null = null;
 const desktopUiLocalePersistence = new DesktopUiLocalePersistenceCoordinator({
-  initialLocale: desktopUiLocale,
+  initialLocale: getDesktopLocale(),
   onDisplayLocaleChange: (locale) => {
-    desktopUiLocale = locale;
+    setDesktopLocale(locale);
     configureApplicationMenu();
     desktopTray?.setLocale(locale);
   },
@@ -2059,14 +2062,49 @@ async function rejectUnverifiableDesktopMigrationBundle(error: unknown): Promise
   writeDesktopLogHeader(`migration bundle source check failed message=${message}`);
   await dialog.showMessageBox({
     type: "error",
-    title: nativeText("Moss could not verify its server build", "Moss 无法验证它的服务器构建"),
-    message: nativeText(
-      "The migration source could not be checked safely.",
-      "无法安全地检查迁移代码。",
-    ),
-    detail: nativeText(
-      `${message}\n\nRebuild with bun run build:desktop before starting Moss. The database was not opened.`,
-      `${message}\n\n请先运行 bun run build:desktop 重新构建，再启动 Moss。数据库没有被打开。`,
+    title: desktopText({
+      en: "Moss could not verify its server build",
+      "zh-CN": "Moss 无法验证它的服务器构建",
+      ja: "Moss がサーバービルドを検証できませんでした",
+      ko: "Moss가 서버 빌드를 확인하지 못했습니다",
+      de: "Moss konnte seinen Server-Build nicht überprüfen",
+      fr: "Moss n’a pas pu vérifier sa version du serveur",
+      es: "Moss no pudo verificar su compilación del servidor",
+      "pt-BR": "O Moss não conseguiu verificar o build do servidor",
+      ru: "Moss не удалось проверить сборку сервера",
+      pl: "Moss nie może zweryfikować kompilacji serwera",
+      sv: "Moss kunde inte verifiera sitt serverbygge",
+    }),
+    message: desktopText({
+      en: "The migration source could not be checked safely.",
+      "zh-CN": "无法安全地检查迁移代码。",
+      ja: "移行コードを安全に確認できませんでした。",
+      ko: "마이그레이션 코드를 안전하게 확인할 수 없습니다.",
+      de: "Der Migrationscode konnte nicht sicher geprüft werden.",
+      fr: "Le code de migration n’a pas pu être vérifié en toute sécurité.",
+      es: "No se pudo comprobar de forma segura el código de migración.",
+      "pt-BR": "Não foi possível verificar o código de migração com segurança.",
+      ru: "Не удалось безопасно проверить код миграции.",
+      pl: "Nie udało się bezpiecznie sprawdzić kodu migracji.",
+      sv: "Migreringskoden kunde inte kontrolleras på ett säkert sätt.",
+    }),
+    detail: desktopText(
+      {
+        en: "{message}\n\nRebuild with bun run build:desktop before starting Moss. The database was not opened.",
+        "zh-CN":
+          "{message}\n\n请先运行 bun run build:desktop 重新构建，再启动 Moss。数据库没有被打开。",
+        ja: "{message}\n\nMoss を起動する前に bun run build:desktop で再ビルドしてください。データベースは開かれていません。",
+        ko: "{message}\n\nMoss를 시작하기 전에 bun run build:desktop으로 다시 빌드하세요. 데이터베이스는 열리지 않았습니다.",
+        de: "{message}\n\nBaue Moss mit bun run build:desktop neu, bevor du es startest. Die Datenbank wurde nicht geöffnet.",
+        fr: "{message}\n\nRecompilez avec bun run build:desktop avant de démarrer Moss. La base de données n’a pas été ouverte.",
+        es: "{message}\n\nVuelve a compilar con bun run build:desktop antes de iniciar Moss. La base de datos no se abrió.",
+        "pt-BR":
+          "{message}\n\nRecompile com bun run build:desktop antes de iniciar o Moss. O banco de dados não foi aberto.",
+        ru: "{message}\n\nПересоберите приложение командой bun run build:desktop, прежде чем запускать Moss. База данных не открывалась.",
+        pl: "{message}\n\nPrzed uruchomieniem Moss przebuduj go poleceniem bun run build:desktop. Baza danych nie została otwarta.",
+        sv: "{message}\n\nBygg om med bun run build:desktop innan du startar Moss. Databasen öppnades inte.",
+      },
+      { message },
     ),
     buttons: nativeDialogButtons(["Quit"]),
     defaultId: 0,
@@ -2084,16 +2122,49 @@ async function rejectDesktopMigrationBundleMismatch(
   );
   await dialog.showMessageBox({
     type: "error",
-    title: nativeText("Moss's server build is stale", "Moss 的服务器构建已过期"),
-    message: nativeText(
-      "The built migration code does not match this checkout.",
-      "已构建的迁移代码与当前检出不一致。",
-    ),
-    detail: nativeText(
-      `Expected ${mismatch.expectedDigest}, but the desktop bundle contains ` +
-        `${mismatch.actualDigest}.\n\nRebuild with bun run build:desktop before starting Moss. The database was not opened.`,
-      `预期为 ${mismatch.expectedDigest}，但桌面包中是 ${mismatch.actualDigest}。\n\n` +
-        "请先运行 bun run build:desktop 重新构建，再启动 Moss。数据库没有被打开。",
+    title: desktopText({
+      en: "Moss's server build is stale",
+      "zh-CN": "Moss 的服务器构建已过期",
+      ja: "Moss のサーバービルドが古くなっています",
+      ko: "Moss 서버 빌드가 오래되었습니다",
+      de: "Der Server-Build von Moss ist veraltet",
+      fr: "La version du serveur de Moss est obsolète",
+      es: "La compilación del servidor de Moss está desactualizada",
+      "pt-BR": "O build do servidor do Moss está desatualizado",
+      ru: "Сборка сервера Moss устарела",
+      pl: "Kompilacja serwera Moss jest nieaktualna",
+      sv: "Moss serverbygge är inaktuellt",
+    }),
+    message: desktopText({
+      en: "The built migration code does not match this checkout.",
+      "zh-CN": "已构建的迁移代码与当前检出不一致。",
+      ja: "ビルド済みの移行コードがこのチェックアウトと一致しません。",
+      ko: "빌드된 마이그레이션 코드가 현재 체크아웃과 일치하지 않습니다.",
+      de: "Der gebaute Migrationscode passt nicht zu diesem Checkout.",
+      fr: "Le code de migration compilé ne correspond pas à cette copie de travail.",
+      es: "El código de migración compilado no coincide con esta copia de trabajo.",
+      "pt-BR": "O código de migração compilado não corresponde a este checkout.",
+      ru: "Собранный код миграций не совпадает с текущей рабочей копией.",
+      pl: "Zbudowany kod migracji nie pasuje do tej kopii roboczej.",
+      sv: "Den byggda migreringskoden matchar inte den här utcheckningen.",
+    }),
+    detail: desktopText(
+      {
+        en: "Expected {expected}, but the desktop bundle contains {actual}.\n\nRebuild with bun run build:desktop before starting Moss. The database was not opened.",
+        "zh-CN":
+          "预期为 {expected}，但桌面包中是 {actual}。\n\n请先运行 bun run build:desktop 重新构建，再启动 Moss。数据库没有被打开。",
+        ja: "{expected} のはずが、デスクトップバンドルには {actual} が含まれています。\n\nMoss を起動する前に bun run build:desktop で再ビルドしてください。データベースは開かれていません。",
+        ko: "{expected}이(가) 필요하지만 데스크톱 번들에는 {actual}이(가) 들어 있습니다.\n\nMoss를 시작하기 전에 bun run build:desktop으로 다시 빌드하세요. 데이터베이스는 열리지 않았습니다.",
+        de: "Erwartet wurde {expected}, aber das Desktop-Bundle enthält {actual}.\n\nBaue Moss mit bun run build:desktop neu, bevor du es startest. Die Datenbank wurde nicht geöffnet.",
+        fr: "{expected} était attendu, mais le paquet de bureau contient {actual}.\n\nRecompilez avec bun run build:desktop avant de démarrer Moss. La base de données n’a pas été ouverte.",
+        es: "Se esperaba {expected}, pero el paquete de escritorio contiene {actual}.\n\nVuelve a compilar con bun run build:desktop antes de iniciar Moss. La base de datos no se abrió.",
+        "pt-BR":
+          "Era esperado {expected}, mas o pacote do desktop contém {actual}.\n\nRecompile com bun run build:desktop antes de iniciar o Moss. O banco de dados não foi aberto.",
+        ru: "Ожидалось {expected}, но в пакете приложения находится {actual}.\n\nПересоберите приложение командой bun run build:desktop, прежде чем запускать Moss. База данных не открывалась.",
+        pl: "Oczekiwano {expected}, ale pakiet aplikacji zawiera {actual}.\n\nPrzed uruchomieniem Moss przebuduj go poleceniem bun run build:desktop. Baza danych nie została otwarta.",
+        sv: "Förväntade {expected}, men skrivbordspaketet innehåller {actual}.\n\nBygg om med bun run build:desktop innan du startar Moss. Databasen öppnades inte.",
+      },
+      { expected: mismatch.expectedDigest, actual: mismatch.actualDigest },
     ),
     buttons: nativeDialogButtons(["Quit"]),
     defaultId: 0,
@@ -2129,7 +2200,7 @@ function isDesktopMigrationRecoveryPending(): boolean {
 /** Joins user-facing options as "a, b or c". */
 function formatRecoveryOptionList(options: ReadonlyArray<string>): string {
   if (options.length <= 1) return options[0] ?? "";
-  return `${options.slice(0, -1).join(nativeText(", ", "、"))}${nativeText(" or ", " 或 ")}${options[options.length - 1]}`;
+  return `${options.slice(0, -1).join(desktopText({ en: ", ", "zh-CN": "、", ja: "、", ko: ", ", de: ", ", fr: ", ", es: ", ", "pt-BR": ", ", ru: ", ", pl: ", ", sv: ", " }))}${desktopText({ en: " or ", "zh-CN": " 或 ", ja: "、または", ko: " 또는 ", de: " oder ", fr: " ou ", es: " o ", "pt-BR": " ou ", ru: " или ", pl: " lub ", sv: " eller " })}${options[options.length - 1]}`;
 }
 
 async function handleDesktopMigrationRecovery(): Promise<DesktopMigrationRecoveryOutcome> {
@@ -2157,25 +2228,55 @@ async function handleDesktopMigrationRecovery(): Promise<DesktopMigrationRecover
         restoreFailed
           ? {
               label: "Try restore again",
-              detail: nativeText("retry the verified backup restore", "重试恢复已验证的备份"),
+              detail: desktopText({
+                en: "retry the verified backup restore",
+                "zh-CN": "重试恢复已验证的备份",
+                ja: "検証済みバックアップの復元を再試行する",
+                ko: "검증된 백업 복원 다시 시도",
+                de: "die überprüfte Sicherung erneut wiederherstellen",
+                fr: "réessayer de restaurer la sauvegarde vérifiée",
+                es: "volver a intentar restaurar la copia verificada",
+                "pt-BR": "tentar restaurar novamente o backup verificado",
+                ru: "повторить восстановление из проверенной копии",
+                pl: "ponowić przywracanie zweryfikowanej kopii",
+                sv: "försöka återställa den verifierade säkerhetskopian igen",
+              }),
               decision: "restore",
             }
           : {
               label: "Restore backup and restart",
-              detail: nativeText(
-                "restore the verified pre-migration backup and restart",
-                "恢复迁移前已验证的备份并重启",
-              ),
+              detail: desktopText({
+                en: "restore the verified pre-migration backup and restart",
+                "zh-CN": "恢复迁移前已验证的备份并重启",
+                ja: "移行前の検証済みバックアップを復元して再起動する",
+                ko: "마이그레이션 전 검증된 백업을 복원하고 재시작",
+                de: "die überprüfte Sicherung von vor der Migration wiederherstellen und neu starten",
+                fr: "restaurer la sauvegarde vérifiée d’avant la migration et redémarrer",
+                es: "restaurar la copia verificada previa a la migración y reiniciar",
+                "pt-BR": "restaurar o backup verificado de antes da migração e reiniciar",
+                ru: "восстановить проверенную копию, сделанную до миграции, и перезапустить",
+                pl: "przywrócić zweryfikowaną kopię sprzed migracji i uruchomić ponownie",
+                sv: "återställa den verifierade säkerhetskopian från före migreringen och starta om",
+              }),
               decision: "restore",
             },
       ];
       if (canInstallUpdate) {
         choices.push({
           label: "Update Moss and restart",
-          detail: nativeText(
-            "install the newest Moss release, which may already contain the fix",
-            "安装最新的 Moss 版本（可能已包含修复）",
-          ),
+          detail: desktopText({
+            en: "install the newest Moss release, which may already contain the fix",
+            "zh-CN": "安装最新的 Moss 版本（可能已包含修复）",
+            ja: "修正が含まれている可能性がある最新の Moss をインストールする",
+            ko: "수정 사항이 포함되었을 수 있는 최신 Moss 설치",
+            de: "die neueste Moss-Version installieren, die den Fehler vielleicht schon behebt",
+            fr: "installer la dernière version de Moss, qui contient peut-être déjà le correctif",
+            es: "instalar la versión más reciente de Moss, que quizá ya incluya la solución",
+            "pt-BR": "instalar a versão mais recente do Moss, que talvez já traga a correção",
+            ru: "установить новейшую версию Moss, в которой ошибка, возможно, уже исправлена",
+            pl: "zainstalować najnowszą wersję Moss, która może już zawierać poprawkę",
+            sv: "installera den senaste versionen av Moss, som kanske redan innehåller korrigeringen",
+          }),
           decision: "install-update",
         });
       }
@@ -2183,17 +2284,50 @@ async function handleDesktopMigrationRecovery(): Promise<DesktopMigrationRecover
         choices.push({
           label: "Download latest release",
           detail: canInstallUpdate
-            ? nativeText("download that release in a browser", "在浏览器中下载该版本")
-            : nativeText(
-                "download the latest Moss release in a browser",
-                "在浏览器中下载最新的 Moss 版本",
-              ),
+            ? desktopText({
+                en: "download that release in a browser",
+                "zh-CN": "在浏览器中下载该版本",
+                ja: "そのバージョンをブラウザでダウンロードする",
+                ko: "브라우저에서 해당 버전 다운로드",
+                de: "diese Version im Browser herunterladen",
+                fr: "télécharger cette version dans un navigateur",
+                es: "descargar esa versión en un navegador",
+                "pt-BR": "baixar essa versão no navegador",
+                ru: "скачать эту версию в браузере",
+                pl: "pobrać tę wersję w przeglądarce",
+                sv: "ladda ned den versionen i en webbläsare",
+              })
+            : desktopText({
+                en: "download the latest Moss release in a browser",
+                "zh-CN": "在浏览器中下载最新的 Moss 版本",
+                ja: "最新の Moss をブラウザでダウンロードする",
+                ko: "브라우저에서 최신 Moss 다운로드",
+                de: "die neueste Moss-Version im Browser herunterladen",
+                fr: "télécharger la dernière version de Moss dans un navigateur",
+                es: "descargar la versión más reciente de Moss en un navegador",
+                "pt-BR": "baixar a versão mais recente do Moss no navegador",
+                ru: "скачать последнюю версию Moss в браузере",
+                pl: "pobrać najnowszą wersję Moss w przeglądarce",
+                sv: "ladda ned den senaste versionen av Moss i en webbläsare",
+              }),
           decision: "open-release-page",
         });
       }
       choices.push({
         label: "Quit",
-        detail: nativeText("quit without opening the database", "退出，不打开数据库"),
+        detail: desktopText({
+          en: "quit without opening the database",
+          "zh-CN": "退出，不打开数据库",
+          ja: "データベースを開かずに終了する",
+          ko: "데이터베이스를 열지 않고 종료",
+          de: "beenden, ohne die Datenbank zu öffnen",
+          fr: "quitter sans ouvrir la base de données",
+          es: "salir sin abrir la base de datos",
+          "pt-BR": "sair sem abrir o banco de dados",
+          ru: "выйти, не открывая базу данных",
+          pl: "zakończyć bez otwierania bazy danych",
+          sv: "avsluta utan att öppna databasen",
+        }),
         decision: "quit",
       });
 
@@ -2202,29 +2336,90 @@ async function handleDesktopMigrationRecovery(): Promise<DesktopMigrationRecover
         type: previousFailure === null ? "warning" : "error",
         title:
           previousFailure === null
-            ? nativeText("Moss needs to recover its database", "Moss 需要恢复数据库")
+            ? desktopText({
+                en: "Moss needs to recover its database",
+                "zh-CN": "Moss 需要恢复数据库",
+                ja: "Moss はデータベースを復旧する必要があります",
+                ko: "Moss에서 데이터베이스를 복구해야 합니다",
+                de: "Moss muss seine Datenbank wiederherstellen",
+                fr: "Moss doit récupérer sa base de données",
+                es: "Moss necesita recuperar su base de datos",
+                "pt-BR": "O Moss precisa recuperar o banco de dados",
+                ru: "Moss нужно восстановить базу данных",
+                pl: "Moss musi odzyskać bazę danych",
+                sv: "Moss behöver återställa sin databas",
+              })
             : restoreFailed
-              ? nativeText("Migration recovery failed", "迁移恢复失败")
-              : nativeText("Moss could not update itself", "Moss 无法自行更新"),
+              ? desktopText({
+                  en: "Migration recovery failed",
+                  "zh-CN": "迁移恢复失败",
+                  ja: "移行の復旧に失敗しました",
+                  ko: "마이그레이션 복구에 실패했습니다",
+                  de: "Wiederherstellung der Migration fehlgeschlagen",
+                  fr: "Échec de la récupération de la migration",
+                  es: "Falló la recuperación de la migración",
+                  "pt-BR": "Falha na recuperação da migração",
+                  ru: "Не удалось восстановить миграцию",
+                  pl: "Odzyskiwanie migracji nie powiodło się",
+                  sv: "Återställningen av migreringen misslyckades",
+                })
+              : desktopText({
+                  en: "Moss could not update itself",
+                  "zh-CN": "Moss 无法自行更新",
+                  ja: "Moss をアップデートできませんでした",
+                  ko: "Moss를 업데이트하지 못했습니다",
+                  de: "Moss konnte sich nicht aktualisieren",
+                  fr: "Moss n’a pas pu se mettre à jour",
+                  es: "Moss no pudo actualizarse",
+                  "pt-BR": "O Moss não conseguiu se atualizar",
+                  ru: "Moss не удалось обновиться",
+                  pl: "Moss nie może się zaktualizować",
+                  sv: "Moss kunde inte uppdatera sig själv",
+                }),
         message:
           previousFailure === null
-            ? nativeText(
-                "Moss stopped a database migration before it could finish safely.",
-                "Moss 在数据库迁移安全完成前停止了它。",
-              )
+            ? desktopText({
+                en: "Moss stopped a database migration before it could finish safely.",
+                "zh-CN": "Moss 在数据库迁移安全完成前停止了它。",
+                ja: "データベースの移行が安全に完了する前に、Moss が移行を停止しました。",
+                ko: "데이터베이스 마이그레이션이 안전하게 끝나기 전에 Moss가 중지했습니다.",
+                de: "Moss hat eine Datenbankmigration angehalten, bevor sie sicher abgeschlossen war.",
+                fr: "Moss a arrêté une migration de la base de données avant qu’elle ne se termine en toute sécurité.",
+                es: "Moss detuvo una migración de la base de datos antes de que terminara de forma segura.",
+                "pt-BR":
+                  "O Moss interrompeu uma migração do banco de dados antes que ela terminasse com segurança.",
+                ru: "Moss остановил миграцию базы данных до её безопасного завершения.",
+                pl: "Moss zatrzymał migrację bazy danych, zanim bezpiecznie się zakończyła.",
+                sv: "Moss stoppade en databasmigrering innan den hann slutföras säkert.",
+              })
             : restoreFailed
-              ? nativeText(
-                  "The saved database backup could not be restored.",
-                  "无法恢复已保存的数据库备份。",
-                )
-              : nativeText(
-                  "The newest Moss release could not be installed.",
-                  "无法安装最新的 Moss 版本。",
-                ),
-        detail: `${previousFailure === null ? "" : `${previousFailure.message}\n\n`}${nativeText(
-          `You can ${options}. No provider or chat process will start until recovery succeeds.`,
-          `你可以${options}。恢复成功前，不会启动任何服务商或对话进程。`,
-        )}`,
+              ? desktopText({
+                  en: "The saved database backup could not be restored.",
+                  "zh-CN": "无法恢复已保存的数据库备份。",
+                  ja: "保存済みのデータベースバックアップを復元できませんでした。",
+                  ko: "저장된 데이터베이스 백업을 복원할 수 없습니다.",
+                  de: "Die gespeicherte Datenbanksicherung konnte nicht wiederhergestellt werden.",
+                  fr: "La sauvegarde enregistrée de la base de données n’a pas pu être restaurée.",
+                  es: "No se pudo restaurar la copia de seguridad guardada de la base de datos.",
+                  "pt-BR": "Não foi possível restaurar o backup salvo do banco de dados.",
+                  ru: "Не удалось восстановить сохранённую копию базы данных.",
+                  pl: "Nie udało się przywrócić zapisanej kopii bazy danych.",
+                  sv: "Den sparade säkerhetskopian av databasen kunde inte återställas.",
+                })
+              : desktopText({
+                  en: "The newest Moss release could not be installed.",
+                  "zh-CN": "无法安装最新的 Moss 版本。",
+                  ja: "最新の Moss をインストールできませんでした。",
+                  ko: "최신 Moss를 설치할 수 없습니다.",
+                  de: "Die neueste Moss-Version konnte nicht installiert werden.",
+                  fr: "La dernière version de Moss n’a pas pu être installée.",
+                  es: "No se pudo instalar la versión más reciente de Moss.",
+                  "pt-BR": "Não foi possível instalar a versão mais recente do Moss.",
+                  ru: "Не удалось установить последнюю версию Moss.",
+                  pl: "Nie udało się zainstalować najnowszej wersji Moss.",
+                  sv: "Den senaste versionen av Moss kunde inte installeras.",
+                }),
+        detail: `${previousFailure === null ? "" : `${previousFailure.message}\n\n`}${desktopText({ en: "You can {options}. No provider or chat process will start until recovery succeeds.", "zh-CN": "你可以{options}。恢复成功前，不会启动任何服务商或对话进程。", ja: "{options}ことができます。復旧が完了するまで、プロバイダーやチャットのプロセスは起動しません。", ko: "{options} 중에서 선택할 수 있습니다. 복구가 완료될 때까지 제공자나 채팅 프로세스는 시작되지 않습니다.", de: "Du kannst {options}. Bis die Wiederherstellung gelingt, startet kein Anbieter- oder Chat-Prozess.", fr: "Vous pouvez {options}. Aucun processus de fournisseur ou de conversation ne démarrera avant la fin de la récupération.", es: "Puedes {options}. No se iniciará ningún proceso de proveedor ni de chat hasta que la recuperación termine.", "pt-BR": "Você pode {options}. Nenhum processo de provedor ou de conversa será iniciado até a recuperação terminar.", ru: "Вы можете {options}. Пока восстановление не завершится, процессы провайдеров и чатов не запустятся.", pl: "Możesz {options}. Dopóki odzyskiwanie się nie powiedzie, nie uruchomi się żaden proces dostawcy ani czatu.", sv: "Du kan {options}. Inga leverantörs- eller chattprocesser startar förrän återställningen har lyckats." }, { options })}`,
         buttons: nativeDialogButtons(choices.map((choice) => choice.label)),
         defaultId: 0,
         cancelId: choices.length - 1,
@@ -2509,7 +2704,20 @@ let servedStaticRootCache: ServedStaticRoot | null = null;
 let staticSnapshotProgressWindow: BrowserWindow | null = null;
 const staticSnapshotProgress = createStaticSnapshotProgressTracker({
   openWindow: openStaticSnapshotProgressWindow,
-  finishingHeading: () => nativeText("Starting Moss…", "正在启动 Moss…"),
+  finishingHeading: () =>
+    desktopText({
+      en: "Starting Moss…",
+      "zh-CN": "正在启动 Moss…",
+      ja: "Moss を起動しています…",
+      ko: "Moss 시작 중…",
+      de: "Moss wird gestartet…",
+      fr: "Démarrage de Moss…",
+      es: "Iniciando Moss…",
+      "pt-BR": "Iniciando o Moss…",
+      ru: "Запуск Moss…",
+      pl: "Uruchamianie Moss…",
+      sv: "Startar Moss…",
+    }),
 });
 
 // Serving static assets straight out of app.asar is vulnerable to the archive
@@ -2621,8 +2829,20 @@ function handleFatalStartupError(stage: string, error: unknown): void {
   if (!isQuitting) {
     isQuitting = true;
     dialog.showErrorBox(
-      nativeText("Moss failed to start", "Moss 启动失败"),
-      `${nativeText("Stage", "阶段")}: ${stage}\n${message}${detail}`,
+      desktopText({
+        en: "Moss failed to start",
+        "zh-CN": "Moss 启动失败",
+        ja: "Moss を起動できませんでした",
+        ko: "Moss를 시작하지 못했습니다",
+        de: "Moss konnte nicht gestartet werden",
+        fr: "Moss n’a pas pu démarrer",
+        es: "Moss no pudo iniciarse",
+        "pt-BR": "O Moss não conseguiu iniciar",
+        ru: "Не удалось запустить Moss",
+        pl: "Nie udało się uruchomić Moss",
+        sv: "Moss kunde inte starta",
+      }),
+      `${desktopText({ en: "Stage", "zh-CN": "阶段", ja: "段階", ko: "단계", de: "Phase", fr: "Étape", es: "Etapa", "pt-BR": "Etapa", ru: "Этап", pl: "Etap", sv: "Steg" })}: ${stage}\n${message}${detail}`,
     );
   }
   requestGracefulAppQuit(`fatal startup (${stage})`);
@@ -2808,7 +3028,7 @@ function adjustWindowZoomFromMenu(multiplier: number): void {
 function readPersistedDesktopUiLocale(): NativeMenuLocale {
   try {
     const locale = FS.readFileSync(DESKTOP_UI_LOCALE_PATH, "utf8").trim();
-    if (locale === "en" || locale === "zh-CN") return locale;
+    if (isNativeMenuLocale(locale)) return locale;
   } catch (error) {
     if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
       console.warn("[desktop] Could not read the saved UI locale; using Simplified Chinese.");
@@ -2822,18 +3042,14 @@ async function persistDesktopUiLocale(locale: NativeMenuLocale): Promise<void> {
   await FS.promises.writeFile(DESKTOP_UI_LOCALE_PATH, `${locale}\n`, "utf8");
 }
 
-function nativeText(english: string, chinese: string): string {
-  return desktopUiLocale === "zh-CN" ? chinese : english;
-}
-
 function nativeDialogButtons(labels: readonly string[]): string[] {
-  return labels.map((label) => translateNativeMenuLabel(label, desktopUiLocale));
+  return labels.map((label) => translateNativeMenuLabel(label, getDesktopLocale()));
 }
 
 function localizeNativeMenu(menu: Menu): void {
   for (const item of menu.items) {
     if (item.label) {
-      item.label = translateNativeMenuLabel(item.label, desktopUiLocale);
+      item.label = translateNativeMenuLabel(item.label, getDesktopLocale());
     }
     if (item.submenu) {
       localizeNativeMenu(item.submenu);
@@ -2849,19 +3065,66 @@ function buildLocalizedNativeMenu(template: readonly MenuItemConstructorOptions[
   return menu;
 }
 
+const AUTO_UPDATE_DISABLED_REASONS: Readonly<Record<string, LocalizedText>> = {
+  "Automatic updates are not available because no update feed is configured.": {
+    en: "Automatic updates are not available because no update feed is configured.",
+    "zh-CN": "自动更新不可用，因为尚未配置更新源。",
+    ja: "更新元が設定されていないため、自動アップデートは利用できません。",
+    ko: "업데이트 피드가 설정되지 않아 자동 업데이트를 사용할 수 없습니다.",
+    de: "Automatische Updates sind nicht verfügbar, weil keine Update-Quelle eingerichtet ist.",
+    fr: "Les mises à jour automatiques ne sont pas disponibles, car aucune source de mise à jour n’est configurée.",
+    es: "Las actualizaciones automáticas no están disponibles porque no hay ninguna fuente de actualizaciones configurada.",
+    "pt-BR":
+      "As atualizações automáticas não estão disponíveis porque nenhuma fonte de atualização foi configurada.",
+    ru: "Автоматические обновления недоступны: источник обновлений не настроен.",
+    pl: "Automatyczne aktualizacje są niedostępne, ponieważ nie skonfigurowano źródła aktualizacji.",
+    sv: "Automatiska uppdateringar är inte tillgängliga eftersom ingen uppdateringskälla är konfigurerad.",
+  },
+  "Automatic updates are only available in packaged production builds.": {
+    en: "Automatic updates are only available in packaged production builds.",
+    "zh-CN": "自动更新仅适用于已打包的正式版本。",
+    ja: "自動アップデートはパッケージ化された正式版でのみ利用できます。",
+    ko: "자동 업데이트는 패키징된 정식 빌드에서만 사용할 수 있습니다.",
+    de: "Automatische Updates gibt es nur in gepackten Release-Builds.",
+    fr: "Les mises à jour automatiques ne sont disponibles que dans les versions de production empaquetées.",
+    es: "Las actualizaciones automáticas solo están disponibles en compilaciones de producción empaquetadas.",
+    "pt-BR": "As atualizações automáticas só estão disponíveis em builds de produção empacotados.",
+    ru: "Автоматические обновления доступны только в собранных релизных версиях.",
+    pl: "Automatyczne aktualizacje są dostępne tylko w spakowanych wersjach produkcyjnych.",
+    sv: "Automatiska uppdateringar finns bara i paketerade produktionsversioner.",
+  },
+  "Automatic updates are disabled by the MOSS_DISABLE_AUTO_UPDATE setting.": {
+    en: "Automatic updates are disabled by the MOSS_DISABLE_AUTO_UPDATE setting.",
+    "zh-CN": "MOSS_DISABLE_AUTO_UPDATE 设置已禁用自动更新。",
+    ja: "MOSS_DISABLE_AUTO_UPDATE の設定により、自動アップデートは無効になっています。",
+    ko: "MOSS_DISABLE_AUTO_UPDATE 설정으로 자동 업데이트가 꺼져 있습니다.",
+    de: "Automatische Updates sind durch die Einstellung MOSS_DISABLE_AUTO_UPDATE deaktiviert.",
+    fr: "Les mises à jour automatiques sont désactivées par le réglage MOSS_DISABLE_AUTO_UPDATE.",
+    es: "Las actualizaciones automáticas están desactivadas por el ajuste MOSS_DISABLE_AUTO_UPDATE.",
+    "pt-BR":
+      "As atualizações automáticas estão desativadas pela configuração MOSS_DISABLE_AUTO_UPDATE.",
+    ru: "Автоматические обновления отключены параметром MOSS_DISABLE_AUTO_UPDATE.",
+    pl: "Automatyczne aktualizacje są wyłączone przez ustawienie MOSS_DISABLE_AUTO_UPDATE.",
+    sv: "Automatiska uppdateringar är avstängda av inställningen MOSS_DISABLE_AUTO_UPDATE.",
+  },
+  "Automatic updates on Linux require running the AppImage build.": {
+    en: "Automatic updates on Linux require running the AppImage build.",
+    "zh-CN": "Linux 上的自动更新需要运行 AppImage 版本。",
+    ja: "Linux で自動アップデートを使うには AppImage 版を実行する必要があります。",
+    ko: "Linux에서 자동 업데이트를 사용하려면 AppImage 빌드를 실행해야 합니다.",
+    de: "Für automatische Updates unter Linux muss die AppImage-Version laufen.",
+    fr: "Sous Linux, les mises à jour automatiques nécessitent la version AppImage.",
+    es: "En Linux, las actualizaciones automáticas requieren ejecutar la versión AppImage.",
+    "pt-BR": "No Linux, as atualizações automáticas exigem a versão AppImage.",
+    ru: "В Linux автоматические обновления работают только в версии AppImage.",
+    pl: "W systemie Linux automatyczne aktualizacje wymagają uruchomienia wersji AppImage.",
+    sv: "På Linux kräver automatiska uppdateringar att AppImage-versionen körs.",
+  },
+};
+
 function localizeAutoUpdateDisabledReason(reason: string): string {
-  if (desktopUiLocale !== "zh-CN") return reason;
-  const messages: Readonly<Record<string, string>> = {
-    "Automatic updates are not available because no update feed is configured.":
-      "自动更新不可用，因为尚未配置更新源。",
-    "Automatic updates are only available in packaged production builds.":
-      "自动更新仅适用于已打包的正式版本。",
-    "Automatic updates are disabled by the MOSS_DISABLE_AUTO_UPDATE setting.":
-      "MOSS_DISABLE_AUTO_UPDATE 设置已禁用自动更新。",
-    "Automatic updates on Linux require running the AppImage build.":
-      "Linux 上的自动更新需要运行 AppImage 版本。",
-  };
-  return messages[reason] ?? reason;
+  const text = AUTO_UPDATE_DISABLED_REASONS[reason];
+  return text ? desktopText(text) : reason;
 }
 
 // A configured app-update.yml (or the mock-updates flag) is the prerequisite for any
@@ -2889,10 +3152,48 @@ function handleCheckForUpdatesMenuClick(): void {
     console.info("[desktop-updater] Manual update check requested, but updates are disabled.");
     void dialog.showMessageBox({
       type: "info",
-      title: nativeText("Updates unavailable", "更新不可用"),
-      message: nativeText("Automatic updates are not available right now.", "自动更新当前不可用。"),
+      title: desktopText({
+        en: "Updates unavailable",
+        "zh-CN": "更新不可用",
+        ja: "アップデートは利用できません",
+        ko: "업데이트를 사용할 수 없음",
+        de: "Updates nicht verfügbar",
+        fr: "Mises à jour indisponibles",
+        es: "Actualizaciones no disponibles",
+        "pt-BR": "Atualizações indisponíveis",
+        ru: "Обновления недоступны",
+        pl: "Aktualizacje niedostępne",
+        sv: "Uppdateringar är inte tillgängliga",
+      }),
+      message: desktopText({
+        en: "Automatic updates are not available right now.",
+        "zh-CN": "自动更新当前不可用。",
+        ja: "現在、自動アップデートは利用できません。",
+        ko: "지금은 자동 업데이트를 사용할 수 없습니다.",
+        de: "Automatische Updates sind gerade nicht verfügbar.",
+        fr: "Les mises à jour automatiques ne sont pas disponibles pour le moment.",
+        es: "Las actualizaciones automáticas no están disponibles en este momento.",
+        "pt-BR": "As atualizações automáticas não estão disponíveis no momento.",
+        ru: "Автоматические обновления сейчас недоступны.",
+        pl: "Automatyczne aktualizacje są teraz niedostępne.",
+        sv: "Automatiska uppdateringar är inte tillgängliga just nu.",
+      }),
       detail: localizeAutoUpdateDisabledReason(disabledReason),
-      buttons: [nativeText("OK", "好")],
+      buttons: [
+        desktopText({
+          en: "OK",
+          "zh-CN": "好",
+          ja: "OK",
+          ko: "확인",
+          de: "OK",
+          fr: "OK",
+          es: "Aceptar",
+          "pt-BR": "OK",
+          ru: "ОК",
+          pl: "OK",
+          sv: "OK",
+        }),
+      ],
     });
     return;
   }
@@ -2909,12 +3210,50 @@ async function checkForUpdatesFromMenu(): Promise<void> {
   if (updateState.status === "up-to-date") {
     void dialog.showMessageBox({
       type: "info",
-      title: nativeText("You're up to date!", "已是最新版本"),
-      message: nativeText(
-        `Moss ${updateState.currentVersion} is currently the newest version available.`,
-        `Moss ${updateState.currentVersion} 已是当前可用的最新版本。`,
+      title: desktopText({
+        en: "You're up to date!",
+        "zh-CN": "已是最新版本",
+        ja: "最新の状態です",
+        ko: "최신 버전입니다",
+        de: "Moss ist auf dem neuesten Stand",
+        fr: "Vous êtes à jour",
+        es: "Ya tienes la última versión",
+        "pt-BR": "Você está atualizado",
+        ru: "Установлена последняя версия",
+        pl: "Masz najnowszą wersję",
+        sv: "Moss är uppdaterat",
+      }),
+      message: desktopText(
+        {
+          en: "Moss {version} is currently the newest version available.",
+          "zh-CN": "Moss {version} 已是当前可用的最新版本。",
+          ja: "Moss {version} は現在入手できる最新バージョンです。",
+          ko: "Moss {version}이(가) 현재 사용 가능한 최신 버전입니다.",
+          de: "Moss {version} ist die neueste verfügbare Version.",
+          fr: "Moss {version} est actuellement la version la plus récente.",
+          es: "Moss {version} es la versión más reciente disponible.",
+          "pt-BR": "O Moss {version} é a versão mais recente disponível.",
+          ru: "Moss {version} — это последняя доступная версия.",
+          pl: "Moss {version} to obecnie najnowsza dostępna wersja.",
+          sv: "Moss {version} är den senaste tillgängliga versionen.",
+        },
+        { version: updateState.currentVersion },
       ),
-      buttons: [nativeText("OK", "好")],
+      buttons: [
+        desktopText({
+          en: "OK",
+          "zh-CN": "好",
+          ja: "OK",
+          ko: "확인",
+          de: "OK",
+          fr: "OK",
+          es: "Aceptar",
+          "pt-BR": "OK",
+          ru: "ОК",
+          pl: "OK",
+          sv: "OK",
+        }),
+      ],
     });
   } else if (updateState.status === "available" && updateState.manualDownloadUrl) {
     const downloadUrl = updateState.manualDownloadUrl;
@@ -2922,13 +3261,77 @@ async function checkForUpdatesFromMenu(): Promise<void> {
     void dialog
       .showMessageBox({
         type: "info",
-        title: nativeText("Update found", "发现更新"),
-        message: nativeText(`Moss ${version} is available`, `Moss ${version} 已发布`),
-        detail: nativeText(
-          "Download the new version from the Moss website and replace this app. Your chats and settings stay.",
-          "请从 Moss 官网下载新版本并替换当前应用，对话和设置都会保留。",
+        title: desktopText({
+          en: "Update found",
+          "zh-CN": "发现更新",
+          ja: "アップデートが見つかりました",
+          ko: "업데이트 발견",
+          de: "Update gefunden",
+          fr: "Mise à jour trouvée",
+          es: "Actualización encontrada",
+          "pt-BR": "Atualização encontrada",
+          ru: "Найдено обновление",
+          pl: "Znaleziono aktualizację",
+          sv: "Uppdatering hittades",
+        }),
+        message: desktopText(
+          {
+            en: "Moss {version} is available",
+            "zh-CN": "Moss {version} 已发布",
+            ja: "Moss {version} が公開されています",
+            ko: "Moss {version}을(를) 사용할 수 있습니다",
+            de: "Moss {version} ist verfügbar",
+            fr: "Moss {version} est disponible",
+            es: "Moss {version} está disponible",
+            "pt-BR": "O Moss {version} está disponível",
+            ru: "Доступна версия Moss {version}",
+            pl: "Dostępna jest wersja Moss {version}",
+            sv: "Moss {version} finns tillgängligt",
+          },
+          { version },
         ),
-        buttons: [nativeText("Go to download", "前往下载"), nativeText("Later", "稍后")],
+        detail: desktopText({
+          en: "Download the new version from the Moss website and replace this app. Your chats and settings stay.",
+          "zh-CN": "请从 Moss 官网下载新版本并替换当前应用，对话和设置都会保留。",
+          ja: "Moss の Web サイトから新しいバージョンをダウンロードし、このアプリと置き換えてください。チャットと設定はそのまま残ります。",
+          ko: "Moss 웹사이트에서 새 버전을 다운로드해 이 앱을 교체하세요. 채팅과 설정은 그대로 유지됩니다.",
+          de: "Lade die neue Version von der Moss-Website herunter und ersetze diese App. Deine Chats und Einstellungen bleiben erhalten.",
+          fr: "Téléchargez la nouvelle version sur le site de Moss et remplacez cette app. Vos conversations et réglages sont conservés.",
+          es: "Descarga la nueva versión desde el sitio web de Moss y reemplaza esta app. Tus chats y ajustes se conservan.",
+          "pt-BR":
+            "Baixe a nova versão no site do Moss e substitua este app. Suas conversas e configurações são mantidas.",
+          ru: "Скачайте новую версию с сайта Moss и замените ею это приложение. Чаты и настройки сохранятся.",
+          pl: "Pobierz nową wersję ze strony Moss i zastąp nią tę aplikację. Twoje czaty i ustawienia zostaną zachowane.",
+          sv: "Ladda ned den nya versionen från Moss webbplats och ersätt den här appen. Dina chattar och inställningar finns kvar.",
+        }),
+        buttons: [
+          desktopText({
+            en: "Go to download",
+            "zh-CN": "前往下载",
+            ja: "ダウンロードへ",
+            ko: "다운로드하러 가기",
+            de: "Zum Download",
+            fr: "Aller au téléchargement",
+            es: "Ir a la descarga",
+            "pt-BR": "Ir para o download",
+            ru: "Перейти к загрузке",
+            pl: "Przejdź do pobierania",
+            sv: "Gå till nedladdning",
+          }),
+          desktopText({
+            en: "Later",
+            "zh-CN": "稍后",
+            ja: "後で",
+            ko: "나중에",
+            de: "Später",
+            fr: "Plus tard",
+            es: "Más tarde",
+            "pt-BR": "Depois",
+            ru: "Позже",
+            pl: "Później",
+            sv: "Senare",
+          }),
+        ],
         defaultId: 0,
         cancelId: 1,
       })
@@ -2940,16 +3343,91 @@ async function checkForUpdatesFromMenu(): Promise<void> {
     void dialog
       .showMessageBox({
         type: "info",
-        title: nativeText("Update found", "发现更新"),
-        message: nativeText(
-          version ? `Moss ${version} is available.` : "A Moss update is available.",
-          version ? `发现 Moss ${version} 新版本。` : "发现 Moss 新版本。",
-        ),
-        detail: nativeText(
-          "Click Download update or use the update button in the sidebar to start downloading.",
-          "点击“立即下载”或侧边栏左下角的更新按钮即可开始下载。",
-        ),
-        buttons: [nativeText("Download update", "立即下载"), nativeText("Later", "稍后")],
+        title: desktopText({
+          en: "Update found",
+          "zh-CN": "发现更新",
+          ja: "アップデートが見つかりました",
+          ko: "업데이트 발견",
+          de: "Update gefunden",
+          fr: "Mise à jour trouvée",
+          es: "Actualización encontrada",
+          "pt-BR": "Atualização encontrada",
+          ru: "Найдено обновление",
+          pl: "Znaleziono aktualizację",
+          sv: "Uppdatering hittades",
+        }),
+        message: version
+          ? desktopText(
+              {
+                en: "Moss {version} is available.",
+                "zh-CN": "发现 Moss {version} 新版本。",
+                ja: "Moss {version} が公開されています。",
+                ko: "Moss {version}을(를) 사용할 수 있습니다.",
+                de: "Moss {version} ist verfügbar.",
+                fr: "Moss {version} est disponible.",
+                es: "Moss {version} está disponible.",
+                "pt-BR": "O Moss {version} está disponível.",
+                ru: "Доступна версия Moss {version}.",
+                pl: "Dostępna jest wersja Moss {version}.",
+                sv: "Moss {version} finns tillgängligt.",
+              },
+              { version },
+            )
+          : desktopText({
+              en: "A Moss update is available.",
+              "zh-CN": "发现 Moss 新版本。",
+              ja: "Moss のアップデートがあります。",
+              ko: "Moss 업데이트를 사용할 수 있습니다.",
+              de: "Ein Update für Moss ist verfügbar.",
+              fr: "Une mise à jour de Moss est disponible.",
+              es: "Hay una actualización de Moss disponible.",
+              "pt-BR": "Há uma atualização do Moss disponível.",
+              ru: "Доступно обновление Moss.",
+              pl: "Dostępna jest aktualizacja Moss.",
+              sv: "En uppdatering av Moss finns tillgänglig.",
+            }),
+        detail: desktopText({
+          en: "Click Download update or use the update button in the sidebar to start downloading.",
+          "zh-CN": "点击“立即下载”或侧边栏左下角的更新按钮即可开始下载。",
+          ja: "「アップデートをダウンロード」をクリックするか、サイドバーのアップデートボタンを使うとダウンロードが始まります。",
+          ko: "‘업데이트 다운로드’를 클릭하거나 사이드바의 업데이트 버튼을 사용하면 다운로드가 시작됩니다.",
+          de: "Klicke auf „Update herunterladen“ oder auf die Update-Schaltfläche in der Seitenleiste, um den Download zu starten.",
+          fr: "Cliquez sur « Télécharger la mise à jour » ou utilisez le bouton de mise à jour dans la barre latérale pour lancer le téléchargement.",
+          es: "Haz clic en «Descargar actualización» o usa el botón de actualización de la barra lateral para empezar la descarga.",
+          "pt-BR":
+            "Clique em “Baixar atualização” ou use o botão de atualização na barra lateral para começar o download.",
+          ru: "Нажмите «Скачать обновление» или кнопку обновления на боковой панели, чтобы начать загрузку.",
+          pl: "Kliknij „Pobierz aktualizację” lub użyj przycisku aktualizacji na pasku bocznym, aby rozpocząć pobieranie.",
+          sv: "Klicka på ”Ladda ned uppdatering” eller använd uppdateringsknappen i sidofältet för att börja ladda ned.",
+        }),
+        buttons: [
+          desktopText({
+            en: "Download update",
+            "zh-CN": "立即下载",
+            ja: "アップデートをダウンロード",
+            ko: "업데이트 다운로드",
+            de: "Update herunterladen",
+            fr: "Télécharger la mise à jour",
+            es: "Descargar actualización",
+            "pt-BR": "Baixar atualização",
+            ru: "Скачать обновление",
+            pl: "Pobierz aktualizację",
+            sv: "Ladda ned uppdatering",
+          }),
+          desktopText({
+            en: "Later",
+            "zh-CN": "稍后",
+            ja: "後で",
+            ko: "나중에",
+            de: "Später",
+            fr: "Plus tard",
+            es: "Más tarde",
+            "pt-BR": "Depois",
+            ru: "Позже",
+            pl: "Później",
+            sv: "Senare",
+          }),
+        ],
         defaultId: 0,
         cancelId: 1,
       })
@@ -2959,32 +3437,152 @@ async function checkForUpdatesFromMenu(): Promise<void> {
   } else if (updateState.status === "downloading") {
     void dialog.showMessageBox({
       type: "info",
-      title: nativeText("Update found", "发现更新"),
-      message: nativeText("Moss is downloading the update.", "Moss 正在下载更新。"),
-      buttons: [nativeText("OK", "好")],
+      title: desktopText({
+        en: "Update found",
+        "zh-CN": "发现更新",
+        ja: "アップデートが見つかりました",
+        ko: "업데이트 발견",
+        de: "Update gefunden",
+        fr: "Mise à jour trouvée",
+        es: "Actualización encontrada",
+        "pt-BR": "Atualização encontrada",
+        ru: "Найдено обновление",
+        pl: "Znaleziono aktualizację",
+        sv: "Uppdatering hittades",
+      }),
+      message: desktopText({
+        en: "Moss is downloading the update.",
+        "zh-CN": "Moss 正在下载更新。",
+        ja: "Moss はアップデートをダウンロードしています。",
+        ko: "Moss가 업데이트를 다운로드하고 있습니다.",
+        de: "Moss lädt das Update herunter.",
+        fr: "Moss télécharge la mise à jour.",
+        es: "Moss está descargando la actualización.",
+        "pt-BR": "O Moss está baixando a atualização.",
+        ru: "Moss загружает обновление.",
+        pl: "Moss pobiera aktualizację.",
+        sv: "Moss laddar ned uppdateringen.",
+      }),
+      buttons: [
+        desktopText({
+          en: "OK",
+          "zh-CN": "好",
+          ja: "OK",
+          ko: "확인",
+          de: "OK",
+          fr: "OK",
+          es: "Aceptar",
+          "pt-BR": "OK",
+          ru: "ОК",
+          pl: "OK",
+          sv: "OK",
+        }),
+      ],
     });
   } else if (updateState.status === "downloaded") {
     void dialog.showMessageBox({
       type: "info",
-      title: nativeText("Update ready", "更新已就绪"),
-      message: nativeText(
-        "Click Update in the sidebar when you’re ready to restart and install it.",
-        "准备好重启并安装时，请点击侧边栏中的“更新”。",
-      ),
-      buttons: [nativeText("OK", "好")],
+      title: desktopText({
+        en: "Update ready",
+        "zh-CN": "更新已就绪",
+        ja: "アップデートの準備ができました",
+        ko: "업데이트 준비 완료",
+        de: "Update bereit",
+        fr: "Mise à jour prête",
+        es: "Actualización lista",
+        "pt-BR": "Atualização pronta",
+        ru: "Обновление готово",
+        pl: "Aktualizacja gotowa",
+        sv: "Uppdateringen är klar",
+      }),
+      message: desktopText({
+        en: "Click Update in the sidebar when you’re ready to restart and install it.",
+        "zh-CN": "准备好重启并安装时，请点击侧边栏中的“更新”。",
+        ja: "再起動してインストールする準備ができたら、サイドバーの「アップデート」をクリックしてください。",
+        ko: "재시작하고 설치할 준비가 되면 사이드바에서 ‘업데이트’를 클릭하세요.",
+        de: "Klicke in der Seitenleiste auf „Aktualisieren“, wenn du neu starten und das Update installieren möchtest.",
+        fr: "Cliquez sur « Mettre à jour » dans la barre latérale quand vous êtes prêt à redémarrer et à l’installer.",
+        es: "Haz clic en «Actualizar» en la barra lateral cuando quieras reiniciar e instalarla.",
+        "pt-BR": "Clique em “Atualizar” na barra lateral quando quiser reiniciar e instalar.",
+        ru: "Когда будете готовы перезапустить и установить обновление, нажмите «Обновить» на боковой панели.",
+        pl: "Gdy zechcesz uruchomić ponownie i zainstalować aktualizację, kliknij „Zaktualizuj” na pasku bocznym.",
+        sv: "Klicka på ”Uppdatera” i sidofältet när du vill starta om och installera den.",
+      }),
+      buttons: [
+        desktopText({
+          en: "OK",
+          "zh-CN": "好",
+          ja: "OK",
+          ko: "확인",
+          de: "OK",
+          fr: "OK",
+          es: "Aceptar",
+          "pt-BR": "OK",
+          ru: "ОК",
+          pl: "OK",
+          sv: "OK",
+        }),
+      ],
     });
   } else if (updateState.status === "error") {
     void dialog.showMessageBox({
       type: "warning",
-      title: nativeText("Update check failed", "检查更新失败"),
-      message: nativeText("Could not check for updates.", "无法检查更新。"),
+      title: desktopText({
+        en: "Update check failed",
+        "zh-CN": "检查更新失败",
+        ja: "アップデートを確認できませんでした",
+        ko: "업데이트 확인 실패",
+        de: "Suche nach Updates fehlgeschlagen",
+        fr: "Échec de la recherche de mises à jour",
+        es: "No se pudieron buscar actualizaciones",
+        "pt-BR": "Falha ao verificar atualizações",
+        ru: "Не удалось проверить обновления",
+        pl: "Sprawdzanie aktualizacji nie powiodło się",
+        sv: "Det gick inte att söka efter uppdateringar",
+      }),
+      message: desktopText({
+        en: "Could not check for updates.",
+        "zh-CN": "无法检查更新。",
+        ja: "アップデートを確認できませんでした。",
+        ko: "업데이트를 확인할 수 없습니다.",
+        de: "Es konnte nicht nach Updates gesucht werden.",
+        fr: "Impossible de rechercher les mises à jour.",
+        es: "No se pudo comprobar si hay actualizaciones.",
+        "pt-BR": "Não foi possível verificar se há atualizações.",
+        ru: "Не удалось проверить наличие обновлений.",
+        pl: "Nie można sprawdzić aktualizacji.",
+        sv: "Det gick inte att söka efter uppdateringar.",
+      }),
       detail:
         updateState.message ??
-        nativeText(
-          "An unknown error occurred. Please try again later.",
-          "发生未知错误，请稍后重试。",
-        ),
-      buttons: [nativeText("OK", "好")],
+        desktopText({
+          en: "An unknown error occurred. Please try again later.",
+          "zh-CN": "发生未知错误，请稍后重试。",
+          ja: "不明なエラーが発生しました。しばらくしてからもう一度お試しください。",
+          ko: "알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도하세요.",
+          de: "Ein unbekannter Fehler ist aufgetreten. Bitte versuche es später erneut.",
+          fr: "Une erreur inconnue s’est produite. Réessayez plus tard.",
+          es: "Se produjo un error desconocido. Vuelve a intentarlo más tarde.",
+          "pt-BR": "Ocorreu um erro desconhecido. Tente novamente mais tarde.",
+          ru: "Произошла неизвестная ошибка. Повторите попытку позже.",
+          pl: "Wystąpił nieznany błąd. Spróbuj ponownie później.",
+          sv: "Ett okänt fel uppstod. Försök igen senare.",
+        }),
+      buttons: [
+        desktopText({
+          en: "OK",
+          "zh-CN": "好",
+          ja: "OK",
+          ko: "확인",
+          de: "OK",
+          fr: "OK",
+          es: "Aceptar",
+          "pt-BR": "OK",
+          ru: "ОК",
+          pl: "OK",
+          sv: "OK",
+        }),
+      ],
     });
   }
 }
@@ -3045,7 +3643,7 @@ function configureApplicationMenu(): void {
     });
   }
 
-  const fileAppsMenu = desktopPageAppsManager?.buildFileAppsMenu(desktopUiLocale) ?? null;
+  const fileAppsMenu = desktopPageAppsManager?.buildFileAppsMenu(getDesktopLocale()) ?? null;
 
   template.push(
     {
@@ -4420,13 +5018,35 @@ function showTrayFirstHideNotification(): void {
     if (!Notification.isSupported()) {
       return;
     }
-    const isZhCn = desktopUiLocale === "zh-CN";
     const iconPath = resolveNotificationIconPath();
     const notification = new Notification({
-      title: isZhCn ? "Moss 已最小化到托盘" : "Moss minimized to tray",
-      body: isZhCn
-        ? "点击托盘图标可重新打开，后台任务将继续运行"
-        : "Click the tray icon to reopen. Background tasks will keep running.",
+      title: desktopText({
+        en: "Moss minimized to tray",
+        "zh-CN": "Moss 已最小化到托盘",
+        ja: "Moss をトレイにしまいました",
+        ko: "Moss가 트레이로 최소화되었습니다",
+        de: "Moss wurde in den Infobereich minimiert",
+        fr: "Moss a été réduit dans la zone de notification",
+        es: "Moss se minimizó en la bandeja",
+        "pt-BR": "O Moss foi minimizado para a bandeja",
+        ru: "Moss свёрнут в трей",
+        pl: "Moss zminimalizowano do zasobnika",
+        sv: "Moss har minimerats till systemfältet",
+      }),
+      body: desktopText({
+        en: "Click the tray icon to reopen. Background tasks will keep running.",
+        "zh-CN": "点击托盘图标可重新打开，后台任务将继续运行",
+        ja: "トレイアイコンをクリックすると再び開きます。バックグラウンドのタスクは実行を続けます。",
+        ko: "트레이 아이콘을 클릭하면 다시 열립니다. 백그라운드 작업은 계속 실행됩니다.",
+        de: "Klicke auf das Symbol im Infobereich, um Moss wieder zu öffnen. Hintergrundaufgaben laufen weiter.",
+        fr: "Cliquez sur l’icône de la zone de notification pour rouvrir Moss. Les tâches en arrière-plan continuent.",
+        es: "Haz clic en el icono de la bandeja para volver a abrirlo. Las tareas en segundo plano seguirán ejecutándose.",
+        "pt-BR":
+          "Clique no ícone da bandeja para reabrir. As tarefas em segundo plano continuarão rodando.",
+        ru: "Нажмите значок в трее, чтобы открыть снова. Фоновые задачи продолжат работу.",
+        pl: "Kliknij ikonę w zasobniku, aby otworzyć ponownie. Zadania w tle będą nadal działać.",
+        sv: "Klicka på ikonen i systemfältet för att öppna igen. Bakgrundsuppgifter fortsätter att köras.",
+      }),
       ...(iconPath ? { icon: iconPath } : {}),
     });
     notification.on("click", () => {
@@ -4452,7 +5072,7 @@ function initializeDesktopTray(): void {
     icon,
     createTray: (trayIcon) => new Tray(trayIcon),
     buildMenu: (template) => Menu.buildFromTemplate(template),
-    initialLocale: desktopUiLocale,
+    initialLocale: getDesktopLocale(),
     initialRunningTaskCount: latestTrayRunningTaskCount,
     appName: APP_DISPLAY_NAME,
     onOpen: () => {
@@ -5130,13 +5750,61 @@ function restartAfterStartupBundleSwap(error: BundleChangedDuringStartupError): 
   void dialog
     .showMessageBox({
       type: "warning",
-      title: nativeText("Moss needs to restart", "Moss 需要重新启动"),
-      message: nativeText("Moss changed while it was opening.", "Moss 在启动过程中发生了变化。"),
-      detail: nativeText(
-        "The current process cannot safely read the replaced application bundle. Restart Moss to finish opening with one consistent version.",
-        "当前进程无法安全读取已替换的应用包。请重新启动 Moss，以同一版本完成启动。",
-      ),
-      buttons: [nativeText("Restart Moss", "重新启动 Moss")],
+      title: desktopText({
+        en: "Moss needs to restart",
+        "zh-CN": "Moss 需要重新启动",
+        ja: "Moss を再起動する必要があります",
+        ko: "Moss를 다시 시작해야 합니다",
+        de: "Moss muss neu gestartet werden",
+        fr: "Moss doit redémarrer",
+        es: "Moss necesita reiniciarse",
+        "pt-BR": "O Moss precisa ser reiniciado",
+        ru: "Moss нужно перезапустить",
+        pl: "Moss wymaga ponownego uruchomienia",
+        sv: "Moss måste startas om",
+      }),
+      message: desktopText({
+        en: "Moss changed while it was opening.",
+        "zh-CN": "Moss 在启动过程中发生了变化。",
+        ja: "Moss の起動中にアプリが変更されました。",
+        ko: "Moss가 열리는 동안 앱이 변경되었습니다.",
+        de: "Moss wurde während des Startens verändert.",
+        fr: "Moss a été modifié pendant son ouverture.",
+        es: "Moss cambió mientras se abría.",
+        "pt-BR": "O Moss foi alterado enquanto abria.",
+        ru: "Moss изменился во время запуска.",
+        pl: "Moss zmienił się podczas uruchamiania.",
+        sv: "Moss ändrades medan den öppnades.",
+      }),
+      detail: desktopText({
+        en: "The current process cannot safely read the replaced application bundle. Restart Moss to finish opening with one consistent version.",
+        "zh-CN": "当前进程无法安全读取已替换的应用包。请重新启动 Moss，以同一版本完成启动。",
+        ja: "現在のプロセスは置き換えられたアプリケーションバンドルを安全に読み込めません。Moss を再起動し、同じバージョンで起動を完了してください。",
+        ko: "현재 프로세스가 교체된 앱 번들을 안전하게 읽을 수 없습니다. Moss를 다시 시작해 하나의 버전으로 실행을 완료하세요.",
+        de: "Der laufende Prozess kann das ersetzte App-Paket nicht sicher lesen. Starte Moss neu, damit es mit einer einheitlichen Version fertig startet.",
+        fr: "Le processus actuel ne peut pas lire en toute sécurité le paquet d’application remplacé. Redémarrez Moss pour terminer l’ouverture avec une seule et même version.",
+        es: "El proceso actual no puede leer de forma segura el paquete de la aplicación reemplazado. Reinicia Moss para terminar de abrirlo con una única versión.",
+        "pt-BR":
+          "O processo atual não consegue ler com segurança o pacote do app substituído. Reinicie o Moss para concluir a abertura com uma única versão.",
+        ru: "Текущий процесс не может безопасно прочитать заменённый пакет приложения. Перезапустите Moss, чтобы завершить запуск с одной версией.",
+        pl: "Bieżący proces nie może bezpiecznie odczytać zastąpionego pakietu aplikacji. Uruchom ponownie Moss, aby dokończyć uruchamianie w jednej wersji.",
+        sv: "Den aktuella processen kan inte läsa det ersatta programpaketet på ett säkert sätt. Starta om Moss för att slutföra starten med en och samma version.",
+      }),
+      buttons: [
+        desktopText({
+          en: "Restart Moss",
+          "zh-CN": "重新启动 Moss",
+          ja: "Moss を再起動",
+          ko: "Moss 다시 시작",
+          de: "Moss neu starten",
+          fr: "Redémarrer Moss",
+          es: "Reiniciar Moss",
+          "pt-BR": "Reiniciar o Moss",
+          ru: "Перезапустить Moss",
+          pl: "Uruchom ponownie Moss",
+          sv: "Starta om Moss",
+        }),
+      ],
       defaultId: 0,
     })
     .catch(() => undefined)
@@ -5188,16 +5856,75 @@ function startBundleSwapWatcher(): void {
     void dialog
       .showMessageBox({
         type: "warning",
-        title: nativeText("Moss was replaced on disk", "磁盘上的 Moss 已被替换"),
-        message: nativeText(
-          "The installed Moss app changed while it was running.",
-          "已安装的 Moss 应用在运行期间发生了变化。",
-        ),
-        detail: nativeText(
-          "The interface keeps running from a safeguarded copy, but parts of the app loaded later can still read the replaced file. Restart now to pick up the new version safely.",
-          "界面会继续从受保护的副本运行，但稍后加载的部分仍可能读取已替换的文件。请立即重启，以安全使用新版本。",
-        ),
-        buttons: [nativeText("Restart Now", "立即重启"), nativeText("Later", "稍后")],
+        title: desktopText({
+          en: "Moss was replaced on disk",
+          "zh-CN": "磁盘上的 Moss 已被替换",
+          ja: "ディスク上の Moss が置き換えられました",
+          ko: "디스크의 Moss가 교체되었습니다",
+          de: "Moss wurde auf dem Datenträger ersetzt",
+          fr: "Moss a été remplacé sur le disque",
+          es: "Moss se reemplazó en el disco",
+          "pt-BR": "O Moss foi substituído no disco",
+          ru: "Moss на диске был заменён",
+          pl: "Moss został zastąpiony na dysku",
+          sv: "Moss har ersatts på disken",
+        }),
+        message: desktopText({
+          en: "The installed Moss app changed while it was running.",
+          "zh-CN": "已安装的 Moss 应用在运行期间发生了变化。",
+          ja: "インストール済みの Moss アプリが実行中に変更されました。",
+          ko: "설치된 Moss 앱이 실행 중에 변경되었습니다.",
+          de: "Die installierte Moss-App wurde während der Ausführung verändert.",
+          fr: "L’app Moss installée a été modifiée pendant son exécution.",
+          es: "La app de Moss instalada cambió mientras se ejecutaba.",
+          "pt-BR": "O app Moss instalado foi alterado enquanto estava em execução.",
+          ru: "Установленное приложение Moss изменилось во время работы.",
+          pl: "Zainstalowana aplikacja Moss zmieniła się podczas działania.",
+          sv: "Den installerade Moss-appen ändrades medan den kördes.",
+        }),
+        detail: desktopText({
+          en: "The interface keeps running from a safeguarded copy, but parts of the app loaded later can still read the replaced file. Restart now to pick up the new version safely.",
+          "zh-CN":
+            "界面会继续从受保护的副本运行，但稍后加载的部分仍可能读取已替换的文件。请立即重启，以安全使用新版本。",
+          ja: "インターフェイスは保護されたコピーから動作し続けますが、後から読み込まれる部分は置き換えられたファイルを読む可能性があります。新しいバージョンを安全に使うため、今すぐ再起動してください。",
+          ko: "인터페이스는 보호된 사본에서 계속 실행되지만, 나중에 불러오는 부분은 교체된 파일을 읽을 수 있습니다. 새 버전을 안전하게 사용하려면 지금 다시 시작하세요.",
+          de: "Die Oberfläche läuft aus einer geschützten Kopie weiter, aber später geladene Teile können noch die ersetzte Datei lesen. Starte jetzt neu, um die neue Version sicher zu verwenden.",
+          fr: "L’interface continue de fonctionner depuis une copie protégée, mais les parties chargées plus tard peuvent encore lire le fichier remplacé. Redémarrez maintenant pour utiliser la nouvelle version en toute sécurité.",
+          es: "La interfaz sigue funcionando desde una copia protegida, pero las partes que se carguen después aún pueden leer el archivo reemplazado. Reinicia ahora para usar la nueva versión de forma segura.",
+          "pt-BR":
+            "A interface continua rodando a partir de uma cópia protegida, mas partes carregadas depois ainda podem ler o arquivo substituído. Reinicie agora para usar a nova versão com segurança.",
+          ru: "Интерфейс продолжает работать из защищённой копии, но части, загружаемые позже, могут прочитать заменённый файл. Перезапустите приложение сейчас, чтобы безопасно перейти на новую версию.",
+          pl: "Interfejs nadal działa z chronionej kopii, ale części ładowane później mogą odczytać zastąpiony plik. Uruchom ponownie teraz, aby bezpiecznie korzystać z nowej wersji.",
+          sv: "Gränssnittet fortsätter att köras från en skyddad kopia, men delar som läses in senare kan fortfarande läsa den ersatta filen. Starta om nu för att använda den nya versionen på ett säkert sätt.",
+        }),
+        buttons: [
+          desktopText({
+            en: "Restart Now",
+            "zh-CN": "立即重启",
+            ja: "今すぐ再起動",
+            ko: "지금 다시 시작",
+            de: "Jetzt neu starten",
+            fr: "Redémarrer maintenant",
+            es: "Reiniciar ahora",
+            "pt-BR": "Reiniciar agora",
+            ru: "Перезапустить сейчас",
+            pl: "Uruchom ponownie teraz",
+            sv: "Starta om nu",
+          }),
+          desktopText({
+            en: "Later",
+            "zh-CN": "稍后",
+            ja: "後で",
+            ko: "나중에",
+            de: "Später",
+            fr: "Plus tard",
+            es: "Más tarde",
+            "pt-BR": "Depois",
+            ru: "Позже",
+            pl: "Później",
+            sv: "Senare",
+          }),
+        ],
         defaultId: 0,
         cancelId: 1,
       })
@@ -5438,14 +6165,42 @@ function describeUpdateFailure(detail: string): string {
     return detail;
   }
   if (isUpdateIntegrityFailure(detail)) {
-    return nativeText(
-      `The domestic update source is unavailable, and the installer from the official source failed its security check, so it was discarded. (${detail})`,
-      `国内更新源暂时不可用，官方更新源的安装包又没有通过安全校验，已丢弃，没有安装。（${detail}）`,
+    return desktopText(
+      {
+        en: "The domestic update source is unavailable, and the installer from the official source failed its security check, so it was discarded. ({detail})",
+        "zh-CN":
+          "国内更新源暂时不可用，官方更新源的安装包又没有通过安全校验，已丢弃，没有安装。（{detail}）",
+        ja: "国内の更新元が利用できず、公式の更新元から取得したインストーラーもセキュリティチェックに通らなかったため、破棄しました。インストールはしていません。（{detail}）",
+        ko: "국내 업데이트 소스를 사용할 수 없고 공식 소스의 설치 파일도 보안 검사를 통과하지 못해 폐기했습니다. 설치하지 않았습니다. ({detail})",
+        de: "Die inländische Update-Quelle ist nicht erreichbar, und das Installationsprogramm der offiziellen Quelle hat die Sicherheitsprüfung nicht bestanden. Es wurde verworfen und nicht installiert. ({detail})",
+        fr: "La source de mise à jour locale est indisponible et le programme d’installation de la source officielle n’a pas passé le contrôle de sécurité ; il a donc été supprimé sans être installé. ({detail})",
+        es: "La fuente de actualizaciones nacional no está disponible y el instalador de la fuente oficial no superó la comprobación de seguridad, así que se descartó sin instalarse. ({detail})",
+        "pt-BR":
+          "A fonte de atualização local está indisponível e o instalador da fonte oficial não passou na verificação de segurança, por isso foi descartado sem ser instalado. ({detail})",
+        ru: "Внутренний источник обновлений недоступен, а установщик из официального источника не прошёл проверку безопасности, поэтому он удалён и не установлен. ({detail})",
+        pl: "Krajowe źródło aktualizacji jest niedostępne, a instalator z oficjalnego źródła nie przeszedł kontroli bezpieczeństwa, więc został odrzucony i nie zainstalowano go. ({detail})",
+        sv: "Den inhemska uppdateringskällan är inte tillgänglig och installationsprogrammet från den officiella källan klarade inte säkerhetskontrollen, så det kastades utan att installeras. ({detail})",
+      },
+      { detail },
     );
   }
-  return nativeText(
-    `The domestic update source is unavailable and the official source failed too. Check your network and try again. (${detail})`,
-    `国内更新源暂时不可用，已改用官方更新源，但也没有成功。请检查网络后重试。（${detail}）`,
+  return desktopText(
+    {
+      en: "The domestic update source is unavailable and the official source failed too. Check your network and try again. ({detail})",
+      "zh-CN":
+        "国内更新源暂时不可用，已改用官方更新源，但也没有成功。请检查网络后重试。（{detail}）",
+      ja: "国内の更新元が利用できず、公式の更新元でも失敗しました。ネットワークを確認してもう一度お試しください。（{detail}）",
+      ko: "국내 업데이트 소스를 사용할 수 없어 공식 소스로 전환했지만 그것도 실패했습니다. 네트워크를 확인하고 다시 시도하세요. ({detail})",
+      de: "Die inländische Update-Quelle ist nicht erreichbar, und auch die offizielle Quelle ist fehlgeschlagen. Prüfe deine Netzwerkverbindung und versuche es erneut. ({detail})",
+      fr: "La source de mise à jour locale est indisponible et la source officielle a également échoué. Vérifiez votre connexion réseau, puis réessayez. ({detail})",
+      es: "La fuente de actualizaciones nacional no está disponible y la fuente oficial también falló. Revisa tu conexión de red y vuelve a intentarlo. ({detail})",
+      "pt-BR":
+        "A fonte de atualização local está indisponível e a fonte oficial também falhou. Verifique sua rede e tente novamente. ({detail})",
+      ru: "Внутренний источник обновлений недоступен, и официальный источник тоже не сработал. Проверьте подключение к сети и повторите попытку. ({detail})",
+      pl: "Krajowe źródło aktualizacji jest niedostępne, a oficjalne źródło również zawiodło. Sprawdź połączenie sieciowe i spróbuj ponownie. ({detail})",
+      sv: "Den inhemska uppdateringskällan är inte tillgänglig och den officiella källan misslyckades också. Kontrollera nätverket och försök igen. ({detail})",
+    },
+    { detail },
   );
 }
 
@@ -6951,11 +7706,21 @@ function backendFailureDialogDetail(reason: string): string {
   const cause = summary.length > 0 ? summary : reason;
   return [
     cause,
-    nativeText(
-      "Moss paused automatic restarts so a failing backend can't keep respawning in the background.",
-      "Moss 已暂停自动重启，以免出错的后端在后台不断重新启动。",
-    ),
-    `${nativeText("Log file:", "日志文件：")}\n${Path.join(LOG_DIR, BACKEND_LOG_FILE_NAME)}`,
+    desktopText({
+      en: "Moss paused automatic restarts so a failing backend can't keep respawning in the background.",
+      "zh-CN": "Moss 已暂停自动重启，以免出错的后端在后台不断重新启动。",
+      ja: "失敗し続けるバックエンドがバックグラウンドで再起動を繰り返さないよう、Moss は自動再起動を一時停止しました。",
+      ko: "오류가 난 백엔드가 백그라운드에서 계속 다시 시작되지 않도록 Moss가 자동 재시작을 일시 중지했습니다.",
+      de: "Moss hat automatische Neustarts pausiert, damit ein fehlerhaftes Backend nicht ständig im Hintergrund neu startet.",
+      fr: "Moss a suspendu les redémarrages automatiques pour qu’un backend défaillant ne se relance pas sans cesse en arrière-plan.",
+      es: "Moss pausó los reinicios automáticos para que un backend con fallos no siga reiniciándose en segundo plano.",
+      "pt-BR":
+        "O Moss pausou as reinicializações automáticas para que um back-end com falha não continue reiniciando em segundo plano.",
+      ru: "Moss приостановил автоматические перезапуски, чтобы сбойный бэкенд не перезапускался в фоне снова и снова.",
+      pl: "Moss wstrzymał automatyczne ponowne uruchamianie, aby wadliwy backend nie uruchamiał się bez końca w tle.",
+      sv: "Moss har pausat automatiska omstarter så att en felande backend inte fortsätter att starta om i bakgrunden.",
+    }),
+    `${desktopText({ en: "Log file:", "zh-CN": "日志文件：", ja: "ログファイル:", ko: "로그 파일:", de: "Protokolldatei:", fr: "Fichier journal :", es: "Archivo de registro:", "pt-BR": "Arquivo de log:", ru: "Файл журнала:", pl: "Plik logu:", sv: "Loggfil:" })}\n${Path.join(LOG_DIR, BACKEND_LOG_FILE_NAME)}`,
   ].join("\n\n");
 }
 
@@ -7053,10 +7818,34 @@ function presentBackendStartupGiveUp(reason: string, failures: number): void {
       const result = await showDiagnosticStartupDialog(
         {
           type: "error",
-          title: nativeText("Moss's backend didn't start", "Moss 后端没有启动"),
-          message: nativeText(
-            `Moss's backend failed to start ${BACKEND_MAX_CONSECUTIVE_START_FAILURES} times in a row.`,
-            `Moss 后端连续 ${BACKEND_MAX_CONSECUTIVE_START_FAILURES} 次启动失败。`,
+          title: desktopText({
+            en: "Moss's backend didn't start",
+            "zh-CN": "Moss 后端没有启动",
+            ja: "Moss のバックエンドが起動しませんでした",
+            ko: "Moss 백엔드가 시작되지 않았습니다",
+            de: "Das Backend von Moss ist nicht gestartet",
+            fr: "Le backend de Moss n’a pas démarré",
+            es: "El backend de Moss no se inició",
+            "pt-BR": "O back-end do Moss não iniciou",
+            ru: "Бэкенд Moss не запустился",
+            pl: "Backend Moss się nie uruchomił",
+            sv: "Moss backend startade inte",
+          }),
+          message: desktopText(
+            {
+              en: "Moss's backend failed to start {count} times in a row.",
+              "zh-CN": "Moss 后端连续 {count} 次启动失败。",
+              ja: "Moss のバックエンドの起動が {count} 回連続で失敗しました。",
+              ko: "Moss 백엔드가 {count}번 연속으로 시작에 실패했습니다.",
+              de: "Das Backend von Moss ist {count}-mal hintereinander nicht gestartet.",
+              fr: "Le backend de Moss n’a pas pu démarrer {count} fois de suite.",
+              es: "El backend de Moss no pudo iniciarse {count} veces seguidas.",
+              "pt-BR": "O back-end do Moss falhou ao iniciar {count} vezes seguidas.",
+              ru: "Бэкенд Moss не смог запуститься {count} раз подряд.",
+              pl: "Backend Moss nie uruchomił się {count} razy z rzędu.",
+              sv: "Moss backend misslyckades med att starta {count} gånger i rad.",
+            },
+            { count: BACKEND_MAX_CONSECUTIVE_START_FAILURES },
           ),
           detail,
           buttons: nativeDialogButtons(["Try again", "Open logs", "Quit"]),
@@ -7066,7 +7855,6 @@ function presentBackendStartupGiveUp(reason: string, failures: number): void {
         },
         null,
         null,
-        nativeText,
         startupDialogParent(),
       );
 
@@ -7098,43 +7886,104 @@ function schemaTooNewRestoreDetail(
   restoreCandidate: ReturnType<typeof resolveDesktopMigrationRestoreCandidate>,
 ): string {
   if (restoreCandidate) {
-    return nativeText(
-      `Moss verified the exact pre-migration backup at:\n${restoreCandidate.backupPath}\n\n` +
-        `Its tracker ends at migration ${restoreCandidate.backupMigrationId}; its shared lineage is compatible ` +
-        "with this build, and it passed SQLite integrity checking.",
-      `Moss 已验证这份迁移前备份：\n${restoreCandidate.backupPath}\n\n` +
-        `它的迁移记录到 ${restoreCandidate.backupMigrationId} 为止；迁移历史与这个版本兼容，并已通过 SQLite 完整性检查。`,
+    return desktopText(
+      {
+        en: "Moss verified the exact pre-migration backup at:\n{path}\n\nIts tracker ends at migration {migration}; its shared lineage is compatible with this build, and it passed SQLite integrity checking.",
+        "zh-CN":
+          "Moss 已验证这份迁移前备份：\n{path}\n\n它的迁移记录到 {migration} 为止；迁移历史与这个版本兼容，并已通过 SQLite 完整性检查。",
+        ja: "Moss は移行前のバックアップを検証しました:\n{path}\n\n移行記録は {migration} までで、移行履歴はこのバージョンと互換性があり、SQLite の整合性チェックにも合格しています。",
+        ko: "Moss가 마이그레이션 전 백업을 확인했습니다:\n{path}\n\n마이그레이션 기록은 {migration}까지이며, 마이그레이션 이력이 이 버전과 호환되고 SQLite 무결성 검사도 통과했습니다.",
+        de: "Moss hat die Sicherung von vor der Migration überprüft:\n{path}\n\nIhr Migrationsverlauf endet bei {migration}, ist mit diesem Build kompatibel und hat die SQLite-Integritätsprüfung bestanden.",
+        fr: "Moss a vérifié la sauvegarde d’avant la migration :\n{path}\n\nSon historique s’arrête à la migration {migration} ; il est compatible avec cette version et a réussi le contrôle d’intégrité SQLite.",
+        es: "Moss verificó la copia de seguridad previa a la migración en:\n{path}\n\nSu historial termina en la migración {migration}, es compatible con esta versión y superó la comprobación de integridad de SQLite.",
+        "pt-BR":
+          "O Moss verificou o backup de antes da migração em:\n{path}\n\nO histórico dele termina na migração {migration}, é compatível com esta versão e passou na verificação de integridade do SQLite.",
+        ru: "Moss проверил резервную копию, сделанную до миграции:\n{path}\n\nЕё история миграций заканчивается на {migration}, совместима с этой версией, а сама копия прошла проверку целостности SQLite.",
+        pl: "Moss zweryfikował kopię sprzed migracji:\n{path}\n\nJej historia migracji kończy się na {migration}, jest zgodna z tą wersją, a kopia przeszła kontrolę integralności SQLite.",
+        sv: "Moss har verifierat säkerhetskopian från före migreringen:\n{path}\n\nDess migreringshistorik slutar vid {migration}, är kompatibel med den här versionen och klarade SQLite-integritetskontrollen.",
+      },
+      { path: restoreCandidate.backupPath, migration: restoreCandidate.backupMigrationId },
     );
   }
 
   if (block.recovery.kind === "restore-available") {
-    return nativeText(
-      "The recorded backup does not match this desktop database exactly, so Moss will not restore it.",
-      "记录的备份与这个桌面数据库不完全一致，所以 Moss 不会恢复它。",
-    );
+    return desktopText({
+      en: "The recorded backup does not match this desktop database exactly, so Moss will not restore it.",
+      "zh-CN": "记录的备份与这个桌面数据库不完全一致，所以 Moss 不会恢复它。",
+      ja: "記録されたバックアップはこのデスクトップのデータベースと完全には一致しないため、Moss は復元しません。",
+      ko: "기록된 백업이 이 데스크톱 데이터베이스와 정확히 일치하지 않아 Moss가 복원하지 않습니다.",
+      de: "Die erfasste Sicherung passt nicht genau zu dieser Desktop-Datenbank, daher stellt Moss sie nicht wieder her.",
+      fr: "La sauvegarde enregistrée ne correspond pas exactement à cette base de données, Moss ne la restaurera donc pas.",
+      es: "La copia registrada no coincide exactamente con esta base de datos de escritorio, así que Moss no la restaurará.",
+      "pt-BR":
+        "O backup registrado não corresponde exatamente a este banco de dados do desktop, então o Moss não vai restaurá-lo.",
+      ru: "Записанная резервная копия не полностью совпадает с этой базой данных, поэтому Moss не будет её восстанавливать.",
+      pl: "Zapisana kopia nie pasuje dokładnie do tej bazy danych, więc Moss jej nie przywróci.",
+      sv: "Den registrerade säkerhetskopian matchar inte den här databasen exakt, så Moss återställer den inte.",
+    });
   }
 
   switch (block.recovery.reason) {
     case "missing-provenance":
-      return nativeText(
-        "No completed migration backup record exists for this database, so Moss cannot choose a backup safely.",
-        "这个数据库没有已完成的迁移备份记录，所以 Moss 无法安全地选择备份。",
-      );
+      return desktopText({
+        en: "No completed migration backup record exists for this database, so Moss cannot choose a backup safely.",
+        "zh-CN": "这个数据库没有已完成的迁移备份记录，所以 Moss 无法安全地选择备份。",
+        ja: "このデータベースには完了した移行バックアップの記録がないため、Moss は安全にバックアップを選べません。",
+        ko: "이 데이터베이스에는 완료된 마이그레이션 백업 기록이 없어 Moss가 안전하게 백업을 선택할 수 없습니다.",
+        de: "Für diese Datenbank gibt es keinen Eintrag einer abgeschlossenen Migrationssicherung, daher kann Moss keine Sicherung sicher auswählen.",
+        fr: "Aucun enregistrement de sauvegarde de migration terminée n’existe pour cette base de données ; Moss ne peut donc pas choisir une sauvegarde en toute sécurité.",
+        es: "No hay ningún registro de copia de migración completada para esta base de datos, así que Moss no puede elegir una copia de forma segura.",
+        "pt-BR":
+          "Não existe registro de backup de migração concluída para este banco de dados, então o Moss não consegue escolher um backup com segurança.",
+        ru: "Для этой базы данных нет записи о завершённой резервной копии миграции, поэтому Moss не может безопасно выбрать копию.",
+        pl: "Dla tej bazy danych nie ma zapisu ukończonej kopii migracji, więc Moss nie może bezpiecznie wybrać kopii.",
+        sv: "Det finns ingen post om en slutförd migreringssäkerhetskopia för den här databasen, så Moss kan inte välja en säkerhetskopia på ett säkert sätt.",
+      });
     case "invalid-provenance":
-      return nativeText(
-        "The completed migration backup record does not describe this exact database state.",
-        "已完成的迁移备份记录与这个数据库的确切状态不符。",
-      );
+      return desktopText({
+        en: "The completed migration backup record does not describe this exact database state.",
+        "zh-CN": "已完成的迁移备份记录与这个数据库的确切状态不符。",
+        ja: "完了した移行バックアップの記録が、このデータベースの正確な状態と一致しません。",
+        ko: "완료된 마이그레이션 백업 기록이 이 데이터베이스의 정확한 상태와 맞지 않습니다.",
+        de: "Der Eintrag der abgeschlossenen Migrationssicherung beschreibt nicht genau diesen Datenbankzustand.",
+        fr: "L’enregistrement de la sauvegarde de migration ne correspond pas exactement à l’état de cette base de données.",
+        es: "El registro de la copia de migración completada no corresponde exactamente al estado de esta base de datos.",
+        "pt-BR":
+          "O registro do backup de migração concluída não corresponde exatamente ao estado deste banco de dados.",
+        ru: "Запись о завершённой резервной копии миграции не соответствует точному состоянию этой базы данных.",
+        pl: "Zapis ukończonej kopii migracji nie odpowiada dokładnie stanowi tej bazy danych.",
+        sv: "Posten om den slutförda migreringssäkerhetskopian stämmer inte exakt med databasens tillstånd.",
+      });
     case "invalid-backup":
-      return nativeText(
-        "The exact recorded backup is missing, unreadable, or failed SQLite integrity checking.",
-        "记录的备份缺失、无法读取，或未通过 SQLite 完整性检查。",
-      );
+      return desktopText({
+        en: "The exact recorded backup is missing, unreadable, or failed SQLite integrity checking.",
+        "zh-CN": "记录的备份缺失、无法读取，或未通过 SQLite 完整性检查。",
+        ja: "記録されたバックアップが見つからないか、読み込めないか、SQLite の整合性チェックに失敗しました。",
+        ko: "기록된 백업이 없거나 읽을 수 없거나 SQLite 무결성 검사를 통과하지 못했습니다.",
+        de: "Die erfasste Sicherung fehlt, ist nicht lesbar oder hat die SQLite-Integritätsprüfung nicht bestanden.",
+        fr: "La sauvegarde enregistrée est introuvable, illisible ou a échoué au contrôle d’intégrité SQLite.",
+        es: "La copia registrada falta, no se puede leer o no superó la comprobación de integridad de SQLite.",
+        "pt-BR":
+          "O backup registrado está ausente, ilegível ou não passou na verificação de integridade do SQLite.",
+        ru: "Записанная резервная копия отсутствует, не читается или не прошла проверку целостности SQLite.",
+        pl: "Zapisanej kopii brakuje, nie da się jej odczytać lub nie przeszła kontroli integralności SQLite.",
+        sv: "Den registrerade säkerhetskopian saknas, går inte att läsa eller klarade inte SQLite-integritetskontrollen.",
+      });
     case "incompatible-backup":
-      return nativeText(
-        "The exact recorded backup has a schema or migration lineage this Moss build cannot open safely.",
-        "记录的备份使用了这个版本的 Moss 无法安全打开的架构或迁移历史。",
-      );
+      return desktopText({
+        en: "The exact recorded backup has a schema or migration lineage this Moss build cannot open safely.",
+        "zh-CN": "记录的备份使用了这个版本的 Moss 无法安全打开的架构或迁移历史。",
+        ja: "記録されたバックアップには、このバージョンの Moss では安全に開けないスキーマまたは移行履歴が含まれています。",
+        ko: "기록된 백업에 이 버전의 Moss가 안전하게 열 수 없는 스키마 또는 마이그레이션 이력이 있습니다.",
+        de: "Die erfasste Sicherung hat ein Schema oder einen Migrationsverlauf, den dieser Moss-Build nicht sicher öffnen kann.",
+        fr: "La sauvegarde enregistrée utilise un schéma ou un historique de migration que cette version de Moss ne peut pas ouvrir en toute sécurité.",
+        es: "La copia registrada tiene un esquema o historial de migraciones que esta versión de Moss no puede abrir de forma segura.",
+        "pt-BR":
+          "O backup registrado tem um esquema ou histórico de migração que esta versão do Moss não consegue abrir com segurança.",
+        ru: "У записанной резервной копии схема или история миграций, которые эта версия Moss не может безопасно открыть.",
+        pl: "Zapisana kopia ma schemat lub historię migracji, których ta wersja Moss nie może bezpiecznie otworzyć.",
+        sv: "Den registrerade säkerhetskopian har ett schema eller en migreringshistorik som den här versionen av Moss inte kan öppna säkert.",
+      });
   }
 }
 
@@ -7182,32 +8031,112 @@ async function handleDesktopSchemaTooNewRecovery(
           type: previousFailure === null ? "warning" : "error",
           title:
             previousFailure === null
-              ? nativeText("This database is newer than Moss", "这个数据库比当前的 Moss 更新")
+              ? desktopText({
+                  en: "This database is newer than Moss",
+                  "zh-CN": "这个数据库比当前的 Moss 更新",
+                  ja: "このデータベースは現在の Moss より新しいバージョンのものです",
+                  ko: "이 데이터베이스는 현재 Moss보다 새 버전입니다",
+                  de: "Diese Datenbank ist neuer als Moss",
+                  fr: "Cette base de données est plus récente que Moss",
+                  es: "Esta base de datos es más reciente que Moss",
+                  "pt-BR": "Este banco de dados é mais novo que o Moss",
+                  ru: "Эта база данных новее, чем Moss",
+                  pl: "Ta baza danych jest nowsza niż Moss",
+                  sv: "Databasen är nyare än Moss",
+                })
               : restoreFailed
-                ? nativeText("Database restore failed", "数据库恢复失败")
-                : nativeText("Moss could not update itself", "Moss 无法自行更新"),
+                ? desktopText({
+                    en: "Database restore failed",
+                    "zh-CN": "数据库恢复失败",
+                    ja: "データベースの復元に失敗しました",
+                    ko: "데이터베이스 복원 실패",
+                    de: "Wiederherstellung der Datenbank fehlgeschlagen",
+                    fr: "Échec de la restauration de la base de données",
+                    es: "Falló la restauración de la base de datos",
+                    "pt-BR": "Falha ao restaurar o banco de dados",
+                    ru: "Не удалось восстановить базу данных",
+                    pl: "Przywracanie bazy danych nie powiodło się",
+                    sv: "Det gick inte att återställa databasen",
+                  })
+                : desktopText({
+                    en: "Moss could not update itself",
+                    "zh-CN": "Moss 无法自行更新",
+                    ja: "Moss をアップデートできませんでした",
+                    ko: "Moss를 업데이트하지 못했습니다",
+                    de: "Moss konnte sich nicht aktualisieren",
+                    fr: "Moss n’a pas pu se mettre à jour",
+                    es: "Moss no pudo actualizarse",
+                    "pt-BR": "O Moss não conseguiu se atualizar",
+                    ru: "Moss не удалось обновиться",
+                    pl: "Moss nie może się zaktualizować",
+                    sv: "Moss kunde inte uppdatera sig själv",
+                  }),
           message:
             previousFailure === null
-              ? nativeText(
-                  `Database migration ${block.databaseMigrationId} is newer than this build supports (${block.latestSupportedMigrationId}).`,
-                  `数据库迁移 ${block.databaseMigrationId} 比这个版本支持的更新（${block.latestSupportedMigrationId}）。`,
+              ? desktopText(
+                  {
+                    en: "Database migration {database} is newer than this build supports ({supported}).",
+                    "zh-CN": "数据库迁移 {database} 比这个版本支持的更新（{supported}）。",
+                    ja: "データベースの移行 {database} は、このバージョンが対応する範囲（{supported}）より新しいものです。",
+                    ko: "데이터베이스 마이그레이션 {database}이(가) 이 버전이 지원하는 범위({supported})보다 최신입니다.",
+                    de: "Die Datenbankmigration {database} ist neuer, als dieser Build unterstützt ({supported}).",
+                    fr: "La migration {database} de la base de données est plus récente que ce que prend en charge cette version ({supported}).",
+                    es: "La migración de base de datos {database} es más reciente de lo que admite esta versión ({supported}).",
+                    "pt-BR":
+                      "A migração do banco de dados {database} é mais nova do que esta versão suporta ({supported}).",
+                    ru: "Миграция базы данных {database} новее, чем поддерживает эта версия ({supported}).",
+                    pl: "Migracja bazy danych {database} jest nowsza, niż obsługuje ta wersja ({supported}).",
+                    sv: "Databasmigreringen {database} är nyare än vad den här versionen stöder ({supported}).",
+                  },
+                  {
+                    database: block.databaseMigrationId,
+                    supported: block.latestSupportedMigrationId,
+                  },
                 )
               : restoreFailed
-                ? nativeText(
-                    "The verified database backup could not be restored.",
-                    "无法恢复已验证的数据库备份。",
-                  )
-                : nativeText(
-                    "The newest Moss release could not be installed.",
-                    "无法安装最新的 Moss 版本。",
-                  ),
+                ? desktopText({
+                    en: "The verified database backup could not be restored.",
+                    "zh-CN": "无法恢复已验证的数据库备份。",
+                    ja: "検証済みのデータベースバックアップを復元できませんでした。",
+                    ko: "검증된 데이터베이스 백업을 복원할 수 없습니다.",
+                    de: "Die überprüfte Datenbanksicherung konnte nicht wiederhergestellt werden.",
+                    fr: "La sauvegarde vérifiée de la base de données n’a pas pu être restaurée.",
+                    es: "No se pudo restaurar la copia verificada de la base de datos.",
+                    "pt-BR": "Não foi possível restaurar o backup verificado do banco de dados.",
+                    ru: "Не удалось восстановить проверенную копию базы данных.",
+                    pl: "Nie udało się przywrócić zweryfikowanej kopii bazy danych.",
+                    sv: "Den verifierade säkerhetskopian av databasen kunde inte återställas.",
+                  })
+                : desktopText({
+                    en: "The newest Moss release could not be installed.",
+                    "zh-CN": "无法安装最新的 Moss 版本。",
+                    ja: "最新の Moss をインストールできませんでした。",
+                    ko: "최신 Moss를 설치할 수 없습니다.",
+                    de: "Die neueste Moss-Version konnte nicht installiert werden.",
+                    fr: "La dernière version de Moss n’a pas pu être installée.",
+                    es: "No se pudo instalar la versión más reciente de Moss.",
+                    "pt-BR": "Não foi possível instalar a versão mais recente do Moss.",
+                    ru: "Не удалось установить последнюю версию Moss.",
+                    pl: "Nie udało się zainstalować najnowszej wersji Moss.",
+                    sv: "Den senaste versionen av Moss kunde inte installeras.",
+                  }),
           detail:
             `${previousFailure === null ? "" : `${previousFailure.message}\n\n`}` +
             `${schemaTooNewRestoreDetail(block, restoreCandidate)}\n\n` +
-            nativeText(
-              "The backend and provider processes will remain stopped until you update, restore, or quit.",
-              "在你更新、恢复或退出之前，后端和服务商进程会保持停止。",
-            ),
+            desktopText({
+              en: "The backend and provider processes will remain stopped until you update, restore, or quit.",
+              "zh-CN": "在你更新、恢复或退出之前，后端和服务商进程会保持停止。",
+              ja: "アップデート、復元、終了のいずれかを選ぶまで、バックエンドとプロバイダーのプロセスは停止したままです。",
+              ko: "업데이트, 복원 또는 종료할 때까지 백엔드와 제공자 프로세스는 중지된 상태로 유지됩니다.",
+              de: "Backend- und Anbieterprozesse bleiben gestoppt, bis du aktualisierst, wiederherstellst oder beendest.",
+              fr: "Les processus du backend et des fournisseurs restent arrêtés jusqu’à ce que vous mettiez à jour, restauriez ou quittiez.",
+              es: "Los procesos del backend y de los proveedores seguirán detenidos hasta que actualices, restaures o salgas.",
+              "pt-BR":
+                "Os processos do back-end e dos provedores continuarão parados até você atualizar, restaurar ou sair.",
+              ru: "Процессы бэкенда и провайдеров останутся остановленными, пока вы не обновите, не восстановите или не закроете приложение.",
+              pl: "Procesy backendu i dostawców pozostaną zatrzymane, dopóki nie zaktualizujesz, nie przywrócisz lub nie zakończysz.",
+              sv: "Backend- och leverantörsprocesserna förblir stoppade tills du uppdaterar, återställer eller avslutar.",
+            }),
           buttons: nativeDialogButtons(choices.map((choice) => choice.label)),
           defaultId: 0,
           cancelId: choices.length - 1,
@@ -7215,7 +8144,6 @@ async function handleDesktopSchemaTooNewRecovery(
         },
         diagnosticId,
         betaDiagnostics,
-        nativeText,
         startupDialogParent(),
       );
       return choices[result.response]?.decision ?? "quit";
@@ -7261,13 +8189,7 @@ function handleBackendStartupBlock(block: BackendStartupBlock): void {
         : {}),
     }) ?? null;
   const showBlockDialog = (options: MessageBoxOptions) =>
-    showDiagnosticStartupDialog(
-      options,
-      diagnosticId,
-      betaDiagnostics,
-      nativeText,
-      startupDialogParent(),
-    );
+    showDiagnosticStartupDialog(options, diagnosticId, betaDiagnostics, startupDialogParent());
   const task = (async () => {
     if (block.kind === "migration-schema-too-new") {
       await handleDesktopSchemaTooNewRecovery(block.block, diagnosticId);
@@ -7289,24 +8211,78 @@ function handleBackendStartupBlock(block: BackendStartupBlock): void {
             type: "error",
             title:
               previousFailure === null
-                ? nativeText("Moss could not verify migration recovery", "Moss 无法验证迁移恢复")
-                : nativeText("Moss could not update itself", "Moss 无法自行更新"),
+                ? desktopText({
+                    en: "Moss could not verify migration recovery",
+                    "zh-CN": "Moss 无法验证迁移恢复",
+                    ja: "Moss は移行の復旧を検証できませんでした",
+                    ko: "Moss가 마이그레이션 복구를 확인하지 못했습니다",
+                    de: "Moss konnte die Wiederherstellung der Migration nicht überprüfen",
+                    fr: "Moss n’a pas pu vérifier la récupération de la migration",
+                    es: "Moss no pudo verificar la recuperación de la migración",
+                    "pt-BR": "O Moss não conseguiu verificar a recuperação da migração",
+                    ru: "Moss не удалось проверить восстановление миграции",
+                    pl: "Moss nie może zweryfikować odzyskiwania migracji",
+                    sv: "Moss kunde inte verifiera återställningen av migreringen",
+                  })
+                : desktopText({
+                    en: "Moss could not update itself",
+                    "zh-CN": "Moss 无法自行更新",
+                    ja: "Moss をアップデートできませんでした",
+                    ko: "Moss를 업데이트하지 못했습니다",
+                    de: "Moss konnte sich nicht aktualisieren",
+                    fr: "Moss n’a pas pu se mettre à jour",
+                    es: "Moss no pudo actualizarse",
+                    "pt-BR": "O Moss não conseguiu se atualizar",
+                    ru: "Moss не удалось обновиться",
+                    pl: "Moss nie może się zaktualizować",
+                    sv: "Moss kunde inte uppdatera sig själv",
+                  }),
             message:
               previousFailure === null
-                ? nativeText(
-                    "The backend stopped for database safety, but its recovery details were invalid.",
-                    "为保证数据库安全，后端已停止，但它的恢复信息无效。",
-                  )
-                : nativeText(
-                    "The newest Moss release could not be installed.",
-                    "无法安装最新的 Moss 版本。",
-                  ),
+                ? desktopText({
+                    en: "The backend stopped for database safety, but its recovery details were invalid.",
+                    "zh-CN": "为保证数据库安全，后端已停止，但它的恢复信息无效。",
+                    ja: "データベース保護のためバックエンドは停止しましたが、その復旧情報が無効でした。",
+                    ko: "데이터베이스 보호를 위해 백엔드가 중지되었지만 복구 정보가 올바르지 않습니다.",
+                    de: "Das Backend wurde zum Schutz der Datenbank gestoppt, aber seine Wiederherstellungsdaten sind ungültig.",
+                    fr: "Le backend s’est arrêté pour protéger la base de données, mais ses informations de récupération étaient invalides.",
+                    es: "El backend se detuvo para proteger la base de datos, pero sus datos de recuperación no eran válidos.",
+                    "pt-BR":
+                      "O back-end parou para proteger o banco de dados, mas os dados de recuperação eram inválidos.",
+                    ru: "Бэкенд остановлен ради сохранности базы данных, но его данные для восстановления недействительны.",
+                    pl: "Backend zatrzymał się dla bezpieczeństwa bazy danych, ale jego dane odzyskiwania są nieprawidłowe.",
+                    sv: "Backend stoppades för databasens säkerhet, men dess återställningsuppgifter var ogiltiga.",
+                  })
+                : desktopText({
+                    en: "The newest Moss release could not be installed.",
+                    "zh-CN": "无法安装最新的 Moss 版本。",
+                    ja: "最新の Moss をインストールできませんでした。",
+                    ko: "최신 Moss를 설치할 수 없습니다.",
+                    de: "Die neueste Moss-Version konnte nicht installiert werden.",
+                    fr: "La dernière version de Moss n’a pas pu être installée.",
+                    es: "No se pudo instalar la versión más reciente de Moss.",
+                    "pt-BR": "Não foi possível instalar a versão mais recente do Moss.",
+                    ru: "Не удалось установить последнюю версию Moss.",
+                    pl: "Nie udało się zainstalować najnowszej wersji Moss.",
+                    sv: "Den senaste versionen av Moss kunde inte installeras.",
+                  }),
             detail:
               `${previousFailure === null ? "" : `${previousFailure.message}\n\n`}` +
-              nativeText(
-                "Moss will keep the backend and provider processes stopped. The recovery record is not trusted, so restoring from it is disabled; choose one of the safe actions below.",
-                "Moss 会让后端和服务商进程保持停止。恢复记录不可信，因此已禁止从它恢复；请选择下面的安全操作之一。",
-              ),
+              desktopText({
+                en: "Moss will keep the backend and provider processes stopped. The recovery record is not trusted, so restoring from it is disabled; choose one of the safe actions below.",
+                "zh-CN":
+                  "Moss 会让后端和服务商进程保持停止。恢复记录不可信，因此已禁止从它恢复；请选择下面的安全操作之一。",
+                ja: "Moss はバックエンドとプロバイダーのプロセスを停止したままにします。復旧記録が信頼できないため、そこからの復元は無効になっています。以下の安全な操作のいずれかを選んでください。",
+                ko: "Moss는 백엔드와 제공자 프로세스를 중지된 상태로 둡니다. 복구 기록을 신뢰할 수 없어 이 기록으로 복원하는 기능은 꺼져 있습니다. 아래의 안전한 작업 중 하나를 선택하세요.",
+                de: "Moss lässt Backend- und Anbieterprozesse gestoppt. Der Wiederherstellungseintrag ist nicht vertrauenswürdig, daher ist die Wiederherstellung daraus deaktiviert. Wähle eine der sicheren Aktionen unten.",
+                fr: "Moss garde les processus du backend et des fournisseurs arrêtés. L’enregistrement de récupération n’est pas fiable, la restauration à partir de celui-ci est donc désactivée ; choisissez l’une des actions sûres ci-dessous.",
+                es: "Moss mantendrá detenidos los procesos del backend y de los proveedores. El registro de recuperación no es fiable, así que restaurar desde él está desactivado; elige una de las acciones seguras de abajo.",
+                "pt-BR":
+                  "O Moss manterá os processos do back-end e dos provedores parados. O registro de recuperação não é confiável, por isso restaurar a partir dele está desativado; escolha uma das ações seguras abaixo.",
+                ru: "Moss оставит процессы бэкенда и провайдеров остановленными. Записи о восстановлении нельзя доверять, поэтому восстановление из неё отключено; выберите одно из безопасных действий ниже.",
+                pl: "Moss pozostawi procesy backendu i dostawców zatrzymane. Zapis odzyskiwania nie jest wiarygodny, więc przywracanie z niego jest wyłączone; wybierz jedną z bezpiecznych czynności poniżej.",
+                sv: "Moss låter backend- och leverantörsprocesserna förbli stoppade. Återställningsposten är inte tillförlitlig, så återställning från den är avstängd. Välj en av de säkra åtgärderna nedan.",
+              }),
             buttons: nativeDialogButtons(choices.map((choice) => choice.label)),
             defaultId: 0,
             cancelId: choices.length - 1,
@@ -7335,24 +8311,58 @@ function handleBackendStartupBlock(block: BackendStartupBlock): void {
       const challenge = block.challenge;
       const result = await showBlockDialog({
         type: "warning",
-        title: nativeText(
-          "Moss found a different database migration history",
-          "Moss 发现了不同的数据库迁移历史",
+        title: desktopText({
+          en: "Moss found a different database migration history",
+          "zh-CN": "Moss 发现了不同的数据库迁移历史",
+          ja: "Moss が異なるデータベース移行履歴を検出しました",
+          ko: "Moss가 다른 데이터베이스 마이그레이션 이력을 발견했습니다",
+          de: "Moss hat einen abweichenden Migrationsverlauf der Datenbank gefunden",
+          fr: "Moss a trouvé un historique de migration différent pour la base de données",
+          es: "Moss encontró un historial de migraciones distinto en la base de datos",
+          "pt-BR": "O Moss encontrou um histórico de migração diferente no banco de dados",
+          ru: "Moss обнаружил другую историю миграций базы данных",
+          pl: "Moss znalazł inną historię migracji bazy danych",
+          sv: "Moss hittade en annan migreringshistorik för databasen",
+        }),
+        message: desktopText(
+          {
+            en: "Migration {migration} does not match this build.",
+            "zh-CN": "迁移 {migration} 与这个版本不一致。",
+            ja: "移行 {migration} がこのバージョンと一致しません。",
+            ko: "마이그레이션 {migration}이(가) 이 버전과 일치하지 않습니다.",
+            de: "Die Migration {migration} passt nicht zu diesem Build.",
+            fr: "La migration {migration} ne correspond pas à cette version.",
+            es: "La migración {migration} no coincide con esta versión.",
+            "pt-BR": "A migração {migration} não corresponde a esta versão.",
+            ru: "Миграция {migration} не совпадает с этой версией.",
+            pl: "Migracja {migration} nie pasuje do tej wersji.",
+            sv: "Migreringen {migration} matchar inte den här versionen.",
+          },
+          { migration: challenge.firstDivergedId },
         ),
-        message: nativeText(
-          `Migration ${challenge.firstDivergedId} does not match this build.`,
-          `迁移 ${challenge.firstDivergedId} 与这个版本不一致。`,
-        ),
-        detail: nativeText(
-          `The database records "${challenge.recordedName}", while this build expects ` +
-            `"${challenge.expectedName}". Continuing will first save an exact backup in:\n` +
-            `${challenge.backupDirectory}\n\nMoss will then rewrite tracker rows from migration ` +
-            `${challenge.firstDivergedId} and replay through ${challenge.targetVersion}. If that fails, the database stays as it is. ` +
-            "Older builds may no longer be able to open the upgraded database. No provider or chat process will start until you choose.",
-          `数据库记录的是“${challenge.recordedName}”，而这个版本期望的是“${challenge.expectedName}”。` +
-            `继续时会先把完整备份保存到：\n${challenge.backupDirectory}\n\n` +
-            `然后 Moss 会从迁移 ${challenge.firstDivergedId} 开始改写记录，并重放到 ${challenge.targetVersion}。如果失败，数据库会保持原样。` +
-            "旧版本可能无法再打开升级后的数据库。在你选择之前，不会启动任何服务商或对话进程。",
+        detail: desktopText(
+          {
+            en: 'The database records "{recorded}", while this build expects "{expected}". Continuing will first save an exact backup in:\n{backup}\n\nMoss will then rewrite tracker rows from migration {migration} and replay through {target}. If that fails, the database stays as it is. Older builds may no longer be able to open the upgraded database. No provider or chat process will start until you choose.',
+            "zh-CN":
+              "数据库记录的是“{recorded}”，而这个版本期望的是“{expected}”。继续时会先把完整备份保存到：\n{backup}\n\n然后 Moss 会从迁移 {migration} 开始改写记录，并重放到 {target}。如果失败，数据库会保持原样。旧版本可能无法再打开升级后的数据库。在你选择之前，不会启动任何服务商或对话进程。",
+            ja: "データベースには「{recorded}」と記録されていますが、このバージョンは「{expected}」を想定しています。続行すると、まず完全なバックアップを次の場所に保存します:\n{backup}\n\nその後、Moss は移行 {migration} から記録を書き換え、{target} まで再実行します。失敗した場合、データベースは元のままです。古いバージョンではアップグレード後のデータベースを開けなくなる可能性があります。選択するまで、プロバイダーやチャットのプロセスは起動しません。",
+            ko: "데이터베이스에는 “{recorded}”(으)로 기록되어 있지만 이 버전은 “{expected}”을(를) 기대합니다. 계속하면 먼저 전체 백업을 다음 위치에 저장합니다:\n{backup}\n\n그런 다음 Moss가 마이그레이션 {migration}부터 기록을 다시 쓰고 {target}까지 다시 실행합니다. 실패하면 데이터베이스는 그대로 유지됩니다. 이전 버전에서는 업그레이드된 데이터베이스를 열지 못할 수 있습니다. 선택하기 전까지 제공자나 채팅 프로세스는 시작되지 않습니다.",
+            de: "Die Datenbank verzeichnet „{recorded}“, dieser Build erwartet aber „{expected}“. Beim Fortfahren wird zuerst eine vollständige Sicherung gespeichert unter:\n{backup}\n\nDanach schreibt Moss die Einträge ab Migration {migration} neu und spielt sie bis {target} erneut ab. Schlägt das fehl, bleibt die Datenbank unverändert. Ältere Builds können die aktualisierte Datenbank danach eventuell nicht mehr öffnen. Bis du dich entscheidest, startet kein Anbieter- oder Chat-Prozess.",
+            fr: "La base de données indique « {recorded} », alors que cette version attend « {expected} ». Si vous continuez, une sauvegarde complète sera d’abord enregistrée dans :\n{backup}\n\nMoss réécrira ensuite l’historique à partir de la migration {migration} et le rejouera jusqu’à {target}. En cas d’échec, la base de données reste inchangée. Les versions plus anciennes pourraient ne plus ouvrir la base de données mise à niveau. Aucun processus de fournisseur ou de conversation ne démarrera avant votre choix.",
+            es: "La base de datos registra «{recorded}», pero esta versión espera «{expected}». Si continúas, primero se guardará una copia de seguridad completa en:\n{backup}\n\nDespués, Moss reescribirá el historial desde la migración {migration} y lo volverá a aplicar hasta {target}. Si falla, la base de datos se queda como está. Es posible que las versiones anteriores ya no puedan abrir la base de datos actualizada. No se iniciará ningún proceso de proveedor ni de chat hasta que elijas.",
+            "pt-BR":
+              "O banco de dados registra “{recorded}”, mas esta versão espera “{expected}”. Ao continuar, primeiro será salvo um backup completo em:\n{backup}\n\nDepois, o Moss vai reescrever o histórico a partir da migração {migration} e reaplicá-lo até {target}. Se isso falhar, o banco de dados continua como está. Versões mais antigas talvez não consigam mais abrir o banco de dados atualizado. Nenhum processo de provedor ou de conversa será iniciado até você escolher.",
+            ru: "В базе данных записано «{recorded}», а эта версия ожидает «{expected}». Если продолжить, сначала будет сохранена полная резервная копия в:\n{backup}\n\nЗатем Moss перепишет записи начиная с миграции {migration} и заново применит их до {target}. Если это не удастся, база данных останется без изменений. Старые версии могут перестать открывать обновлённую базу данных. Пока вы не сделаете выбор, процессы провайдеров и чатов не запустятся.",
+            pl: "Baza danych zawiera zapis „{recorded}”, a ta wersja oczekuje „{expected}”. Jeśli kontynuujesz, najpierw zostanie zapisana pełna kopia w:\n{backup}\n\nNastępnie Moss przepisze zapisy od migracji {migration} i odtworzy je do {target}. Jeśli to się nie uda, baza danych pozostanie bez zmian. Starsze wersje mogą już nie otworzyć zaktualizowanej bazy danych. Dopóki nie dokonasz wyboru, nie uruchomi się żaden proces dostawcy ani czatu.",
+            sv: "Databasen har registrerat ”{recorded}”, men den här versionen förväntar sig ”{expected}”. Om du fortsätter sparas först en fullständig säkerhetskopia i:\n{backup}\n\nSedan skriver Moss om posterna från migrering {migration} och spelar upp dem igen till och med {target}. Om det misslyckas förblir databasen som den är. Äldre versioner kanske inte längre kan öppna den uppgraderade databasen. Inga leverantörs- eller chattprocesser startar förrän du har valt.",
+          },
+          {
+            recorded: challenge.recordedName,
+            expected: challenge.expectedName,
+            backup: challenge.backupDirectory,
+            migration: challenge.firstDivergedId,
+            target: challenge.targetVersion,
+          },
         ),
         buttons: nativeDialogButtons(["Back up and continue", "Quit"]),
         defaultId: 0,
@@ -7384,26 +8394,94 @@ function handleBackendStartupBlock(block: BackendStartupBlock): void {
         const result = await showBlockDialog({
           type: "warning",
           title: failure
-            ? nativeText("Moss could not upgrade this database", "Moss 无法升级这个数据库")
-            : nativeText("Moss can't open this database", "Moss 无法打开这个数据库"),
+            ? desktopText({
+                en: "Moss could not upgrade this database",
+                "zh-CN": "Moss 无法升级这个数据库",
+                ja: "Moss はこのデータベースをアップグレードできませんでした",
+                ko: "Moss가 이 데이터베이스를 업그레이드하지 못했습니다",
+                de: "Moss konnte diese Datenbank nicht aktualisieren",
+                fr: "Moss n’a pas pu mettre à niveau cette base de données",
+                es: "Moss no pudo actualizar esta base de datos",
+                "pt-BR": "O Moss não conseguiu atualizar este banco de dados",
+                ru: "Moss не удалось обновить эту базу данных",
+                pl: "Moss nie może zaktualizować tej bazy danych",
+                sv: "Moss kunde inte uppgradera databasen",
+              })
+            : desktopText({
+                en: "Moss can't open this database",
+                "zh-CN": "Moss 无法打开这个数据库",
+                ja: "Moss はこのデータベースを開けません",
+                ko: "Moss가 이 데이터베이스를 열 수 없습니다",
+                de: "Moss kann diese Datenbank nicht öffnen",
+                fr: "Moss ne peut pas ouvrir cette base de données",
+                es: "Moss no puede abrir esta base de datos",
+                "pt-BR": "O Moss não consegue abrir este banco de dados",
+                ru: "Moss не может открыть эту базу данных",
+                pl: "Moss nie może otworzyć tej bazy danych",
+                sv: "Moss kan inte öppna databasen",
+              }),
           message: failure
-            ? nativeText(
-                "The upgrade did not finish, and your database was left as it was.",
-                "这次升级没有完成，你的数据库保持原样。",
-              )
-            : nativeText(
-                "This database's migration history isn't one Moss can repair safely.",
-                "这个数据库的迁移历史不在 Moss 能安全修复的范围内。",
-              ),
+            ? desktopText({
+                en: "The upgrade did not finish, and your database was left as it was.",
+                "zh-CN": "这次升级没有完成，你的数据库保持原样。",
+                ja: "アップグレードは完了せず、データベースは元のままです。",
+                ko: "업그레이드가 완료되지 않았으며 데이터베이스는 그대로 유지되었습니다.",
+                de: "Die Aktualisierung wurde nicht abgeschlossen, deine Datenbank ist unverändert.",
+                fr: "La mise à niveau ne s’est pas terminée et votre base de données est restée inchangée.",
+                es: "La actualización no terminó y tu base de datos se quedó como estaba.",
+                "pt-BR": "A atualização não terminou, e seu banco de dados ficou como estava.",
+                ru: "Обновление не завершилось, база данных осталась без изменений.",
+                pl: "Aktualizacja się nie zakończyła, a baza danych pozostała bez zmian.",
+                sv: "Uppgraderingen slutfördes inte och databasen lämnades som den var.",
+              })
+            : desktopText({
+                en: "This database's migration history isn't one Moss can repair safely.",
+                "zh-CN": "这个数据库的迁移历史不在 Moss 能安全修复的范围内。",
+                ja: "このデータベースの移行履歴は、Moss が安全に修復できる範囲外です。",
+                ko: "이 데이터베이스의 마이그레이션 이력은 Moss가 안전하게 복구할 수 있는 범위를 벗어납니다.",
+                de: "Den Migrationsverlauf dieser Datenbank kann Moss nicht sicher reparieren.",
+                fr: "Moss ne peut pas réparer en toute sécurité l’historique de migration de cette base de données.",
+                es: "Moss no puede reparar de forma segura el historial de migraciones de esta base de datos.",
+                "pt-BR":
+                  "O Moss não consegue reparar com segurança o histórico de migração deste banco de dados.",
+                ru: "Moss не может безопасно исправить историю миграций этой базы данных.",
+                pl: "Moss nie może bezpiecznie naprawić historii migracji tej bazy danych.",
+                sv: "Moss kan inte reparera databasens migreringshistorik på ett säkert sätt.",
+              }),
           detail: failure
-            ? nativeText(
-                `A backup from before the attempt is at:\n${failure.backupPath}\n\nAsking again would fail the same way, so this version won't retry. A newer Moss version may be able to upgrade it.\n\nReason: ${failure.reason}`,
-                `尝试之前的备份保存在：\n${failure.backupPath}\n\n再试一次也会同样失败，所以这个版本不会重试。更新的 Moss 版本可能可以升级它。\n\n原因：${failure.reason}`,
+            ? desktopText(
+                {
+                  en: "A backup from before the attempt is at:\n{backup}\n\nAsking again would fail the same way, so this version won't retry. A newer Moss version may be able to upgrade it.\n\nReason: {reason}",
+                  "zh-CN":
+                    "尝试之前的备份保存在：\n{backup}\n\n再试一次也会同样失败，所以这个版本不会重试。更新的 Moss 版本可能可以升级它。\n\n原因：{reason}",
+                  ja: "試行前のバックアップの場所:\n{backup}\n\nもう一度試しても同じように失敗するため、このバージョンは再試行しません。新しいバージョンの Moss ならアップグレードできる可能性があります。\n\n理由: {reason}",
+                  ko: "시도 전 백업 위치:\n{backup}\n\n다시 시도해도 같은 방식으로 실패하므로 이 버전은 재시도하지 않습니다. 최신 버전의 Moss에서는 업그레이드할 수 있을 수도 있습니다.\n\n이유: {reason}",
+                  de: "Eine Sicherung von vor dem Versuch liegt unter:\n{backup}\n\nEin erneuter Versuch würde genauso scheitern, daher versucht es diese Version nicht noch einmal. Eine neuere Moss-Version kann die Datenbank eventuell aktualisieren.\n\nGrund: {reason}",
+                  fr: "Une sauvegarde d’avant la tentative se trouve dans :\n{backup}\n\nUn nouvel essai échouerait de la même manière, cette version ne réessaiera donc pas. Une version plus récente de Moss pourra peut-être la mettre à niveau.\n\nRaison : {reason}",
+                  es: "Hay una copia de seguridad de antes del intento en:\n{backup}\n\nVolver a intentarlo fallaría de la misma forma, así que esta versión no lo reintentará. Una versión más reciente de Moss quizá pueda actualizarla.\n\nMotivo: {reason}",
+                  "pt-BR":
+                    "Um backup de antes da tentativa está em:\n{backup}\n\nTentar de novo falharia da mesma forma, então esta versão não vai tentar novamente. Uma versão mais nova do Moss talvez consiga atualizá-lo.\n\nMotivo: {reason}",
+                  ru: "Резервная копия, сделанная перед попыткой, находится здесь:\n{backup}\n\nПовторная попытка завершится так же, поэтому эта версия не будет пробовать снова. Более новая версия Moss, возможно, сможет обновить базу.\n\nПричина: {reason}",
+                  pl: "Kopia sprzed próby znajduje się w:\n{backup}\n\nPonowna próba zakończyłaby się tak samo, więc ta wersja jej nie ponowi. Nowsza wersja Moss może ją zaktualizować.\n\nPowód: {reason}",
+                  sv: "En säkerhetskopia från före försöket finns i:\n{backup}\n\nEtt nytt försök skulle misslyckas på samma sätt, så den här versionen försöker inte igen. En nyare version av Moss kanske kan uppgradera den.\n\nOrsak: {reason}",
+                },
+                { backup: failure.backupPath, reason: failure.reason },
               )
-            : nativeText(
-                "Your database was not changed, and no provider or chat process was started. A newer Moss version may be able to open it.",
-                "你的数据库没有被更改，也没有启动任何服务商或对话进程。更新的 Moss 版本可能可以打开它。",
-              ),
+            : desktopText({
+                en: "Your database was not changed, and no provider or chat process was started. A newer Moss version may be able to open it.",
+                "zh-CN":
+                  "你的数据库没有被更改，也没有启动任何服务商或对话进程。更新的 Moss 版本可能可以打开它。",
+                ja: "データベースは変更されておらず、プロバイダーやチャットのプロセスも起動していません。新しいバージョンの Moss なら開ける可能性があります。",
+                ko: "데이터베이스는 변경되지 않았고 제공자나 채팅 프로세스도 시작되지 않았습니다. 최신 버전의 Moss에서는 열 수 있을 수도 있습니다.",
+                de: "Deine Datenbank wurde nicht verändert, und es wurde kein Anbieter- oder Chat-Prozess gestartet. Eine neuere Moss-Version kann sie eventuell öffnen.",
+                fr: "Votre base de données n’a pas été modifiée et aucun processus de fournisseur ou de conversation n’a démarré. Une version plus récente de Moss pourra peut-être l’ouvrir.",
+                es: "Tu base de datos no se modificó y no se inició ningún proceso de proveedor ni de chat. Una versión más reciente de Moss quizá pueda abrirla.",
+                "pt-BR":
+                  "Seu banco de dados não foi alterado, e nenhum processo de provedor ou de conversa foi iniciado. Uma versão mais nova do Moss talvez consiga abri-lo.",
+                ru: "База данных не изменена, процессы провайдеров и чатов не запускались. Более новая версия Moss, возможно, сможет её открыть.",
+                pl: "Baza danych nie została zmieniona i nie uruchomiono żadnego procesu dostawcy ani czatu. Nowsza wersja Moss może ją otworzyć.",
+                sv: "Databasen har inte ändrats och inga leverantörs- eller chattprocesser har startats. En nyare version av Moss kanske kan öppna den.",
+              }),
           buttons: nativeDialogButtons(labels),
           defaultId: 0,
           cancelId: labels.length - 1,
@@ -7426,20 +8504,61 @@ function handleBackendStartupBlock(block: BackendStartupBlock): void {
     if (block.kind === "migration-runtime-identity-mismatch") {
       await showBlockDialog({
         type: "error",
-        title: nativeText("Moss's server build does not match", "Moss 的服务器版本不匹配"),
-        message: nativeText(
-          "The desktop and server migration code came from different builds.",
-          "桌面端和服务器的迁移代码来自不同的构建。",
-        ),
+        title: desktopText({
+          en: "Moss's server build does not match",
+          "zh-CN": "Moss 的服务器版本不匹配",
+          ja: "Moss のサーバーのバージョンが一致しません",
+          ko: "Moss 서버 버전이 일치하지 않습니다",
+          de: "Der Server-Build von Moss passt nicht",
+          fr: "La version du serveur de Moss ne correspond pas",
+          es: "La compilación del servidor de Moss no coincide",
+          "pt-BR": "O build do servidor do Moss não corresponde",
+          ru: "Версия сервера Moss не совпадает",
+          pl: "Wersja serwera Moss się nie zgadza",
+          sv: "Moss serverversion matchar inte",
+        }),
+        message: desktopText({
+          en: "The desktop and server migration code came from different builds.",
+          "zh-CN": "桌面端和服务器的迁移代码来自不同的构建。",
+          ja: "デスクトップとサーバーの移行コードが別々のビルドから来ています。",
+          ko: "데스크톱과 서버의 마이그레이션 코드가 서로 다른 빌드에서 왔습니다.",
+          de: "Der Migrationscode von Desktop und Server stammt aus unterschiedlichen Builds.",
+          fr: "Le code de migration du bureau et du serveur provient de versions différentes.",
+          es: "El código de migración del escritorio y del servidor procede de compilaciones distintas.",
+          "pt-BR": "O código de migração do desktop e do servidor vem de builds diferentes.",
+          ru: "Код миграций приложения и сервера взят из разных сборок.",
+          pl: "Kod migracji aplikacji i serwera pochodzi z różnych kompilacji.",
+          sv: "Migreringskoden för skrivbordsappen och servern kommer från olika byggen.",
+        }),
         detail: app.isPackaged
-          ? nativeText(
-              "Update or reinstall Moss before starting it again. The database was not opened.",
-              "请先更新或重新安装 Moss，再重新启动。数据库没有被打开。",
-            )
-          : nativeText(
-              "Rebuild with bun run build:desktop before starting Moss again. The database was not opened.",
-              "请先运行 bun run build:desktop 重新构建，再启动 Moss。数据库没有被打开。",
-            ),
+          ? desktopText({
+              en: "Update or reinstall Moss before starting it again. The database was not opened.",
+              "zh-CN": "请先更新或重新安装 Moss，再重新启动。数据库没有被打开。",
+              ja: "Moss をアップデートまたは再インストールしてから、もう一度起動してください。データベースは開かれていません。",
+              ko: "Moss를 업데이트하거나 다시 설치한 후 다시 시작하세요. 데이터베이스는 열리지 않았습니다.",
+              de: "Aktualisiere oder installiere Moss neu, bevor du es wieder startest. Die Datenbank wurde nicht geöffnet.",
+              fr: "Mettez à jour ou réinstallez Moss avant de le redémarrer. La base de données n’a pas été ouverte.",
+              es: "Actualiza o reinstala Moss antes de volver a iniciarlo. La base de datos no se abrió.",
+              "pt-BR":
+                "Atualize ou reinstale o Moss antes de iniciá-lo novamente. O banco de dados não foi aberto.",
+              ru: "Обновите или переустановите Moss, прежде чем запускать его снова. База данных не открывалась.",
+              pl: "Zaktualizuj lub zainstaluj ponownie Moss, zanim uruchomisz go znowu. Baza danych nie została otwarta.",
+              sv: "Uppdatera eller installera om Moss innan du startar det igen. Databasen öppnades inte.",
+            })
+          : desktopText({
+              en: "Rebuild with bun run build:desktop before starting Moss again. The database was not opened.",
+              "zh-CN": "请先运行 bun run build:desktop 重新构建，再启动 Moss。数据库没有被打开。",
+              ja: "もう一度 Moss を起動する前に bun run build:desktop で再ビルドしてください。データベースは開かれていません。",
+              ko: "Moss를 다시 시작하기 전에 bun run build:desktop으로 다시 빌드하세요. 데이터베이스는 열리지 않았습니다.",
+              de: "Baue Moss mit bun run build:desktop neu, bevor du es wieder startest. Die Datenbank wurde nicht geöffnet.",
+              fr: "Recompilez avec bun run build:desktop avant de redémarrer Moss. La base de données n’a pas été ouverte.",
+              es: "Vuelve a compilar con bun run build:desktop antes de iniciar Moss de nuevo. La base de datos no se abrió.",
+              "pt-BR":
+                "Recompile com bun run build:desktop antes de iniciar o Moss novamente. O banco de dados não foi aberto.",
+              ru: "Пересоберите приложение командой bun run build:desktop, прежде чем снова запускать Moss. База данных не открывалась.",
+              pl: "Przed ponownym uruchomieniem Moss przebuduj go poleceniem bun run build:desktop. Baza danych nie została otwarta.",
+              sv: "Bygg om med bun run build:desktop innan du startar Moss igen. Databasen öppnades inte.",
+            }),
         buttons: nativeDialogButtons(["Quit"]),
         defaultId: 0,
         noLink: true,
@@ -7451,15 +8570,47 @@ function handleBackendStartupBlock(block: BackendStartupBlock): void {
     if (block.kind === "migration-recovery-required") {
       const result = await showBlockDialog({
         type: "warning",
-        title: nativeText("Moss needs to recover its database", "Moss 需要恢复数据库"),
-        message: nativeText(
-          "A database migration did not finish safely.",
-          "有一次数据库迁移没有安全完成。",
-        ),
-        detail: nativeText(
-          "Restart Moss to open the verified backup recovery flow. Provider and chat processes will remain stopped until recovery completes.",
-          "请重启 Moss 以打开已验证备份的恢复流程。恢复完成前，服务商和对话进程会保持停止。",
-        ),
+        title: desktopText({
+          en: "Moss needs to recover its database",
+          "zh-CN": "Moss 需要恢复数据库",
+          ja: "Moss はデータベースを復旧する必要があります",
+          ko: "Moss에서 데이터베이스를 복구해야 합니다",
+          de: "Moss muss seine Datenbank wiederherstellen",
+          fr: "Moss doit récupérer sa base de données",
+          es: "Moss necesita recuperar su base de datos",
+          "pt-BR": "O Moss precisa recuperar o banco de dados",
+          ru: "Moss нужно восстановить базу данных",
+          pl: "Moss musi odzyskać bazę danych",
+          sv: "Moss behöver återställa sin databas",
+        }),
+        message: desktopText({
+          en: "A database migration did not finish safely.",
+          "zh-CN": "有一次数据库迁移没有安全完成。",
+          ja: "データベースの移行が安全に完了しませんでした。",
+          ko: "데이터베이스 마이그레이션이 안전하게 완료되지 않았습니다.",
+          de: "Eine Datenbankmigration wurde nicht sicher abgeschlossen.",
+          fr: "Une migration de la base de données ne s’est pas terminée en toute sécurité.",
+          es: "Una migración de la base de datos no terminó de forma segura.",
+          "pt-BR": "Uma migração do banco de dados não terminou com segurança.",
+          ru: "Миграция базы данных не завершилась безопасно.",
+          pl: "Migracja bazy danych nie zakończyła się bezpiecznie.",
+          sv: "En databasmigrering slutfördes inte på ett säkert sätt.",
+        }),
+        detail: desktopText({
+          en: "Restart Moss to open the verified backup recovery flow. Provider and chat processes will remain stopped until recovery completes.",
+          "zh-CN":
+            "请重启 Moss 以打开已验证备份的恢复流程。恢复完成前，服务商和对话进程会保持停止。",
+          ja: "Moss を再起動して、検証済みバックアップからの復旧を開始してください。復旧が完了するまで、プロバイダーとチャットのプロセスは停止したままです。",
+          ko: "Moss를 다시 시작해 검증된 백업 복구 과정을 여세요. 복구가 끝날 때까지 제공자와 채팅 프로세스는 중지된 상태로 유지됩니다.",
+          de: "Starte Moss neu, um die Wiederherstellung aus der überprüften Sicherung zu öffnen. Anbieter- und Chat-Prozesse bleiben bis zum Abschluss gestoppt.",
+          fr: "Redémarrez Moss pour lancer la récupération depuis la sauvegarde vérifiée. Les processus des fournisseurs et des conversations restent arrêtés jusqu’à la fin de la récupération.",
+          es: "Reinicia Moss para abrir la recuperación desde la copia verificada. Los procesos de proveedores y de chat seguirán detenidos hasta que termine la recuperación.",
+          "pt-BR":
+            "Reinicie o Moss para abrir a recuperação a partir do backup verificado. Os processos de provedores e de conversas continuarão parados até a recuperação terminar.",
+          ru: "Перезапустите Moss, чтобы начать восстановление из проверенной копии. До его завершения процессы провайдеров и чатов останутся остановленными.",
+          pl: "Uruchom ponownie Moss, aby rozpocząć odzyskiwanie z zweryfikowanej kopii. Do jego zakończenia procesy dostawców i czatów pozostaną zatrzymane.",
+          sv: "Starta om Moss för att öppna återställningen från den verifierade säkerhetskopian. Leverantörs- och chattprocesserna förblir stoppade tills återställningen är klar.",
+        }),
         buttons: nativeDialogButtons(["Restart and recover", "Quit"]),
         defaultId: 0,
         cancelId: 1,
@@ -7502,38 +8653,115 @@ function handleBackendStartupBlock(block: BackendStartupBlock): void {
     });
     const processDetail =
       block.ownerPid === null
-        ? nativeText(
-            "Moss could not verify the database lock. The lock may be left over from an interrupted startup, or another server may still be using it.",
-            "Moss 无法验证数据库锁。这个锁可能是上次启动中断后留下的，也可能有其他服务器仍在使用它。",
-          )
-        : nativeText(
-            `Another Moss server (process ${block.ownerPid}) is already using this database.`,
-            `另一个 Moss 服务器（进程 ${block.ownerPid}）正在使用这个数据库。`,
+        ? desktopText({
+            en: "Moss could not verify the database lock. The lock may be left over from an interrupted startup, or another server may still be using it.",
+            "zh-CN":
+              "Moss 无法验证数据库锁。这个锁可能是上次启动中断后留下的，也可能有其他服务器仍在使用它。",
+            ja: "Moss はデータベースのロックを確認できませんでした。このロックは中断された起動の名残か、別のサーバーがまだ使用している可能性があります。",
+            ko: "Moss가 데이터베이스 잠금을 확인하지 못했습니다. 중단된 시작에서 남은 잠금이거나 다른 서버가 아직 사용 중일 수 있습니다.",
+            de: "Moss konnte die Datenbanksperre nicht überprüfen. Sie stammt vielleicht von einem abgebrochenen Start, oder ein anderer Server verwendet sie noch.",
+            fr: "Moss n’a pas pu vérifier le verrou de la base de données. Il reste peut-être d’un démarrage interrompu, ou un autre serveur l’utilise encore.",
+            es: "Moss no pudo verificar el bloqueo de la base de datos. Puede ser un resto de un inicio interrumpido, o puede que otro servidor aún lo esté usando.",
+            "pt-BR":
+              "O Moss não conseguiu verificar o bloqueio do banco de dados. Ele pode ter sobrado de uma inicialização interrompida, ou outro servidor ainda pode estar usando-o.",
+            ru: "Moss не удалось проверить блокировку базы данных. Она могла остаться после прерванного запуска, или её всё ещё использует другой сервер.",
+            pl: "Moss nie może zweryfikować blokady bazy danych. Mogła zostać po przerwanym uruchomieniu albo nadal używa jej inny serwer.",
+            sv: "Moss kunde inte verifiera databaslåset. Det kan vara kvar från en avbruten start, eller så används det fortfarande av en annan server.",
+          })
+        : desktopText(
+            {
+              en: "Another Moss server (process {pid}) is already using this database.",
+              "zh-CN": "另一个 Moss 服务器（进程 {pid}）正在使用这个数据库。",
+              ja: "別の Moss サーバー（プロセス {pid}）がこのデータベースを使用しています。",
+              ko: "다른 Moss 서버(프로세스 {pid})가 이미 이 데이터베이스를 사용 중입니다.",
+              de: "Ein anderer Moss-Server (Prozess {pid}) verwendet diese Datenbank bereits.",
+              fr: "Un autre serveur Moss (processus {pid}) utilise déjà cette base de données.",
+              es: "Otro servidor de Moss (proceso {pid}) ya está usando esta base de datos.",
+              "pt-BR":
+                "Outro servidor do Moss (processo {pid}) já está usando este banco de dados.",
+              ru: "Другой сервер Moss (процесс {pid}) уже использует эту базу данных.",
+              pl: "Inny serwer Moss (proces {pid}) już używa tej bazy danych.",
+              sv: "En annan Moss-server (process {pid}) använder redan databasen.",
+            },
+            { pid: block.ownerPid },
           );
     for (;;) {
       const result = await showBlockDialog({
         type: "warning",
         title:
           block.ownerPid === null
-            ? nativeText("Moss could not verify database ownership", "Moss 无法确认数据库的占用者")
-            : nativeText("Moss is already running elsewhere", "Moss 已在其他地方运行"),
+            ? desktopText({
+                en: "Moss could not verify database ownership",
+                "zh-CN": "Moss 无法确认数据库的占用者",
+                ja: "Moss はデータベースの使用元を確認できませんでした",
+                ko: "Moss가 데이터베이스 사용 주체를 확인하지 못했습니다",
+                de: "Moss konnte nicht feststellen, wer die Datenbank verwendet",
+                fr: "Moss n’a pas pu vérifier qui utilise la base de données",
+                es: "Moss no pudo verificar quién usa la base de datos",
+                "pt-BR": "O Moss não conseguiu verificar quem está usando o banco de dados",
+                ru: "Moss не удалось определить, кто использует базу данных",
+                pl: "Moss nie może ustalić, kto używa bazy danych",
+                sv: "Moss kunde inte verifiera vem som använder databasen",
+              })
+            : desktopText({
+                en: "Moss is already running elsewhere",
+                "zh-CN": "Moss 已在其他地方运行",
+                ja: "Moss はすでに別の場所で実行されています",
+                ko: "Moss가 이미 다른 곳에서 실행 중입니다",
+                de: "Moss läuft bereits an anderer Stelle",
+                fr: "Moss est déjà en cours d’exécution ailleurs",
+                es: "Moss ya se está ejecutando en otro lugar",
+                "pt-BR": "O Moss já está em execução em outro lugar",
+                ru: "Moss уже запущен в другом месте",
+                pl: "Moss działa już w innym miejscu",
+                sv: "Moss körs redan någon annanstans",
+              }),
         message:
           block.ownerPid === null
-            ? nativeText(
-                "Moss could not safely open your local data.",
-                "Moss 无法安全地打开你的本地数据。",
-              )
-            : nativeText(
-                "Your local Moss data is in use by another process.",
-                "你的本地 Moss 数据正被另一个进程使用。",
-              ),
+            ? desktopText({
+                en: "Moss could not safely open your local data.",
+                "zh-CN": "Moss 无法安全地打开你的本地数据。",
+                ja: "Moss はローカルデータを安全に開けませんでした。",
+                ko: "Moss가 로컬 데이터를 안전하게 열 수 없습니다.",
+                de: "Moss konnte deine lokalen Daten nicht sicher öffnen.",
+                fr: "Moss n’a pas pu ouvrir vos données locales en toute sécurité.",
+                es: "Moss no pudo abrir tus datos locales de forma segura.",
+                "pt-BR": "O Moss não conseguiu abrir seus dados locais com segurança.",
+                ru: "Moss не удалось безопасно открыть ваши локальные данные.",
+                pl: "Moss nie może bezpiecznie otworzyć Twoich danych lokalnych.",
+                sv: "Moss kunde inte öppna dina lokala data på ett säkert sätt.",
+              })
+            : desktopText({
+                en: "Your local Moss data is in use by another process.",
+                "zh-CN": "你的本地 Moss 数据正被另一个进程使用。",
+                ja: "ローカルの Moss データが別のプロセスで使用されています。",
+                ko: "로컬 Moss 데이터를 다른 프로세스가 사용 중입니다.",
+                de: "Deine lokalen Moss-Daten werden von einem anderen Prozess verwendet.",
+                fr: "Vos données Moss locales sont utilisées par un autre processus.",
+                es: "Otro proceso está usando tus datos locales de Moss.",
+                "pt-BR": "Seus dados locais do Moss estão sendo usados por outro processo.",
+                ru: "Ваши локальные данные Moss используются другим процессом.",
+                pl: "Twoje lokalne dane Moss są używane przez inny proces.",
+                sv: "Dina lokala Moss-data används av en annan process.",
+              }),
         detail:
           `${processDetail}\n\n` +
-          nativeText(
-            "Close any other Moss app or development server using this data, then try again. If this keeps happening, open the logs to see the underlying lock error. Your data has not been changed.",
-            "请关闭正在使用这些数据的其他 Moss 应用或开发服务器，然后重试。如果问题持续出现，请打开日志查看底层的锁错误。你的数据没有被更改。",
-          ) +
-          `\n\n${nativeText("Log file:", "日志文件：")}\n${Path.join(LOG_DIR, BACKEND_LOG_FILE_NAME)}`,
+          desktopText({
+            en: "Close any other Moss app or development server using this data, then try again. If this keeps happening, open the logs to see the underlying lock error. Your data has not been changed.",
+            "zh-CN":
+              "请关闭正在使用这些数据的其他 Moss 应用或开发服务器，然后重试。如果问题持续出现，请打开日志查看底层的锁错误。你的数据没有被更改。",
+            ja: "このデータを使用しているほかの Moss アプリや開発サーバーを閉じてから、もう一度お試しください。繰り返し発生する場合は、ログを開いて根本のロックエラーを確認してください。データは変更されていません。",
+            ko: "이 데이터를 사용하는 다른 Moss 앱이나 개발 서버를 닫은 후 다시 시도하세요. 계속 발생하면 로그를 열어 원인이 된 잠금 오류를 확인하세요. 데이터는 변경되지 않았습니다.",
+            de: "Schließe andere Moss-Apps oder Entwicklungsserver, die diese Daten verwenden, und versuche es erneut. Wenn das weiter passiert, öffne die Protokolle, um den zugrunde liegenden Sperrfehler zu sehen. Deine Daten wurden nicht verändert.",
+            fr: "Fermez toute autre app Moss ou tout serveur de développement qui utilise ces données, puis réessayez. Si le problème persiste, ouvrez les journaux pour voir l’erreur de verrou sous-jacente. Vos données n’ont pas été modifiées.",
+            es: "Cierra cualquier otra app de Moss o servidor de desarrollo que use estos datos y vuelve a intentarlo. Si sigue ocurriendo, abre los registros para ver el error de bloqueo subyacente. Tus datos no se han modificado.",
+            "pt-BR":
+              "Feche qualquer outro app do Moss ou servidor de desenvolvimento que use esses dados e tente novamente. Se continuar acontecendo, abra os logs para ver o erro de bloqueio subjacente. Seus dados não foram alterados.",
+            ru: "Закройте другие приложения Moss или серверы разработки, использующие эти данные, и повторите попытку. Если ошибка повторяется, откройте журналы, чтобы увидеть исходную ошибку блокировки. Ваши данные не изменены.",
+            pl: "Zamknij inne aplikacje Moss lub serwery deweloperskie używające tych danych i spróbuj ponownie. Jeśli problem się powtarza, otwórz logi, aby zobaczyć źródłowy błąd blokady. Twoje dane nie zostały zmienione.",
+            sv: "Stäng andra Moss-appar eller utvecklingsservrar som använder de här data och försök igen. Om det fortsätter att hända kan du öppna loggarna och se det underliggande låsfelet. Dina data har inte ändrats.",
+          }) +
+          `\n\n${desktopText({ en: "Log file:", "zh-CN": "日志文件：", ja: "ログファイル:", ko: "로그 파일:", de: "Protokolldatei:", fr: "Fichier journal :", es: "Archivo de registro:", "pt-BR": "Arquivo de log:", ru: "Файл журнала:", pl: "Plik logu:", sv: "Loggfil:" })}\n${Path.join(LOG_DIR, BACKEND_LOG_FILE_NAME)}`,
         buttons: nativeDialogButtons(["Try again", "Open logs", "Quit"]),
         defaultId: 0,
         cancelId: 2,
@@ -8070,19 +9298,45 @@ async function confirmRunningChatsThenQuit(reason: string): Promise<void> {
     // download it owns; on macOS chats can also keep running with every window closed,
     // so keep the plain confirmation there. Otherwise quit straight away.
     const message = updateDownloading
-      ? desktopUiLocale === "zh-CN"
-        ? `${APP_DISPLAY_NAME} 更新仍在下载。仍要退出吗？`
-        : `A ${APP_DISPLAY_NAME} update is still downloading. Quit anyway?`
+      ? desktopText(
+          {
+            en: "A {app} update is still downloading. Quit anyway?",
+            "zh-CN": "{app} 更新仍在下载。仍要退出吗？",
+            ja: "{app} のアップデートをまだダウンロード中です。終了しますか？",
+            ko: "{app} 업데이트를 아직 다운로드하고 있습니다. 그래도 종료할까요?",
+            de: "Ein Update für {app} wird noch heruntergeladen. Trotzdem beenden?",
+            fr: "Une mise à jour de {app} est encore en cours de téléchargement. Quitter quand même ?",
+            es: "Todavía se está descargando una actualización de {app}. ¿Salir de todos modos?",
+            "pt-BR": "Uma atualização do {app} ainda está sendo baixada. Sair mesmo assim?",
+            ru: "Обновление {app} ещё загружается. Всё равно выйти?",
+            pl: "Aktualizacja {app} wciąż się pobiera. Zakończyć mimo to?",
+            sv: "En uppdatering av {app} laddas fortfarande ned. Vill du avsluta ändå?",
+          },
+          { app: APP_DISPLAY_NAME },
+        )
       : process.platform === "darwin"
-        ? desktopUiLocale === "zh-CN"
-          ? `退出 ${APP_DISPLAY_NAME}？`
-          : `Quit ${APP_DISPLAY_NAME}?`
+        ? desktopText(
+            {
+              en: "Quit {app}?",
+              "zh-CN": "退出 {app}？",
+              ja: "{app} を終了しますか？",
+              ko: "{app}을(를) 종료할까요?",
+              de: "{app} beenden?",
+              fr: "Quitter {app} ?",
+              es: "¿Salir de {app}?",
+              "pt-BR": "Sair do {app}?",
+              ru: "Завершить {app}?",
+              pl: "Zakończyć {app}?",
+              sv: "Avsluta {app}?",
+            },
+            { app: APP_DISPLAY_NAME },
+          )
         : null;
     if (message === null) {
       requestGracefulAppQuit(reason);
       return;
     }
-    nativeQuitConfirmationPromise ??= showDesktopConfirmDialog(message, null, desktopUiLocale)
+    nativeQuitConfirmationPromise ??= showDesktopConfirmDialog(message, null, getDesktopLocale())
       .catch((error) => {
         console.warn("[desktop] Failed to confirm app quit", error);
         return false;
@@ -8202,14 +9456,65 @@ function openRemoteComputerWorkspace(input: RemoteComputerWorkspaceInput) {
     confirmExternalLink: async ({ window, name, url }) => {
       const result = await dialog.showMessageBox(window, {
         type: "question",
-        buttons: [nativeText("Open", "打开"), nativeText("Cancel", "取消")],
+        buttons: [
+          desktopText({
+            en: "Open",
+            "zh-CN": "打开",
+            ja: "開く",
+            ko: "열기",
+            de: "Öffnen",
+            fr: "Ouvrir",
+            es: "Abrir",
+            "pt-BR": "Abrir",
+            ru: "Открыть",
+            pl: "Otwórz",
+            sv: "Öppna",
+          }),
+          desktopText({
+            en: "Cancel",
+            "zh-CN": "取消",
+            ja: "キャンセル",
+            ko: "취소",
+            de: "Abbrechen",
+            fr: "Annuler",
+            es: "Cancelar",
+            "pt-BR": "Cancelar",
+            ru: "Отмена",
+            pl: "Anuluj",
+            sv: "Avbryt",
+          }),
+        ],
         defaultId: 1,
         cancelId: 1,
         noLink: true,
-        title: nativeText("Open link", "打开链接"),
-        message: nativeText(
-          `${name} wants to open a link in your browser.`,
-          `「${name}」想在浏览器中打开一个链接。`,
+        title: desktopText({
+          en: "Open link",
+          "zh-CN": "打开链接",
+          ja: "リンクを開く",
+          ko: "링크 열기",
+          de: "Link öffnen",
+          fr: "Ouvrir le lien",
+          es: "Abrir enlace",
+          "pt-BR": "Abrir link",
+          ru: "Открыть ссылку",
+          pl: "Otwórz link",
+          sv: "Öppna länk",
+        }),
+        message: desktopText(
+          {
+            en: "{name} wants to open a link in your browser.",
+            "zh-CN": "「{name}」想在浏览器中打开一个链接。",
+            ja: "「{name}」がブラウザでリンクを開こうとしています。",
+            ko: "“{name}”에서 브라우저로 링크를 열려고 합니다.",
+            de: "„{name}“ möchte einen Link in deinem Browser öffnen.",
+            fr: "« {name} » veut ouvrir un lien dans votre navigateur.",
+            es: "«{name}» quiere abrir un enlace en tu navegador.",
+            "pt-BR": "“{name}” quer abrir um link no seu navegador.",
+            ru: "«{name}» хочет открыть ссылку в браузере.",
+            pl: "„{name}” chce otworzyć link w przeglądarce.",
+            sv: "”{name}” vill öppna en länk i din webbläsare.",
+          },
+          { name },
         ),
         detail: url.length > 300 ? `${url.slice(0, 300)}…` : url,
       });
@@ -8294,7 +9599,19 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC.ssh.pickIdentity, async (event) => {
     requireSshOwner(event);
     const result = await dialog.showOpenDialog(mainWindow!, {
-      title: desktopUiLocale === "zh-CN" ? "选择 SSH 身份文件" : "Choose SSH identity file",
+      title: desktopText({
+        en: "Choose SSH identity file",
+        "zh-CN": "选择 SSH 身份文件",
+        ja: "SSH ID ファイルを選択",
+        ko: "SSH ID 파일 선택",
+        de: "SSH-Identitätsdatei wählen",
+        fr: "Choisir le fichier d’identité SSH",
+        es: "Elegir archivo de identidad SSH",
+        "pt-BR": "Escolher arquivo de identidade SSH",
+        ru: "Выберите файл идентификации SSH",
+        pl: "Wybierz plik tożsamości SSH",
+        sv: "Välj SSH-identitetsfil",
+      }),
       properties: ["openFile"],
     });
     return result.canceled ? null : (result.filePaths[0] ?? null);
@@ -8539,13 +9856,61 @@ function registerIpcHandlers(): void {
     const owner = resolveMenuTargetWindow();
     const result = owner
       ? await dialog.showOpenDialog(owner, {
-          title: nativeText("Choose project folder", "选择项目文件夹"),
-          buttonLabel: nativeText("Select folder", "选择文件夹"),
+          title: desktopText({
+            en: "Choose project folder",
+            "zh-CN": "选择项目文件夹",
+            ja: "プロジェクトフォルダーを選択",
+            ko: "프로젝트 폴더 선택",
+            de: "Projektordner wählen",
+            fr: "Choisir le dossier du projet",
+            es: "Elegir carpeta del proyecto",
+            "pt-BR": "Escolher pasta do projeto",
+            ru: "Выберите папку проекта",
+            pl: "Wybierz folder projektu",
+            sv: "Välj projektmapp",
+          }),
+          buttonLabel: desktopText({
+            en: "Select folder",
+            "zh-CN": "选择文件夹",
+            ja: "フォルダーを選択",
+            ko: "폴더 선택",
+            de: "Ordner auswählen",
+            fr: "Sélectionner le dossier",
+            es: "Seleccionar carpeta",
+            "pt-BR": "Selecionar pasta",
+            ru: "Выбрать папку",
+            pl: "Wybierz folder",
+            sv: "Välj mapp",
+          }),
           properties: ["openDirectory", "createDirectory"],
         })
       : await dialog.showOpenDialog({
-          title: nativeText("Choose project folder", "选择项目文件夹"),
-          buttonLabel: nativeText("Select folder", "选择文件夹"),
+          title: desktopText({
+            en: "Choose project folder",
+            "zh-CN": "选择项目文件夹",
+            ja: "プロジェクトフォルダーを選択",
+            ko: "프로젝트 폴더 선택",
+            de: "Projektordner wählen",
+            fr: "Choisir le dossier du projet",
+            es: "Elegir carpeta del proyecto",
+            "pt-BR": "Escolher pasta do projeto",
+            ru: "Выберите папку проекта",
+            pl: "Wybierz folder projektu",
+            sv: "Välj projektmapp",
+          }),
+          buttonLabel: desktopText({
+            en: "Select folder",
+            "zh-CN": "选择文件夹",
+            ja: "フォルダーを選択",
+            ko: "폴더 선택",
+            de: "Ordner auswählen",
+            fr: "Sélectionner le dossier",
+            es: "Seleccionar carpeta",
+            "pt-BR": "Selecionar pasta",
+            ru: "Выбрать папку",
+            pl: "Wybierz folder",
+            sv: "Välj mapp",
+          }),
           properties: ["openDirectory", "createDirectory"],
         });
     if (result.canceled) return null;
@@ -8582,7 +9947,7 @@ function registerIpcHandlers(): void {
     }
 
     const owner = resolveMenuTargetWindow();
-    return showDesktopConfirmDialog(message, owner, desktopUiLocale);
+    return showDesktopConfirmDialog(message, owner, getDesktopLocale());
   });
 
   ipcMain.removeAllListeners(IPC.quitConfirmationResponse);
@@ -8627,12 +9992,11 @@ function registerIpcHandlers(): void {
   });
   ipcMain.removeHandler(IPC.setUiLocale);
   registerIpcHandle(IPC.setUiLocale, async (_event, rawLocale: unknown) => {
-    if (rawLocale !== "en" && rawLocale !== "zh-CN") {
+    if (!isNativeMenuLocale(rawLocale)) {
       return;
     }
-    const locale: DesktopUiLocale = rawLocale;
     try {
-      await desktopUiLocalePersistence.update(locale);
+      await desktopUiLocalePersistence.update(rawLocale);
     } catch {
       console.warn("[desktop] Could not save the UI locale for the next launch.");
     }
@@ -8732,7 +10096,7 @@ function registerIpcHandlers(): void {
       return new Promise<string | null>((resolve) => {
         const settle = createContextMenuOneShotResolver(resolve);
         const template = buildContextMenuTemplate(normalizedItems, {
-          translateLabel: (label) => translateNativeMenuLabel(label, desktopUiLocale),
+          translateLabel: (label) => translateNativeMenuLabel(label, getDesktopLocale()),
           onLeafSelected: settle,
           destructiveIcon: getDestructiveMenuIcon(),
           resolveIcon: resolveContextMenuIcon,
@@ -9562,11 +10926,34 @@ function openStaticSnapshotProgressWindow(): StaticSnapshotProgressWindow {
     .loadURL(
       buildStaticSnapshotProgressPageUrl({
         title: APP_DISPLAY_NAME,
-        heading: nativeText("Preparing this version of Moss", "正在准备这个版本的 Moss"),
-        detail: nativeText(
-          "The first launch of a new version copies its interface files. On a slow disk this can take a few minutes. If you close Moss now, this step starts over next time.",
-          "第一次打开新版本时需要复制界面文件。硬盘较慢时可能要几分钟。现在关闭的话，下次会重新开始这一步。",
-        ),
+        heading: desktopText({
+          en: "Preparing this version of Moss",
+          "zh-CN": "正在准备这个版本的 Moss",
+          ja: "このバージョンの Moss を準備しています",
+          ko: "이 버전의 Moss를 준비하는 중",
+          de: "Diese Version von Moss wird vorbereitet",
+          fr: "Préparation de cette version de Moss",
+          es: "Preparando esta versión de Moss",
+          "pt-BR": "Preparando esta versão do Moss",
+          ru: "Подготовка этой версии Moss",
+          pl: "Przygotowywanie tej wersji Moss",
+          sv: "Förbereder den här versionen av Moss",
+        }),
+        detail: desktopText({
+          en: "The first launch of a new version copies its interface files. On a slow disk this can take a few minutes. If you close Moss now, this step starts over next time.",
+          "zh-CN":
+            "第一次打开新版本时需要复制界面文件。硬盘较慢时可能要几分钟。现在关闭的话，下次会重新开始这一步。",
+          ja: "新しいバージョンを初めて起動するときは、インターフェイスのファイルをコピーします。ディスクが遅い場合は数分かかることがあります。今 Moss を閉じると、次回この手順が最初からやり直しになります。",
+          ko: "새 버전을 처음 실행할 때는 인터페이스 파일을 복사합니다. 디스크가 느리면 몇 분 걸릴 수 있습니다. 지금 Moss를 닫으면 다음에 이 단계를 처음부터 다시 시작합니다.",
+          de: "Beim ersten Start einer neuen Version werden ihre Oberflächendateien kopiert. Auf einem langsamen Datenträger kann das einige Minuten dauern. Wenn du Moss jetzt schließt, beginnt dieser Schritt beim nächsten Mal von vorn.",
+          fr: "Au premier lancement d’une nouvelle version, ses fichiers d’interface sont copiés. Sur un disque lent, cela peut prendre quelques minutes. Si vous fermez Moss maintenant, cette étape reprendra depuis le début la prochaine fois.",
+          es: "La primera vez que se abre una versión nueva se copian sus archivos de interfaz. En un disco lento puede tardar unos minutos. Si cierras Moss ahora, este paso empezará de nuevo la próxima vez.",
+          "pt-BR":
+            "Na primeira abertura de uma nova versão, os arquivos da interface são copiados. Em um disco lento, isso pode levar alguns minutos. Se você fechar o Moss agora, esta etapa recomeça na próxima vez.",
+          ru: "При первом запуске новой версии копируются файлы интерфейса. На медленном диске это может занять несколько минут. Если закрыть Moss сейчас, в следующий раз этот шаг начнётся заново.",
+          pl: "Przy pierwszym uruchomieniu nowej wersji kopiowane są pliki interfejsu. Na wolnym dysku może to potrwać kilka minut. Jeśli zamkniesz teraz Moss, ten krok zacznie się od nowa następnym razem.",
+          sv: "Första gången en ny version startas kopieras dess gränssnittsfiler. På en långsam disk kan det ta några minuter. Om du stänger Moss nu börjar det här steget om nästa gång.",
+        }),
         background: resolveStartupPageBackground(),
         color: resolveStartupPageColor(),
         markHtml: resolveStartupMarkHtml(48),
@@ -9786,12 +11173,38 @@ function createWindow(
       menuTemplate.push(
         {
           label: offerInstalled
-            ? desktopUiLocale === "zh-CN"
-              ? `打开 “${topOffer.title}”`
-              : `Open “${topOffer.title}”`
-            : desktopUiLocale === "zh-CN"
-              ? `将 “${topOffer.title}” 安装为应用…`
-              : `Install “${topOffer.title}” as App…`,
+            ? desktopText(
+                {
+                  en: "Open “{title}”",
+                  "zh-CN": "打开 “{title}”",
+                  ja: "「{title}」を開く",
+                  ko: "“{title}” 열기",
+                  de: "„{title}“ öffnen",
+                  fr: "Ouvrir « {title} »",
+                  es: "Abrir «{title}»",
+                  "pt-BR": "Abrir “{title}”",
+                  ru: "Открыть «{title}»",
+                  pl: "Otwórz „{title}”",
+                  sv: "Öppna ”{title}”",
+                },
+                { title: topOffer.title },
+              )
+            : desktopText(
+                {
+                  en: "Install “{title}” as App…",
+                  "zh-CN": "将 “{title}” 安装为应用…",
+                  ja: "「{title}」をアプリとしてインストール…",
+                  ko: "“{title}”을(를) 앱으로 설치…",
+                  de: "„{title}“ als App installieren…",
+                  fr: "Installer « {title} » comme app…",
+                  es: "Instalar «{title}» como app…",
+                  "pt-BR": "Instalar “{title}” como app…",
+                  ru: "Установить «{title}» как приложение…",
+                  pl: "Zainstaluj „{title}” jako aplikację…",
+                  sv: "Installera ”{title}” som app…",
+                },
+                { title: topOffer.title },
+              ),
           click: () => {
             desktopPageAppsManager?.emitPickedInMenu(
               topOffer.appId,
@@ -10111,33 +11524,101 @@ function presentRendererCrashRecovery(
 
   const message =
     response.cause === "reload-budget-exhausted"
-      ? nativeText(
-          `Moss's window crashed ${response.crashes} times in a row.`,
-          `Moss 窗口连续崩溃了 ${response.crashes} 次。`,
+      ? desktopText(
+          {
+            en: "Moss's window crashed {count} times in a row.",
+            "zh-CN": "Moss 窗口连续崩溃了 {count} 次。",
+            ja: "Moss のウインドウが {count} 回連続でクラッシュしました。",
+            ko: "Moss 창이 {count}번 연속으로 충돌했습니다.",
+            de: "Das Fenster von Moss ist {count}-mal hintereinander abgestürzt.",
+            fr: "La fenêtre de Moss a planté {count} fois de suite.",
+            es: "La ventana de Moss falló {count} veces seguidas.",
+            "pt-BR": "A janela do Moss travou {count} vezes seguidas.",
+            ru: "Число сбоев окна Moss подряд: {count}.",
+            pl: "Okno Moss uległo awarii {count} razy z rzędu.",
+            sv: "Moss fönster kraschade {count} gånger i rad.",
+          },
+          { count: response.crashes },
         )
-      : nativeText("Moss's window stopped unexpectedly.", "Moss 窗口意外停止。");
+      : desktopText({
+          en: "Moss's window stopped unexpectedly.",
+          "zh-CN": "Moss 窗口意外停止。",
+          ja: "Moss のウインドウが予期せず停止しました。",
+          ko: "Moss 창이 예기치 않게 멈췄습니다.",
+          de: "Das Fenster von Moss wurde unerwartet beendet.",
+          fr: "La fenêtre de Moss s’est arrêtée de façon inattendue.",
+          es: "La ventana de Moss se detuvo de forma inesperada.",
+          "pt-BR": "A janela do Moss parou inesperadamente.",
+          ru: "Окно Moss неожиданно остановилось.",
+          pl: "Okno Moss nieoczekiwanie przestało działać.",
+          sv: "Moss fönster stoppades oväntat.",
+        });
   const detail = [
-    nativeText(
-      `The window's renderer process exited (${reason}).`,
-      `窗口的渲染进程已退出（${reason}）。`,
+    desktopText(
+      {
+        en: "The window's renderer process exited ({reason}).",
+        "zh-CN": "窗口的渲染进程已退出（{reason}）。",
+        ja: "ウインドウのレンダラープロセスが終了しました（{reason}）。",
+        ko: "창의 렌더러 프로세스가 종료되었습니다({reason}).",
+        de: "Der Renderer-Prozess des Fensters wurde beendet ({reason}).",
+        fr: "Le processus de rendu de la fenêtre s’est arrêté ({reason}).",
+        es: "El proceso de renderizado de la ventana terminó ({reason}).",
+        "pt-BR": "O processo de renderização da janela foi encerrado ({reason}).",
+        ru: "Процесс отрисовки окна завершился ({reason}).",
+        pl: "Proces renderujący okna zakończył działanie ({reason}).",
+        sv: "Fönstrets renderingsprocess avslutades ({reason}).",
+      },
+      { reason },
     ),
     response.cause === "reload-budget-exhausted"
-      ? nativeText(
-          "Moss paused automatic reloads so a repeating crash can't keep reloading in the background.",
-          "Moss 已暂停自动重新加载，以免反复崩溃的窗口在后台不断重新加载。",
-        )
-      : nativeText(
-          "This exit reason repeats on reload, so Moss did not retry automatically.",
-          "这个退出原因在重新加载后会重复出现，所以 Moss 没有自动重试。",
-        ),
-    `${nativeText("Log file:", "日志文件：")}\n${Path.join(LOG_DIR, DESKTOP_LOG_FILE_NAME)}`,
+      ? desktopText({
+          en: "Moss paused automatic reloads so a repeating crash can't keep reloading in the background.",
+          "zh-CN": "Moss 已暂停自动重新加载，以免反复崩溃的窗口在后台不断重新加载。",
+          ja: "繰り返しクラッシュするウインドウがバックグラウンドで再読み込みを続けないよう、Moss は自動再読み込みを一時停止しました。",
+          ko: "반복해서 충돌하는 창이 백그라운드에서 계속 새로 고쳐지지 않도록 Moss가 자동 새로 고침을 일시 중지했습니다.",
+          de: "Moss hat das automatische Neuladen pausiert, damit ein wiederholt abstürzendes Fenster nicht ständig im Hintergrund neu lädt.",
+          fr: "Moss a suspendu les rechargements automatiques pour qu’une fenêtre qui plante à répétition ne se recharge pas sans cesse en arrière-plan.",
+          es: "Moss pausó las recargas automáticas para que una ventana que falla una y otra vez no siga recargándose en segundo plano.",
+          "pt-BR":
+            "O Moss pausou as recargas automáticas para que uma janela que trava repetidamente não continue recarregando em segundo plano.",
+          ru: "Moss приостановил автоматическую перезагрузку, чтобы постоянно падающее окно не перезагружалось в фоне снова и снова.",
+          pl: "Moss wstrzymał automatyczne przeładowywanie, aby okno, które ciągle ulega awarii, nie przeładowywało się bez końca w tle.",
+          sv: "Moss har pausat automatisk omläsning så att ett fönster som kraschar upprepade gånger inte fortsätter att läsas in i bakgrunden.",
+        })
+      : desktopText({
+          en: "This exit reason repeats on reload, so Moss did not retry automatically.",
+          "zh-CN": "这个退出原因在重新加载后会重复出现，所以 Moss 没有自动重试。",
+          ja: "この終了理由は再読み込みしても繰り返されるため、Moss は自動で再試行しませんでした。",
+          ko: "이 종료 원인은 새로 고쳐도 반복되므로 Moss가 자동으로 다시 시도하지 않았습니다.",
+          de: "Dieser Beendigungsgrund tritt nach dem Neuladen erneut auf, daher hat Moss es nicht automatisch erneut versucht.",
+          fr: "Cette cause d’arrêt se reproduit après rechargement, Moss n’a donc pas réessayé automatiquement.",
+          es: "Este motivo de cierre se repite al recargar, así que Moss no lo volvió a intentar automáticamente.",
+          "pt-BR":
+            "Esse motivo de encerramento se repete ao recarregar, então o Moss não tentou novamente de forma automática.",
+          ru: "Эта причина завершения повторяется после перезагрузки, поэтому Moss не стал повторять попытку автоматически.",
+          pl: "Ta przyczyna zakończenia powtarza się po przeładowaniu, więc Moss nie ponowił próby automatycznie.",
+          sv: "Den här avslutsorsaken upprepas vid omläsning, så Moss försökte inte igen automatiskt.",
+        }),
+    `${desktopText({ en: "Log file:", "zh-CN": "日志文件：", ja: "ログファイル:", ko: "로그 파일:", de: "Protokolldatei:", fr: "Fichier journal :", es: "Archivo de registro:", "pt-BR": "Arquivo de log:", ru: "Файл журнала:", pl: "Plik logu:", sv: "Loggfil:" })}\n${Path.join(LOG_DIR, DESKTOP_LOG_FILE_NAME)}`,
   ].join("\n\n");
 
   const task = (async () => {
     for (;;) {
       const result = await dialog.showMessageBox({
         type: "error",
-        title: nativeText("Moss's window stopped", "Moss 窗口已停止"),
+        title: desktopText({
+          en: "Moss's window stopped",
+          "zh-CN": "Moss 窗口已停止",
+          ja: "Moss のウインドウが停止しました",
+          ko: "Moss 창이 멈췄습니다",
+          de: "Das Fenster von Moss wurde beendet",
+          fr: "La fenêtre de Moss s’est arrêtée",
+          es: "La ventana de Moss se detuvo",
+          "pt-BR": "A janela do Moss parou",
+          ru: "Окно Moss остановилось",
+          pl: "Okno Moss przestało działać",
+          sv: "Moss fönster har stoppats",
+        }),
         message,
         detail,
         buttons: nativeDialogButtons(["Reload", "Open logs", "Quit"]),

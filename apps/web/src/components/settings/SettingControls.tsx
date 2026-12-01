@@ -12,7 +12,6 @@ import { Tabs } from "~/components/ui/tabs";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { ResetIcon, Undo2Icon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
-import { translateZhCnPresentationText } from "~/localization/zhCN";
 import { SETTINGS_CONTROL_RADIUS_CLASS_NAME } from "~/settingsPanelStyles";
 import { SettingsSelectPopup } from "./SettingsPanelPrimitives";
 
@@ -28,10 +27,7 @@ export function useSettingsRestoreSignal(epoch: number, onRestore: () => void): 
 }
 
 export function SettingResetButton({ label, onClick }: { label: string; onClick: () => void }) {
-  const { format, locale, t } = useTranslation();
-  // Most callers pass an English label, which the presentation layer can no longer reach once it
-  // sits inside the already translated sentence.
-  const displayLabel = locale === "zh-CN" ? translateZhCnPresentationText(label) : label;
+  const { format, t } = useTranslation();
 
   return (
     <Tooltip>
@@ -40,7 +36,7 @@ export function SettingResetButton({ label, onClick }: { label: string; onClick:
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label={format("settings.resetSettingToDefault", { label: displayLabel })}
+            aria-label={format("settings.resetSettingToDefault", { label })}
             className="size-5 rounded-control-xs p-0 text-muted-foreground hover:text-foreground"
             onClick={(event) => {
               event.stopPropagation();

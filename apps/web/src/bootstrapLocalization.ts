@@ -5,6 +5,8 @@
 import { APP_DISPLAY_NAME } from "./branding";
 import {
   applyDocumentLocale,
+  bilingualLocale,
+  type BilingualLocale,
   resolveStoredMossLocale,
   type LocaleStorage,
   type MossLocaleCode,
@@ -38,13 +40,16 @@ const ZH_CN_BOOTSTRAP_TRANSLATIONS: Record<BootstrapTranslationKey, string> = {
     "链接可能不完整、已过期或已被使用。请从 {appName} 服务器生成新的配对链接后重试。",
 };
 
-const BOOTSTRAP_TRANSLATIONS: Record<MossLocaleCode, Record<BootstrapTranslationKey, string>> = {
+const BOOTSTRAP_TRANSLATIONS: Record<BilingualLocale, Record<BootstrapTranslationKey, string>> = {
   en: EN_BOOTSTRAP_TRANSLATIONS,
   "zh-CN": ZH_CN_BOOTSTRAP_TRANSLATIONS,
 };
 
 export function translateBootstrap(locale: MossLocaleCode, key: BootstrapTranslationKey): string {
-  return BOOTSTRAP_TRANSLATIONS[locale][key].replaceAll("{appName}", APP_DISPLAY_NAME);
+  return BOOTSTRAP_TRANSLATIONS[bilingualLocale(locale)][key].replaceAll(
+    "{appName}",
+    APP_DISPLAY_NAME,
+  );
 }
 
 export function resolveBootstrapLocale(

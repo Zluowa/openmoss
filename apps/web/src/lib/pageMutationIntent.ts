@@ -1,5 +1,8 @@
 import { PagesMutateInput } from "@moss/contracts";
 import { Schema } from "effect";
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
 
 export function pageOperationKey(input: Readonly<Record<string, unknown>>): string {
   const {
@@ -28,21 +31,29 @@ export class PageMutationIntent {
       if (!accepts(value)) throw new Error("Saved Page action belongs to a different scope");
       this.pending = value;
     } catch {
-      this.error = "待确认操作的本机记录无法读取，请保留此窗口后重试。";
+      this.error = m(
+        msg(
+          "Can't read the local record of the pending action. Keep this window open and try again.",
+        ),
+      );
     }
   }
   remember(input: PagesMutateInput): PagesMutateInput {
     if (this.error) throw new Error(this.error);
-    if (!this.accepts(input)) throw new Error("页面操作的工作区已变化。");
+    if (!this.accepts(input))
+      throw new Error(m(msg("The workspace of this page action has changed.")));
     const raw = localStorage.getItem(this.key);
     if (raw) {
       const saved = Schema.decodeUnknownSync(PagesMutateInput)(JSON.parse(raw));
-      if (!this.accepts(saved)) throw new Error("已有待确认操作属于另一工作区。");
+      if (!this.accepts(saved))
+        throw new Error(m(msg("A pending action belongs to another workspace.")));
       this.pending = saved;
     }
     if (this.pending) {
       if (pageOperationKey(this.pending) !== pageOperationKey(input))
-        throw new Error("上次操作的结果尚未确认，请先核对同一次操作。");
+        throw new Error(
+          m(msg("The result of the last action isn't confirmed yet. Check that action first.")),
+        );
       return this.pending;
     }
     // Refuse the write if its reconciliation identity cannot be retained.

@@ -35,15 +35,36 @@ import {
 } from "../../ui/menu";
 import type { DeckDraftView, DeckRun } from "./DeckEditorHost";
 import { SlideView } from "./SlideView";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const CHIPS = [
-  { label: "润色设计", text: "润色这张幻灯片的版式和视觉层次，保留内容和主题风格。" },
-  { label: "突出重点", text: "突出这张幻灯片最重要的一点，其余内容弱化。" },
   {
-    label: "加入图示",
-    text: "为这张幻灯片加入合适的图示（图表、示意图或图片占位），保留文字内容。",
+    label: m(msg("Polish design")),
+    text: m(
+      msg("Polish this slide’s layout and visual hierarchy, keeping the content and theme style."),
+    ),
   },
-  { label: "精简内容", text: "精简这张幻灯片的文字，每条要点不超过 20 个字，保留关键信息。" },
+  {
+    label: m(msg("Emphasize key point")),
+    text: m(msg("Emphasize the most important point on this slide and tone down the rest.")),
+  },
+  {
+    label: m(msg("Add visual")),
+    text: m(
+      msg(
+        "Add a suitable visual to this slide (chart, diagram or image placeholder), keeping the text content.",
+      ),
+    ),
+  },
+  {
+    label: m(msg("Shorten content")),
+    text: m(
+      msg(
+        "Shorten the text on this slide to no more than 20 words per bullet, keeping the key information.",
+      ),
+    ),
+  },
 ];
 
 export function DeckViewer(props: {
@@ -68,6 +89,8 @@ export function DeckViewer(props: {
   onViewChange: (context: DeckViewContext) => void;
   onRetryEditor: () => void;
 }) {
+  const gt = useGT();
+
   const { deck } = props;
   const [current, setCurrent] = useState(deck.slides[0]?.id ?? null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -140,27 +163,27 @@ export function DeckViewer(props: {
           {props.notice}
         </span>
         <Button size="xs" variant="ghost" onClick={props.onRetryEditor}>
-          重试编辑器
+          <T>Retry editor</T>
         </Button>
         <Button
           size="xs"
           variant="ghost"
           onClick={() => props.onPresent(slide?.id ?? null, "fullscreen")}
         >
-          演示
+          <T>Present</T>
         </Button>
         <Button
           size="xs"
           variant="ghost"
           onClick={() => props.onPresent(slide?.id ?? null, "presenter")}
         >
-          演讲者视图
+          <T>Presenter view</T>
         </Button>
         <Menu>
           <MenuTrigger
             render={
               <Button size="xs" variant="ghost">
-                下载
+                <T>Download</T>
               </Button>
             }
           />
@@ -169,7 +192,7 @@ export function DeckViewer(props: {
               [
                 ["pdf", "PDF"],
                 ["pptx", "PowerPoint (.pptx)"],
-                ["png", "当前幻灯片 (PNG)"],
+                ["png", gt("Current slide (PNG)")],
               ] as const
             ).map(([format, label]) => (
               <MenuItem
@@ -193,34 +216,41 @@ export function DeckViewer(props: {
               checked={includeNotes}
               onCheckedChange={setIncludeNotes}
             >
-              包含备注
+              <T>Include notes</T>
             </MenuCheckboxItem>
             <MenuSub>
               <MenuSubTrigger>
-                范围：{range === "current" ? "当前幻灯片" : "全部幻灯片"}
+                <T>Range:</T>
+                {range === "current" ? gt("Current slide") : gt("All slides")}
               </MenuSubTrigger>
               <ComposerPickerMenuSubPopup>
                 <MenuRadioGroup
                   value={range}
                   onValueChange={(value) => setRange(value as "all" | "current")}
                 >
-                  <MenuRadioItem value="all">全部幻灯片</MenuRadioItem>
-                  <MenuRadioItem value="current">当前幻灯片</MenuRadioItem>
+                  <MenuRadioItem value="all">
+                    <T>All slides</T>
+                  </MenuRadioItem>
+                  <MenuRadioItem value="current">
+                    <T>Current slide</T>
+                  </MenuRadioItem>
                 </MenuRadioGroup>
               </ComposerPickerMenuSubPopup>
             </MenuSub>
           </ComposerPickerMenuPopup>
         </Menu>
         <Button size="xs" variant="outline" onClick={props.onShare}>
-          分享
+          <T>Share</T>
         </Button>
       </div>
       <div className="flex min-h-0 flex-1">
         <nav
-          aria-label="幻灯片"
+          aria-label={gt("Slides")}
           className="flex w-44 shrink-0 flex-col gap-2 overflow-y-auto border-r border-border p-3"
         >
-          <span className="text-ui-xs text-muted-foreground">{shown.slides.length} 张幻灯片</span>
+          <span className="text-ui-xs text-muted-foreground">
+            {shown.slides.length} <T>slides</T>
+          </span>
           {shown.slides.map((item, i) => (
             <Button
               key={item.id}
@@ -264,7 +294,9 @@ export function DeckViewer(props: {
           </div>
           {slide?.notes ? (
             <div className="max-h-28 shrink-0 overflow-auto border-t border-border px-4 py-2 text-ui-sm whitespace-pre-wrap text-muted-foreground">
-              <span className="mr-2 text-ui-xs">演讲者备注</span>
+              <span className="mr-2 text-ui-xs">
+                <T>Speaker notes</T>
+              </span>
               {slide.notes}
             </div>
           ) : null}
@@ -274,21 +306,23 @@ export function DeckViewer(props: {
               data-deck-review
             >
               <div className="flex items-center gap-2 text-ui-sm">
-                <span className="font-medium">{props.drafts.length} 处修改建议</span>
+                <span className="font-medium">
+                  {props.drafts.length} <T>suggested changes</T>
+                </span>
                 <span className="text-muted-foreground">{props.agentLabel ?? ""}</span>
                 <span className="flex-1" />
                 <Button
                   size="xs"
                   onClick={() => props.onAccept(props.drafts.map((d) => d.draft.id))}
                 >
-                  全部接受
+                  <T>Accept all</T>
                 </Button>
                 <Button
                   size="xs"
                   variant="ghost"
                   onClick={() => props.onDiscard(props.drafts.map((d) => d.draft.id))}
                 >
-                  全部放弃
+                  <T>Discard all</T>
                 </Button>
               </div>
               {props.drafts.map((entry) => (
@@ -298,7 +332,7 @@ export function DeckViewer(props: {
                   data-deck-draft={entry.draft.id}
                 >
                   <span className="min-w-0 flex-1 truncate">
-                    {entry.draft.summary || "修改建议"}
+                    {entry.draft.summary || gt("Suggested changes")}
                   </span>
                   <Button
                     size="xs"
@@ -309,7 +343,7 @@ export function DeckViewer(props: {
                       if (first) setCurrent(first);
                     }}
                   >
-                    {preview === entry.draft.id ? "看原样" : "预览"}
+                    {preview === entry.draft.id ? gt("View original") : gt("Preview")}
                   </Button>
                   <Button
                     size="xs"
@@ -318,14 +352,14 @@ export function DeckViewer(props: {
                       props.onAccept([entry.draft.id]);
                     }}
                   >
-                    接受
+                    <T>Accept</T>
                   </Button>
                   <Button
                     size="xs"
                     variant="ghost"
                     onClick={() => props.onDiscard([entry.draft.id])}
                   >
-                    放弃
+                    <T>Discard</T>
                   </Button>
                 </div>
               ))}
@@ -346,7 +380,7 @@ export function DeckViewer(props: {
                 ))}
                 {running.length ? (
                   <span role="status" className="ml-auto text-ui-xs text-muted-foreground">
-                    Moss 正在处理 {running.length} 个请求…
+                    <T>Moss is working on</T> {running.length} <T>requests…</T>
                   </span>
                 ) : null}
               </div>
@@ -359,14 +393,16 @@ export function DeckViewer(props: {
               >
                 <Input
                   size="sm"
-                  aria-label="描述修改或提问"
+                  aria-label={gt("Describe a change or ask a question")}
                   value={instruction}
                   onChange={(event) => setInstruction(event.target.value)}
-                  placeholder={`描述对第 ${index + 1} 张的修改，或提问`}
+                  placeholder={gt("Describe the change to slide {value}, or ask a question", {
+                    value: index + 1,
+                  })}
                   className="min-w-0 flex-1"
                 />
                 <Button size="sm" type="submit" disabled={!instruction.trim()}>
-                  提出修改请求
+                  <T>Request a change</T>
                 </Button>
               </form>
             </div>

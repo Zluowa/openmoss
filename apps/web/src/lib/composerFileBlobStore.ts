@@ -4,6 +4,8 @@
 // Depends on: IndexedDB structured-clone support for Blob values.
 
 import { awaitIdbRequest, openIndexedDbDatabase, waitForIdbTransaction } from "./indexedDb";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const DATABASE_NAME = "moss-composer-files";
 const DATABASE_VERSION = 1;
@@ -25,7 +27,7 @@ function openComposerFileDatabase(): Promise<IDBDatabase> {
     version: DATABASE_VERSION,
     storeName: FILE_STORE_NAME,
     keyPath: "key",
-    label: "composer file database",
+    label: m(msg("composer file database")),
   });
 }
 

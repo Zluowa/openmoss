@@ -11,6 +11,8 @@ import {
   type WorkedPauseInterval,
 } from "../components/chat/workedForPresentation";
 import { startVisibleInterval } from "./visibleInterval";
+import { msg } from "gt-react";
+import { activeMossLocale, m } from "~/i18n/catalog";
 
 const NO_ACTIVITY_THRESHOLD_MS = 30_000;
 const LIVE_ACTIVITY_TICK_MS = 1_000;
@@ -142,24 +144,27 @@ export function formatLiveActivityProgress(progress: number): string {
   return `${Math.round(Math.min(100, Math.max(0, percent)))}%`;
 }
 
-export function formatLiveActivityStateLabel(state: WorkLogLiveActivity["state"]): string {
+export function formatLiveActivityStateLabel(
+  state: WorkLogLiveActivity["state"],
+  locale: string = activeMossLocale(),
+): string {
   switch (state) {
     case "starting":
-      return "Starting";
+      return m(msg("Starting"), { $locale: locale });
     case "thinking":
-      return "Thinking";
+      return m(msg("Thinking"), { $locale: locale });
     case "running_tool":
-      return "Running tool";
+      return m(msg("Running tool"), { $locale: locale });
     case "waiting":
-      return "Waiting";
+      return m(msg("Waiting"), { $locale: locale });
     case "streaming":
-      return "Streaming";
+      return m(msg("Streaming"), { $locale: locale });
     case "completed":
-      return "Completed";
+      return m(msg("Completed"), { $locale: locale });
     case "failed":
-      return "Failed";
+      return m(msg("Failed"), { $locale: locale });
     case "cancelled":
-      return "Cancelled";
+      return m(msg("Cancelled"), { $locale: locale });
   }
 }
 
@@ -190,17 +195,6 @@ export interface LiveActivityMetaOptions {
   readonly locale?: string;
 }
 
-const ZH_CN_LIVE_ACTIVITY_STATE_LABELS: Readonly<Record<WorkLogLiveActivity["state"], string>> = {
-  starting: "正在启动",
-  thinking: "正在思考",
-  running_tool: "正在使用工具",
-  waiting: "等待中",
-  streaming: "正在输出",
-  completed: "已完成",
-  failed: "失败",
-  cancelled: "已取消",
-};
-
 // Live meta only exists to explain work the row can't state on its own: how long
 // something in flight has been running, or that it ended badly. A tool call that
 // simply succeeded already reads as a finished sentence ("Searched for foo in
@@ -215,7 +209,6 @@ export function formatLiveActivityMeta(
   }
 
   const locale = options?.locale ?? "en";
-  const zh = locale.toLowerCase().startsWith("zh");
   const parts: string[] = [];
   const elapsedMs = liveActivityElapsedMs(activity, nowMs, options?.pausedIntervals);
   const elapsed = elapsedMs === null ? null : formatClockDuration(elapsedMs, locale);
@@ -223,11 +216,11 @@ export function formatLiveActivityMeta(
 
   if (isLiveActivityInProgress(activity)) {
     if (options?.subagent) {
-      parts.push(zh ? "子智能体工作中" : "Subagent working");
+      parts.push(m(msg("Subagent working"), { $locale: locale }));
     } else if (options?.awaitingApproval) {
-      parts.push(zh ? "等待批准" : "Waiting for approval");
+      parts.push(m(msg("Waiting for approval"), { $locale: locale }));
     } else if (options?.awaitingUser) {
-      parts.push(zh ? "等你回答" : "Waiting for your answer");
+      parts.push(m(msg("Waiting for your answer"), { $locale: locale }));
     } else if (lastActivityAtMs !== null) {
       const idleMs =
         options?.pausedIntervals && options.pausedIntervals.length > 0 && nowMs > lastActivityAtMs
@@ -236,29 +229,19 @@ export function formatLiveActivityMeta(
       const idle = formatClockDuration(idleMs, locale);
       parts.push(
         idleMs >= NO_ACTIVITY_THRESHOLD_MS
-          ? zh
-            ? `${idle}没有动静`
-            : `No activity for ${idle}`
+          ? m(msg("No activity for {idle}", { $locale: locale, idle }))
           : idleMs < 1_000
-            ? zh
-              ? "刚刚有动静"
-              : "Active now"
-            : zh
-              ? `${idle}前有动静`
-              : `Active ${idle} ago`,
+            ? m(msg("Active now"), { $locale: locale })
+            : m(msg("Active {idle} ago", { $locale: locale, idle })),
       );
     }
   } else {
-    parts.push(
-      zh
-        ? ZH_CN_LIVE_ACTIVITY_STATE_LABELS[activity.state]
-        : formatLiveActivityStateLabel(activity.state),
-    );
+    parts.push(formatLiveActivityStateLabel(activity.state, locale));
   }
 
   // While the person decides, the clock is paused: a counter frozen at 0 reads as stuck (C-12).
   if (elapsed !== null && !(options?.awaitingApproval && isLiveActivityInProgress(activity))) {
-    parts.push(zh ? `已用时 ${elapsed}` : `${elapsed} elapsed`);
+    parts.push(m(msg("{elapsed} elapsed", { $locale: locale, elapsed })));
   }
   if (activity.progress !== undefined) {
     parts.push(formatLiveActivityProgress(activity.progress));

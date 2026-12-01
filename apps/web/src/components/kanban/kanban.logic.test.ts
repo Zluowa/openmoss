@@ -404,7 +404,7 @@ describe("buildKanbanBoard", () => {
     const draftCard = board.projects[0]!.draft[0]!;
     // No typed or quoted text (an image only): "Draft" plus when it was made.
     expect(draftCard.title).toBe(formatKanbanUntitledDraftTitle(T0, "en"));
-    expect(draftCard.title).toMatch(/^Draft \w{3} \d{1,2}, \d{2}:\d{2}$/);
+    expect(draftCard.title).toMatch(/^Draft \d{1,2}\/\d{1,2} \d{2}:\d{2}$/);
     expect(draftCard.draftHasAttachments).toBe(true);
     expect(draftCard.provider).toBe("cursor");
     expect(resolveDraftDropAction(draftCard)).toBe("dispatch");
@@ -1055,6 +1055,9 @@ describe("draft card titles", () => {
   it("formats 「草稿 + time」 in local time, and falls back to the bare word without a time", () => {
     const at = new Date(T0);
     const pad = (value: number) => String(value).padStart(2, "0");
+    expect(formatKanbanUntitledDraftTitle(T0, "en")).toBe(
+      `Draft ${at.getMonth() + 1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`,
+    );
     expect(formatKanbanUntitledDraftTitle(T0, "zh-CN")).toBe(
       `草稿 ${at.getMonth() + 1}月${at.getDate()}日 ${pad(at.getHours())}:${pad(at.getMinutes())}`,
     );
@@ -1093,7 +1096,7 @@ describe("draft card titles", () => {
         threads: [makeSidebarThreadSummary({ id: canvasThreadId, title: "New thread" })],
       }),
     );
-    expect(enBoard.projects[0]!.draft[0]?.title).toBe("New thread");
+    expect(enBoard.projects[0]!.draft[0]?.title).toBe("New chat");
   });
 
   it("walk16: localizes untitled terminal drafts ('New terminal' or blank) to '新建终端' in zh-CN without touching custom titles", () => {

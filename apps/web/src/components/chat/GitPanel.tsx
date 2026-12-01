@@ -43,6 +43,7 @@ import { DockPaneHeader } from "./DockPaneHeader";
 import { FileDiffCard, FileDiffSurface } from "./FileDiffView";
 import { FileEntryIcon } from "./FileEntryIcon";
 import { PanelStateMessage } from "./PanelStateMessage";
+import { useGT, T } from "gt-react";
 
 type GitPanelSection = "staged" | "unstaged";
 
@@ -196,6 +197,8 @@ export function GitPanel(props: {
   projectId: ProjectId | null;
   onClose?: () => void;
 }) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const { resolvedTheme } = useTheme();
   const theme = resolvedTheme as "light" | "dark";
@@ -291,21 +294,25 @@ export function GitPanel(props: {
   const hasChanges = stagedFiles.length > 0 || unstagedFiles.length > 0;
 
   if (!cwd) {
-    return <PanelStateMessage>Source control is unavailable for this thread.</PanelStateMessage>;
+    return (
+      <PanelStateMessage>
+        <T>Source control is unavailable for this thread.</T>
+      </PanelStateMessage>
+    );
   }
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
       <DockPaneHeader
-        title="Source control"
+        title={gt("Source control")}
         onClose={props.onClose}
-        closeLabel="Close source control"
+        closeLabel={gt("Close source control")}
         actions={
           <IconButton
             size="icon-xs"
             variant="ghost"
-            label="Refresh changes"
-            tooltip="Refresh changes"
+            label={gt("Refresh changes")}
+            tooltip={gt("Refresh changes")}
             className={DOCK_HEADER_ICON_BUTTON_CLASS}
             onClick={refresh}
           >
@@ -317,8 +324,10 @@ export function GitPanel(props: {
       <div className="flex max-h-[48%] min-h-0 shrink-0 flex-col gap-2 overflow-auto px-1.5 py-2">
         {truncated ? (
           <DiffTruncationWarning>
-            Moss stopped reading source-control changes at the diff size limit. Some files or
-            changes may be missing; bulk actions only affect the files shown.
+            <T>
+              Moss stopped reading source-control changes at the diff size limit. Some files or
+              changes may be missing; bulk actions only affect the files shown.
+            </T>
           </DiffTruncationWarning>
         ) : null}
         {error ? (
@@ -327,38 +336,40 @@ export function GitPanel(props: {
           </Alert>
         ) : null}
         {!error && isLoading && !hasChanges ? (
-          <p className="px-1.5 py-1 text-ui-sm text-muted-foreground/70">Loading changes...</p>
+          <p className="px-1.5 py-1 text-ui-sm text-muted-foreground/70">
+            <T>Loading changes...</T>
+          </p>
         ) : null}
         {!error && !isLoading && !hasChanges ? (
           <p className="px-1.5 py-2 text-center text-ui text-muted-foreground/70">
-            No changes in the working tree.
+            <T>No changes in the working tree.</T>
           </p>
         ) : null}
         {hasChanges ? (
           <>
             <GitFileSection
-              title="Staged"
-              emptyLabel="No staged changes."
+              title={gt("Staged")}
+              emptyLabel={gt("No staged changes.")}
               files={stagedFiles}
               theme={theme}
               section="staged"
               selectedPath={selectedResolved?.section === "staged" ? selectedPath : null}
-              actionLabel="Unstage file"
-              actionAllLabel="Unstage all"
+              actionLabel={gt("Unstage file")}
+              actionAllLabel={gt("Unstage all")}
               actionIcon="unstage"
               actionDisabled={mutating}
               onSelect={selectStaged}
               onAction={unstage}
             />
             <GitFileSection
-              title="Changes"
-              emptyLabel="No unstaged changes."
+              title={gt("Changes")}
+              emptyLabel={gt("No unstaged changes.")}
               files={unstagedFiles}
               theme={theme}
               section="unstaged"
               selectedPath={selectedResolved?.section === "unstaged" ? selectedPath : null}
-              actionLabel="Stage file"
-              actionAllLabel="Stage all"
+              actionLabel={gt("Stage file")}
+              actionAllLabel={gt("Stage all")}
               actionIcon="stage"
               actionDisabled={mutating}
               onSelect={selectUnstaged}
@@ -376,7 +387,9 @@ export function GitPanel(props: {
             theme={theme}
           />
         ) : (
-          <PanelStateMessage density="compact">Select a file to view its diff.</PanelStateMessage>
+          <PanelStateMessage density="compact">
+            <T>Select a file to view its diff.</T>
+          </PanelStateMessage>
         )}
       </div>
     </div>

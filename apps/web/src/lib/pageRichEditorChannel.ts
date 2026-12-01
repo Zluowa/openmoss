@@ -1,5 +1,7 @@
 import { PAGE_COVER_IDS, type PageCover } from "@moss/contracts";
 import { parsePageRichContent } from "@moss/shared/pageRichContent";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface PageRichEditorHostChrome {
   hideTopBar?: boolean;
@@ -592,7 +594,13 @@ export class PageRichEditorChannel {
   connectionTimedOut = () => {
     if (this.loaded || this.disposed) return;
     this.onUnavailable(true);
-    this.onError("页面编辑器尚未连接，可切换到 Markdown 编辑。已保存内容仍然保留。");
+    this.onError(
+      m(
+        msg(
+          "The page editor isn’t connected yet. You can switch to Markdown editing. Saved content is kept.",
+        ),
+      ),
+    );
   };
   dispose = () => {
     this.reset();
@@ -616,7 +624,9 @@ export class PageRichEditorChannel {
           (value.capabilities as unknown[]).includes(capability),
         )
       ) {
-        this.onError("当前 Canvas 编辑器版本不支持页面保存，请更新后重试。");
+        this.onError(
+          m(msg("This Canvas editor version doesn’t support saving pages. Update and try again.")),
+        );
         return false;
       }
       this.childSeq = value.seq as number;
@@ -777,7 +787,11 @@ export class PageRichEditorChannel {
     try {
       parsed = parsePageRichContent(value.richContent);
     } catch {
-      this.onError("页面编辑器返回的文档格式无效，已保留原内容。");
+      this.onError(
+        m(
+          msg("The page editor returned an invalid document format. The original content is kept."),
+        ),
+      );
       if (typeof value.replyTo === "number") this.finish(value.replyTo, false);
       return false;
     }
@@ -819,7 +833,13 @@ export class PageRichEditorChannel {
     return new Promise((resolve) => {
       const seq = this.seq + 1;
       const timer = setTimeout(() => {
-        this.onError("无法确认编辑器的最新内容，页面已保留，请重试保存。");
+        this.onError(
+          m(
+            msg(
+              "Couldn’t confirm the editor’s latest content. The page is kept as is. Try saving again.",
+            ),
+          ),
+        );
         this.finish(seq, false);
       }, 5_000);
       this.pending.set(seq, { resolve, timer });

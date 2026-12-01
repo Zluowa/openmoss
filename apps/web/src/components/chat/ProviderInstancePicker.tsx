@@ -37,6 +37,8 @@ import {
   resolveLiveProviderAvailability,
   type ProviderModelPickerInstance,
 } from "./ProviderModelPicker";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function isCoreAccountProvider(
   provider: ProviderKind | string,
@@ -129,18 +131,22 @@ export interface ProviderInstancePickerProps {
 }
 
 function pickerSectionLabel(provider: ProviderKind): string {
-  return provider === "codex" || provider === "claudeAgent" ? "Accounts" : "Profiles";
+  return provider === "codex" || provider === "claudeAgent"
+    ? m(msg("Accounts"))
+    : m(msg("Profiles"));
 }
 
 function manageLabel(provider: ProviderKind): string {
   return provider === "codex" || provider === "claudeAgent"
-    ? "Manage accounts…"
-    : "Manage profiles…";
+    ? m(msg("Manage accounts…"))
+    : m(msg("Manage profiles…"));
 }
 
 export const ProviderInstancePicker = memo(function ProviderInstancePicker(
   props: ProviderInstancePickerProps,
 ) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   const instances = useMemo(
     () => props.providerInstances.filter((instance) => instance.provider === props.provider),
@@ -191,7 +197,7 @@ export const ProviderInstancePicker = memo(function ProviderInstancePicker(
             <MenuRadioItem value={props.selectedProviderInstanceId} disabled>
               <span className="truncate">{MISSING_PROVIDER_INSTANCE_LABEL}</span>
               <span className="ms-auto text-ui-xs text-muted-foreground/80 uppercase tracking-[0.08em]">
-                Unavailable
+                <T>Unavailable</T>
               </span>
             </MenuRadioItem>
           ) : null}
@@ -204,10 +210,10 @@ export const ProviderInstancePicker = memo(function ProviderInstancePicker(
                     instanceId: instance.instanceId,
                   }),
                 )
-              : { disabled: true, label: "Disabled" };
+              : { disabled: true, label: gt("Disabled") };
             const lockedSibling =
               props.selectionLocked && instance.instanceId !== props.selectedProviderInstanceId;
-            const statusLabel = lockedSibling ? "New thread" : availability.label;
+            const statusLabel = lockedSibling ? m(msg("New thread")) : availability.label;
             return (
               <MenuRadioItem
                 key={instance.instanceId}

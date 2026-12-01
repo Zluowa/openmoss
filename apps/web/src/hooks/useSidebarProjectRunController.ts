@@ -26,6 +26,7 @@ import {
 } from "../projectRunTargets";
 import { projectScriptRuntimeEnv } from "../projectScripts";
 import type { Project } from "../types";
+import { useGT } from "gt-react";
 
 export function firstLocalServerUrl(server: ServerLocalServerProcess): string | null {
   return server.addresses.find((address) => address.url)?.url ?? null;
@@ -47,6 +48,8 @@ export function useSidebarProjectRunController(input: {
   readonly homeDir: string | null;
   readonly chatWorkspaceRoot: string | null;
 }) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const projectRunsByProjectId = useProjectRunStore((state) => state.runsByProjectId);
   const storeUpsertProjectRun = useProjectRunStore((state) => state.upsertRun);
@@ -174,8 +177,9 @@ export function useSidebarProjectRunController(input: {
         storeRemoveProjectRun(projectId);
         toastManager.add({
           type: "error",
-          title: `Failed to run "${project.name}"`,
-          description: error instanceof Error ? error.message : "Unable to start the run command.",
+          title: gt('Failed to run "{name}"', { name: project.name }),
+          description:
+            error instanceof Error ? error.message : gt("Unable to start the run command."),
         });
       }
     },
@@ -185,6 +189,7 @@ export function useSidebarProjectRunController(input: {
       queryClient,
       storeRemoveProjectRun,
       storeUpsertProjectRun,
+      gt,
     ],
   );
 
@@ -207,31 +212,36 @@ export function useSidebarProjectRunController(input: {
         }
         toastManager.add({
           type: "error",
-          title: "Failed to stop run",
-          description: error instanceof Error ? error.message : "Unable to stop the dev server.",
+          title: gt("Failed to stop run"),
+          description:
+            error instanceof Error ? error.message : gt("Unable to stop the dev server."),
         });
       } finally {
         void queryClient.invalidateQueries({ queryKey: serverQueryKeys.localServers() });
       }
     },
-    [queryClient, storeRemoveProjectRun],
+    [queryClient, storeRemoveProjectRun, gt],
   );
 
-  const openProjectRunServer = useCallback(async (projectId: ProjectId) => {
-    const api = readNativeApi();
-    const server = serverByProjectIdRef.current.get(projectId);
-    const url = server ? firstLocalServerUrl(server) : null;
-    if (!api || !server || !url) return;
-    try {
-      await api.shell.openExternal(url);
-    } catch (error) {
-      toastManager.add({
-        type: "error",
-        title: `Unable to open ${localServerAddressLabel(server)}`,
-        description: error instanceof Error ? error.message : "Unable to open the local server.",
-      });
-    }
-  }, []);
+  const openProjectRunServer = useCallback(
+    async (projectId: ProjectId) => {
+      const api = readNativeApi();
+      const server = serverByProjectIdRef.current.get(projectId);
+      const url = server ? firstLocalServerUrl(server) : null;
+      if (!api || !server || !url) return;
+      try {
+        await api.shell.openExternal(url);
+      } catch (error) {
+        toastManager.add({
+          type: "error",
+          title: gt("Unable to open {value}", { value: localServerAddressLabel(server) }),
+          description:
+            error instanceof Error ? error.message : gt("Unable to open the local server."),
+        });
+      }
+    },
+    [gt],
+  );
 
   const persistProjectRunCommand = useCallback(
     async (projectId: ProjectId, command: string) => {

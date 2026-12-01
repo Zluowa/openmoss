@@ -93,6 +93,8 @@ import { generateAndSavePageAppCover } from "./pageAppCover";
 import { pageAppsClient } from "./pageAppsClient";
 import { createPageAppThumbnailCapture } from "./pageAppThumbnailCapture";
 import { usePageAppMarkup } from "./usePageAppMarkup";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface AppPageFrameProps {
   readonly appPageId: string;
@@ -188,30 +190,24 @@ export function formatStandaloneAttributionLabel(
 
 export function formatEditedCaption(
   updatedAt: string | undefined,
-  locale: string,
-  editedJustNow: string,
-  formatEditedAgo: (when: string) => string,
   now = Date.now(),
 ): string | null {
   if (!updatedAt) return null;
   const parsed = Date.parse(updatedAt);
   if (!Number.isFinite(parsed)) return null;
   const minutes = Math.max(0, Math.round((now - parsed) / 60_000));
-  if (minutes < 1) return editedJustNow;
-  const isZh = locale.toLowerCase().startsWith("zh");
+  if (minutes < 1) return m(msg("Edited just now"));
   if (minutes < 60) {
-    return formatEditedAgo(
-      isZh ? `${minutes} 分钟前` : `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`,
+    return m(
+      msg("Edited {count, plural, one {# minute ago} other {# minutes ago}}", { count: minutes }),
     );
   }
   const hours = Math.round(minutes / 60);
   if (hours < 24) {
-    return formatEditedAgo(
-      isZh ? `${hours} 小时前` : `${hours} ${hours === 1 ? "hour" : "hours"} ago`,
-    );
+    return m(msg("Edited {count, plural, one {# hour ago} other {# hours ago}}", { count: hours }));
   }
   const days = Math.round(hours / 24);
-  return formatEditedAgo(isZh ? `${days} 天前` : `${days} ${days === 1 ? "day" : "days"} ago`);
+  return m(msg("Edited {count, plural, one {# day ago} other {# days ago}}", { count: days }));
 }
 
 export function AppPageFrame({
@@ -230,7 +226,9 @@ export function AppPageFrame({
   onCloseTab,
   onDeleted,
 }: AppPageFrameProps) {
-  const { locale, t, format } = useTranslation();
+  const gt = useGT();
+
+  const { t, format } = useTranslation();
   const nativePane = getDesktopNativePane();
   const isStandalone = Boolean(standalone || chrome === "none" || nativePane?.chrome === "none");
   const paneTransparent = Boolean((nativePane as { transparent?: boolean } | null)?.transparent);
@@ -429,10 +427,17 @@ export function AppPageFrame({
       }
       const tid = hostThreadIdRef.current;
       if (tid && activeFrame) {
-        const quoteLine = input.quote ? `「${input.quote}」\n` : "";
-        const formatted = input.prompt?.trim()
-          ? `关于应用「${activeFrame.app.title}」${quoteLine ? `中的${quoteLine}` : "："}${input.prompt.trim()}`
-          : "";
+        const prompt = input.prompt?.trim();
+        const title = activeFrame.app.title;
+        const formatted = !prompt
+          ? ""
+          : input.quote
+            ? gt("About “{quote}” in the app “{title}”:\n{prompt}", {
+                quote: input.quote,
+                title,
+                prompt,
+              })
+            : gt("About the app “{title}”: {prompt}", { title, prompt });
         if (!input.prefillOnly && formatted) {
           useThreadSendRequestStore.getState().request(tid, formatted);
         } else {
@@ -442,7 +447,10 @@ export function AppPageFrame({
               createPastedTextDraft({
                 id: `page-app:${activeFrame.app.id}:${Date.now()}`,
                 createdAt: new Date().toISOString(),
-                text: `引用自「${activeFrame.app.title}」：\n${input.quote}`,
+                text: gt("From “{title}”:\n{quote}", {
+                  title: activeFrame.app.title,
+                  quote: input.quote,
+                }),
               }),
             ]);
           }
@@ -452,7 +460,7 @@ export function AppPageFrame({
       }
       return { opened: false, mode: "inline" as const };
     },
-    [],
+    [gt],
   );
 
   const openSelectionCommentComposer = useCallback(
@@ -489,8 +497,8 @@ export function AppPageFrame({
         post: async (body, opts) => {
           const now = new Date().toISOString();
           const author = {
-            name: activeFrame.viewer.name || "我",
-            initials: (activeFrame.viewer.name || "我").slice(0, 1),
+            name: activeFrame.viewer.name || gt("Me"),
+            initials: (activeFrame.viewer.name || gt("Me")).slice(0, 1),
           };
           usePageCommentsStore.getState().addComment({
             id: newPageCommentId(),
@@ -521,7 +529,7 @@ export function AppPageFrame({
           }
           if (opts.sendToAgent) {
             await routeToMossConversation({
-              prompt: `关于「${sel.text}」：${body}`,
+              prompt: gt("About “{text}”: {body}", { text: sel.text, body }),
               quote: sel.text,
               label: anchor.label,
               origin: "comment-mention",
@@ -531,7 +539,7 @@ export function AppPageFrame({
         },
       });
     },
-    [routeToMossConversation],
+    [routeToMossConversation, gt],
   );
 
   useEffect(() => {
@@ -1195,11 +1203,8 @@ export function AppPageFrame({
     t("pageApps.frame.standaloneBrand"),
   );
   const editedCaption = useMemo(
-    () =>
-      formatEditedCaption(frame?.app.updatedAt, locale, t("pageApps.frame.editedJustNow"), (when) =>
-        format("pageApps.frame.editedAgo", { when }),
-      ),
-    [format, frame?.app.updatedAt, locale, t],
+    () => formatEditedCaption(frame?.app.updatedAt),
+    [frame?.app.updatedAt],
   );
   const hasDesktopInstalledFooter = mode === "full" && desktopAvailable && Boolean(installedApp);
   const canDeleteApp = mode === "full" && Boolean(onDeleted);
@@ -1247,7 +1252,11 @@ export function AppPageFrame({
               data-testid="page-app-title-menu-desktop-shortcut-item"
             >
               <AppsIcon aria-hidden className="size-4" />
-              <span>{installedApp.places.includes("desktop") ? "从桌面移除" : "添加到桌面"}</span>
+              <span>
+                {installedApp.places.includes("desktop")
+                  ? gt("Remove from desktop")
+                  : gt("Add to desktop")}
+              </span>
             </MenuItem>
           ) : null}
         </>
@@ -1283,15 +1292,7 @@ export function AppPageFrame({
           data-testid="page-app-title-menu-generate-cover-item"
         >
           <SparklesIcon aria-hidden className="size-4" />
-          <span>
-            {locale.toLowerCase().startsWith("zh")
-              ? generatingCover
-                ? "正在生成封面…"
-                : "AI 生成封面"
-              : generatingCover
-                ? "Generating cover…"
-                : "Generate AI cover"}
-          </span>
+          <span>{generatingCover ? gt("Generating cover…") : gt("Generate AI cover")}</span>
         </MenuItem>
       ) : null}
       {mode === "full" && !renderHostBar ? (
@@ -1384,7 +1385,7 @@ export function AppPageFrame({
             <span>v{frame.revision}</span>
             {frame.app.pinnedRevision != null ? (
               <Badge size="sm" variant="secondary" data-testid="page-app-version-pinned-badge">
-                已锁定
+                <T>Locked</T>
               </Badge>
             ) : null}
           </MenuTrigger>
@@ -1406,7 +1407,11 @@ export function AppPageFrame({
                   frame.app.pinnedRevision == null ? "opacity-100" : "opacity-0",
                 )}
               />
-              <span className="flex-1 truncate">跟随最新 (v{frame.app.revision})</span>
+              <span className="flex-1 truncate">
+                <T>
+                  Follow latest (v<Var>{frame.app.revision}</Var>)
+                </T>
+              </span>
             </MenuItem>
             {versions.length > 0 ? <MenuSeparator /> : null}
             {versions.map((ver) => {
@@ -1430,7 +1435,7 @@ export function AppPageFrame({
                   </span>
                   {isPinned ? (
                     <Badge size="sm" variant="secondary">
-                      锁定
+                      <T>Lock</T>
                     </Badge>
                   ) : null}
                 </MenuItem>
@@ -1448,24 +1453,8 @@ export function AppPageFrame({
           <BrowserAnnotationButton controller={markup.buttonController} disabled={!frame} />
           <div className="flex shrink-0 items-center" data-page-comments-control="">
             <IconButton
-              label={
-                locale.toLowerCase().startsWith("zh")
-                  ? commentMode
-                    ? "退出评论模式"
-                    : "在页面上评论"
-                  : commentMode
-                    ? "Leave comment mode"
-                    : "Comment on the page"
-              }
-              tooltip={
-                locale.toLowerCase().startsWith("zh")
-                  ? commentMode
-                    ? "退出评论模式 (Esc)"
-                    : "在页面上评论"
-                  : commentMode
-                    ? "Leave comment mode (Esc)"
-                    : "Comment on the page"
-              }
+              label={commentMode ? gt("Leave comment mode") : gt("Comment on the page")}
+              tooltip={commentMode ? gt("Leave comment mode (Esc)") : gt("Comment on the page")}
               tooltipSide="bottom"
               aria-pressed={commentMode}
               disabled={!frame}
@@ -1502,9 +1491,7 @@ export function AppPageFrame({
                     <MenuTrigger
                       render={
                         <Button
-                          aria-label={
-                            locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"
-                          }
+                          aria-label={gt("Comment options")}
                           disabled={!frame}
                           size="icon-sm"
                           variant="ghost"
@@ -1517,9 +1504,7 @@ export function AppPageFrame({
                   <ChevronDownIcon />
                 </TooltipTrigger>
                 {!commentsMenuOpen ? (
-                  <TooltipPopup side="bottom">
-                    {locale.toLowerCase().startsWith("zh") ? "评论选项" : "Comment options"}
-                  </TooltipPopup>
+                  <TooltipPopup side="bottom">{gt("Comment options")}</TooltipPopup>
                 ) : null}
               </Tooltip>
               <ComposerPickerMenuPopup
@@ -1531,25 +1516,13 @@ export function AppPageFrame({
                   data-page-comments-menu="all"
                   onClick={() => setCommentsPanelOpen((open) => !open)}
                 >
-                  {locale.toLowerCase().startsWith("zh")
-                    ? commentsPanelOpen
-                      ? "隐藏全部评论"
-                      : "全部评论"
-                    : commentsPanelOpen
-                      ? "Hide all comments"
-                      : "All comments"}
+                  {commentsPanelOpen ? gt("Hide all comments") : gt("All comments")}
                 </MenuItem>
                 <MenuItem
                   data-page-comments-menu="markers"
                   onClick={() => setCommentMarkersVisible((visible) => !visible)}
                 >
-                  {locale.toLowerCase().startsWith("zh")
-                    ? commentMarkersVisible
-                      ? "隐藏评论标记"
-                      : "显示评论标记"
-                    : commentMarkersVisible
-                      ? "Hide comment markers"
-                      : "Show comment markers"}
+                  {commentMarkersVisible ? gt("Hide comment markers") : gt("Show comment markers")}
                 </MenuItem>
               </ComposerPickerMenuPopup>
             </Menu>
@@ -1689,7 +1662,9 @@ export function AppPageFrame({
                       >
                         <AppsIcon aria-hidden className="size-4" />
                         <span>
-                          {installedApp.places.includes("desktop") ? "从桌面移除" : "添加到桌面"}
+                          {installedApp.places.includes("desktop")
+                            ? gt("Remove from desktop")
+                            : gt("Add to desktop")}
                         </span>
                       </MenuItem>
                     ) : null}

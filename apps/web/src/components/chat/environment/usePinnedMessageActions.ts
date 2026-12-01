@@ -27,6 +27,8 @@ import {
   setPinLabel,
   togglePinDone,
 } from "~/pinnedMessages";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface UsePinnedMessageActionsInput {
   readonly activeThreadId: ThreadId | null;
@@ -54,17 +56,20 @@ function matchesPinState(pin: PinnedMessage | undefined, expected: PinnedMessage
 function handlePinnedMessageDispatchError(error: unknown) {
   toastManager.add({
     type: "error",
-    title: "Failed to update pinned message",
+    title: m(msg("Failed to update pinned message")),
     description:
-      error instanceof Error ? error.message : "The pinned message change could not be saved.",
+      error instanceof Error
+        ? error.message
+        : m(msg("The pinned message change could not be saved.")),
   });
 }
 
 function handleThreadNotesDispatchError(error: unknown) {
   toastManager.add({
     type: "error",
-    title: "Failed to save notes",
-    description: error instanceof Error ? error.message : "The note change could not be saved.",
+    title: m(msg("Failed to save notes")),
+    description:
+      error instanceof Error ? error.message : m(msg("The note change could not be saved.")),
   });
 }
 
@@ -73,6 +78,8 @@ export function usePinnedMessageActions({
   activeThreadId,
   pinnedMessages,
 }: UsePinnedMessageActionsInput): UsePinnedMessageActionsResult {
+  const gt = useGT();
+
   const pinnedMessagesRef = useRef<readonly PinnedMessage[]>(pinnedMessages);
   const activePinnedThreadIdRef = useRef<ThreadId | null>(activeThreadId);
 
@@ -106,8 +113,11 @@ export function usePinnedMessageActions({
     if (pins.length >= PINNED_MESSAGES_MAX_COUNT) {
       toastManager.add({
         type: "warning",
-        title: "Pinned message limit reached",
-        description: `You can keep up to ${PINNED_MESSAGES_MAX_COUNT} pinned messages in a thread.`,
+        title: gt("Pinned message limit reached"),
+        description: gt(
+          "You can keep up to {PINNED_MESSAGES_MAX_COUNT} pinned messages in a thread.",
+          { PINNED_MESSAGES_MAX_COUNT },
+        ),
       });
       return;
     }

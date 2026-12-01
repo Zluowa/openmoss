@@ -63,7 +63,7 @@ const PROJECT_ID = ProjectId.makeUnsafe("project-s6-home");
 const STARTED_CHAT = ThreadId.makeUnsafe("thread-s6-started");
 const ACCOUNT = "acct-s6";
 const ITEM_ID = "page-s6-untitled";
-const ITEM_TITLE = "未命名文档";
+const ITEM_TITLE = "Untitled document";
 const ITEM_KEY = artifactAssistantThreadKey(ACCOUNT, null, "page", ITEM_ID);
 
 type ShellThread = OrchestrationShellSnapshot["threads"][number];
@@ -480,9 +480,11 @@ describe("WALK-1 S-6: an item's 问 Moss chat in the lists", () => {
       await vi.waitFor(() => expect(sidebarText()).toContain("周报"), { timeout: 10_000 });
 
       // The walker's step: the item is open, the person clicks its 问 Moss.
-      await userEvent.click(page.getByRole("button", { name: "问 Moss", exact: true }));
+      await userEvent.click(page.getByRole("button", { name: "Ask Moss", exact: true }));
       await expect
-        .element(page.getByRole("complementary", { name: "Moss 画布助手浮窗", exact: true }))
+        .element(
+          page.getByRole("complementary", { name: "Moss canvas assistant window", exact: true }),
+        )
         .toBeVisible();
 
       // The panel makes the item's chat on the server before anything is sent, marked.
@@ -520,7 +522,7 @@ describe("WALK-1 S-6: an item's 问 Moss chat in the lists", () => {
       expect(await searchFinds(ITEM_TITLE), "search before the first send").toBe(false);
 
       // The first send from the item's panel: the chat is listed from now on.
-      await userEvent.click(page.getByRole("button", { name: "发送", exact: true }));
+      await userEvent.click(page.getByRole("button", { name: "Send", exact: true }));
       await vi.waitFor(
         () =>
           expect(

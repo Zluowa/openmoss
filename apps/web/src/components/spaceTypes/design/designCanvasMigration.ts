@@ -18,6 +18,8 @@ import {
 } from "@moss/shared/spaceItems/designCanvas";
 import { designSystemCss } from "@moss/shared/spaceItems/designSystems";
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { tweakCss } from "./designDocument";
 
 export interface UnifiedDesignGuidePayload {
@@ -293,7 +295,7 @@ export function mergeUnifiedDesignSnapshot(
     if (rawId && !rawToSanitizedPageId.has(rawId)) rawToSanitizedPageId.set(rawId, id);
     const name =
       (typeof rawPage.name === "string" ? rawPage.name.trim().slice(0, 60) : "") ||
-      `页面 ${pages.length + 1}`;
+      m(msg("Page {number}", { number: pages.length + 1 }));
     pages.push({ id, name });
   }
   if (pages.length === 0) {
@@ -302,7 +304,7 @@ export function mergeUnifiedDesignSnapshot(
       seenPageIds.add(fallbackPage.id);
     }
     if (pages.length === 0) {
-      pages.push({ id: "page-1", name: "页面 1" });
+      pages.push({ id: "page-1", name: m(msg("Page {number}", { number: 1 })) });
       seenPageIds.add("page-1");
     }
   }
@@ -336,7 +338,9 @@ export function mergeUnifiedDesignSnapshot(
     boards.push({
       id,
       name:
-        (typeof raw.name === "string" ? raw.name.trim().slice(0, 120) : "") || prev?.name || "画板",
+        (typeof raw.name === "string" ? raw.name.trim().slice(0, 120) : "") ||
+        prev?.name ||
+        m(msg("Artboard")),
       page: resolvePage(raw.page),
       x: safeCoord(raw.x, prev?.x ?? 0),
       y: safeCoord(raw.y, prev?.y ?? 0),

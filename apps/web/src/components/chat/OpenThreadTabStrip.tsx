@@ -57,20 +57,24 @@ import { toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { DOCK_HEADER_ICON_BUTTON_CLASS } from "./chatHeaderControls";
 import { SurfaceContentTabs } from "./SurfaceContentTabs";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const CLOSE_TABS_MENU_ID_PREFIX = "close-tabs:";
 const CLOSE_TABS_MENU_ROWS: readonly { scope: OpenThreadTabCloseScope; label: string }[] = [
-  { scope: "left", label: "Close Tabs to the Left" },
-  { scope: "right", label: "Close Tabs to the Right" },
-  { scope: "others", label: "Close Other Tabs" },
+  { scope: "left", label: m(msg("Close Tabs to the Left")) },
+  { scope: "right", label: m(msg("Close Tabs to the Right")) },
+  { scope: "others", label: m(msg("Close Other Tabs")) },
 ];
 
 function OpenThreadTabIcon(props: { tab: OpenThreadTab; mossLane?: boolean | undefined }) {
+  const gt = useGT();
+
   const { tab } = props;
   // A running thread spins in place of its glyph, like its sidebar row.
   if (tab.isRunning) {
     return (
-      <span role="img" aria-label="Working" className="inline-flex">
+      <span role="img" aria-label={gt("Working")} className="inline-flex">
         <ThreadRunningSpinner className="size-4" />
       </span>
     );
@@ -101,6 +105,8 @@ export function OpenThreadTabStrip(props: {
    */
   onNewThread: (() => Promise<ThreadId | null>) | null;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const { activeThreadId, keybindings } = props;
   useRecordOpenThreadTab(activeThreadId);
@@ -196,7 +202,7 @@ export function OpenThreadTabStrip(props: {
       if (!result.ok) {
         toastManager.add({
           type: "error",
-          title: "Unable to close the tab",
+          title: gt("Unable to close the tab"),
           description: result.error,
         });
       }
@@ -300,7 +306,7 @@ export function OpenThreadTabStrip(props: {
             type="button"
             variant="chrome"
             size="icon-xs"
-            aria-label="New thread in this workspace"
+            aria-label={gt("New thread in this workspace")}
             className={DOCK_HEADER_ICON_BUTTON_CLASS}
             onClick={() => {
               const onNewThread = props.onNewThread;
@@ -311,7 +317,9 @@ export function OpenThreadTabStrip(props: {
       >
         <PlusSignIcon className="size-4" />
       </TooltipTrigger>
-      <TooltipPopup side="bottom">New thread in this workspace</TooltipPopup>
+      <TooltipPopup side="bottom">
+        <T>New thread in this workspace</T>
+      </TooltipPopup>
     </Tooltip>
   ) : null;
 

@@ -1,5 +1,6 @@
 import { buildMossGoogleAuthLoopbackRedirectUrl } from "@moss/shared/supabaseMossAuth";
-
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 const SUPABASE_PROJECT_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.supabase\.co$/u;
 const OPAQUE_FLOW_ID = /^[A-Za-z0-9._~-]{32,512}$/u;
 const PKCE_CHALLENGE = /^[A-Za-z0-9._~-]{43,128}$/u;
@@ -85,7 +86,9 @@ export function mossGoogleOAuthStartErrorMessage(error: unknown): string {
     error && typeof error === "object" && "code" in error && typeof error.code === "string"
       ? error.code
       : null;
-  return code === "network_error" ? "连不上 Google。" : "打不开 Google 登录，请重试。";
+  return code === "network_error"
+    ? m(msg("Can't reach Google."))
+    : m(msg("Can't open Google sign-in. Try again."));
 }
 
 /** The desktop's one-use 127.0.0.1 listener, when this runs in the desktop app. */

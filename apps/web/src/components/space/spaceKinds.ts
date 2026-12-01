@@ -21,6 +21,8 @@ import {
 } from "~/lib/icons";
 
 import type { SpaceItem } from "./spaceItems";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface SpaceKindMeta {
   readonly label: string;
@@ -28,19 +30,19 @@ export interface SpaceKindMeta {
 }
 
 const KINDS: Record<string, SpaceKindMeta> = {
-  page: { label: "文档", icon: PageTextIcon },
-  app: { label: "应用页", icon: WindowAppIcon },
-  slides: { label: "幻灯片", icon: SlidesIcon },
-  sheet: { label: "电子表格", icon: TableIcon },
-  board: { label: "画布", icon: WhiteboardIcon },
-  design: { label: "设计", icon: PaletteIcon },
-  dashboard: { label: "数据看板", icon: DataDashboardIcon },
-  site: { label: "站点", icon: GlobeIcon },
-  image: { label: "图像", icon: ImagesIcon },
-  file: { label: "文件", icon: FileIcon },
+  page: { label: m(msg("Document")), icon: PageTextIcon },
+  app: { label: m(msg("App page")), icon: WindowAppIcon },
+  slides: { label: m(msg("Slides")), icon: SlidesIcon },
+  sheet: { label: m(msg("Sheet")), icon: TableIcon },
+  board: { label: m(msg("Canvas")), icon: WhiteboardIcon },
+  design: { label: m(msg("Design")), icon: PaletteIcon },
+  dashboard: { label: m(msg("Dashboard")), icon: DataDashboardIcon },
+  site: { label: m(msg("Sites")), icon: GlobeIcon },
+  image: { label: m(msg("Images")), icon: ImagesIcon },
+  file: { label: m(msg("File")), icon: FileIcon },
 };
 
-const GENERIC: SpaceKindMeta = { label: "条目", icon: FileIcon };
+const GENERIC: SpaceKindMeta = { label: m(msg("Items")), icon: FileIcon };
 
 export function spaceKindMeta(kind: string): SpaceKindMeta {
   return KINDS[kind] ?? GENERIC;
@@ -51,14 +53,16 @@ export function spaceItemMeta(item: SpaceItem): SpaceKindMeta {
   if ((item.source.type !== "output" && item.source.type !== "library") || item.kind !== "file")
     return spaceKindMeta(item.kind);
   const extension = /\.([A-Za-z0-9]+)$/.exec(item.title)?.[1]?.toLowerCase() ?? "";
-  if (extension === "html" || extension === "htm") return { label: "网页", icon: GlobeIcon };
+  if (extension === "html" || extension === "htm")
+    return { label: m(msg("HTML page")), icon: GlobeIcon };
   if (extension === "pdf") return { label: "PDF", icon: FilePdfIcon };
-  if (extension === "zip") return { label: "压缩包", icon: FileZipIcon };
-  if (["mp4", "webm", "mov"].includes(extension)) return { label: "视频", icon: PlayIcon };
+  if (extension === "zip") return { label: m(msg("Archive")), icon: FileZipIcon };
+  if (["mp4", "webm", "mov"].includes(extension)) return { label: m(msg("Video")), icon: PlayIcon };
   if (["csv", "tsv", "xls", "xlsx"].includes(extension))
-    return { label: "表格文件", icon: FileChartIcon };
-  if (["ppt", "pptx"].includes(extension)) return { label: "演示文稿", icon: SlidesIcon };
-  if (["doc", "docx"].includes(extension)) return { label: "文档", icon: PageTextIcon };
+    return { label: m(msg("Spreadsheet files")), icon: FileChartIcon };
+  if (["ppt", "pptx"].includes(extension))
+    return { label: m(msg("Presentations")), icon: SlidesIcon };
+  if (["doc", "docx"].includes(extension)) return { label: m(msg("Document")), icon: PageTextIcon };
   return spaceKindMeta("file");
 }
 

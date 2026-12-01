@@ -8,7 +8,6 @@ import type { ReactNode } from "react";
 import type { AppSettings, NewChatModelSource } from "~/appSettings";
 import { SelectItem } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
-import { useTranslation } from "~/localization";
 import { providerStatusInstanceKey } from "~/lib/providerAvailability";
 import { isProviderUpdateActive } from "~/providerUpdates";
 import { cn } from "~/lib/utils";
@@ -25,10 +24,12 @@ import {
 import { SettingsListRow, SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
 import { settingRowAnchorId } from "~/settingsNavigation";
 import { PROVIDER_MODEL_CHOICE_TARGETS, ProviderModelChoices } from "./ProviderModelChoices";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const NEW_CHAT_MODEL_SOURCE_OPTIONS: ReadonlyArray<SettingsSegmentedOption<NewChatModelSource>> = [
   { value: "moss", label: "Moss" },
-  { value: "own", label: "Local account" },
+  { value: "own", label: m(msg("Local account")) },
 ];
 
 /** Deep-link anchors on this pane (settings search results); a link to one opens it. */
@@ -62,26 +63,24 @@ export function ProvidersPreferencesPane(props: {
   readonly getStatusDisplayName: (status: ServerProviderStatus) => string;
   readonly getUpdateStatusLabel: (status: ServerProviderStatus) => string | null;
 }) {
-  const { locale } = useTranslation();
-  const isZh = locale === "zh-CN";
+  const gt = useGT();
+
   const enabledUnified = props.unifiedProviders.filter((item) => item.enabled);
   const selectedGlobalDefault = props.serverSettings?.defaultUnifiedProviderId ?? "moss";
   const selectedGlobalDefaultLabel =
     selectedGlobalDefault === "moss" || !selectedGlobalDefault
-      ? isZh
-        ? "Moss 官方默认"
-        : "Moss (default)"
+      ? gt("Moss (default)")
       : (enabledUnified.find((item) => item.id === selectedGlobalDefault)?.name ??
-        (isZh ? "Moss 官方默认" : "Moss (default)"));
+        gt("Moss (default)"));
 
   return (
     <div className="space-y-6">
-      <SettingsSection title={isZh ? "默认路由" : "Defaults"}>
+      <SettingsSection title={gt("Defaults")}>
         <SettingsRow
-          title={isZh ? "新建对话默认模型来源" : "Default provider for new chats"}
+          title={gt("Default provider for new chats")}
           control={
             <SettingsSegmentedControl
-              ariaLabel="Default provider for new chats"
+              ariaLabel={gt("Default provider for new chats")}
               value={props.settings.newChatModelSource}
               onValueChange={(newChatModelSource) => props.updateSettings({ newChatModelSource })}
               options={NEW_CHAT_MODEL_SOURCE_OPTIONS}
@@ -90,7 +89,7 @@ export function ProvidersPreferencesPane(props: {
           resetAction={
             props.settings.newChatModelSource !== props.defaults.newChatModelSource ? (
               <SettingResetButton
-                label="default provider for new chats"
+                label={gt("default provider for new chats")}
                 onClick={() =>
                   props.updateSettings({ newChatModelSource: props.defaults.newChatModelSource })
                 }
@@ -100,22 +99,20 @@ export function ProvidersPreferencesPane(props: {
         />
 
         <SettingsRow
-          title={isZh ? "全局默认统一服务商" : "Global default unified provider"}
-          description={
-            isZh ? "未单独设置来源的智能体默认使用" : "Inherited by agents without a custom route"
-          }
+          title={gt("Global default unified provider")}
+          description={gt("Inherited by agents without a custom route")}
           control={
             <SettingsSelectControl
               value={selectedGlobalDefault || "moss"}
               onValueChange={(value) =>
                 void props.onSetDefaultUnifiedProvider(!value || value === "moss" ? null : value)
               }
-              ariaLabel={isZh ? "全局默认统一服务商" : "Global default unified provider"}
+              ariaLabel={gt("Global default unified provider")}
               triggerClassName="min-w-44"
               valueContent={<span className="truncate">{selectedGlobalDefaultLabel}</span>}
             >
               <SelectItem hideIndicator value="moss">
-                {isZh ? "Moss 官方默认" : "Moss (default)"}
+                {gt("Moss (default)")}
               </SelectItem>
               {enabledUnified.map((item) => (
                 <SelectItem hideIndicator key={item.id} value={item.id}>
@@ -134,14 +131,14 @@ export function ProvidersPreferencesPane(props: {
         resetEpoch={props.resetEpoch}
       />
 
-      <SettingsSection title={isZh ? "更新与性能" : "Updates & performance"}>
+      <SettingsSection title={gt("Updates & performance")}>
         <SettingsRow
-          title={isZh ? "自动检查 CLI 更新" : "Automatic CLI update checks"}
+          title={gt("Automatic CLI update checks")}
           resetAction={
             props.settings.enableProviderUpdateChecks !==
             props.defaults.enableProviderUpdateChecks ? (
               <SettingResetButton
-                label="CLI update checks"
+                label={gt("CLI update checks")}
                 onClick={() =>
                   props.updateSettings({
                     enableProviderUpdateChecks: props.defaults.enableProviderUpdateChecks,
@@ -156,15 +153,12 @@ export function ProvidersPreferencesPane(props: {
               onCheckedChange={(checked) =>
                 props.updateSettings({ enableProviderUpdateChecks: Boolean(checked) })
               }
-              aria-label="Automatic CLI update checks"
+              aria-label={gt("Automatic CLI update checks")}
             />
           }
         />
 
-        <SettingsRow
-          title={isZh ? "可用更新" : "Provider updates"}
-          status={props.versionCheckSummary}
-        >
+        <SettingsRow title={gt("Provider updates")} status={props.versionCheckSummary}>
           {props.settings.enableProviderUpdateChecks &&
           props.outdatedProviderStatuses.length > 0 ? (
             <div
@@ -189,7 +183,7 @@ export function ProvidersPreferencesPane(props: {
                         props.renderUpdateAction(providerStatus, updateActive)
                       ) : (
                         <span className="text-ui-sm text-muted-foreground">
-                          {isZh ? "需手动更新" : "Manual update"}
+                          {gt("Manual update")}
                         </span>
                       )
                     }
@@ -201,20 +195,16 @@ export function ProvidersPreferencesPane(props: {
         </SettingsRow>
 
         <SettingsRow
-          title={isZh ? "保持 Moss 流畅响应" : "Keep Moss responsive"}
-          description={
-            isZh ? "系统繁忙时降低后台智能体 CPU 优先级" : "Lower agent CPU priority when busy"
-          }
-          status={
-            isZh
-              ? "对新启动进程生效"
-              : "Applies to newly launched agent processes. Restart existing sessions to apply consistently."
-          }
+          title={gt("Keep Moss responsive")}
+          description={gt("Lower agent CPU priority when busy")}
+          status={gt(
+            "Applies to newly launched agent processes. Restart existing sessions to apply consistently.",
+          )}
           resetAction={
             props.settings.lowerProviderProcessPriority !==
             props.defaults.lowerProviderProcessPriority ? (
               <SettingResetButton
-                label="Keep Moss responsive"
+                label={gt("Keep Moss responsive")}
                 onClick={() =>
                   props.updateSettings({
                     lowerProviderProcessPriority: props.defaults.lowerProviderProcessPriority,
@@ -229,41 +219,36 @@ export function ProvidersPreferencesPane(props: {
               onCheckedChange={(checked) =>
                 props.updateSettings({ lowerProviderProcessPriority: Boolean(checked) })
               }
-              aria-label="Keep Moss responsive"
+              aria-label={gt("Keep Moss responsive")}
             />
           }
         />
       </SettingsSection>
 
-      <SettingsSection title={isZh ? "模型菜单排序" : "Model picker"}>
+      <SettingsSection title={gt("Model picker")}>
         <SettingsRow
-          title={isZh ? "编码智能体显示与排序" : "Available CLIs"}
-          description={isZh ? "拖拽排序或开关显示" : "Drag to reorder or toggle visibility"}
+          title={gt("Available CLIs")}
+          description={gt("Drag to reorder or toggle visibility")}
           status={
             props.hasPendingProviderStatuses
-              ? isZh
-                ? "正在检测…"
-                : "Checking installed CLIs"
+              ? gt("Checking installed CLIs")
               : props.availableProviderCount === 0
-                ? isZh
-                  ? "未检测到已安装智能体"
-                  : "No CLIs detected"
+                ? gt("No CLIs detected")
                 : props.visibleAvailableProviderCount < props.availableProviderCount
-                  ? isZh
-                    ? `显示 ${props.visibleAvailableProviderCount} / ${props.availableProviderCount}`
-                    : `${props.visibleAvailableProviderCount} of ${props.availableProviderCount} installed shown`
+                  ? gt("{visible} of {count} installed shown", {
+                      visible: props.visibleAvailableProviderCount,
+                      count: props.availableProviderCount,
+                    })
                   : props.isProviderOrderDirty
-                    ? isZh
-                      ? `${props.availableProviderCount} 个已安装 · 自定义顺序`
-                      : `${props.availableProviderCount} installed · custom order`
-                    : isZh
-                      ? `${props.availableProviderCount} 个已安装`
-                      : `${props.availableProviderCount} installed`
+                    ? gt("{count} installed · custom order", {
+                        count: props.availableProviderCount,
+                      })
+                    : gt("{count} installed", { count: props.availableProviderCount })
           }
           resetAction={
             props.hiddenProviderCount > 0 || props.isProviderOrderDirty ? (
               <SettingResetButton
-                label="provider picker"
+                label={gt("provider picker")}
                 onClick={() =>
                   props.updateSettings({
                     hiddenProviders: props.defaults.hiddenProviders,

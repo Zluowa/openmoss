@@ -28,6 +28,7 @@ import {
   type TableElement,
   type TextBody,
 } from "@moss/shared/spaceItems/slidesDeck";
+import { useGT } from "gt-react";
 
 const fontStack = (font: string) => `"${font.replaceAll('"', "")}", ${MOSS_FONT_FALLBACK}`;
 const alphaHex = (opacity: number) =>
@@ -615,6 +616,8 @@ function IconView(props: { name: string; color: string }) {
 
 /** A still for an embed outside a live view (thumbnails, PDF): it cannot be painted to pixels. */
 function EmbedStill(props: { title: string | undefined; theme: DeckTheme }) {
+  const gt = useGT();
+
   return (
     <div
       style={{
@@ -628,7 +631,7 @@ function EmbedStill(props: { title: string | undefined; theme: DeckTheme }) {
         fontSize: 28,
       }}
     >
-      {props.title ? `网页嵌入 · ${props.title}` : "网页嵌入"}
+      {props.title ? gt("Web embed · {title}", { title: props.title }) : gt("Web embed")}
     </div>
   );
 }
@@ -640,6 +643,8 @@ function ElementView(props: {
   live: boolean;
   build: BuildState | undefined;
 }) {
+  const gt = useGT();
+
   const { element, theme } = props;
   if (element.type === "line") return <LineView element={element} theme={theme} />;
   const framed = element.type !== "shape";
@@ -757,7 +762,7 @@ function ElementView(props: {
     case "embed":
       content = props.live ? (
         <iframe
-          title={element.title ?? "网页嵌入"}
+          title={element.title ?? gt("Web embed")}
           sandbox="allow-scripts"
           srcDoc={embedDocument(element.html)}
           style={{

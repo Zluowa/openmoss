@@ -32,6 +32,8 @@ import {
   type ComposerMenuPanelRow,
 } from "./ComposerMenuPanel";
 import { useAppSnapWindows } from "./useAppSnapWindows";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Marks the `+` trigger so the panel's outside-press close does not fight the trigger's toggle. */
 export const COMPOSER_EXTRAS_TRIGGER_ATTRIBUTE = "data-composer-extras-trigger";
@@ -104,6 +106,8 @@ export function ComposerExtrasPanel(props: {
   onClose: () => void;
   panelId: string;
 }) {
+  const gt = useGT();
+
   const { format, t } = useTranslation();
   const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -151,9 +155,9 @@ export function ComposerExtrasPanel(props: {
       ? [
           {
             id: "windows",
-            label: "Attach window",
+            label: gt("Attach window"),
             rows: [
-              { id: ROW_BACK, icon: <ArrowLeftIcon className={GLYPH} />, title: "Back" },
+              { id: ROW_BACK, icon: <ArrowLeftIcon className={GLYPH} />, title: gt("Back") },
               ...appSnapWindowRows(appSnap),
             ],
           },
@@ -164,7 +168,7 @@ export function ComposerExtrasPanel(props: {
               id: "discover",
               label: t("composer.extras.discoverMoss"),
               rows: [
-                { id: ROW_BACK, icon: <ArrowLeftIcon className={GLYPH} />, title: "Back" },
+                { id: ROW_BACK, icon: <ArrowLeftIcon className={GLYPH} />, title: gt("Back") },
                 ...starterItems.map((starter) => ({
                   id: `${STARTER_ROW_PREFIX}${starter.id}`,
                   icon: <SparklesIcon className={GLYPH} />,
@@ -198,12 +202,12 @@ export function ComposerExtrasPanel(props: {
         : [
             {
               id: "add",
-              label: "Add",
+              label: gt("Add"),
               rows: [
                 {
                   id: ROW_FILES,
                   icon: <PaperclipIcon className={GLYPH} />,
-                  title: "Files and folders",
+                  title: gt("Files and folders"),
                 },
                 ...(appSnap.available
                   ? [
@@ -218,7 +222,7 @@ export function ComposerExtrasPanel(props: {
                             trailing: (
                               <button
                                 type="button"
-                                aria-label="Choose another window"
+                                aria-label={gt("Choose another window")}
                                 className={cn(
                                   "-mr-1 flex size-5 items-center justify-center rounded-control text-muted-foreground/60 transition-colors",
                                   "hover:bg-[var(--color-background-button-secondary)] hover:text-foreground/80",
@@ -235,7 +239,7 @@ export function ComposerExtrasPanel(props: {
                         : {
                             id: ROW_WINDOW,
                             icon: <WindowIcon className={GLYPH} />,
-                            title: "Attach window",
+                            title: gt("Attach window"),
                             trailing: <ChevronRightIcon className="size-4" />,
                           },
                     ]
@@ -243,7 +247,7 @@ export function ComposerExtrasPanel(props: {
                 {
                   id: ROW_GOAL,
                   icon: <GoalIcon className={GLYPH} />,
-                  title: "Goal",
+                  title: gt("Goal"),
                 },
                 ...(hasDiscoverEntries
                   ? [
@@ -267,13 +271,13 @@ export function ComposerExtrasPanel(props: {
                 {
                   id: ROW_PLAN,
                   icon: <ListTodoIcon className={GLYPH} />,
-                  title: "Plan mode",
+                  title: gt("Plan mode"),
                   trailing: props.interactionMode === "plan" ? CHECK : null,
                 },
                 {
                   id: ROW_DEBUG,
                   icon: <BugIcon className={GLYPH} />,
-                  title: "Debug mode",
+                  title: gt("Debug mode"),
                   trailing: props.interactionMode === "debug" ? CHECK : null,
                 },
                 ...(props.supportsFastMode
@@ -281,7 +285,7 @@ export function ComposerExtrasPanel(props: {
                       {
                         id: ROW_FAST,
                         icon: <FastModeIcon className={GLYPH} />,
-                        title: "Fast mode",
+                        title: gt("Fast mode"),
                         trailing: props.fastModeEnabled ? CHECK : null,
                       },
                     ]
@@ -489,20 +493,20 @@ function appSnapWindowRows(appSnap: ReturnType<typeof useAppSnapWindows>): Compo
     return [{ id: "extras:window-status", title: appSnap.unavailableMessage, disabled: true }];
   }
   if (appSnap.windows === null) {
-    return [{ id: "extras:window-status", title: "Loading windows…", disabled: true }];
+    return [{ id: "extras:window-status", title: m(msg("Loading windows…")), disabled: true }];
   }
   if (appSnap.windows.length === 0) {
     return [
       {
         id: "extras:window-status",
-        title: "No other app windows are visible.",
+        title: m(msg("No other app windows are visible.")),
         disabled: true,
       },
     ];
   }
 
   return appSnap.windows.map((entry) => {
-    const title = formatComposerAppSnapName(entry) || "Captured app";
+    const title = formatComposerAppSnapName(entry) || m(msg("Captured app"));
     const rawSecondary = entry.windowTitle?.trim() || null;
     const secondary =
       rawSecondary && rawSecondary.localeCompare(title, undefined, { sensitivity: "accent" }) !== 0

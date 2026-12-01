@@ -1,3 +1,7 @@
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
+
 export const MOSS_CANVAS_IMAGE_ASSET =
   /^moss-canvas-asset:([a-f0-9]{64}\.(?:png|jpg|webp|gif|avif))$/u;
 const MOSS_CANVAS_SHAPE_ID = /^shape:[A-Za-z0-9_.:-]{1,194}$/u;
@@ -74,13 +78,18 @@ export function formatMossCanvasSelectionChipLabel(text: string): string {
     .filter((line) => line.length > 0 && line !== MOSS_CANVAS_SELECTION_HEADER)
     .map((line) => line.replace(/^-\s+/u, ""));
   if (itemLines.length === 0) {
-    return MOSS_CANVAS_SELECTION_HEADER;
+    return m(msg("Canvas selection"));
   }
   const first = itemLines[0]!;
-  const truncated = first.length > 24 ? `${first.slice(0, 23)}…` : first;
+  const item = first.length > 24 ? `${first.slice(0, 23)}…` : first;
   return itemLines.length === 1
-    ? `画布选中：${truncated}`
-    : `画布选中：${truncated} 等 ${itemLines.length} 项`;
+    ? m(msg("Canvas selection: {item}", { item }))
+    : m(
+        msg(
+          "Canvas selection: {item} and {count, plural, one {# more item} other {# more items}}",
+          { item, count: itemLines.length - 1 },
+        ),
+      );
 }
 
 export interface MossCanvasContextRegion {

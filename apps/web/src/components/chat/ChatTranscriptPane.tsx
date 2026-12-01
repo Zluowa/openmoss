@@ -55,6 +55,7 @@ import {
   CHAT_COLUMN_GUTTER_CLASS_NAME,
 } from "./composerPickerStyles";
 import { ImportedHistoryButton, useImportedHistory } from "~/projectImport/ImportedHistoryButton";
+import { useGT } from "gt-react";
 
 interface ChatTranscriptPaneProps {
   activeThreadId: string;
@@ -296,6 +297,8 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
   onResolveWorktreeSetup,
   findHighlightStore: findHighlightStoreProp,
 }: ChatTranscriptPaneProps) {
+  const gt = useGT();
+
   // The composer floats over the transcript's bottom edge, so the scroll-to-bottom
   // affordance rides above it on the same inset the transcript content uses.
   const scrollButtonFrameStyle: CSSProperties | undefined =
@@ -491,7 +494,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
                     <ImportedHistoryButton
                       history={importedHistory}
                       {...(nativeHistory.available
-                        ? { loadLabel: "Load original chat history" }
+                        ? { loadLabel: gt("Load original chat history") }
                         : {})}
                     />
                   ) : null}
@@ -641,7 +644,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
               type="button"
               onClick={onScrollToBottom}
               data-scroll-anchor-ignore
-              aria-label="Scroll to bottom"
+              aria-label={gt("Scroll to bottom")}
               aria-hidden={!scrollButtonVisible}
               tabIndex={scrollButtonVisible ? 0 : -1}
               className={cn(
@@ -684,7 +687,7 @@ export const ChatTranscriptPane = memo(function ChatTranscriptPane({
 
         {!agentActivityDetail && nativeHistory.nextCursor ? (
           <IconButton
-            label="Go to first message"
+            label={gt("Go to first message")}
             data-scroll-anchor-ignore
             className="absolute left-1 top-2 z-20"
             disabled={nativeHistory.loading}

@@ -9,6 +9,7 @@ import { IconButton } from "../ui/icon-button";
 import { CircleAlertIcon, XIcon } from "~/lib/icons";
 import { formatRateLimitResetCountdown } from "~/lib/rateLimits";
 import { ChatColumnBannerFrame } from "./ChatColumnBannerFrame";
+import { useGT } from "gt-react";
 
 export type RateLimitStatus = {
   status: "rejected" | "allowed_warning";
@@ -69,6 +70,8 @@ export const RateLimitBanner = function RateLimitBanner({
   onDismiss?: () => void;
   rateLimitStatus: RateLimitStatus | null;
 }) {
+  const gt = useGT();
+
   if (!rateLimitStatus) return null;
 
   const { status, resetsAt, utilization } = rateLimitStatus;
@@ -86,8 +89,8 @@ export const RateLimitBanner = function RateLimitBanner({
         {onDismiss ? (
           <AlertAction>
             <IconButton
-              label="Dismiss rate limit status"
-              title="Dismiss rate limit status"
+              label={gt("Dismiss rate limit status")}
+              title={gt("Dismiss rate limit status")}
               onClick={onDismiss}
             >
               <XIcon className="size-4" />

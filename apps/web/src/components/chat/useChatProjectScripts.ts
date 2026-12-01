@@ -31,6 +31,8 @@ import { type NewProjectScriptInput } from "../ProjectScriptsControl";
 import { disposeAndCloseTerminalSession } from "../terminal/terminalSession";
 import { randomTerminalId } from "../terminal/terminalIds";
 import { toastManager } from "../ui/toast";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 const EMPTY_LAST_INVOKED_SCRIPT_BY_PROJECT: Record<string, string> = {};
 interface ChatProjectScriptsInput {
   activeThreadId: ThreadId | null;
@@ -49,6 +51,8 @@ export function useChatProjectScripts({
   isGroupContainer,
   setThreadError,
 }: ChatProjectScriptsInput) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const pendingScriptThreads = useRef(new Set<ThreadId>());
   const storeEnsureDockTerminal = useTerminalStateStore((state) => state.ensureDockTerminal);
@@ -160,7 +164,9 @@ export function useChatProjectScripts({
         pendingScriptThreads.current.delete(activeThreadId);
         setThreadError(
           activeThreadId,
-          error instanceof Error ? error.message : `Failed to run script "${script.name}".`,
+          error instanceof Error
+            ? error.message
+            : gt('Failed to run script "{name}".', { name: script.name }),
         );
         if (options?.throwOnError) {
           throw error instanceof Error
@@ -180,6 +186,7 @@ export function useChatProjectScripts({
       storeEnsureDockTerminal,
       storeSetTerminalMetadata,
       setLastInvokedScriptByProjectId,
+      gt,
     ],
   );
 
@@ -284,7 +291,7 @@ export function useChatProjectScripts({
       const deletedName = activeProject.scripts.find((s) => s.id === scriptId)?.name;
       // Resolved before the `try`: a value block (`??`) inside a try body makes React
       // Compiler bail out on the whole component.
-      const deletedScriptToastTitle = `Deleted action "${deletedName ?? "Unknown"}"`;
+      const deletedScriptToastTitle = `Deleted action "${deletedName ?? m(msg("Unknown"))}"`;
 
       try {
         await persistProjectScripts({
@@ -300,12 +307,12 @@ export function useChatProjectScripts({
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not delete action",
-          description: error instanceof Error ? error.message : "An unexpected error occurred.",
+          title: gt("Could not delete action"),
+          description: error instanceof Error ? error.message : gt("An unexpected error occurred."),
         });
       }
     },
-    [activeProject, persistProjectScripts],
+    [activeProject, persistProjectScripts, gt],
   );
   return {
     runProjectScript,

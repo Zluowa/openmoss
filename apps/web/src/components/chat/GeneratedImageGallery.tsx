@@ -24,6 +24,8 @@ import { setGeneratedImageDragData } from "~/lib/generatedImageDrag";
 import { scheduleMossCanvasPrewarm } from "~/lib/mossCanvasPrewarm";
 import { loadMossImageJob } from "~/lib/mossImagesClient";
 import { MOSS_MEDIA_MODEL_NAMES } from "@moss/shared/mossMediaPlugins";
+import { sharedCopy } from "~/lib/sharedCopy";
+import type { MossLocaleCode } from "~/uiLocale";
 import { useIsSharedViewer } from "~/lib/sharedViewer";
 import { ImageIcon } from "~/lib/icons";
 import { spaceKindMeta } from "../space/spaceKinds";
@@ -717,10 +719,10 @@ export function generatedVideoWaited(startedAt: string, nowMs: number) {
 /** The Moss model's name in the reader's language, or undefined for an unknown id. */
 export function mossMediaModelLabel(
   modelId: string | undefined,
-  locale: string,
+  locale: MossLocaleCode,
 ): string | undefined {
   const names = modelId ? MOSS_MEDIA_MODEL_NAMES[modelId] : undefined;
-  return names ? (locale.startsWith("zh") ? names.zhCN : names.en) : undefined;
+  return names ? sharedCopy(names.en, names.zhCN, locale) : undefined;
 }
 
 function GeneratedVideoPendingCaption(props: {

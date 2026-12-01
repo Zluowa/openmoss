@@ -20,6 +20,8 @@ import {
 } from "./RealtimeVoiceHandoffTarget";
 import { RealtimeVoiceConnectingPulse } from "./RealtimeVoiceLaunchOverlay";
 import { RealtimeVoiceOrb } from "./RealtimeVoiceOrb";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const DETACH_DISTANCE_PX = 52;
 const DETACH_VISUAL_DEAD_ZONE_PX = 12;
@@ -87,6 +89,8 @@ function RealtimeVoiceDraggableOrb(props: {
   readonly onDetach: (motion: RealtimeVoiceDetachMotion) => void;
   readonly reduceMotion?: boolean;
 }) {
+  const gt = useGT();
+
   const prefersReducedMotion = useRealtimeVoiceReducedMotion();
   const reduceMotion = props.reduceMotion ?? prefersReducedMotion;
   const zoomFactor = useRealtimeVoiceZoomFactor();
@@ -210,7 +214,7 @@ function RealtimeVoiceDraggableOrb(props: {
       type="button"
       ref={orbRef}
       className="relative block size-28 cursor-grab touch-none appearance-none rounded-full border-0 bg-transparent p-0 text-inherit outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]/60"
-      aria-label="Move voice chat to floating overlay"
+      aria-label={gt("Move voice chat to floating overlay")}
       data-realtime-voice-draggable-orb="true"
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -361,7 +365,11 @@ function RealtimeVoiceStatusRow(props: {
 function quotaLabel(quota: RealtimeVoiceQuotaSnapshot | null): string | null {
   if (!quota) return null;
   if (quota.estimatedMinutesRemaining !== null) {
-    return `About ${quota.estimatedMinutesRemaining} min remaining`;
+    return m(
+      msg("About {estimatedMinutesRemaining} min remaining", {
+        estimatedMinutesRemaining: quota.estimatedMinutesRemaining,
+      }),
+    );
   }
   if (quota.planLimitNanoUsd !== null) {
     const remaining = Math.max(
@@ -395,6 +403,8 @@ export function RealtimeVoiceStage(props: {
   /** Pins the clean-room shader clock for deterministic visual regression captures. */
   readonly previewTimeMs?: number;
 }) {
+  const gt = useGT();
+
   const prefersReducedMotion = useRealtimeVoiceReducedMotion();
   const reduceMotion = props.reduceMotion ?? prefersReducedMotion;
   const isConnecting =
@@ -446,7 +456,7 @@ export function RealtimeVoiceStage(props: {
     <section
       className="relative mb-2 flex w-full flex-col items-center justify-end gap-1.5 overflow-visible"
       style={{ height: 208, paddingRight: 48, paddingBottom: 8, paddingLeft: 48 }}
-      aria-label="Realtime Voice"
+      aria-label={gt("Realtime Voice")}
       data-moss-realtime-voice-stage="true"
       data-phase={props.state.phase}
     >

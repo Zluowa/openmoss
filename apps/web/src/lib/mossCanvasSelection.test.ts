@@ -274,12 +274,14 @@ describe("Canvas compose context protocol", () => {
     const single = formatMossCanvasSelectionContext([
       { shapeId: "shape:t1", kind: "text", text: "走查手写" },
     ])!;
-    expect(formatMossCanvasSelectionChipLabel(single)).toBe("画布选中：文字：走查手写");
+    expect(formatMossCanvasSelectionChipLabel(single)).toBe("Canvas selection: 文字：走查手写");
 
     const multi = formatMossCanvasSelectionContext([
       { shapeId: "shape:t1", kind: "text", text: "第一段" },
       { shapeId: "shape:n1", kind: "note", text: "第二段" },
     ])!;
-    expect(formatMossCanvasSelectionChipLabel(multi)).toBe("画布选中：文字：第一段 等 2 项");
+    expect(formatMossCanvasSelectionChipLabel(multi)).toBe(
+      "Canvas selection: 文字：第一段 and 1 more item",
+    );
   });
 });

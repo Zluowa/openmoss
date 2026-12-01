@@ -28,6 +28,7 @@ import { SidebarGlyph } from "./sidebarGlyphs";
 import { SidebarLeadingIcon } from "./SidebarLeadingIcon";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
+import { useGT, T } from "gt-react";
 
 export type SidebarCustomizeItem = {
   readonly id: string;
@@ -42,14 +43,16 @@ export type SidebarCustomizeItem = {
 export function SidebarCustomizeHeader({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex items-center justify-between ps-2 pe-1 pt-0.5 pb-1">
-      <span className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>Customize</span>
+      <span className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>
+        <T>Customize</T>
+      </span>
       <Button
         variant="ghost"
         size="sm"
         className="h-6 px-2 text-ui text-primary hover:text-primary"
         onClick={onDone}
       >
-        Done
+        <T>Done</T>
       </Button>
     </div>
   );
@@ -63,6 +66,8 @@ function SidebarCustomizeRow({
   item: SidebarCustomizeItem;
   onVisibleChange: (visible: boolean) => void;
 }) {
+  const gt = useGT();
+
   const { icon: Icon, iconClassName, label, visible, locked } = item;
   const {
     attributes,
@@ -92,10 +97,10 @@ function SidebarCustomizeRow({
           onCheckedChange={(checked) => onVisibleChange(Boolean(checked))}
           aria-label={
             locked
-              ? `${label} is always shown`
+              ? gt("{label} is always shown", { label })
               : visible
-                ? `Hide ${label} from the sidebar`
-                : `Show ${label} in the sidebar`
+                ? gt("Hide {label} from the sidebar", { label })
+                : gt("Show {label} in the sidebar", { label })
           }
         />
         <SidebarLeadingIcon size="sm" tone="text-inherit">
@@ -110,7 +115,7 @@ function SidebarCustomizeRow({
           type="button"
           ref={setActivatorNodeRef}
           className="ml-auto inline-flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-control-xs text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing"
-          aria-label={`Reorder ${label}`}
+          aria-label={gt("Reorder {label}", { label })}
           {...attributes}
           {...listeners}
         >

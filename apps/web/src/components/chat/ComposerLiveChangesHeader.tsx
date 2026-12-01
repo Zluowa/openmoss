@@ -11,6 +11,7 @@ import { ChangesIcon } from "~/lib/icons";
 import { ComposerCapsule } from "./ComposerCapsule";
 import { COMPOSER_STACKED_PANEL_ICON_CLASS_NAME } from "./composerStackedPanelStyles";
 import { DiffStatLabel } from "./DiffStatLabel";
+import { useGT, T } from "gt-react";
 
 interface ComposerLiveChangesHeaderProps {
   fileCount: number | null;
@@ -27,6 +28,8 @@ export function ComposerLiveChangesHeader({
   deletions,
   onReview,
 }: ComposerLiveChangesHeaderProps) {
+  const gt = useGT();
+
   if (fileCount === 0) {
     return null;
   }
@@ -36,11 +39,11 @@ export function ComposerLiveChangesHeader({
   return (
     <ComposerCapsule
       icon={<ChangesIcon className={COMPOSER_STACKED_PANEL_ICON_CLASS_NAME} />}
-      title={onReview ? `${filesLabel} · Review changes` : filesLabel}
+      title={onReview ? gt("{filesLabel} · Review changes", { filesLabel }) : filesLabel}
       onClick={onReview}
       testId="composer-live-changes"
     >
-      Changes
+      <T>Changes</T>
       {additions + deletions > 0 ? (
         <span className="ml-1.5 tabular-nums">
           <DiffStatLabel additions={additions} deletions={deletions} />

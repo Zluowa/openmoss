@@ -28,6 +28,7 @@ import {
   pageSharingQueryKeys,
 } from "./pageSharing.logic";
 import { ShareSelect } from "./ShareSelect";
+import { useGT, T } from "gt-react";
 
 export function PagePublishPanel(props: {
   readonly account: string;
@@ -35,6 +36,8 @@ export function PagePublishPanel(props: {
   readonly page: Page;
   readonly flush?: () => Promise<boolean>;
 }) {
+  const gt = useGT();
+
   const { account, scopeSpaceId, page } = props;
   const client = useQueryClient();
   const queryKey = pageSharingQueryKeys.siteForPage(account, scopeSpaceId, page.id);
@@ -47,7 +50,7 @@ export function PagePublishPanel(props: {
   const [error, setError] = useState<string | null>(null);
   const [termsOpen, setTermsOpen] = useState(false);
   const { copyToClipboard, isCopied } = useCopyToClipboard({
-    onError: () => toastManager.add({ type: "error", title: "无法复制链接" }),
+    onError: () => toastManager.add({ type: "error", title: gt("Couldn’t copy the link") }),
   });
 
   const run = async (input: PageSiteMutateInput) => {
@@ -75,7 +78,7 @@ export function PagePublishPanel(props: {
 
   const publish = async (acceptTerms: boolean) => {
     if (props.flush && !(await props.flush())) {
-      setError("页面还有没保存的修改，保存后再发布。");
+      setError(gt("This page has unsaved changes. Save before publishing."));
       return;
     }
     const site = await run({
@@ -85,18 +88,22 @@ export function PagePublishPanel(props: {
       visibility: existing?.published ? existing.visibility : visibility,
       ...(acceptTerms ? { acceptTerms: true } : {}),
     });
-    if (site) toastManager.add({ type: "success", title: "站点已发布" });
+    if (site) toastManager.add({ type: "success", title: gt("Site published") });
   };
 
   if (query.isPending) {
-    return <p className="py-6 text-center text-ui-sm text-muted-foreground">正在读取站点…</p>;
+    return (
+      <p className="py-6 text-center text-ui-sm text-muted-foreground">
+        <T>Loading site…</T>
+      </p>
+    );
   }
   if (query.isError) {
     return (
       <div role="alert" className="flex items-center gap-3 py-6 text-ui-sm text-destructive">
         <span>{describePageSharingError(query.error).message}</span>
         <Button size="xs" variant="outline" onClick={() => void query.refetch()}>
-          重试
+          <T>Retry</T>
         </Button>
       </div>
     );
@@ -116,25 +123,32 @@ export function PagePublishPanel(props: {
                 : "rounded-inline bg-muted px-1.5 py-0.5 text-ui-xs text-muted-foreground"
             }
           >
-            {published ? "已发布" : "未发布"}
+            {published ? gt("Published") : gt("Unpublished")}
           </span>
           {published && existing.publishedAt ? (
             <span className="text-ui-xs text-muted-foreground">
-              {formatRelativeTime(existing.publishedAt)}发布 · 近 30 天 {existing.views30d} 次访问
+              {formatRelativeTime(existing.publishedAt)}
+              <T>Published · last 30 days</T> {existing.views30d} <T>visits</T>
             </span>
           ) : null}
         </div>
         <p className="text-ui-sm text-muted-foreground">
           {isApp
-            ? "把这个应用页发布成站点。访客打开的是发布时的版本，应用以访客模式运行。"
-            : "把这个页面发布成一个只读站点。访客看到的是发布时的版本，之后的修改要再次发布才会更新。"}
+            ? gt(
+                "Publish this app page as a site. Visitors open the version you published, and the app runs in visitor mode.",
+              )
+            : gt(
+                "Publish this page as a read-only site. Visitors see the version you published; later changes appear only after you publish again.",
+              )}
         </p>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-ui-sm text-foreground">谁可以访问</span>
+        <span className="text-ui-sm text-foreground">
+          <T>Who can access</T>
+        </span>
         <ShareSelect
-          label="站点可见性"
+          label={gt("Site visibility")}
           value={published ? existing.visibility : visibility}
           options={SITE_VISIBILITY_OPTIONS}
           disabled={busy}
@@ -161,16 +175,16 @@ export function PagePublishPanel(props: {
           </span>
           <Button size="xs" variant="ghost" onClick={() => copyToClipboard(existing.url!)}>
             {isCopied ? <CheckIcon /> : <CopyIcon />}
-            {isCopied ? "已复制" : "复制"}
+            {isCopied ? gt("Copied") : gt("Copy")}
           </Button>
           <Button size="xs" variant="ghost" onClick={() => openExternalLink(existing.url!)}>
             <ExternalLinkIcon />
-            打开
+            <T>Open</T>
           </Button>
         </div>
       ) : published && existing.visibility === "private" ? (
         <p className="text-ui-xs text-muted-foreground">
-          仅自己可见：站点只在你的 Moss 里打开，没有对外地址。
+          <T>Only you: the site opens only in your Moss and has no public address.</T>
         </p>
       ) : null}
 
@@ -188,7 +202,9 @@ export function PagePublishPanel(props: {
         />
       ) : null}
       {published && existing.hasUnpublishedChanges ? (
-        <p className="text-ui-xs text-warning">页面在发布后又改过，访客还看不到这些修改。</p>
+        <p className="text-ui-xs text-warning">
+          <T>The page changed after publishing. Visitors can’t see these changes yet.</T>
+        </p>
       ) : null}
 
       {error ? (
@@ -205,11 +221,15 @@ export function PagePublishPanel(props: {
             disabled={busy}
             onClick={() =>
               void run({ op: "unpublish", scopeSpaceId, siteId: existing.id }).then((site) => {
-                if (site) toastManager.add({ type: "success", title: "已取消发布，链接不再可用" });
+                if (site)
+                  toastManager.add({
+                    type: "success",
+                    title: gt("Unpublished. The link no longer works."),
+                  });
               })
             }
           >
-            取消发布
+            <T>Unpublish</T>
           </Button>
         ) : null}
         <Button
@@ -217,7 +237,7 @@ export function PagePublishPanel(props: {
           disabled={busy || page.trashedAt !== null}
           onClick={() => void publish(false)}
         >
-          {published ? "更新发布" : "发布"}
+          {published ? gt("Update published site") : gt("Publish")}
         </Button>
       </div>
 

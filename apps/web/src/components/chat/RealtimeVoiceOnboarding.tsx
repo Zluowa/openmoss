@@ -24,6 +24,8 @@ import {
 import { Button } from "../ui/button";
 import { Dialog, DialogClose, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Switch } from "../ui/switch";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const REALTIME_VOICE_ONBOARDING_COMPLETION_KEY =
   "moss.realtimeVoice.onboarding.completed.v1";
@@ -199,7 +201,7 @@ function StepShell({
       <div className="flex w-full shrink-0 items-center justify-between gap-3 px-5 pb-5">
         {backAction ? (
           <Button type="button" variant="secondary" disabled={primaryLoading} onClick={backAction}>
-            Back
+            <T>Back</T>
           </Button>
         ) : (
           <span aria-hidden="true" />
@@ -223,27 +225,35 @@ function StepShell({
 }
 
 function IntroductionStep({ onNext }: { readonly onNext: () => void }) {
+  const gt = useGT();
+
   return (
-    <StepShell primaryAction="Next" onSubmit={onNext}>
+    <StepShell primaryAction={m(msg("Next"))} onSubmit={onNext}>
       <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5 text-center sm:gap-8 sm:pt-4">
         <h1 className="text-[28px] leading-tight font-normal tracking-tight text-foreground">
-          Meet Moss Voice
+          <T>Meet Moss Voice</T>
         </h1>
         <div className="flex w-full max-w-lg flex-col gap-5 sm:gap-8">
           <FeatureTip
             icon={<FoldersIcon className="size-5" />}
-            title="Work across projects"
-            description="Start new tasks, coordinate work in progress, and pick up where you left off—without micromanaging"
+            title={gt("Work across projects")}
+            description={gt(
+              "Start new tasks, coordinate work in progress, and pick up where you left off—without micromanaging",
+            )}
           />
           <FeatureTip
             icon={<MonitorIcon className="size-5" />}
-            title="Work across your desktop"
-            description="Use your files, apps, and connected tools—from Slack and GitHub to Notion and beyond"
+            title={gt("Work across your desktop")}
+            description={gt(
+              "Use your files, apps, and connected tools—from Slack and GitHub to Notion and beyond",
+            )}
           />
           <FeatureTip
             icon={<SparklesIcon className="size-5" />}
-            title="Explore, plan, and learn"
-            description="Talk through a PR, ask questions about a codebase, or learn a new topic through natural back-and-forth"
+            title={gt("Explore, plan, and learn")}
+            description={gt(
+              "Talk through a PR, ask questions about a codebase, or learn a new topic through natural back-and-forth",
+            )}
           />
         </div>
       </div>
@@ -266,11 +276,13 @@ function AppshotsStep({
   readonly onEnabledChange: (enabled: boolean) => void;
   readonly onNext: () => void;
 }) {
+  const gt = useGT();
+
   const isAvailable = Boolean(window.desktopBridge?.appSnap);
   return (
     <StepShell
       backAction={onBack}
-      primaryAction="Start voice chat"
+      primaryAction={m(msg("Start voice chat"))}
       primaryDisabled={isSaving}
       onSubmit={onNext}
     >
@@ -278,19 +290,23 @@ function AppshotsStep({
         <MossAppshotLogo />
         <div className="flex flex-col gap-3">
           <h1 className="text-[28px] leading-tight font-normal tracking-tight text-foreground">
-            Bring your screen into the conversation
+            <T>Bring your screen into the conversation</T>
           </h1>
           <p className="text-ui-lg leading-5 text-muted-foreground sm:leading-6">
-            Appshots let Moss use the active window&rsquo;s image and text when you ask about
-            what&rsquo;s on screen.
+            <T>
+              Appshots let Moss use the active window&rsquo;s image and text when you ask about
+              what&rsquo;s on screen.
+            </T>
           </p>
         </div>
         <div className="w-full max-w-md overflow-hidden rounded-popover border border-border bg-popover text-left">
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="min-w-0 flex-1">
-              <p className="text-ui-lg font-medium text-foreground">Use Appshots</p>
+              <p className="text-ui-lg font-medium text-foreground">
+                <T>Use Appshots</T>
+              </p>
               <p className="text-ui-sm leading-4 text-muted-foreground">
-                You can turn this off anytime in Settings
+                <T>You can turn this off anytime in Settings</T>
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -300,11 +316,13 @@ function AppshotsStep({
                     aria-hidden="true"
                     className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none"
                   />
-                  <span className="sr-only">Saving Appshots preference</span>
+                  <span className="sr-only">
+                    <T>Saving Appshots preference</T>
+                  </span>
                 </span>
               ) : null}
               <Switch
-                aria-label="Use Appshots"
+                aria-label={gt("Use Appshots")}
                 checked={enabled}
                 disabled={!isAvailable || isSaving}
                 onCheckedChange={onEnabledChange}
@@ -315,8 +333,8 @@ function AppshotsStep({
             <div className="border-t border-border px-4 py-3">
               <p role={error ? "alert" : undefined} className="text-ui-lg text-destructive">
                 {error
-                  ? "Appshots couldn’t be updated"
-                  : "Appshots aren’t available on this device"}
+                  ? gt("Appshots couldn’t be updated")
+                  : gt("Appshots aren’t available on this device")}
               </p>
               {error ? <p className="mt-1 text-ui-sm text-muted-foreground">{error}</p> : null}
             </div>
@@ -333,6 +351,8 @@ export function RealtimeVoiceOnboarding({
   onCompleteStart,
   platform,
 }: RealtimeVoiceOnboardingProps) {
+  const gt = useGT();
+
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [voiceCatalog, setVoiceCatalog] = useState<VoiceCatalogState>({ status: "loading" });
   const [selectedVoiceId, setSelectedVoiceId] = useState<RealtimeVoiceId | null>(null);
@@ -439,20 +459,21 @@ export function RealtimeVoiceOnboarding({
             state.status === "error")
         ) {
           setAppshotsError(
-            state.message ?? "Allow Screen Recording in macOS Privacy & Security, then try again.",
+            state.message ??
+              gt("Allow Screen Recording in macOS Privacy & Security, then try again."),
           );
         }
       } catch (error) {
         if (appshotsRequestRef.current !== requestId) return;
         setScreenContextEnabled(previousEnabled);
         setAppshotsError(
-          error instanceof Error ? error.message : "Screen context could not be enabled.",
+          error instanceof Error ? error.message : gt("Screen context could not be enabled."),
         );
       } finally {
         if (appshotsRequestRef.current === requestId) setAppshotsSaving(false);
       }
     },
-    [screenContextEnabled],
+    [screenContextEnabled, gt],
   );
 
   const isMac = isMacPlatform(
@@ -479,7 +500,7 @@ export function RealtimeVoiceOnboarding({
     setCompleting(true);
     setCompletionError(null);
     if (!writeRealtimeVoicePreference(selectedVoiceId)) {
-      setCompletionError("Unable to save voice");
+      setCompletionError(gt("Unable to save voice"));
       setCompleting(false);
       return;
     }
@@ -510,10 +531,12 @@ export function RealtimeVoiceOnboarding({
         data-moss-realtime-voice-onboarding="true"
         data-realtime-voice-onboarding-step={step}
       >
-        <DialogTitle className="sr-only">Set up voice chat</DialogTitle>
+        <DialogTitle className="sr-only">
+          <T>Set up voice chat</T>
+        </DialogTitle>
         {!completing ? (
           <DialogClose
-            aria-label="Close voice chat setup"
+            aria-label={gt("Close voice chat setup")}
             className="absolute top-4 right-4 z-10 motion-reduce:transition-none"
             render={<Button size="icon-xs" variant="ghost" className="!size-6" />}
           >
@@ -526,7 +549,7 @@ export function RealtimeVoiceOnboarding({
             voiceCatalog.status === "ready" && selectedVoice ? (
               <StepShell
                 backAction={() => setStep(0)}
-                primaryAction={isMac ? "Next" : "Start voice chat"}
+                primaryAction={isMac ? m(msg("Next")) : m(msg("Start voice chat"))}
                 primaryClassName="h-8 min-h-8 w-[118px] min-w-[118px]"
                 primaryLoading={completing}
                 onSubmit={advanceVoice}
@@ -534,10 +557,10 @@ export function RealtimeVoiceOnboarding({
                 <div className="mx-auto flex w-full max-w-xl flex-col items-center text-center">
                   <div className="flex flex-col gap-2 text-center">
                     <h1 className="text-[28px] leading-tight font-normal tracking-tight text-foreground">
-                      Choose your voice
+                      <T>Choose your voice</T>
                     </h1>
                     <p className="text-ui-lg leading-5 text-muted-foreground sm:leading-6">
-                      You can change this anytime in Settings
+                      <T>You can change this anytime in Settings</T>
                     </p>
                   </div>
                   <div className="w-full max-w-full overflow-hidden [&>div>div:first-of-type]:max-w-full [&>div>div:first-of-type]:gap-2 [&>div>div:first-of-type>div]:w-[min(14rem,calc(100vw-10rem))] sm:[&>div>div:first-of-type]:gap-6 sm:[&>div>div:first-of-type>div]:w-56">
@@ -562,18 +585,20 @@ export function RealtimeVoiceOnboarding({
             ) : (
               <StepShell
                 backAction={() => setStep(0)}
-                primaryAction={voiceCatalog.status === "loading" ? "Loading…" : "Retry"}
+                primaryAction={
+                  voiceCatalog.status === "loading" ? m(msg("Loading…")) : m(msg("Retry"))
+                }
                 primaryDisabled={voiceCatalog.status === "loading"}
                 onSubmit={() => void loadVoices()}
               >
                 <div className="flex flex-col items-center gap-4 text-center">
                   <h1 className="text-[28px] leading-tight font-normal tracking-tight text-foreground">
-                    Choose your voice
+                    <T>Choose your voice</T>
                   </h1>
                   <p role="status" className="text-ui-lg text-muted-foreground">
                     {voiceCatalog.status === "loading"
-                      ? "Loading compatible voices…"
-                      : "Unable to load voice settings"}
+                      ? gt("Loading compatible voices…")
+                      : gt("Unable to load voice settings")}
                   </p>
                 </div>
               </StepShell>

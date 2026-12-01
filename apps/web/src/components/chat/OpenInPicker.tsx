@@ -35,6 +35,7 @@ import {
   CHAT_HEADER_SPLIT_LEADING_CLASS_NAME,
   CHAT_HEADER_SPLIT_TRAILING_CLASS_NAME,
 } from "./chatHeaderControls";
+import { useGT, T } from "gt-react";
 
 const EMPTY_KEYBINDINGS: ResolvedKeybindingsConfig = [];
 const EMPTY_AVAILABLE_EDITORS: ReadonlyArray<EditorId> = [];
@@ -137,6 +138,8 @@ interface OpenInPickerFrameProps {
 }
 
 function OpenInPickerFrame(props: OpenInPickerFrameProps) {
+  const gt = useGT();
+
   if (props.variant === "compact") {
     return (
       <div
@@ -147,7 +150,7 @@ function OpenInPickerFrame(props: OpenInPickerFrameProps) {
         <IconButton
           variant="ghost"
           size="icon-xs"
-          label={props.primaryAction.label ?? "Open"}
+          label={props.primaryAction.label ?? gt("Open")}
           {...(props.primaryAction.label ? { tooltip: props.primaryAction.label } : {})}
           disabled={props.primaryAction.disabled ?? false}
           onClick={props.primaryAction.onClick}
@@ -191,7 +194,7 @@ function OpenInPickerFrame(props: OpenInPickerFrameProps) {
                 : "sr-only @sm/header-actions:not-sr-only @sm/header-actions:ml-0.5",
           )}
         >
-          Open
+          <T>Open</T>
         </span>
       </ChatHeaderButton>
       <ChatHeaderSplitDivider />
@@ -214,6 +217,8 @@ function OpenInPickerFrame(props: OpenInPickerFrameProps) {
 }
 
 function EditorActionOpenInPicker(props: OpenInPickerContentProps) {
+  const gt = useGT();
+
   const launchers = useEditorLaunchers(props);
   const { locale } = useTranslation();
   const variant = props.variant ?? "split";
@@ -231,8 +236,8 @@ function EditorActionOpenInPicker(props: OpenInPickerContentProps) {
     <OpenInPickerFrame
       labelMode={props.labelMode ?? "responsive"}
       variant={variant}
-      groupLabel={props.groupLabel ?? "Open in editor"}
-      menuLabel={props.menuLabel ?? "Editor options"}
+      groupLabel={props.groupLabel ?? gt("Open in editor")}
+      menuLabel={props.menuLabel ?? gt("Editor options")}
       primaryAction={{
         disabled: !launchers.preferredEditor || !props.openInTarget,
         icon: primaryIcon,
@@ -258,14 +263,16 @@ type PrimaryActionOpenInPickerProps = OpenInPickerContentProps & {
 };
 
 function PrimaryActionOpenInPicker({ primaryAction, ...props }: PrimaryActionOpenInPickerProps) {
+  const gt = useGT();
+
   const [launcherMenuMounted, setLauncherMenuMounted] = useState(false);
 
   return (
     <OpenInPickerFrame
       labelMode={props.labelMode ?? "responsive"}
       variant={props.variant ?? "split"}
-      groupLabel={props.groupLabel ?? "Open in editor"}
-      menuLabel={props.menuLabel ?? "Editor options"}
+      groupLabel={props.groupLabel ?? gt("Open in editor")}
+      menuLabel={props.menuLabel ?? gt("Editor options")}
       primaryAction={primaryAction}
       onMenuOpenChange={(open) => {
         if (open) setLauncherMenuMounted(true);
@@ -309,7 +316,11 @@ function OpenInPickerMenuPopup({
 
   return (
     <ComposerPickerMenuPopup align="end" side="bottom" className="w-44 min-w-44">
-      {displayedOptions.length === 0 && <MenuItem disabled>No installed editors found</MenuItem>}
+      {displayedOptions.length === 0 && (
+        <MenuItem disabled>
+          <T>No installed editors found</T>
+        </MenuItem>
+      )}
       <MenuRadioGroup
         value={preferredEditor ?? ""}
         onValueChange={(value) => setDefaultEditor(value as EditorId)}

@@ -21,6 +21,7 @@ import {
 import { cn } from "~/lib/utils";
 import { Button } from "../../ui/button";
 import { BUILD_KEYFRAMES, buildSteps, SlideView } from "./SlideView";
+import { useGT, T } from "gt-react";
 
 const NEXT_KEYS = new Set(["ArrowRight", "ArrowDown", "PageDown", " ", "n", "N"]);
 const PREVIOUS_KEYS = new Set(["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"]);
@@ -109,6 +110,8 @@ function NotesView(props: {
   onPopout?: (() => void) | undefined;
   compact?: boolean | undefined;
 }) {
+  const gt = useGT();
+
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -127,10 +130,16 @@ function NotesView(props: {
         {props.compact ? (
           <>
             <span className="text-ui-sm font-medium">
-              演讲备注 · 第 {props.position + 1} / {props.count} 张
+              {gt("Speaker notes · Slide {position} of {count}", {
+                position: props.position + 1,
+                count: props.count,
+              })}
             </span>
             <span className="min-w-0 truncate text-ui-sm text-white/70">
-              下一张：{props.next ? slideTitle(props.next) || "（无标题）" : "已是最后一张"}
+              <T>Next:</T>
+              {props.next
+                ? slideTitle(props.next) || gt("(Untitled)")
+                : gt("This is the last slide")}
             </span>
           </>
         ) : (
@@ -144,22 +153,27 @@ function NotesView(props: {
               {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </span>
           ) : null}
-          <span className="text-ui-sm text-white/80">用时 {clock(props.elapsed)}</span>
+          <span className="text-ui-sm text-white/80">
+            <T>Elapsed</T> {clock(props.elapsed)}
+          </span>
           <Button size="xs" variant="ghost" className={button} onClick={props.onPause}>
-            {props.paused ? "继续计时" : "暂停计时"}
+            {props.paused ? gt("Resume timer") : gt("Pause timer")}
           </Button>
           <Button size="xs" variant="ghost" className={button} onClick={props.onReset}>
-            重新计时
+            <T>Reset timer</T>
           </Button>
           {props.compact && props.onPopout ? (
             <Button size="xs" variant="ghost" className={button} onClick={props.onPopout}>
-              独立窗口
+              <T>Separate window</T>
             </Button>
           ) : null}
         </div>
         {props.compact ? null : (
           <span className="ml-auto text-ui-sm text-white/70">
-            第 {props.position + 1} 张，共 {props.count} 张
+            {gt("Slide {position} of {count}", {
+              position: props.position + 1,
+              count: props.count,
+            })}
           </span>
         )}
       </div>
@@ -171,19 +185,23 @@ function NotesView(props: {
             ) : null}
           </div>
           <div className="flex min-w-0 flex-col gap-2">
-            <span className="text-ui-xs text-white/60">下一张</span>
+            <span className="text-ui-xs text-white/60">
+              <T>Next image</T>
+            </span>
             <span className="text-ui">
-              {props.next ? slideTitle(props.next) || "（无标题）" : "已是最后一张"}
+              {props.next
+                ? slideTitle(props.next) || gt("(Untitled)")
+                : gt("This is the last slide")}
             </span>
             <div className="mt-auto flex gap-2">
               <Button size="xs" variant="ghost" className={button} onClick={() => props.onGo(-1)}>
-                上一张
+                <T>Previous image</T>
               </Button>
               <Button size="xs" variant="ghost" className={button} onClick={() => props.onGo(1)}>
-                下一张
+                <T>Next image</T>
               </Button>
               <Button size="xs" variant="ghost" className={button} onClick={props.onEnd}>
-                结束演示
+                <T>End presentation</T>
               </Button>
             </div>
           </div>
@@ -196,7 +214,7 @@ function NotesView(props: {
           props.current?.notes ? "text-white" : "text-white/50",
         )}
       >
-        {props.current?.notes || "这张幻灯片没有备注。"}
+        {props.current?.notes || gt("This slide has no notes.")}
       </div>
     </div>
   );
@@ -210,6 +228,8 @@ export function SlidesPresenter(props: {
   surface?: "fullscreen" | "presenter" | "window";
   onClose: () => void;
 }) {
+  const gt = useGT();
+
   const { deck, onClose } = props;
   const [showNotes, setShowNotes] = useState(
     props.surface === "presenter" || props.surface === "window",
@@ -299,7 +319,7 @@ export function SlidesPresenter(props: {
     }
     const opened = window.open("", "moss-speaker-notes", "popup,width=960,height=640");
     if (!opened) return;
-    opened.document.title = "演讲者备注";
+    opened.document.title = gt("Speaker notes");
     opened.document.body.style.margin = "0";
     opened.document.body.className = "bg-neutral-950 text-white";
     for (const node of document.querySelectorAll('link[rel="stylesheet"], style'))
@@ -309,7 +329,7 @@ export function SlidesPresenter(props: {
     opened.document.body.replaceChildren(mount);
     setNotesWindow(opened);
     setNotesRoot(mount);
-  }, [notesWindow]);
+  }, [notesWindow, gt]);
   useEffect(() => {
     return () => {
       if (notesWindow && !notesWindow.closed) notesWindow.close();
@@ -409,7 +429,7 @@ export function SlidesPresenter(props: {
       ref={root}
       role="dialog"
       aria-modal="true"
-      aria-label="幻灯片演示"
+      aria-label={gt("Slide presentation")}
       className="fixed inset-0 z-[1000] flex flex-col bg-black"
       data-slides-presenter={
         notesWindow ? "notes-window" : notesBelow ? "notes-below" : "fullscreen"
@@ -449,7 +469,7 @@ export function SlidesPresenter(props: {
           <div
             role="separator"
             aria-orientation="horizontal"
-            aria-label="调整备注区高度"
+            aria-label={gt("Resize notes area")}
             className="h-1.5 shrink-0 cursor-row-resize bg-white/5 hover:bg-white/20"
             onPointerDown={(event) => {
               event.preventDefault();
@@ -473,13 +493,25 @@ export function SlidesPresenter(props: {
         style={{ opacity: controls ? 1 : 0, bottom: notesHeight + 16 }}
         data-present-controls
       >
-        <Button size="xs" variant="ghost" className={button} onClick={back} aria-label="上一张">
+        <Button
+          size="xs"
+          variant="ghost"
+          className={button}
+          onClick={back}
+          aria-label={gt("Previous image")}
+        >
           ‹
         </Button>
         <span className="px-1 text-ui text-white/80">
-          第 {position + 1} 张，共 {shown.length} 张
+          {gt("Slide {position} of {count}", { position: position + 1, count: shown.length })}
         </span>
-        <Button size="xs" variant="ghost" className={button} onClick={forward} aria-label="下一张">
+        <Button
+          size="xs"
+          variant="ghost"
+          className={button}
+          onClick={forward}
+          aria-label={gt("Next image")}
+        >
           ›
         </Button>
         <Button
@@ -489,10 +521,10 @@ export function SlidesPresenter(props: {
           aria-pressed={showNotes}
           onClick={() => setShowNotes((value) => !value)}
         >
-          备注
+          <T>Notes</T>
         </Button>
         <Button size="xs" variant="ghost" className={button} onClick={onClose}>
-          结束
+          <T>End</T>
         </Button>
       </div>
       {notesRoot && notesWindow ? createPortal(notes(false), notesRoot) : null}

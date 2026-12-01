@@ -28,10 +28,9 @@ import {
   isVoiceAuthExpiredMessage,
   sanitizeVoiceErrorMessage,
 } from "../ChatView.logic";
-import {
-  describeVoiceTranscriptionFailure,
-  resolveVoiceUiLocale,
-} from "./voiceTranscriptionErrorPresentation";
+import { describeVoiceTranscriptionFailure } from "./voiceTranscriptionErrorPresentation";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ComposerVoiceFailureCopy {
   transcriptionFailedTitle: string;
@@ -80,18 +79,23 @@ export interface UseComposerVoiceControllerResult {
 }
 
 const DEFAULT_FAILURE_COPY: ComposerVoiceFailureCopy = {
-  transcriptionFailedTitle: "Voice transcription failed",
-  fallbackDescription: "The voice note could not be transcribed.",
-  authExpiredTitle: "Sign in to ChatGPT again",
-  authExpiredDescription:
-    "Voice transcription uses your ChatGPT session in Codex. That session was rejected, so sign in again there and retry.",
-  refreshActionLabel: "Refresh status",
+  transcriptionFailedTitle: m(msg("Voice transcription failed")),
+  fallbackDescription: m(msg("The voice note could not be transcribed.")),
+  authExpiredTitle: m(msg("Sign in to ChatGPT again")),
+  authExpiredDescription: m(
+    msg(
+      "Voice transcription uses your ChatGPT session in Codex. That session was rejected, so sign in again there and retry.",
+    ),
+  ),
+  refreshActionLabel: m(msg("Refresh status")),
 };
 
 // Keeps the async transcription lifecycle out of ChatView so the component can stay UI-focused.
 export function useComposerVoiceController(
   options: UseComposerVoiceControllerOptions,
 ): UseComposerVoiceControllerResult {
+  const gt = useGT();
+
   const {
     activeProject,
     activeThreadId,
@@ -130,11 +134,17 @@ export function useComposerVoiceController(
   const chineseLocale = /^zh(?:-|$)/iu.test(locale);
   const localizedDefaultFailureCopy: ComposerVoiceFailureCopy = chineseLocale
     ? {
-        transcriptionFailedTitle: "语音转文字失败",
-        fallbackDescription: "无法识别这条语音备注，请稍后重试。",
-        authExpiredTitle: "请重新登录 ChatGPT",
-        authExpiredDescription: "Codex 中的 ChatGPT 登录状态已失效，请重新登录后再试。",
-        refreshActionLabel: "刷新状态",
+        transcriptionFailedTitle: m(msg("Voice-to-text failed", { $locale: locale })),
+        fallbackDescription: m(
+          msg("Couldn't recognize this voice note. Try again later.", { $locale: locale }),
+        ),
+        authExpiredTitle: m(msg("Sign in to ChatGPT again", { $locale: locale })),
+        authExpiredDescription: m(
+          msg("Your ChatGPT sign-in in Codex has expired. Sign in again and retry.", {
+            $locale: locale,
+          }),
+        ),
+        refreshActionLabel: m(msg("Refresh status", { $locale: locale })),
       }
     : DEFAULT_FAILURE_COPY;
   const failureCopy = {
@@ -242,15 +252,15 @@ export function useComposerVoiceController(
         type: "error",
         title:
           mossSignIn === "checking"
-            ? "Checking your Moss account. Try dictation again in a moment."
-            : "Sign in to Moss or connect a personal account that supports dictation.",
+            ? gt("Checking your Moss account. Try dictation again in a moment.")
+            : gt("Sign in to Moss or connect a personal account that supports dictation."),
       });
       return;
     }
     if (pendingUserInputCount > 0) {
       toastManager.add({
         type: "error",
-        title: "Answer plan questions before recording a voice note.",
+        title: gt("Answer plan questions before recording a voice note."),
       });
       return;
     }
@@ -275,7 +285,7 @@ export function useComposerVoiceController(
       }
       const toastId = toastManager.add({
         type: "error",
-        title: "Could not start recording",
+        title: gt("Could not start recording"),
         description: describeVoiceRecordingStartError(error),
       });
       reportToastIssue(toastId, {
@@ -297,7 +307,7 @@ export function useComposerVoiceController(
     if (!api) {
       toastManager.add({
         type: "error",
-        title: "Voice transcription is unavailable right now.",
+        title: gt("Voice transcription is unavailable right now."),
       });
       void cancelVoiceRecording();
       return Promise.resolve(false);
@@ -329,7 +339,7 @@ export function useComposerVoiceController(
         if (!payload) {
           toastManager.add({
             type: "warning",
-            title: "No audio was captured.",
+            title: gt("No audio was captured."),
           });
           return false;
         }
@@ -358,10 +368,7 @@ export function useComposerVoiceController(
         // A server failure carries a stable code and is worded only from that code, in the
         // UI language. Raw provider text ("Provider adapter request failed…") never reaches
         // the toast.
-        const presentation = describeVoiceTranscriptionFailure(
-          error,
-          resolveVoiceUiLocale(localeOption),
-        );
+        const presentation = describeVoiceTranscriptionFailure(error, localeOption);
         const refreshAction = {
           actionProps: {
             children: failureCopy.refreshActionLabel,

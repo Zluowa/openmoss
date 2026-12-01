@@ -56,6 +56,7 @@ import { Spinner } from "./ui/spinner";
 import { ensureNativeApi } from "~/nativeApi";
 import { skillFilePath, skillMarkdownBody } from "~/lib/skillContent";
 import { cn } from "~/lib/utils";
+import { useGT } from "gt-react";
 import { failureSentence } from "~/lib/localizedError";
 
 const SkillMarkdown = lazy(() => import("./ChatMarkdown"));
@@ -824,6 +825,8 @@ export function PluginResourceDetailDialog({
   onRetryPluginDetail,
   loadSkillContent,
 }: PluginResourceDetailDialogProps) {
+  const gt = useGT();
+
   const { format, locale, t } = useTranslation();
   const skill = detail?.kind === "skill" ? detail.skill : null;
   const instructions = useSkillInstructions(skill, open, loadSkillContent);
@@ -876,7 +879,7 @@ export function PluginResourceDetailDialog({
           await navigator.clipboard.writeText(instructions.contents ?? "");
           toastManager.add({
             type: "success",
-            title: format("plugins.toast.copied", { label: "SKILL.md" }),
+            title: format("plugins.toast.copied", { label: gt("SKILL.md") }),
           });
         } else if (filePath) {
           const api = ensureNativeApi();

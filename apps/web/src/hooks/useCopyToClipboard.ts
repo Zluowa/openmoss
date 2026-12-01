@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { toastManager } from "../components/ui/toast";
+import { useGT } from "gt-react";
 
 function fallbackCopyTextToClipboard(value: string): boolean {
   if (typeof document === "undefined" || typeof document.execCommand !== "function") {
@@ -165,6 +166,8 @@ interface CopyToastLabels {
 function useCopyWithToasts(
   write = copyTextToClipboard,
 ): (value: string, labels: CopyToastLabels) => void {
+  const gt = useGT();
+
   const { copyToClipboard } = useCopyToClipboard<CopyToastLabels>({
     write,
     onCopy: (labels) =>
@@ -177,7 +180,7 @@ function useCopyWithToasts(
       toastManager.add({
         type: "error",
         title: labels.errorTitle,
-        description: error instanceof Error ? error.message : "An error occurred.",
+        description: error instanceof Error ? error.message : gt("An error occurred."),
       }),
   });
   return copyToClipboard;
@@ -188,12 +191,14 @@ function useCopyWithToasts(
  * of truth for the "Path copied" affordance used by the sidebar and the kanban board.
  */
 export function useCopyPathToClipboard(): (path: string) => void {
+  const gt = useGT();
+
   const copy = useCopyWithToasts();
   return (path: string) =>
     copy(path, {
-      successTitle: "Path copied",
+      successTitle: gt("Path copied"),
       successDescription: path,
-      errorTitle: "Failed to copy path",
+      errorTitle: gt("Failed to copy path"),
     });
 }
 
@@ -210,24 +215,30 @@ export function useCopyFileContentsToClipboard(): (
   fileName: string,
   options?: { partial?: boolean },
 ) => void {
+  const gt = useGT();
+
   const copy = useCopyWithToasts();
   return (contents: string, fileName: string, options?: { partial?: boolean }) => {
     if (contents.length === 0) {
-      toastManager.add({ type: "info", title: "Nothing to copy", description: "File is empty" });
+      toastManager.add({
+        type: "info",
+        title: gt("Nothing to copy"),
+        description: gt("File is empty"),
+      });
       return;
     }
     copy(
       contents,
       options?.partial
         ? {
-            successTitle: "Partial contents copied",
-            successDescription: "Large file — only the loaded part was copied",
-            errorTitle: "Failed to copy contents",
+            successTitle: gt("Partial contents copied"),
+            successDescription: gt("Large file — only the loaded part was copied"),
+            errorTitle: gt("Failed to copy contents"),
           }
         : {
-            successTitle: "Contents copied",
+            successTitle: gt("Contents copied"),
             successDescription: fileName,
-            errorTitle: "Failed to copy contents",
+            errorTitle: gt("Failed to copy contents"),
           },
     );
   };
@@ -235,11 +246,13 @@ export function useCopyFileContentsToClipboard(): (
 
 /** Copy a thread id and surface the shared "Thread ID copied" toast. */
 export function useCopyThreadIdToClipboard(): (threadId: string) => void {
+  const gt = useGT();
+
   const copy = useCopyWithToasts(copyThreadIdToClipboard);
   return (threadId: string) =>
     copy(threadId, {
-      successTitle: "Thread ID copied",
+      successTitle: gt("Thread ID copied"),
       successDescription: threadId,
-      errorTitle: "Failed to copy thread ID",
+      errorTitle: gt("Failed to copy thread ID"),
     });
 }

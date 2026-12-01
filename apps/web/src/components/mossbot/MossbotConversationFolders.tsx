@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useGT } from "gt-react";
 import { RenameDialog } from "~/components/RenameDialog";
 import { Button } from "~/components/ui/button";
 import { Collapsible, CollapsiblePanel } from "~/components/ui/collapsible";
@@ -23,7 +24,6 @@ import {
   type MossbotConversationKey,
   type MossbotConversationFolder,
 } from "~/mossbotPreferencesStore";
-import { useMossbotCopy } from "./mossbot.copy";
 import { ConversationSectionHeader } from "./openmaus/ConversationSectionHeader";
 
 export function MossbotNewConversationMenu({
@@ -39,7 +39,7 @@ export function MossbotNewConversationMenu({
   disabled?: boolean;
   sidebar?: boolean;
 }) {
-  const { t } = useMossbotCopy();
+  const gt = useGT();
   return (
     <Menu>
       <MenuTrigger
@@ -49,7 +49,7 @@ export function MossbotNewConversationMenu({
             variant="ghost"
             size="icon-sm"
             className={sidebar ? "sidebar-icon-button" : undefined}
-            aria-label={t(sidebar ? "New group chat" : "New assistant or group")}
+            aria-label={sidebar ? gt("New group chat") : gt("New assistant or group")}
           />
         }
       >
@@ -60,16 +60,16 @@ export function MossbotNewConversationMenu({
         {sidebar ? null : (
           <MenuItem onClick={onAssistant}>
             <PlusIcon />
-            {t("New assistant")}
+            {gt("New assistant")}
           </MenuItem>
         )}
         <MenuItem onClick={onRoom}>
           <UsersIcon />
-          {t("New group chat")}
+          {gt("New group chat")}
         </MenuItem>
         <MenuItem onClick={onFolder}>
           <FoldersIcon />
-          {t("New conversation group")}
+          {gt("New conversation group")}
         </MenuItem>
       </ComposerPickerMenuPopup>
     </Menu>
@@ -85,18 +85,18 @@ export function MossbotFolderDialog({
   conversationKey?: MossbotConversationKey | undefined;
   onClose: () => void;
 }) {
-  const { t } = useMossbotCopy();
+  const gt = useGT();
   const folders = useMossbotPreferencesStore((s) => s.folders);
   const folder = folders.find((f) => f.id === folderId);
   return (
     <RenameDialog
       open
-      title={t(folder ? "Rename conversation group" : "New conversation group")}
-      description={t("Choose a unique name, up to 60 characters.")}
+      title={folder ? gt("Rename conversation group") : gt("New conversation group")}
+      description={gt("Choose a unique name, up to 60 characters.")}
       initialValue={folder?.name ?? ""}
-      saveLabel={t(folder ? "Save" : "Create conversation group")}
-      cancelLabel={t("Cancel")}
-      savingLabel={t("Saving…")}
+      saveLabel={folder ? gt("Save") : gt("Create conversation group")}
+      cancelLabel={gt("Cancel")}
+      savingLabel={gt("Saving…")}
       isValueValid={(name) =>
         name.length <= 60 &&
         !folders.some(
@@ -122,14 +122,14 @@ export function MossbotMoveToFolderMenu({
   conversationKey: MossbotConversationKey;
   onCreate: () => void;
 }) {
-  const { t } = useMossbotCopy();
+  const gt = useGT();
   const folders = useMossbotPreferencesStore((s) => s.folders);
   const current = useMossbotPreferencesStore((s) => s.folderByConversation[conversationKey]);
   return (
     <MenuSub>
       <MenuSubTrigger>
         <FoldersIcon />
-        {t("Move to conversation group")}
+        {gt("Move to conversation group")}
       </MenuSubTrigger>
       <ComposerPickerMenuSubPopup>
         <MenuRadioGroup
@@ -141,7 +141,7 @@ export function MossbotMoveToFolderMenu({
           }
         >
           <MenuRadioItem closeOnClick value={UNGROUPED_CONVERSATIONS}>
-            {t("Ungrouped")}
+            {gt("Ungrouped")}
           </MenuRadioItem>
           {folders.map((f) => (
             <MenuRadioItem closeOnClick key={f.id} value={f.id}>
@@ -152,7 +152,7 @@ export function MossbotMoveToFolderMenu({
         <MenuSeparator />
         <MenuItem onClick={onCreate}>
           <PlusIcon />
-          {t("New conversation group")}
+          {gt("New conversation group")}
         </MenuItem>
       </ComposerPickerMenuSubPopup>
     </MenuSub>
@@ -170,7 +170,7 @@ export function MossbotFolderSection({
   searching: boolean;
   children: ReactNode;
 }) {
-  const { t } = useMossbotCopy();
+  const gt = useGT();
   const id = folder?.id ?? UNGROUPED_CONVERSATIONS;
   const collapsed = useMossbotPreferencesStore((s) => s.collapsedFolderIds.includes(id));
   const folders = useMossbotPreferencesStore((s) => s.folders);
@@ -188,7 +188,7 @@ export function MossbotFolderSection({
         data-mossbot-folder={id}
       >
         <ConversationSectionHeader
-          name={folder?.name ?? t("Ungrouped")}
+          name={folder?.name ?? gt("Ungrouped")}
           count={count}
           open={open}
           onMove={folder ? move : undefined}
@@ -201,7 +201,7 @@ export function MossbotFolderSection({
                       variant="ghost"
                       size="icon-xs"
                       className="text-muted-foreground"
-                      aria-label={`${t("Conversation group actions")} · ${folder.name}`}
+                      aria-label={gt("Conversation group actions · {name}", { name: folder.name })}
                     />
                   }
                 >
@@ -209,17 +209,17 @@ export function MossbotFolderSection({
                 </MenuTrigger>
                 <ComposerPickerMenuPopup align="end">
                   <MenuItem onClick={() => setRenaming(true)}>
-                    {t("Rename conversation group")}
+                    {gt("Rename conversation group")}
                   </MenuItem>
                   <MenuItem disabled={folders[0]?.id === id} onClick={() => move(-1)}>
-                    {t("Move up")}
+                    {gt("Move up")}
                   </MenuItem>
                   <MenuItem disabled={folders.at(-1)?.id === id} onClick={() => move(1)}>
-                    {t("Move down")}
+                    {gt("Move down")}
                   </MenuItem>
                   <MenuSeparator />
                   <MenuItem onClick={() => useMossbotPreferencesStore.getState().removeFolder(id)}>
-                    {t("Remove group, keep conversations")}
+                    {gt("Remove group, keep conversations")}
                   </MenuItem>
                 </ComposerPickerMenuPopup>
               </Menu>

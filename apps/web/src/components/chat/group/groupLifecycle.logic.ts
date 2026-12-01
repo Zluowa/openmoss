@@ -1,4 +1,6 @@
 import type { ToastCopyItem } from "~/components/ui/toast.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type GroupDeletedNotice = {
   readonly description: string;
@@ -17,13 +19,13 @@ export function buildGroupDeletedNotice(result: {
 
   if (result.libraryLeftOnDiskPath) {
     keptParts.push(`The library folder was left on disk at ${result.libraryLeftOnDiskPath}.`);
-    copyItems.push({ label: "library path", text: result.libraryLeftOnDiskPath });
+    copyItems.push({ label: m(msg("library path")), text: result.libraryLeftOnDiskPath });
   }
   if (result.workspaceLeftOnDiskPath) {
     keptParts.push(
       `The hub folder has your files, so it was left on disk at ${result.workspaceLeftOnDiskPath}.`,
     );
-    copyItems.push({ label: "hub folder path", text: result.workspaceLeftOnDiskPath });
+    copyItems.push({ label: m(msg("hub folder path")), text: result.workspaceLeftOnDiskPath });
   }
 
   if (copyItems.length === 0) return null;

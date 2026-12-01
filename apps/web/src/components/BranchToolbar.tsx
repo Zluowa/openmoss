@@ -17,7 +17,10 @@ import { newCommandId, cn } from "../lib/utils";
 import { readNativeApi } from "../nativeApi";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useProviderUsageSummary } from "../hooks/useProviderUsageSummary";
-import { resolveThreadEnvironmentPresentation } from "../lib/threadEnvironment";
+import {
+  resolveThreadEnvironmentPresentation,
+  threadEnvironmentLabelText,
+} from "../lib/threadEnvironment";
 import {
   RUNTIME_MODE_PRESENTATION,
   RUNTIME_PERMISSIONS_LEARN_MORE_URL,
@@ -68,6 +71,7 @@ import {
   MenuTrigger,
 } from "./ui/menu";
 import type { ThreadWorkspacePatch } from "../types";
+import { useGT, T } from "gt-react";
 
 function WorktreeGlyph({ className }: { className?: string }) {
   return <WorktreeIcon className={className} />;
@@ -199,6 +203,8 @@ export function RuntimeUsageControls({
   hideLabel: hideLabelProp,
   isCyberModel,
 }: RuntimeUsageControlsProps) {
+  const gt = useGT();
+
   const [fullAccessConfirmOpen, setFullAccessConfirmOpen] = useState(false);
   const { t } = useTranslation();
   const autoModeAvailable =
@@ -249,7 +255,7 @@ export function RuntimeUsageControls({
               )}
               <span className={cn("truncate", hideLabel ? "sr-only" : "@max-[480px]:sr-only")}>
                 {runtimePresentation.label}
-                {runtimeModePending ? " (next turn)" : ""}
+                {runtimeModePending ? gt(" (next turn)") : ""}
               </span>
               <ChevronDownIcon
                 className={cn(
@@ -580,7 +586,9 @@ export default function BranchToolbar({
                 <Collapsible open={rateLimitsOpen} onOpenChange={setRateLimitsOpen}>
                   <MenuItem closeOnClick={false} onClick={() => setRateLimitsOpen((open) => !open)}>
                     <CentralIcon name="clock" className="size-4 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">Rate limits remaining</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      <T>Rate limits remaining</T>
+                    </span>
                     <DisclosureChevron
                       open={rateLimitsOpen}
                       className="text-[var(--color-text-foreground-secondary)]"
@@ -609,13 +617,13 @@ export default function BranchToolbar({
           <div className={cn(ENVIRONMENT_ROW_CLASS_NAME, "cursor-default hover:bg-transparent")}>
             <EnvironmentRowBody
               icon={<WorktreeGlyph className={ENVIRONMENT_ROW_ICON_CLASS_NAME} />}
-              label={environmentPresentation.shortLabel}
+              label={threadEnvironmentLabelText(environmentPresentation.shortLabel)}
             />
           </div>
         ) : (
           <span className="inline-flex items-center gap-2 px-1.5 text-ui-sm font-normal text-[var(--color-text-foreground-secondary)]">
             <WorktreeGlyph className="size-4" />
-            {environmentPresentation.shortLabel}
+            {threadEnvironmentLabelText(environmentPresentation.shortLabel)}
           </span>
         )}
 

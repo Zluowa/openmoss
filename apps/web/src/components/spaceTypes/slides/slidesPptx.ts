@@ -13,6 +13,8 @@ import {
 import { slideIconUrl, type SlidesDeck } from "@moss/shared/spaceItems/slidesDeck";
 
 import { uploadLibraryFiles } from "~/lib/libraryUpload";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 async function loadImage(src: string): Promise<Uint8Array | null> {
   try {
@@ -71,7 +73,7 @@ export function importPptxToDeck(bytes: ArrayBuffer): Promise<PptxImportReport> 
         // Raw bytes over HTTP: the WebSocket's 2 MiB message cap stops base64 files of ~1.5 MB.
         const result = await uploadLibraryFiles([
           {
-            name: `${name.replace(/[\/:*?"<>|]/gu, "_").slice(0, 80) || "图片"}.${mime.split("/")[1]}`,
+            name: `${name.replace(/[\/:*?"<>|]/gu, "_").slice(0, 80) || m(msg("Image"))}.${mime.split("/")[1]}`,
             mimeType: mime,
             data: new Blob([new Uint8Array(data)], { type: mime }),
           },

@@ -5,6 +5,8 @@
 
 import type { PageSpaceId, PageTypedItem, SpaceId } from "@moss/contracts";
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { ensureNativeApi } from "~/nativeApi";
 import { buildLocalImageUrl } from "~/lib/localImageUrls";
 import { convertPptxToSlides, convertSpreadsheetToSheet } from "./spaceItemTypes";
@@ -19,8 +21,12 @@ export function fileConversionFor(path: string): SpaceFileConversion | null {
 }
 
 export const FILE_CONVERSION_LABELS: Record<SpaceFileConversion, string> = {
-  slides: "转换为可编辑的幻灯片",
-  sheet: "转换为可编辑的电子表格",
+  get slides() {
+    return m(msg("Convert to editable slides"));
+  },
+  get sheet() {
+    return m(msg("Convert to an editable sheet"));
+  },
 };
 
 const MAX_CONVERT_BYTES = 50 * 1024 * 1024;
@@ -33,14 +39,16 @@ export async function convertSpaceFile(input: {
   path: string;
 }): Promise<{ item: PageTypedItem; skipped: number }> {
   const kind = fileConversionFor(input.path);
-  if (!kind) throw new Error("这种文件不能转换。");
+  if (!kind) throw new Error(m(msg("This kind of file can’t be converted.")));
   const response = await fetch(
     buildLocalImageUrl({ src: input.path, cwd: input.root ?? undefined, download: true }),
   );
-  if (!response.ok) throw new Error(`无法读取文件（HTTP ${response.status}）。`);
+  if (!response.ok)
+    throw new Error(m(msg("Couldn’t read the file (HTTP {status}).", { status: response.status })));
   const bytes = await response.arrayBuffer();
-  if (bytes.byteLength > MAX_CONVERT_BYTES) throw new Error("文件超过 50 MB，无法转换。");
-  const name = input.path.split(/[\\/]/u).pop() ?? "文件";
+  if (bytes.byteLength > MAX_CONVERT_BYTES)
+    throw new Error(m(msg("The file is over 50 MB and can’t be converted.")));
+  const name = input.path.split(/[\\/]/u).pop() ?? m(msg("File"));
   const api = ensureNativeApi();
   if (kind === "slides") {
     return convertPptxToSlides(api, {

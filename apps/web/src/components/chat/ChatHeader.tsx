@@ -82,6 +82,7 @@ import { EnvironmentToggle, type EnvironmentToggleState } from "./environment/En
 import { GuestShareHeaderButton } from "./guestShare/GuestShareHeaderButton";
 import { SurfacePanelToggle, type SurfacePanelToggleState } from "./chatHeaderControls";
 import { groupThreadHandoffTargets, type ThreadHandoffTarget } from "~/lib/threadHandoff";
+import { useGT, T } from "gt-react";
 
 /**
  * Width (px) below which collapsible header controls drop their text labels and
@@ -493,6 +494,8 @@ export function ChatHeader({
   onRenameThread,
   onCloseThreadPane,
 }: ChatHeaderProps) {
+  const gt = useGT();
+
   const hideSidebarControls = hideSidebarControlsProp ?? false;
   const hideHandoffControls = hideHandoffControlsProp ?? false;
   const showHandoffAction = showHandoffActionProp ?? true;
@@ -728,7 +731,7 @@ export function ChatHeader({
                       className="inline-flex size-4 shrink-0 items-center justify-center"
                       title={
                         threadIconKind === "terminal"
-                          ? "Terminal"
+                          ? gt("Terminal")
                           : mossLane
                             ? "Moss"
                             : PROVIDER_DISPLAY_NAMES[activeProvider]
@@ -827,7 +830,9 @@ export function ChatHeader({
               {continueHandoffActionTargets.length > 0 ? (
                 <>
                   <MenuGroup>
-                    <MenuGroupLabel>Continue in this thread</MenuGroupLabel>
+                    <MenuGroupLabel>
+                      <T>Continue in this thread</T>
+                    </MenuGroupLabel>
                     <HandoffAgentRows
                       targets={continueHandoffActionTargets}
                       destination="this-thread"
@@ -839,7 +844,9 @@ export function ChatHeader({
                 </>
               ) : null}
               <MenuGroup>
-                <MenuGroupLabel>Continue in a new thread</MenuGroupLabel>
+                <MenuGroupLabel>
+                  <T>Continue in a new thread</T>
+                </MenuGroupLabel>
                 <HandoffAgentRows
                   targets={handoffActionTargets}
                   destination="new-thread"
@@ -895,8 +902,8 @@ export function ChatHeader({
               <SurfacePanelToggle
                 state={libraryPanel}
                 icon={FoldersIcon}
-                ariaLabel="Toggle library panel"
-                tooltip="Library"
+                ariaLabel={gt("Toggle library panel")}
+                tooltip={gt("Library")}
               />
             ) : null}
             {rightPanelToggleInDock ? null : rightPanelToggleControl}
@@ -931,7 +938,7 @@ export function ChatHeader({
                 <ChatHeaderIconButton
                   type="button"
                   tone="surface"
-                  label="Close chat"
+                  label={gt("Close chat")}
                   onMouseDown={(event) => event.stopPropagation()}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -942,7 +949,9 @@ export function ChatHeader({
                 </ChatHeaderIconButton>
               }
             />
-            <TooltipPopup side="bottom">Close chat</TooltipPopup>
+            <TooltipPopup side="bottom">
+              <T>Close chat</T>
+            </TooltipPopup>
           </Tooltip>
         ) : null}
       </div>

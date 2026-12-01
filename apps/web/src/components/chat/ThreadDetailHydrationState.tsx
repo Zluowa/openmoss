@@ -12,6 +12,7 @@ import { formatUnreadableThreadDetails } from "~/components/UnreadableThreadsNot
 import { useTranslation } from "~/localization";
 
 import { DelayedLoaderFade } from "./DelayedLoaderFade";
+import { useGT, T } from "gt-react";
 
 /** A conversation the server reported as unreadable: one plain line, never a spinner. */
 function UnreadableThreadState({ unreadable }: { unreadable: OrchestrationUnreadableThread }) {
@@ -42,6 +43,8 @@ export const ThreadDetailHydrationState = function ThreadDetailHydrationState({
   /** Set when the server listed this conversation as unreadable; wins over both states. */
   unreadable?: OrchestrationUnreadableThread | null;
 }) {
+  const gt = useGT();
+
   if (unreadable) {
     return <UnreadableThreadState unreadable={unreadable} />;
   }
@@ -51,9 +54,12 @@ export const ThreadDetailHydrationState = function ThreadDetailHydrationState({
       // (a warm reconnect, a short thread) swaps in without flashing the spinner first.
       <DelayedLoaderFade>
         <div className="flex flex-col items-center gap-3 select-none">
-          <Spinner aria-label="Loading conversation" className="size-5 text-muted-foreground/50" />
+          <Spinner
+            aria-label={gt("Loading conversation")}
+            className="size-5 text-muted-foreground/50"
+          />
           <span className="text-ui leading-snug text-muted-foreground/50">
-            Loading conversation
+            <T>Loading conversation</T>
           </span>
         </div>
       </DelayedLoaderFade>
@@ -62,10 +68,10 @@ export const ThreadDetailHydrationState = function ThreadDetailHydrationState({
   return (
     <div className="flex flex-col items-center gap-3 select-none">
       <span className="text-ui leading-snug text-muted-foreground">
-        This conversation didn't load.
+        <T>This conversation didn't load.</T>
       </span>
       <Button onClick={onRetry} size="sm" variant="outline">
-        Try again
+        <T>Try again</T>
       </Button>
     </div>
   );

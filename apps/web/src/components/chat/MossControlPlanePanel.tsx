@@ -39,6 +39,8 @@ import {
   SurfaceChipIcon,
 } from "./chatHeaderControls";
 import { Tabs } from "../ui/tabs";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type MossControlPlaneSurface = "sessions" | "events" | "launch-plan" | "ledger";
 
@@ -49,10 +51,10 @@ interface MossControlPlaneSurfaceDescriptor {
 }
 
 const MOSS_CONTROL_PLANE_SURFACES: ReadonlyArray<MossControlPlaneSurfaceDescriptor> = [
-  { id: "sessions", label: "Sessions", icon: ListTodoIcon },
-  { id: "events", label: "Events", icon: HistoryIcon },
-  { id: "launch-plan", label: "Launch", icon: PlayIcon },
-  { id: "ledger", label: "Ledger", icon: ListChecksIcon },
+  { id: "sessions", label: m(msg("Sessions")), icon: ListTodoIcon },
+  { id: "events", label: m(msg("Events")), icon: HistoryIcon },
+  { id: "launch-plan", label: m(msg("Launch")), icon: PlayIcon },
+  { id: "ledger", label: m(msg("Ledger")), icon: ListChecksIcon },
 ];
 
 export interface MossControlPlanePanelProps {
@@ -205,6 +207,8 @@ export function MossControlPlanePanel({
   productShellMode = false,
   loopLedgerDashboardSnapshot,
 }: MossControlPlanePanelProps) {
+  const gt = useGT();
+
   const [uncontrolledActiveSurface, setUncontrolledActiveSurface] =
     useState<MossControlPlaneSurface>(defaultSurface);
   const [loopLedgerRefreshToken, setLoopLedgerRefreshToken] = useState(0);
@@ -259,7 +263,7 @@ export function MossControlPlanePanel({
       ? selectedNormalizedTimeline.subscription
       : normalizedTimeline.subscription),
     scope: selectedTimelineThreadId ? "selected-session" : "active-thread",
-    scopeLabel: selectedTimelineThreadId ? "Selected session" : "Active thread",
+    scopeLabel: selectedTimelineThreadId ? gt("Selected session") : gt("Active thread"),
   };
   const eventScope = selectedSessionRow
     ? deriveMossControlPlaneEventScope({
@@ -344,6 +348,8 @@ export function MossNativeShellAccessStrip({
   className,
   onSurfaceChange,
 }: MossNativeShellAccessStripProps) {
+  const gt = useGT();
+
   const provider = providerLabel ?? "unknown";
   const status = sessionStatus ?? "not-started";
 
@@ -378,7 +384,7 @@ export function MossNativeShellAccessStrip({
       </div>
       {/* A developer surface (behind the off-by-default "Show Moss shell" flag): its words stay. */}
       <Tabs
-        ariaLabel="Moss shell surfaces"
+        ariaLabel={gt("Moss shell surfaces")}
         selected={activeSurface}
         onSelect={(surface) => onSurfaceChange?.(surface)}
         tabs={MOSS_CONTROL_PLANE_SURFACES.map((surface) => ({
@@ -574,6 +580,8 @@ export function MossLoopLedgerDashboardSurface({
   onRefresh,
   refreshDisabled,
 }: MossLoopLedgerDashboardSurfaceProps) {
+  const gt = useGT();
+
   return (
     <div
       data-moss-loop-ledger-surface=""
@@ -613,7 +621,7 @@ export function MossLoopLedgerDashboardSurface({
               className="text-ui-sm leading-5 text-muted-foreground"
               data-moss-ledger-bridge-missing=""
             >
-              Runtime bridge missing
+              <T>Runtime bridge missing</T>
             </p>
           ) : null}
           {status === "error" && error ? (
@@ -624,9 +632,9 @@ export function MossLoopLedgerDashboardSurface({
         </div>
         <ChatHeaderIconButton
           disabled={refreshDisabled}
-          label="Refresh ledger snapshot"
+          label={gt("Refresh ledger snapshot")}
           onClick={onRefresh}
-          title="Refresh ledger snapshot"
+          title={gt("Refresh ledger snapshot")}
           type="button"
         >
           <RefreshCwIcon
@@ -680,8 +688,8 @@ export function deriveMossControlPlaneSessionListModel({
       sessionId: sessionKey,
       providerLabel: providerLabel(String(event.provider)),
       status: "event-replay",
-      statusLabel: "Event replay",
-      runtimeModeLabel: "Normalized",
+      statusLabel: m(msg("Event replay")),
+      runtimeModeLabel: m(msg("Normalized")),
       active: activeThreadKey === threadKey,
       eventCount: (existingFallbackRow?.eventCount ?? 0) + 1,
       modelLabel: null,
@@ -723,10 +731,10 @@ export function deriveMossControlPlaneSessionListModel({
       key: `active:${activeThreadKey}`,
       threadId: activeThreadKey,
       sessionId: null,
-      providerLabel: "Unknown",
+      providerLabel: m(msg("Unknown")),
       status,
       statusLabel: providerSessionListStatusLabel(status),
-      runtimeModeLabel: "Unknown",
+      runtimeModeLabel: m(msg("Unknown")),
       active: true,
       eventCount: 0,
       modelLabel: null,
@@ -788,6 +796,8 @@ export function MossControlPlaneSessionList({
   onRefresh,
   refreshDisabled,
 }: MossControlPlaneSessionListProps) {
+  const gt = useGT();
+
   const visibleRows = compact ? model.rows.slice(0, 3) : model.rows;
   const selectedRow = selectMossControlPlaneSessionRow(model, selectedSessionKey);
   const resolvedSelectedSessionKey = selectedRow?.key ?? null;
@@ -805,7 +815,7 @@ export function MossControlPlaneSessionList({
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-ui-2xs uppercase tracking-normal text-muted-foreground">
-            Sessions
+            <T>Sessions</T>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-ui-sm">
             <span
@@ -830,9 +840,9 @@ export function MossControlPlaneSessionList({
         </div>
         <ChatHeaderIconButton
           disabled={refreshDisabled}
-          label="Refresh provider sessions"
+          label={gt("Refresh provider sessions")}
           onClick={onRefresh}
-          title="Refresh provider sessions"
+          title={gt("Refresh provider sessions")}
           type="button"
         >
           <RefreshCwIcon
@@ -879,7 +889,7 @@ export function MossControlPlaneSessionList({
                   {row.providerLabel}
                   {row.active ? (
                     <span className="ml-1 rounded bg-sky-500/15 px-1 py-0.5 text-ui-2xs text-sky-700 dark:text-sky-300">
-                      Active
+                      <T>Active</T>
                     </span>
                   ) : null}
                 </div>
@@ -888,15 +898,21 @@ export function MossControlPlaneSessionList({
                 </span>
               </div>
               <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1 text-ui-xs text-muted-foreground">
-                <span className="truncate">Events {row.eventCount}</span>
+                <span className="truncate">
+                  <T>Events</T> {row.eventCount}
+                </span>
                 <span className="truncate">{row.runtimeModeLabel}</span>
                 {row.modelLabel ? <span className="truncate">{row.modelLabel}</span> : null}
                 {row.cwdLabel ? <span className="truncate">{row.cwdLabel}</span> : null}
                 {row.launchPlanHash ? (
-                  <span className="col-span-2 truncate">Launch {row.launchPlanHash}</span>
+                  <span className="col-span-2 truncate">
+                    <T>Launch</T> {row.launchPlanHash}
+                  </span>
                 ) : null}
                 {row.updatedAtLabel ? (
-                  <span className="col-span-2 truncate">Updated {row.updatedAtLabel}</span>
+                  <span className="col-span-2 truncate">
+                    <T>Updated</T> {row.updatedAtLabel}
+                  </span>
                 ) : null}
                 {row.lastError ? (
                   <span className="col-span-2 truncate text-destructive">{row.lastError}</span>
@@ -920,6 +936,8 @@ function MossControlPlaneSessionDrilldown({
 }: {
   readonly row: MossControlPlaneSessionListItem;
 }) {
+  const gt = useGT();
+
   return (
     <div
       className="space-y-1.5 rounded border border-border/60 bg-background px-2 py-2 text-ui-sm"
@@ -930,22 +948,38 @@ function MossControlPlaneSessionDrilldown({
       data-selected-thread-id={row.threadId}
     >
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <span className="font-medium text-foreground">Selected session</span>
+        <span className="font-medium text-foreground">
+          <T>Selected session</T>
+        </span>
         <span className="shrink-0 text-ui-2xs text-muted-foreground">{row.statusLabel}</span>
       </div>
       <dl className="grid grid-cols-[5.25rem_1fr] gap-x-2 gap-y-1 text-ui-xs">
-        <dt className="text-muted-foreground">Provider</dt>
+        <dt className="text-muted-foreground">
+          <T>Provider</T>
+        </dt>
         <dd className="min-w-0 truncate text-foreground">{row.providerLabel}</dd>
-        <dt className="text-muted-foreground">Thread</dt>
+        <dt className="text-muted-foreground">
+          <T>Thread</T>
+        </dt>
         <dd className="min-w-0 truncate text-foreground">{row.threadId}</dd>
-        <dt className="text-muted-foreground">Runtime</dt>
+        <dt className="text-muted-foreground">
+          <T>Runtime</T>
+        </dt>
         <dd className="min-w-0 truncate text-foreground">{row.runtimeModeLabel}</dd>
-        <dt className="text-muted-foreground">Model</dt>
-        <dd className="min-w-0 truncate text-foreground">{row.modelLabel ?? "not specified"}</dd>
+        <dt className="text-muted-foreground">
+          <T>Model</T>
+        </dt>
+        <dd className="min-w-0 truncate text-foreground">
+          {row.modelLabel ?? gt("not specified")}
+        </dd>
         <dt className="text-muted-foreground">CWD</dt>
-        <dd className="min-w-0 truncate text-foreground">{row.cwdLabel ?? "not specified"}</dd>
-        <dt className="text-muted-foreground">Launch</dt>
-        <dd className="min-w-0 truncate text-foreground">{row.launchPlanHash ?? "not loaded"}</dd>
+        <dd className="min-w-0 truncate text-foreground">{row.cwdLabel ?? gt("not specified")}</dd>
+        <dt className="text-muted-foreground">
+          <T>Launch</T>
+        </dt>
+        <dd className="min-w-0 truncate text-foreground">
+          {row.launchPlanHash ?? gt("not loaded")}
+        </dd>
       </dl>
     </div>
   );
@@ -969,6 +1003,8 @@ export function deriveMossControlPlaneSessionSummaryModel({
 }
 
 export function MossControlPlaneSessionSummary(props: MossControlPlaneSessionSummaryProps) {
+  const gt = useGT();
+
   const model = deriveMossControlPlaneSessionSummaryModel(props);
 
   return (
@@ -980,10 +1016,10 @@ export function MossControlPlaneSessionSummary(props: MossControlPlaneSessionSum
       data-release-gate-status={model.releaseGateStatus}
       data-surface={props.activeSurface}
     >
-      <SummaryCell label="Surface" value={model.surfaceLabel} />
-      <SummaryCell label="Events" value={model.normalizedEventCountLabel} />
+      <SummaryCell label={gt("Surface")} value={model.surfaceLabel} />
+      <SummaryCell label={gt("Events")} value={model.normalizedEventCountLabel} />
       <SummaryCell
-        label="Ledger"
+        label={gt("Ledger")}
         tone={
           props.ledgerStatus === "error"
             ? "danger"
@@ -994,7 +1030,7 @@ export function MossControlPlaneSessionSummary(props: MossControlPlaneSessionSum
         value={`${model.ledgerSourceLabel} / ${model.ledgerStatusLabel}`}
       />
       <SummaryCell
-        label="Gate"
+        label={gt("Gate")}
         tone={releaseGateTone(model.releaseGateStatus)}
         value={model.releaseGateLabel}
       />
@@ -1017,6 +1053,8 @@ export function MossControlPlanePanelView({
   className,
   onSurfaceChange,
 }: MossControlPlanePanelViewProps) {
+  const gt = useGT();
+
   return (
     <aside
       className={cn(
@@ -1028,13 +1066,15 @@ export function MossControlPlanePanelView({
     >
       <header className={cn(CHAT_SURFACE_HEADER_ROW_CLASS_NAME, "gap-2 px-3")}>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-ui font-medium text-foreground">Moss Control</span>
+          <span className="truncate text-ui font-medium text-foreground">
+            <T>Moss Control</T>
+          </span>
           {threadLabel ? (
             <span className="truncate text-ui-xs text-muted-foreground">{threadLabel}</span>
           ) : null}
         </div>
         <Tabs
-          ariaLabel="Moss control surfaces"
+          ariaLabel={gt("Moss control surfaces")}
           selected={activeSurface}
           onSelect={(surface) => onSurfaceChange?.(surface)}
           variant="segmented"
@@ -1060,7 +1100,7 @@ export function MossControlPlanePanelView({
             data-moss-product-shell-events-viewport={productShellMode ? "true" : undefined}
           >
             <MossNormalizedEventTimeline
-              emptyLabel="No normalized events for this thread"
+              emptyLabel={gt("No normalized events for this thread")}
               scope={eventScope}
               subscription={eventSubscription}
               events={events}
@@ -1098,50 +1138,50 @@ function SummaryCell({
 function surfaceLabel(surface: MossControlPlaneSurface): string {
   switch (surface) {
     case "sessions":
-      return "Sessions";
+      return m(msg("Sessions"));
     case "events":
-      return "Events";
+      return m(msg("Events"));
     case "launch-plan":
-      return "Launch";
+      return m(msg("Launch"));
     case "ledger":
-      return "Ledger";
+      return m(msg("Ledger"));
   }
 }
 
 function ledgerSnapshotSourceLabel(source: MossLoopLedgerDashboardSnapshotSource): string {
   switch (source) {
     case "runtime":
-      return "Runtime";
+      return m(msg("Runtime"));
     case "provided":
-      return "Provided";
+      return m(msg("Provided"));
     case "fallback":
-      return "Fallback";
+      return m(msg("Fallback"));
   }
 }
 
 function ledgerSnapshotStatusLabel(status: MossLoopLedgerDashboardLoadStatus): string {
   switch (status) {
     case "idle":
-      return "Idle";
+      return m(msg("Idle"));
     case "loading":
-      return "Loading";
+      return m(msg("Loading"));
     case "ready":
-      return "Ready";
+      return m(msg("Ready"));
     case "missing":
-      return "Bridge missing";
+      return m(msg("Bridge missing"));
     case "error":
-      return "Error";
+      return m(msg("Error"));
   }
 }
 
 function releaseGateLabel(status: MossLoopLedgerDashboardStatus): string {
   switch (status) {
     case "pass":
-      return "Pass";
+      return m(msg("Pass"));
     case "pending":
-      return "Pending";
+      return m(msg("Pending"));
     case "blocked":
-      return "Blocked";
+      return m(msg("Blocked"));
   }
 }
 
@@ -1202,25 +1242,25 @@ function providerLabel(provider: string): string {
     case "antigravity":
       return "Antigravity";
     case "devin":
-      return "Devin";
+      return m(msg("Devin"));
     case "acp":
       return "ACP";
     case "hermes":
-      return "Hermes";
+      return m(msg("Hermes"));
     case "kimi":
-      return "Kimi Code";
+      return m(msg("Kimi Code"));
     case "minimax":
-      return "MiniMax Code";
+      return m(msg("MiniMax Code"));
     case "zcode":
       return "ZCode";
     default:
-      return provider || "Unknown";
+      return provider || m(msg("Unknown"));
   }
 }
 
 function runtimeModeLabel(runtimeMode: string): string {
   if (runtimeMode === "full-access") {
-    return "Full access";
+    return m(msg("Full access"));
   }
   return runtimeMode
     .split("-")
@@ -1232,15 +1272,15 @@ function runtimeModeLabel(runtimeMode: string): string {
 function providerSessionStatusLabel(status: string): string {
   switch (status) {
     case "connecting":
-      return "Connecting";
+      return m(msg("Connecting"));
     case "ready":
-      return "Ready";
+      return m(msg("Ready"));
     case "running":
-      return "Running";
+      return m(msg("Running"));
     case "error":
-      return "Error";
+      return m(msg("Error"));
     case "closed":
-      return "Closed";
+      return m(msg("Closed"));
     default:
       return providerSessionListStatusLabel(status as MossProviderSessionListLoadStatus);
   }
@@ -1249,9 +1289,9 @@ function providerSessionStatusLabel(status: string): string {
 function providerSessionListSourceLabel(source: MossProviderSessionListSource): string {
   switch (source) {
     case "runtime":
-      return "Runtime";
+      return m(msg("Runtime"));
     case "fallback":
-      return "Fallback";
+      return m(msg("Fallback"));
   }
 }
 
@@ -1260,30 +1300,30 @@ function providerSessionListStatusLabel(
 ): string {
   switch (status) {
     case "idle":
-      return "Idle";
+      return m(msg("Idle"));
     case "loading":
-      return "Loading";
+      return m(msg("Loading"));
     case "ready":
-      return "Ready";
+      return m(msg("Ready"));
     case "missing":
-      return "Bridge missing";
+      return m(msg("Bridge missing"));
     case "error":
-      return "Error";
+      return m(msg("Error"));
     default:
-      return "Unknown";
+      return m(msg("Unknown"));
   }
 }
 
 function providerSessionListEmptyLabel(status: MossProviderSessionListLoadStatus): string {
   switch (status) {
     case "loading":
-      return "Loading provider sessions";
+      return m(msg("Loading provider sessions"));
     case "missing":
-      return "Runtime session bridge missing";
+      return m(msg("Runtime session bridge missing"));
     case "error":
-      return "Provider sessions unavailable";
+      return m(msg("Provider sessions unavailable"));
     default:
-      return "No provider sessions";
+      return m(msg("No provider sessions"));
   }
 }
 

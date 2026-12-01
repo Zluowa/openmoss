@@ -65,7 +65,7 @@ describe("localizeAntigravityRuntimeMessage", () => {
       "zh-CN",
     );
     expect(outdated).toBe(
-      "Antigravity CLI 1.2.3-beta.4 版本过低，无法用于 Moss。请升级到 2.0.0 或更高版本。",
+      "Antigravity CLI 1.2.3-beta.4 版本过低，Moss 无法使用。请升级到 2.0.0 或更新版本。",
     );
     expect(outdated).toContain("1.2.3-beta.4");
     expect(outdated).toContain("2.0.0");

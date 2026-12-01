@@ -23,6 +23,7 @@ import {
   type KanbanCard,
   type KanbanProjectBoard,
 } from "./kanban.logic";
+import { useGT, T, Var } from "gt-react";
 
 const OverviewProjectColumn = function OverviewProjectColumn({
   projectBoard,
@@ -41,6 +42,8 @@ const OverviewProjectColumn = function OverviewProjectColumn({
   prByThreadId: KanbanCardPrLookup;
   nowMs?: number;
 }) {
+  const gt = useGT();
+
   const { visibleCards, hiddenCount } = overviewVisibleKanbanCards(projectBoard, true);
 
   return (
@@ -73,8 +76,8 @@ const OverviewProjectColumn = function OverviewProjectColumn({
           size="icon-xs"
           variant="ghost"
           className="shrink-0"
-          label={`New task in ${projectBoard.projectName}`}
-          tooltip={`New task in ${projectBoard.projectName}`}
+          label={gt("New task in {projectName}", { projectName: projectBoard.projectName })}
+          tooltip={gt("New task in {projectName}", { projectName: projectBoard.projectName })}
           onClick={() => onNewTask(projectBoard.projectId)}
         >
           <PlusIcon className="size-4" />
@@ -100,7 +103,9 @@ const OverviewProjectColumn = function OverviewProjectColumn({
               className="w-full"
               onClick={() => onOpenProject(projectBoard.projectId)}
             >
-              Show {hiddenCount} more
+              <T>
+                Show <Var>{hiddenCount}</Var> more
+              </T>
             </Button>
           </li>
         ) : null}
@@ -134,7 +139,9 @@ export function KanbanOverview({
     return (
       <div className="flex h-full items-center justify-center px-6">
         <div className="max-w-sm text-center">
-          <div className="text-ui-lg font-medium text-foreground">Nothing on the board yet</div>
+          <div className="text-ui-lg font-medium text-foreground">
+            <T>Nothing on the board yet</T>
+          </div>
         </div>
       </div>
     );

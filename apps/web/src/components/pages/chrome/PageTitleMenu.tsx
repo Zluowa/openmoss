@@ -23,6 +23,7 @@ import {
   MenuSub,
   MenuSubTrigger,
 } from "../../ui/menu";
+import { useGT, T } from "gt-react";
 
 export interface PageTitleMenuActions {
   onNavigation: () => void;
@@ -60,12 +61,18 @@ export function PageTitleMenu(
     sourceEditing: boolean;
   },
 ) {
+  const gt = useGT();
+
   const languageMenu =
     props.docStyle && props.onDocStyle ? (
       <MenuSub>
-        <MenuSubTrigger>文档语言</MenuSubTrigger>
+        <MenuSubTrigger>
+          <T>Document language</T>
+        </MenuSubTrigger>
         <ComposerPickerMenuSubPopup className="w-44 min-w-44">
-          <MenuGroupLabel>用于读屏和拼写检查</MenuGroupLabel>
+          <MenuGroupLabel>
+            <T>Used for screen readers and spell check</T>
+          </MenuGroupLabel>
           <MenuRadioGroup
             value={props.docStyle.lang ?? "auto"}
             onValueChange={(lang) =>
@@ -77,7 +84,7 @@ export function PageTitleMenu(
             }
           >
             <MenuRadioItem closeOnClick value="auto">
-              跟随 Moss
+              <T>Follow Moss</T>
             </MenuRadioItem>
             {PAGE_DOC_LANGUAGES.map((language) => (
               <MenuRadioItem
@@ -96,27 +103,35 @@ export function PageTitleMenu(
 
   const moreMenu = (
     <MenuSub>
-      <MenuSubTrigger>更多操作</MenuSubTrigger>
+      <MenuSubTrigger>
+        <T>More actions</T>
+      </MenuSubTrigger>
       <ComposerPickerMenuSubPopup className="w-60 min-w-60">
         <MenuItem onClick={props.onNavigation}>
-          <span className="flex-1">页面导航</span>
+          <span className="flex-1">
+            <T>Page navigation</T>
+          </span>
           <MenuShortcut>{PAGE_NAVIGATION_SHORTCUT_LABEL}</MenuShortcut>
         </MenuItem>
         {props.trashed ? null : (
           <>
-            <MenuItem onClick={props.onTogglePin}>{props.pinned ? "取消置顶" : "置顶"}</MenuItem>
+            <MenuItem onClick={props.onTogglePin}>
+              {props.pinned ? gt("Unpin") : gt("Pin")}
+            </MenuItem>
           </>
         )}
         {props.onFind ? (
           <MenuItem onClick={() => props.onFind?.(true)}>
-            <span className="flex-1">{props.trashed ? "查找" : "查找和替换"}</span>
+            <span className="flex-1">{props.trashed ? gt("Find") : gt("Find and replace")}</span>
             <MenuShortcut>{props.trashed ? "Ctrl+F" : PAGE_FIND_SHORTCUT_LABEL}</MenuShortcut>
           </MenuItem>
         ) : null}
         {props.docStyle && props.onDocStyle ? (
           <>
             <MenuSub>
-              <MenuSubTrigger>页面宽度</MenuSubTrigger>
+              <MenuSubTrigger>
+                <T>Page width</T>
+              </MenuSubTrigger>
               <ComposerPickerMenuSubPopup className="w-40 min-w-40">
                 <MenuRadioGroup
                   value={props.docStyle.width}
@@ -125,19 +140,23 @@ export function PageTitleMenu(
                   }
                 >
                   <MenuRadioItem closeOnClick value="default">
-                    默认宽度
+                    <T>Default width</T>
                   </MenuRadioItem>
                   <MenuRadioItem closeOnClick value="wide">
-                    宽页面
+                    <T>Wide page</T>
                   </MenuRadioItem>
                 </MenuRadioGroup>
               </ComposerPickerMenuSubPopup>
             </MenuSub>
             <MenuSub>
-              <MenuSubTrigger>字体</MenuSubTrigger>
+              <MenuSubTrigger>
+                <T>Font</T>
+              </MenuSubTrigger>
               <ComposerPickerMenuSubPopup className="w-40 min-w-40">
                 <MenuGroup>
-                  <MenuGroupLabel>标题</MenuGroupLabel>
+                  <MenuGroupLabel>
+                    <T>Title</T>
+                  </MenuGroupLabel>
                   <MenuRadioGroup
                     value={props.docStyle.headingFont}
                     onValueChange={(font) =>
@@ -147,16 +166,18 @@ export function PageTitleMenu(
                     }
                   >
                     <MenuRadioItem closeOnClick value="sans">
-                      无衬线
+                      <T>Sans serif</T>
                     </MenuRadioItem>
                     <MenuRadioItem closeOnClick value="serif" className="font-serif">
-                      衬线
+                      <T>Serif</T>
                     </MenuRadioItem>
                   </MenuRadioGroup>
                 </MenuGroup>
                 <MenuSeparator />
                 <MenuGroup>
-                  <MenuGroupLabel>正文</MenuGroupLabel>
+                  <MenuGroupLabel>
+                    <T>Body</T>
+                  </MenuGroupLabel>
                   <MenuRadioGroup
                     value={props.docStyle.textFont}
                     onValueChange={(font) =>
@@ -164,10 +185,10 @@ export function PageTitleMenu(
                     }
                   >
                     <MenuRadioItem closeOnClick value="sans">
-                      无衬线
+                      <T>Sans serif</T>
                     </MenuRadioItem>
                     <MenuRadioItem closeOnClick value="serif" className="font-serif">
-                      衬线
+                      <T>Serif</T>
                     </MenuRadioItem>
                   </MenuRadioGroup>
                 </MenuGroup>
@@ -177,36 +198,58 @@ export function PageTitleMenu(
         ) : null}
         {props.suggesting && !props.trashed ? (
           <MenuItem onClick={props.suggesting.toggle}>
-            {props.suggesting.on ? "退出建议模式" : "建议模式"}
+            {props.suggesting.on ? gt("Exit suggesting mode") : gt("Suggesting mode")}
           </MenuItem>
         ) : null}
         {props.readAloud ? (
           <MenuItem onClick={props.readAloud.toggle}>
             {props.readAloud.state === "playing"
-              ? "暂停朗读"
+              ? gt("Pause reading aloud")
               : props.readAloud.state === "paused"
-                ? "继续朗读"
-                : "朗读页面"}
+                ? gt("Resume reading aloud")
+                : gt("Read page aloud")}
           </MenuItem>
         ) : null}
-        <MenuItem onClick={props.onOpenInNewWindow}>在新窗口中打开</MenuItem>
+        <MenuItem onClick={props.onOpenInNewWindow}>
+          <T>Open in new window</T>
+        </MenuItem>
         <MenuSeparator />
-        <MenuItem onClick={props.onActivity}>页面动态</MenuItem>
-        <MenuItem onClick={props.onFiles}>文件列表</MenuItem>
+        <MenuItem onClick={props.onActivity}>
+          <T>Page activity</T>
+        </MenuItem>
+        <MenuItem onClick={props.onFiles}>
+          <T>File list</T>
+        </MenuItem>
         {props.trashed ? null : (
           <>
-            <MenuItem onClick={props.onContinueInChat}>在对话中继续</MenuItem>
-            {props.onMove ? <MenuItem onClick={props.onMove}>移动到…</MenuItem> : null}
-            {props.onSchedule ? <MenuItem onClick={props.onSchedule}>定时更新…</MenuItem> : null}
+            <MenuItem onClick={props.onContinueInChat}>
+              <T>Continue in chat</T>
+            </MenuItem>
+            {props.onMove ? (
+              <MenuItem onClick={props.onMove}>
+                <T>Move to…</T>
+              </MenuItem>
+            ) : null}
+            {props.onSchedule ? (
+              <MenuItem onClick={props.onSchedule}>
+                <T>Scheduled update…</T>
+              </MenuItem>
+            ) : null}
             {props.onEditSource ? (
               <MenuItem onClick={props.onEditSource}>
-                {props.sourceEditing ? "返回文档编辑" : "编辑 Markdown 源码"}
+                {props.sourceEditing ? gt("Back to document editing") : gt("Edit Markdown source")}
               </MenuItem>
             ) : null}
           </>
         )}
-        <MenuItem onClick={props.onBackupDrafts}>备份未保存草稿</MenuItem>
-        {props.onShortcuts ? <MenuItem onClick={props.onShortcuts}>键盘快捷键</MenuItem> : null}
+        <MenuItem onClick={props.onBackupDrafts}>
+          <T>Back up unsaved draft</T>
+        </MenuItem>
+        {props.onShortcuts ? (
+          <MenuItem onClick={props.onShortcuts}>
+            <T>Keyboard shortcuts</T>
+          </MenuItem>
+        ) : null}
       </ComposerPickerMenuSubPopup>
     </MenuSub>
   );
@@ -214,13 +257,17 @@ export function PageTitleMenu(
   return (
     <SpaceTitleMenu
       readOnly={props.trashed}
-      menuLabel="页面菜单"
+      menuLabel={gt("Page menu")}
       onDuplicate={props.trashed ? undefined : props.onDuplicate}
       exportItems={[
-        { id: "markdown", label: "Markdown (.md)", onSelect: () => props.onDownload("markdown") },
-        { id: "html", label: "网页 (.html)", onSelect: () => props.onDownload("html") },
-        { id: "docx", label: "Word (.docx)", onSelect: () => props.onDownload("docx") },
-        { id: "pdf", label: "PDF（打印）", onSelect: () => props.onDownload("pdf") },
+        {
+          id: "markdown",
+          label: gt("Markdown (.md)"),
+          onSelect: () => props.onDownload("markdown"),
+        },
+        { id: "html", label: gt("Web page (.html)"), onSelect: () => props.onDownload("html") },
+        { id: "docx", label: gt("Word (.docx)"), onSelect: () => props.onDownload("docx") },
+        { id: "pdf", label: gt("PDF (print)"), onSelect: () => props.onDownload("pdf") },
       ]}
       languageMenu={languageMenu}
       moreMenu={moreMenu}

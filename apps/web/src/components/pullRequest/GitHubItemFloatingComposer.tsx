@@ -29,7 +29,10 @@ import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesFo
 import { CentralIcon } from "~/lib/central-icons";
 import { ChevronDownIcon, ComposerSendArrowIcon, FolderIcon, PlusIcon } from "~/lib/icons";
 import { resolveVoiceTranscriptionTarget } from "~/lib/providerAvailability";
-import { resolveThreadEnvironmentPresentation } from "~/lib/threadEnvironment";
+import {
+  resolveThreadEnvironmentPresentation,
+  threadEnvironmentLabelText,
+} from "~/lib/threadEnvironment";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import { newThreadId } from "~/lib/utils";
@@ -144,7 +147,7 @@ export function GitHubItemFloatingComposer({
           )}
           <span className={CHIP_CLASS_NAME} title={t("codeReview.composer.localCheckout")}>
             <CentralIcon name="macbook-air" className="size-4 shrink-0" />
-            {LOCAL_ENVIRONMENT.shortLabel}
+            {threadEnvironmentLabelText(LOCAL_ENVIRONMENT.shortLabel)}
           </span>
         </div>
         <div className="flex items-end gap-1.5">

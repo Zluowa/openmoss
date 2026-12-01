@@ -9,6 +9,7 @@
 //          nextPageDocStyle, PAGE_DOC_STYLE_DEFAULT
 
 import type { PageDocStyle, SpaceId } from "@moss/contracts";
+import { useGT } from "gt-react";
 import { useEffect, useMemo, useRef } from "react";
 
 import type {
@@ -222,12 +223,14 @@ export function PageDocBridge(props: {
   const style = props.docStyle;
   usePageCommentSync({ pageId, scopeSpaceId: props.scopeSpaceId, pageKey });
   const identity = useCurrentAccountIdentity();
+  const gt = useGT();
+  const anonymousName = gt("Me");
   const me: PageCommentAuthor = useMemo(
     () =>
       identity.kind === "authenticated" || identity.kind === "saved"
         ? { name: identity.label, initials: identity.initials }
-        : { name: "我", initials: pageCommentInitials("我") },
-    [identity],
+        : { name: anonymousName, initials: pageCommentInitials(anonymousName) },
+    [identity, anonymousName],
   );
   const latest = useRef({
     me,

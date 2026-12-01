@@ -10,11 +10,13 @@ import { useEffect, useRef } from "react";
 import { parseMossAccountRouteSearch } from "~/components/auth/mossAccountRoutes.logic";
 import { settingsBackgroundHref } from "~/settingsBackground";
 import { openSettings } from "~/settingsDialogStore";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const Route = createFileRoute("/account")({
   validateSearch: parseMossAccountRouteSearch,
   component: AccountRoute,
-  head: () => ({ meta: [{ title: "Account · Moss" }] }),
+  head: () => ({ meta: [{ title: m(msg("Account · Moss")) }] }),
 });
 
 function AccountRoute() {

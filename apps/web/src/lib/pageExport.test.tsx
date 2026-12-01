@@ -19,7 +19,7 @@ const a = 1 < 2;
 describe("page export", () => {
   it("makes safe file names", () => {
     expect(exportFileName('a/b:c*"d', "md")).toBe("a b c d.md");
-    expect(exportFileName("   ", "html")).toBe("页面.html");
+    expect(exportFileName("   ", "html")).toBe("Page.html");
   });
 
   it("renders a standalone HTML document without raw HTML from the page", () => {

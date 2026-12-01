@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 // FILE: vite.config.ts
 // Purpose: Builds the Moss web client and controls diagnostic source maps.
 // Layer: Web build config
@@ -487,6 +488,10 @@ const BOOT_STEPS = [
 ] as const;
 
 export default defineConfig({
+  test: {
+    // Components translate through gt-react, which the catalog sets up.
+    setupFiles: ["./src/test/unitSetup.ts"],
+  },
   plugins: [
     tanstackRouter({
       target: "react",
@@ -545,6 +550,9 @@ export default defineConfig({
     alias: {
       react: path.resolve(webRoot, "node_modules/react"),
       "react-dom": path.resolve(webRoot, "node_modules/react-dom"),
+      // GT's browser build everywhere, Node unit tests included: its hooks work outside a
+      // <GTProvider>, which a test rendering one component relies on.
+      "gt-react": path.resolve(webRoot, "node_modules/gt-react/dist/index.client.mjs"),
       // Older Codex preview code referenced a CSS subpath that docx-preview
       // 0.4 no longer exports. Keep that legacy import Vite-safe while the
       // active panel relies on the package root and its injected styles.

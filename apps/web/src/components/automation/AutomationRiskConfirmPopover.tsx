@@ -9,6 +9,7 @@ import type * as React from "react";
 
 import { Button } from "~/components/ui/button";
 import { Popover, PopoverDescription, PopoverPopup, PopoverTitle } from "~/components/ui/popover";
+import { T } from "gt-react";
 
 export function AutomationRiskConfirmPopover({
   open,
@@ -45,7 +46,7 @@ export function AutomationRiskConfirmPopover({
           {children}
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              <T>Cancel</T>
             </Button>
             <Button type="button" size="sm" disabled={confirmDisabled} onClick={onConfirm}>
               {confirmLabel}

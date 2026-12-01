@@ -4,6 +4,8 @@
 // Exports: useDeviceVideoStream
 // Depends on: DevicePanel.logic frame gate, deviceFrameSource transport
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import type { DeviceUdid } from "@moss/contracts";
 import type { DeviceFrame } from "@moss/shared/deviceFrame";
 import { useEffect, useRef, useState } from "react";
@@ -198,7 +200,7 @@ export function useDeviceVideoStream(input: {
       }
       const codec = avcCodecStringFromConfig(frame.payload);
       if (!codec) {
-        failStream("The simulator stream sent parameters Moss could not read.");
+        failStream(m(msg("The simulator stream sent parameters Moss could not read.")));
         return;
       }
       teardownDecoder();
@@ -215,7 +217,7 @@ export function useDeviceVideoStream(input: {
           // capture session yields fresh parameter sets and an IDR, which
           // reconfigures this decoder rather than waiting out the encoder's
           // next natural keyframe (up to two seconds away).
-          failStream(error instanceof Error ? error.message : "The video decoder failed.");
+          failStream(error instanceof Error ? error.message : m(msg("The video decoder failed.")));
           source?.requestResync();
         },
       });
@@ -226,7 +228,9 @@ export function useDeviceVideoStream(input: {
         next.configure({ codec, optimizeForLatency: true });
       } catch (error) {
         failStream(
-          error instanceof Error ? error.message : "The video decoder could not be configured.",
+          error instanceof Error
+            ? error.message
+            : m(msg("The video decoder could not be configured.")),
         );
         return;
       }
@@ -256,7 +260,9 @@ export function useDeviceVideoStream(input: {
           }),
         );
       } catch (error) {
-        failStream(error instanceof Error ? error.message : "A video frame could not be decoded.");
+        failStream(
+          error instanceof Error ? error.message : m(msg("A video frame could not be decoded.")),
+        );
         source?.requestResync();
       }
     };
@@ -305,8 +311,8 @@ export function useDeviceVideoStream(input: {
         kind: "error",
         message:
           reason === "decode-failed"
-            ? "The simulator stream sent a frame Moss could not read."
-            : "The simulator stream disconnected.",
+            ? m(msg("The simulator stream sent a frame Moss could not read."))
+            : m(msg("The simulator stream disconnected.")),
       });
     };
 

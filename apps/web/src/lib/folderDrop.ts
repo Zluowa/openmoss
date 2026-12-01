@@ -4,6 +4,8 @@
 // Exports: isFileDrag, resolveDroppedFolder, DroppedFolderResult
 
 import { isDroppedComposerDirectory, resolveDroppedFileAbsolutePath } from "./composerDropPaths";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type DroppedFolderResult = { readonly path: string } | { readonly error: string };
 
@@ -17,11 +19,11 @@ export function resolveDroppedFolder(dataTransfer: DataTransfer): DroppedFolderR
   const file = item?.getAsFile() ?? dataTransfer.files[0] ?? null;
   if (!item || !file) return null;
   if (!isDroppedComposerDirectory(item)) {
-    return { error: "Drop a folder, not a file." };
+    return { error: m(msg("Drop a folder, not a file.")) };
   }
   const absolutePath = resolveDroppedFileAbsolutePath(file);
   if (!absolutePath) {
-    return { error: "Could not read the folder's path. Use browse or type it instead." };
+    return { error: m(msg("Could not read the folder's path. Use browse or type it instead.")) };
   }
   return { path: absolutePath };
 }

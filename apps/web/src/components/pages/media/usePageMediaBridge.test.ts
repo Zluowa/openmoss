@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { waitForMossImageJob, type MossImageJob } from "~/lib/mossImagesClient";
+import { MossImagesError, waitForMossImageJob, type MossImageJob } from "~/lib/mossImagesClient";
 import { parsePageEditorAiEvent } from "~/lib/pageRichEditorChannel";
 import { createPageMediaRunner, type PageMediaBridgeDeps } from "./usePageMediaBridge";
 
@@ -270,12 +270,25 @@ describe("page media cards run through Moss's media API", () => {
     await flush();
     expect(deps.requestJob).toHaveBeenCalledTimes(1);
     const failing = setup({
-      requestJob: vi.fn(async () => Promise.reject(new Error("套餐额度已用完。"))),
+      requestJob: vi.fn(async () =>
+        Promise.reject(new MossImagesError("quota", "insufficient_credits", 402)),
+      ),
     });
     failing.runner.handle(event);
     await flush();
     expect(failing.channel.mediaJob).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: "failed", error: "套餐额度已用完。" }),
+      expect.objectContaining({ status: "failed", error: "Your plan quota is used up." }),
+    );
+    const rejected = setup({
+      waitForJob: vi.fn(async () =>
+        job({ status: "failed_terminal", errorMessage: "内容未通过审核" }),
+      ),
+    });
+    rejected.runner.handle(event);
+    await flush();
+    await flush();
+    expect(rejected.channel.mediaJob).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "failed", error: "内容未通过审核" }),
     );
   });
 

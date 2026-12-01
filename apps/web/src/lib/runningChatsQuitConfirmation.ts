@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: runningChatsQuitConfirmation.ts
 // Purpose: Lists the work a desktop quit would stop (chats, terminal commands, dev servers,
 //          imports, an app update download) and builds the quit confirmation copy. Quit
@@ -184,23 +186,27 @@ export function runningChatsQuitCopy(
   return {
     title:
       otherWork.length > 0 || chats.length === 0
-        ? "Work is still running"
+        ? m(msg("Work is still running"))
         : allWaitForApproval
           ? chats.length === 1
-            ? "A chat is waiting for your approval"
-            : "Chats are waiting for your approval"
+            ? m(msg("A chat is waiting for your approval"))
+            : m(msg("Chats are waiting for your approval"))
           : chats.length === 1
-            ? "A chat is still running"
-            : "Chats are still running",
-    description: `Work in progress will stop when ${appName} is closed.`,
-    resumeLabel: chats.length === 1 ? "Resume chat automatically" : "Resume chats automatically",
-    stayLabel: "Cancel",
-    quitLabel: "Quit",
+            ? m(msg("A chat is still running"))
+            : m(msg("Chats are still running")),
+    description: m(msg("Work in progress will stop when {appName} is closed.", { appName })),
+    resumeLabel:
+      chats.length === 1
+        ? m(msg("Resume chat automatically"))
+        : m(msg("Resume chats automatically")),
+    stayLabel: m(msg("Cancel")),
+    quitLabel: m(msg("Quit")),
   };
 }
 
 /** The ordinary user turn dispatched on each remembered chat at the next launch. */
 export function quitResumeContinuationPrompt(appName = "Moss"): string {
+  // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
   return `${appName} was closed while this chat was still running. Continue where you left off.`;
 }
 

@@ -73,5 +73,5 @@ it("still validates enabled Skills for an explicit legacy model intent", async (
   expect(listSkills).toHaveBeenCalledTimes(1);
   await expect(
     resolveMossImagesConversationSkill("seedream-5-0", async () => [disabled]),
-  ).rejects.toThrow("Skill 尚未连接");
+  ).rejects.toThrow("Skill for the selected CLI isn't connected");
 });

@@ -121,6 +121,8 @@ import {
 } from "@moss/shared/subagentTool";
 
 import type { ChatMessage, ProposedPlan } from "./types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type WorkLogRequestKind = ApprovalRequestKind;
 
@@ -1161,7 +1163,7 @@ function deriveSendFailureEntries(
       createdAt: first.createdAt,
       ...withProviderSequence(first),
       tone: "error" as const,
-      label: "Message not sent",
+      label: m(msg("Message not sent")),
       activityKind: first.kind,
       sendFailure: {
         ...(cause ? { cause } : {}),
@@ -1481,7 +1483,7 @@ function deriveTurnFailureEntries(
         : withProviderSequence(activity)),
       ...(activity.turnId ? { turnId: activity.turnId } : {}),
       tone: "error",
-      label: "Task interrupted",
+      label: m(msg("Task interrupted")),
       activityKind: activity.kind,
       turnFailure: { cause, message, ...(errorCode ? { errorCode } : {}) },
     });
@@ -3365,12 +3367,12 @@ function contextCompactionTerminalLabel(
 ): string {
   if (state === "completed") {
     if (source === "manual") return CONTEXT_COMPACTION_COMPLETED_LABEL;
-    if (source === "automatic") return "Context automatically compacted";
+    if (source === "automatic") return m(msg("Context automatically compacted"));
     return CONTEXT_COMPACTION_COMPLETED_LABEL;
   }
   if (state === "failed") {
-    if (source === "manual") return "Manual context compaction failed";
-    if (source === "automatic") return "Automatic context compaction failed";
+    if (source === "manual") return m(msg("Manual context compaction failed"));
+    if (source === "automatic") return m(msg("Automatic context compaction failed"));
     return CONTEXT_COMPACTION_FAILED_LABEL;
   }
   return CONTEXT_COMPACTION_CANCELLED_LABEL;
@@ -4099,24 +4101,28 @@ function summarizeSubagentAction(tool: string, count: number): string {
   const noun = pluralize(effectiveCount, "agent");
   switch (normalizedTool) {
     case "spawnagent":
-      return `Spawning ${effectiveCount} ${noun}`;
+      return m(msg("Spawning {effectiveCount} {noun}", { effectiveCount, noun }));
     case "wait":
     case "waitagent":
-      return `Waiting on ${effectiveCount} ${noun}`;
+      return m(msg("Waiting on {effectiveCount} {noun}", { effectiveCount, noun }));
     case "closeagent":
-      return `Closing ${effectiveCount} ${noun}`;
+      return m(msg("Closing {effectiveCount} {noun}", { effectiveCount, noun }));
     case "resumeagent":
-      return `Resuming ${effectiveCount} ${noun}`;
+      return m(msg("Resuming {effectiveCount} {noun}", { effectiveCount, noun }));
     case "sendinput":
     case "sendmessage":
     case "followuptask":
-      return `Updating ${pluralize(effectiveCount, "agent")}`;
+      return m(
+        msg("Updating {value, plural, one {agent} other {agents}}", { value: effectiveCount }),
+      );
     case "interruptagent":
-      return `Interrupting ${effectiveCount} ${noun}`;
+      return m(msg("Interrupting {effectiveCount} {noun}", { effectiveCount, noun }));
     case "listagents":
-      return `Listing ${effectiveCount} ${noun}`;
+      return m(msg("Listing {effectiveCount} {noun}", { effectiveCount, noun }));
     default:
-      return effectiveCount === 1 ? "Agent activity" : `Agent activity (${effectiveCount})`;
+      return effectiveCount === 1
+        ? m(msg("Agent activity"))
+        : m(msg("Agent activity ({effectiveCount})", { effectiveCount }));
   }
 }
 
@@ -4486,11 +4492,15 @@ function extractToolTitle(payload: Record<string, unknown> | null): string | nul
   // never the runner's own name ("Execute").
   if (codeCall?.kind === "code")
     return payload?.status === "completed" || payload?.status === "failed"
-      ? "Ran code"
-      : "Running code";
+      ? m(msg("Ran code"))
+      : m(msg("Running code"));
   // Shaped like other agents' tool searches, so it reads and groups the same.
   if (codeCall?.kind === "search")
-    return `Search tools: "${[codeCall.namespace, codeCall.query].filter(Boolean).join(" ")}"`;
+    return m(
+      msg('Search tools: "{value}"', {
+        value: [codeCall.namespace, codeCall.query].filter(Boolean).join(" "),
+      }),
+    );
   return asTrimmedString(payload?.title);
 }
 
@@ -4824,12 +4834,12 @@ function deriveComputerToolDescription(input: {
     return {
       summary:
         input.activity.kind === "approval.requested"
-          ? "Asked to show Computer on screen"
+          ? m(msg("Asked to show Computer on screen"))
           : input.payload.decision === "accept"
-            ? "Computer allowed on screen"
+            ? m(msg("Computer allowed on screen"))
             : input.payload.decision === "decline"
-              ? "Computer kept in the background"
-              : "On-screen request cancelled",
+              ? m(msg("Computer kept in the background"))
+              : m(msg("On-screen request cancelled")),
     };
   }
   if (
@@ -4840,12 +4850,12 @@ function deriveComputerToolDescription(input: {
     return {
       summary:
         input.activity.kind === "approval.requested"
-          ? `${family} task approval requested`
+          ? m(msg("{family} task approval requested", { family }))
           : input.payload.decision === "accept"
-            ? `${family} task approved`
+            ? m(msg("{family} task approved", { family }))
             : input.payload.decision === "decline"
-              ? `${family} task declined`
-              : `${family} task approval cancelled`,
+              ? m(msg("{family} task declined", { family }))
+              : m(msg("{family} task approval cancelled", { family })),
     };
   }
   if (!computerToolName(input.toolName)) {
@@ -6138,7 +6148,7 @@ function withBackgroundTaskRows<Entry extends WorkLogEntry>(
       createdAt: anchor.createdAt,
       ...(anchor.sequence !== undefined ? { sequence: anchor.sequence } : {}),
       ...(anchor.turnId ? { turnId: anchor.turnId } : {}),
-      label: "Background task",
+      label: m(msg("Background task")),
       tone: "tool",
       ...(anchor.activityKind ? { activityKind: anchor.activityKind } : {}),
       backgroundTask,

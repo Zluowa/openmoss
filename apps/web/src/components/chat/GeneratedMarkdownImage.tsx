@@ -26,6 +26,7 @@ import {
 } from "../LocalImagePreview";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { toastManager } from "../ui/toast";
+import { useGT } from "gt-react";
 
 export interface GeneratedMarkdownImageProps {
   src: string;
@@ -45,6 +46,8 @@ export function GeneratedMarkdownImage(props: GeneratedMarkdownImageProps) {
 }
 
 function GeneratedMarkdownImageContent(props: GeneratedMarkdownImageProps) {
+  const gt = useGT();
+
   const { src, alt, cwd, onImageExpand } = props;
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -115,7 +118,7 @@ function GeneratedMarkdownImageContent(props: GeneratedMarkdownImageProps) {
   const downloadImage = useLocalImageDownloadClick({
     downloadUrl,
     downloadName,
-    errorTitle: "Could not download generated image",
+    errorTitle: gt("Could not download generated image"),
     resolveDownloadUrl: () => resolveGrantedUrl(true),
   });
 
@@ -139,8 +142,9 @@ function GeneratedMarkdownImageContent(props: GeneratedMarkdownImageProps) {
         if (mounted.current) {
           toastManager.add({
             type: "error",
-            title: "Could not open generated image",
-            description: error instanceof Error ? error.message : "The file may be unavailable.",
+            title: gt("Could not open generated image"),
+            description:
+              error instanceof Error ? error.message : gt("The file may be unavailable."),
           });
         }
       });

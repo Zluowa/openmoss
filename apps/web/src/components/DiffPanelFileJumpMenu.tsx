@@ -22,6 +22,7 @@ import {
   splitRepoRelativePath,
   summarizeFileDiffStats,
 } from "../lib/diffRendering";
+import { useGT, T } from "gt-react";
 
 const DIFF_FILE_JUMP_ICON_SLOT_CLASS_NAME =
   "flex size-4 shrink-0 items-center justify-center text-muted-foreground/60";
@@ -78,6 +79,8 @@ export function DiffPanelFileJumpMenu(props: {
   resolvedTheme: "light" | "dark";
   onSelectFile: (filePath: string) => void;
 }) {
+  const gt = useGT();
+
   const [fileSearchQuery, setFileSearchQuery] = useState("");
 
   const filteredFiles = filterRenderableFilesForSearch(props.renderableFiles, fileSearchQuery);
@@ -96,8 +99,8 @@ export function DiffPanelFileJumpMenu(props: {
             variant="ghost"
             size="icon-xs"
             className={TOOLBAR_ICON_BUTTON_TONE_CLASS_NAME}
-            label="Jump to file"
-            title="Jump to file"
+            label={gt("Jump to file")}
+            title={gt("Jump to file")}
           >
             <SearchIcon className="size-4" />
           </IconButton>
@@ -110,7 +113,7 @@ export function DiffPanelFileJumpMenu(props: {
         className="w-[min(24rem,calc(100vw-2rem))] min-w-[18rem]"
       >
         <PickerPanelShell
-          searchPlaceholder="Jump to file"
+          searchPlaceholder={gt("Jump to file")}
           query={fileSearchQuery}
           onQueryChange={setFileSearchQuery}
           stopSearchKeyPropagation
@@ -120,9 +123,13 @@ export function DiffPanelFileJumpMenu(props: {
           listMaxHeightClassName="max-h-64"
         >
           {props.renderableFiles.length === 0 ? (
-            <p className="px-2.5 py-3 text-ui-sm text-muted-foreground">No files in this diff.</p>
+            <p className="px-2.5 py-3 text-ui-sm text-muted-foreground">
+              <T>No files in this diff.</T>
+            </p>
           ) : filteredFiles.length === 0 ? (
-            <p className="px-2.5 py-3 text-ui-sm text-muted-foreground">No matching files.</p>
+            <p className="px-2.5 py-3 text-ui-sm text-muted-foreground">
+              <T>No matching files.</T>
+            </p>
           ) : (
             filteredFiles.map((fileDiff) => {
               const filePath = resolveFileDiffPath(fileDiff);

@@ -6,6 +6,8 @@ import type {
   ThreadId,
 } from "@moss/contracts";
 import { isTransientThreadBranch, resolveUniqueMossBranchName } from "@moss/shared/git";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type GitActionIconName = "commit" | "push" | "pr";
 
@@ -17,12 +19,12 @@ export function buildGitActionFailureToast(input: {
   const titles: Record<GitActionProgressPhase, string> = {
     branch: "Branch creation failed",
     commit: "Commit failed",
-    push: "Push failed",
+    push: m(msg("Push failed")),
     pr: "PR creation failed",
   };
   return {
     type: "error" as const,
-    title: input.phase ? titles[input.phase] : "Git action failed",
+    title: input.phase ? titles[input.phase] : m(msg("Git action failed")),
     description: input.message,
     timeout: 0,
     data: {
@@ -109,28 +111,30 @@ export function buildGitActionProgressStages(input: {
   featureBranch?: boolean;
   shouldPushBeforePr?: boolean;
 }): string[] {
-  const branchStages = input.featureBranch ? ["Preparing feature branch..."] : [];
-  const pushStage = input.pushTarget ? `Pushing to ${input.pushTarget}...` : "Pushing...";
+  const branchStages = input.featureBranch ? [m(msg("Preparing feature branch..."))] : [];
+  const pushStage = input.pushTarget ? `Pushing to ${input.pushTarget}...` : m(msg("Pushing..."));
   if (input.action === "push") {
     return [pushStage];
   }
   if (input.action === "create_pr") {
-    return input.shouldPushBeforePr ? [pushStage, "Creating PR..."] : ["Creating PR..."];
+    return input.shouldPushBeforePr
+      ? [pushStage, m(msg("Creating PR..."))]
+      : [m(msg("Creating PR..."))];
   }
   const shouldIncludeCommitStages =
     !input.forcePushOnly && (input.action === "commit" || input.hasWorkingTreeChanges);
   const commitStages = !shouldIncludeCommitStages
     ? []
     : input.hasCustomCommitMessage
-      ? ["Committing..."]
-      : ["Generating commit message...", "Committing..."];
+      ? [m(msg("Committing..."))]
+      : [m(msg("Generating commit message...")), m(msg("Committing..."))];
   if (input.action === "commit") {
     return [...branchStages, ...commitStages];
   }
   if (input.action === "commit_push") {
     return [...branchStages, ...commitStages, pushStage];
   }
-  return [...branchStages, ...commitStages, pushStage, "Creating PR..."];
+  return [...branchStages, ...commitStages, pushStage, m(msg("Creating PR..."))];
 }
 
 const withDescription = (title: string, description: string | undefined) =>
@@ -156,11 +160,14 @@ export function resolveCreatePrExecution(input: {
   defaultBranchName?: string | null | undefined;
 }): CreatePrExecution {
   const { gitStatus, isBusy, isDefaultBranch, hasOriginRemote, defaultBranchName } = input;
-  if (isBusy) return { kind: "unavailable", hint: "Git action in progress." };
-  if (!gitStatus) return { kind: "unavailable", hint: "Git status is unavailable." };
+  if (isBusy) return { kind: "unavailable", hint: m(msg("Git action in progress.")) };
+  if (!gitStatus) return { kind: "unavailable", hint: m(msg("Git status is unavailable.")) };
   if (gitStatus.pr?.state === "open") return { kind: "open_pr" };
   if (gitStatus.branch === null) {
-    return { kind: "unavailable", hint: "Detached HEAD: checkout a branch before creating a PR." };
+    return {
+      kind: "unavailable",
+      hint: m(msg("Detached HEAD: checkout a branch before creating a PR.")),
+    };
   }
 
   const isAhead = gitStatus.aheadCount > 0;
@@ -168,12 +175,12 @@ export function resolveCreatePrExecution(input: {
     return {
       kind: "unavailable",
       hint: isAhead
-        ? "Branch has diverged from upstream. Rebase/merge first."
-        : "Branch is behind upstream. Pull before creating a PR.",
+        ? m(msg("Branch has diverged from upstream. Rebase/merge first."))
+        : m(msg("Branch is behind upstream. Pull before creating a PR.")),
     };
   }
   if (!gitStatus.hasUpstream && !hasOriginRemote) {
-    return { kind: "unavailable", hint: 'Add an "origin" remote before creating a PR.' };
+    return { kind: "unavailable", hint: m(msg('Add an "origin" remote before creating a PR.')) };
   }
 
   if (gitStatus.hasWorkingTreeChanges) {
@@ -362,11 +369,11 @@ export function summarizeGitResult(result: GitRunStackedActionResult): {
 
   if (result.commit.status === "created") {
     const shortSha = shortenSha(result.commit.commitSha);
-    const title = shortSha ? `Committed ${shortSha}` : "Committed changes";
+    const title = shortSha ? `Committed ${shortSha}` : m(msg("Committed changes"));
     return withDescription(title, truncateText(result.commit.subject));
   }
 
-  return { title: "Done" };
+  return { title: m(msg("Done")) };
 }
 
 export function buildMenuItems(
@@ -409,7 +416,7 @@ export function buildMenuItems(
   return [
     {
       id: "commit",
-      label: "Commit",
+      label: m(msg("Commit")),
       disabled: !canCommit,
       icon: "commit",
       kind: "open_dialog",
@@ -419,7 +426,7 @@ export function buildMenuItems(
       ? [
           {
             id: "commit_push" as const,
-            label: "Commit & push",
+            label: m(msg("Commit & push")),
             disabled: !canCommitPush,
             icon: "push" as const,
             kind: "open_dialog" as const,
@@ -429,7 +436,7 @@ export function buildMenuItems(
       : []),
     {
       id: "push",
-      label: isDefaultBranch ? "Commit & push" : "Push",
+      label: isDefaultBranch ? m(msg("Commit & push")) : m(msg("Push")),
       disabled: !(isDefaultBranch ? canCommitPush : canPush),
       icon: "push",
       kind: "open_dialog",
@@ -438,14 +445,14 @@ export function buildMenuItems(
     hasOpenPr
       ? {
           id: "pr",
-          label: "Create PR",
+          label: m(msg("Create PR")),
           disabled: !canOpenPr,
           icon: "pr",
           kind: "open_pr",
         }
       : {
           id: "pr",
-          label: "Create PR",
+          label: m(msg("Create PR")),
           disabled: prExecution.kind !== "run_action",
           icon: "pr",
           kind: "open_dialog",
@@ -469,8 +476,8 @@ export function resolveGitMenuActionDisabledReason(input: {
 }): string | null {
   const { item, gitStatus, isBusy, hasOriginRemote, isDefaultBranch, defaultBranchName } = input;
   if (!item.disabled) return null;
-  if (isBusy) return "Git action in progress.";
-  if (!gitStatus) return "Git status is unavailable.";
+  if (isBusy) return m(msg("Git action in progress."));
+  if (!gitStatus) return m(msg("Git status is unavailable."));
 
   const hasBranch = gitStatus.branch !== null;
   const hasChanges = gitStatus.hasWorkingTreeChanges;
@@ -481,48 +488,48 @@ export function resolveGitMenuActionDisabledReason(input: {
 
   if (action === "commit") {
     if (!hasChanges) {
-      return "Worktree is clean. Make changes before committing.";
+      return m(msg("Worktree is clean. Make changes before committing."));
     }
-    return "Commit is currently unavailable.";
+    return m(msg("Commit is currently unavailable."));
   }
 
   if (action === "push") {
     if (!hasBranch) {
-      return "Detached HEAD: checkout a branch before pushing.";
+      return m(msg("Detached HEAD: checkout a branch before pushing."));
     }
     if (hasChanges) {
-      return "Commit or stash local changes before pushing.";
+      return m(msg("Commit or stash local changes before pushing."));
     }
     if (isBehind) {
-      return "Branch is behind upstream. Pull/rebase before pushing.";
+      return m(msg("Branch is behind upstream. Pull/rebase before pushing."));
     }
     if (!gitStatus.hasUpstream && !hasOriginRemote) {
-      return 'Add an "origin" remote before pushing.';
+      return m(msg('Add an "origin" remote before pushing.'));
     }
     if (!isAhead) {
-      return "No local commits to push.";
+      return m(msg("No local commits to push."));
     }
-    return "Push is currently unavailable.";
+    return m(msg("Push is currently unavailable."));
   }
 
   if (action === "commit_push") {
     if (!hasBranch) {
-      return "Detached HEAD: checkout a branch before committing and pushing.";
+      return m(msg("Detached HEAD: checkout a branch before committing and pushing."));
     }
     if (isBehind) {
-      return "Branch is behind upstream. Pull/rebase before committing and pushing.";
+      return m(msg("Branch is behind upstream. Pull/rebase before committing and pushing."));
     }
     if (!gitStatus.hasUpstream && !hasOriginRemote) {
-      return 'Add an "origin" remote before committing and pushing.';
+      return m(msg('Add an "origin" remote before committing and pushing.'));
     }
     if (!hasChanges && !isAhead) {
-      return "No local changes or commits to push.";
+      return m(msg("No local changes or commits to push."));
     }
-    return "Commit & push is currently unavailable.";
+    return m(msg("Commit & push is currently unavailable."));
   }
 
   if (hasOpenPr) {
-    return "View PR is currently unavailable.";
+    return m(msg("View PR is currently unavailable."));
   }
   const prExecution = resolveCreatePrExecution({
     gitStatus,
@@ -534,7 +541,7 @@ export function resolveGitMenuActionDisabledReason(input: {
   if (prExecution.kind === "unavailable") {
     return prExecution.hint;
   }
-  return "Create PR is currently unavailable.";
+  return m(msg("Create PR is currently unavailable."));
 }
 
 export type GitCommitDialogActionId = "commit_new_branch" | "commit" | "commit_push" | "create_pr";
@@ -589,7 +596,9 @@ export function resolveCommitDialogActions(input: {
     if (!item) {
       return {
         disabled: true,
-        disabledReason: isBusy ? "Git action in progress." : "Git status is unavailable.",
+        disabledReason: isBusy
+          ? m(msg("Git action in progress."))
+          : m(msg("Git status is unavailable.")),
       };
     }
     if (item.disabled) {
@@ -617,7 +626,7 @@ export function resolveCommitDialogActions(input: {
   return [
     {
       id: "commit_new_branch",
-      label: "Commit on new branch",
+      label: m(msg("Commit on new branch")),
       icon: "branch",
       action: "commit",
       featureBranch: true,
@@ -625,7 +634,7 @@ export function resolveCommitDialogActions(input: {
     },
     {
       id: "commit",
-      label: "Commit",
+      label: m(msg("Commit")),
       icon: "commit",
       action: "commit",
       featureBranch: false,
@@ -633,7 +642,7 @@ export function resolveCommitDialogActions(input: {
     },
     {
       id: "commit_push",
-      label: pushItem?.label ?? "Commit & push",
+      label: pushItem?.label ?? m(msg("Commit & push")),
       icon: "push",
       action: pushItem?.dialogAction === "push" ? "push" : "commit_push",
       featureBranch: false,
@@ -641,7 +650,7 @@ export function resolveCommitDialogActions(input: {
     },
     {
       id: "create_pr",
-      label: prExecution.kind === "open_pr" ? "View PR" : "Create PR",
+      label: prExecution.kind === "open_pr" ? m(msg("View PR")) : m(msg("Create PR")),
       icon: prExecution.kind === "open_pr" ? "view_pr" : "pr",
       action: "create_pr",
       featureBranch: false,
@@ -660,15 +669,20 @@ export function resolveQuickAction(
   _defaultBranchName?: string | null,
 ): GitQuickAction {
   if (isBusy) {
-    return { label: "Commit", disabled: true, kind: "show_hint", hint: "Git action in progress." };
+    return {
+      label: m(msg("Commit")),
+      disabled: true,
+      kind: "show_hint",
+      hint: m(msg("Git action in progress.")),
+    };
   }
 
   if (!gitStatus) {
     return {
-      label: "Commit",
+      label: m(msg("Commit")),
       disabled: true,
       kind: "show_hint",
-      hint: "Git status is unavailable.",
+      hint: m(msg("Git status is unavailable.")),
     };
   }
 
@@ -682,22 +696,22 @@ export function resolveQuickAction(
   if (!hasBranch) {
     if (shouldOfferCreateBranch) {
       return {
-        label: "Create Branch",
+        label: m(msg("Create Branch")),
         disabled: false,
         kind: "create_branch",
       };
     }
     return {
-      label: "Commit",
+      label: m(msg("Commit")),
       disabled: true,
       kind: "show_hint",
-      hint: "Create and checkout a branch before pushing or opening a PR.",
+      hint: m(msg("Create and checkout a branch before pushing or opening a PR.")),
     };
   }
 
   if (!gitStatus.hasUpstream && shouldOfferCreateBranch) {
     return {
-      label: "Create Branch",
+      label: m(msg("Create Branch")),
       disabled: false,
       kind: "create_branch",
     };
@@ -706,16 +720,16 @@ export function resolveQuickAction(
   if (gitStatus.hasUpstream) {
     if (isDiverged) {
       return {
-        label: "Sync branch",
+        label: m(msg("Sync branch")),
         disabled: true,
         kind: "show_hint",
-        hint: "Branch has diverged from upstream. Rebase/merge first.",
+        hint: m(msg("Branch has diverged from upstream. Rebase/merge first.")),
       };
     }
 
     if (isBehind) {
       return {
-        label: "Pull",
+        label: m(msg("Pull")),
         disabled: false,
         kind: "run_pull",
       };
@@ -724,18 +738,18 @@ export function resolveQuickAction(
 
   if (hasChanges) {
     if (!gitStatus.hasUpstream && !hasOriginRemote) {
-      return { label: "Commit", disabled: false, kind: "run_action", action: "commit" };
+      return { label: m(msg("Commit")), disabled: false, kind: "run_action", action: "commit" };
     }
     if (hasOpenPr || isDefaultBranch) {
       return {
-        label: "Commit & push",
+        label: m(msg("Commit & push")),
         disabled: false,
         kind: "run_action",
         action: "commit_push",
       };
     }
     return {
-      label: "Commit, push & PR",
+      label: m(msg("Commit, push & PR")),
       disabled: false,
       kind: "run_action",
       action: "commit_push_pr",
@@ -745,36 +759,36 @@ export function resolveQuickAction(
   if (!gitStatus.hasUpstream) {
     if (!hasOriginRemote) {
       if (hasOpenPr && !isAhead) {
-        return { label: "View PR", disabled: false, kind: "open_pr" };
+        return { label: m(msg("View PR")), disabled: false, kind: "open_pr" };
       }
       return {
-        label: "Push",
+        label: m(msg("Push")),
         disabled: true,
         kind: "show_hint",
-        hint: 'Add an "origin" remote before pushing or creating a PR.',
+        hint: m(msg('Add an "origin" remote before pushing or creating a PR.')),
       };
     }
     if (!isAhead) {
       if (hasOpenPr) {
-        return { label: "View PR", disabled: false, kind: "open_pr" };
+        return { label: m(msg("View PR")), disabled: false, kind: "open_pr" };
       }
       return {
-        label: "Push",
+        label: m(msg("Push")),
         disabled: true,
         kind: "show_hint",
-        hint: "No local commits to push.",
+        hint: m(msg("No local commits to push.")),
       };
     }
     if (hasOpenPr || isDefaultBranch) {
       return {
-        label: isDefaultBranch ? "Commit & push" : "Push",
+        label: isDefaultBranch ? m(msg("Commit & push")) : m(msg("Push")),
         disabled: false,
         kind: "run_action",
         action: isDefaultBranch ? "commit_push" : "push",
       };
     }
     return {
-      label: "Push & create PR",
+      label: m(msg("Push & create PR")),
       disabled: false,
       kind: "run_action",
       action: "create_pr",
@@ -784,14 +798,14 @@ export function resolveQuickAction(
   if (isAhead) {
     if (hasOpenPr || isDefaultBranch) {
       return {
-        label: isDefaultBranch ? "Commit & push" : "Push",
+        label: isDefaultBranch ? m(msg("Commit & push")) : m(msg("Push")),
         disabled: false,
         kind: "run_action",
         action: isDefaultBranch ? "commit_push" : "push",
       };
     }
     return {
-      label: "Push & create PR",
+      label: m(msg("Push & create PR")),
       disabled: false,
       kind: "run_action",
       action: "create_pr",
@@ -799,14 +813,14 @@ export function resolveQuickAction(
   }
 
   if (hasOpenPr && gitStatus.hasUpstream) {
-    return { label: "View PR", disabled: false, kind: "open_pr" };
+    return { label: m(msg("View PR")), disabled: false, kind: "open_pr" };
   }
 
   return {
-    label: "Commit",
+    label: m(msg("Commit")),
     disabled: true,
     kind: "show_hint",
-    hint: "Branch is up to date. No action needed.",
+    hint: m(msg("Branch is up to date. No action needed.")),
   };
 }
 
@@ -837,7 +851,7 @@ export function resolveCreatePrActionAvailability(input: {
       return "A pull request is already open for this branch.";
     }
     if (execution.kind === "run_action" && execution.action === "commit_push_pr") {
-      return "Commit local changes before creating a PR.";
+      return m(msg("Commit local changes before creating a PR."));
     }
     return CREATE_PR_UNAVAILABLE_HINT;
   })();
@@ -853,19 +867,22 @@ export function resolvePullActionAvailability(input: {
   isBusy: boolean;
 }): { canRun: boolean; hint: string | null } {
   const { gitStatus, isBusy } = input;
-  if (isBusy) return { canRun: false, hint: "Git action in progress." };
-  if (!gitStatus) return { canRun: false, hint: "Git status is unavailable." };
+  if (isBusy) return { canRun: false, hint: m(msg("Git action in progress.")) };
+  if (!gitStatus) return { canRun: false, hint: m(msg("Git status is unavailable.")) };
   if (gitStatus.branch === null) {
-    return { canRun: false, hint: "Detached HEAD: checkout a branch before pulling." };
+    return { canRun: false, hint: m(msg("Detached HEAD: checkout a branch before pulling.")) };
   }
   if (!gitStatus.hasUpstream) {
-    return { canRun: false, hint: "Current branch has no upstream to pull from." };
+    return { canRun: false, hint: m(msg("Current branch has no upstream to pull from.")) };
   }
   if (gitStatus.aheadCount > 0 && gitStatus.behindCount > 0) {
-    return { canRun: false, hint: "Branch has diverged from upstream. Rebase/merge first." };
+    return {
+      canRun: false,
+      hint: m(msg("Branch has diverged from upstream. Rebase/merge first.")),
+    };
   }
   if (gitStatus.behindCount <= 0) {
-    return { canRun: false, hint: "Branch is already up to date." };
+    return { canRun: false, hint: m(msg("Branch is already up to date.")) };
   }
   return { canRun: true, hint: null };
 }
@@ -894,7 +911,7 @@ export function resolvePromotedPullPresentation(input: {
   isPullRunning: boolean;
 }): PromotedPullPresentation | null {
   if (!shouldPromotePullAction(input)) return null;
-  return { label: input.isPullRunning ? "Pulling..." : "Pull" };
+  return { label: input.isPullRunning ? m(msg("Pulling...")) : m(msg("Pull")) };
 }
 
 export function shouldOfferCreateBranchPrompt(input: {
@@ -933,29 +950,39 @@ export function resolveDefaultBranchActionDialogCopy(input: {
   if (input.action === "push" || input.action === "commit_push") {
     if (input.includesCommit) {
       return {
-        title: "Commit & push to default branch?",
-        description: `This action will commit and push changes${suffix}`,
-        continueLabel: `Commit & push to ${branchLabel}`,
+        title: m(msg("Commit & push to default branch?")),
+        description: m(msg("This action will commit and push changes{suffix}", { suffix })),
+        continueLabel: m(msg("Commit & push to {branchLabel}", { branchLabel })),
       };
     }
     return {
-      title: "Push to default branch?",
-      description: `This action will push local commits${suffix}`,
-      continueLabel: `Push to ${branchLabel}`,
+      title: m(msg("Push to default branch?")),
+      description: m(msg("This action will push local commits{suffix}", { suffix })),
+      continueLabel: m(msg("Push to {branchLabel}", { branchLabel })),
     };
   }
 
   if (input.includesCommit) {
     return {
-      title: "Create feature branch, commit & PR?",
-      description: `Pull requests can't be opened from "${branchLabel}" into itself. This action will create a feature branch, commit your changes there, push it, and create the PR.`,
-      continueLabel: "Create feature branch & continue",
+      title: m(msg("Create feature branch, commit & PR?")),
+      description: m(
+        msg(
+          'Pull requests can\'t be opened from "{branchLabel}" into itself. This action will create a feature branch, commit your changes there, push it, and create the PR.',
+          { branchLabel },
+        ),
+      ),
+      continueLabel: m(msg("Create feature branch & continue")),
     };
   }
   return {
-    title: "Create feature branch & PR?",
-    description: `Pull requests can't be opened from "${branchLabel}" into itself. This action will create a feature branch from your current commits, push it, and create the PR.`,
-    continueLabel: "Create feature branch & continue",
+    title: m(msg("Create feature branch & PR?")),
+    description: m(
+      msg(
+        'Pull requests can\'t be opened from "{branchLabel}" into itself. This action will create a feature branch from your current commits, push it, and create the PR.',
+        { branchLabel },
+      ),
+    ),
+    continueLabel: m(msg("Create feature branch & continue")),
   };
 }
 

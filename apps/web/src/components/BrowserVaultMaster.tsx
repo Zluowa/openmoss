@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BrowserVaultMethods } from "@moss/contracts";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { useGT, T } from "gt-react";
 
 type MasterAction = { kind: "setup" | "unlock" } | { kind: "reveal"; id: string };
 
@@ -15,6 +16,8 @@ export function BrowserVaultMaster({
   action: MasterAction;
   onDone: () => void;
 }) {
+  const gt = useGT();
+
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export function BrowserVaultMaster({
   const submit = async () => {
     if (busy) return;
     if (action.kind === "setup" && (password.length < 12 || password !== confirmation)) {
-      setError("Use at least 12 characters and enter the same password twice.");
+      setError(gt("Use at least 12 characters and enter the same password twice."));
       return;
     }
     const request = ++generation.current;
@@ -78,7 +81,7 @@ export function BrowserVaultMaster({
       }
     } catch {
       if (request === generation.current)
-        setError("Could not verify the master password. Try again shortly.");
+        setError(gt("Could not verify the master password. Try again shortly."));
     } finally {
       if (request === generation.current) setBusy(false);
     }
@@ -89,9 +92,11 @@ export function BrowserVaultMaster({
       {revealed !== null ? (
         <>
           <label className="block space-y-1 text-ui leading-snug">
-            <span>Password</span>
+            <span>
+              <T>Password</T>
+            </span>
             <Input
-              aria-label="Revealed password"
+              aria-label={gt("Revealed password")}
               value={revealed}
               readOnly
               autoComplete="off"
@@ -100,7 +105,7 @@ export function BrowserVaultMaster({
           </label>
           <div className="flex justify-end">
             <Button size="sm" variant="ghost" onClick={onDone}>
-              Hide password
+              <T>Hide password</T>
             </Button>
           </div>
         </>
@@ -113,7 +118,9 @@ export function BrowserVaultMaster({
           }}
         >
           <label className="block space-y-1 text-ui leading-snug">
-            <span>{action.kind === "setup" ? "New master password" : "Master password"}</span>
+            <span>
+              {action.kind === "setup" ? gt("New master password") : gt("Master password")}
+            </span>
             <Input
               type="password"
               autoFocus
@@ -127,7 +134,9 @@ export function BrowserVaultMaster({
           {action.kind === "setup" ? (
             <>
               <label className="block space-y-1 text-ui leading-snug">
-                <span>Confirm master password</span>
+                <span>
+                  <T>Confirm master password</T>
+                </span>
                 <Input
                   type="password"
                   value={confirmation}
@@ -138,7 +147,10 @@ export function BrowserVaultMaster({
                 />
               </label>
               <p className="text-ui leading-snug text-muted-foreground">
-                Keep this password somewhere safe. A forgotten master password cannot be reset here.
+                <T>
+                  Keep this password somewhere safe. A forgotten master password cannot be reset
+                  here.
+                </T>
               </p>
             </>
           ) : null}
@@ -149,16 +161,16 @@ export function BrowserVaultMaster({
           ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-              Cancel
+              <T>Cancel</T>
             </Button>
             <Button type="submit" size="sm" disabled={busy || !password}>
               {busy
-                ? "Verifying..."
+                ? gt("Verifying...")
                 : action.kind === "setup"
-                  ? "Set master password"
+                  ? gt("Set master password")
                   : action.kind === "unlock"
-                    ? "Unlock"
-                    : "Reveal password"}
+                    ? gt("Unlock")
+                    : gt("Reveal password")}
             </Button>
           </div>
         </form>

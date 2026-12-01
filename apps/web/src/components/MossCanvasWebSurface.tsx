@@ -50,6 +50,8 @@ import {
   type MossCanvasSelection,
 } from "../lib/mossCanvasSelection";
 import { openSettings as openSettingsDialog } from "~/settingsDialogStore";
+import { msg, useGT, T } from "gt-react";
+import { WINDOW_LOCALE, m } from "~/i18n/catalog";
 
 export type MossCanvasComposeContextReader = () => Promise<{
   readonly context: MossCanvasComposeContext;
@@ -237,6 +239,7 @@ function canvasFrame(
   const url = new URL(base, window.location.origin);
   url.searchParams.delete("token");
   url.searchParams.set("moss_host", "1");
+  url.searchParams.set("moss_locale", WINDOW_LOCALE);
   url.searchParams.delete("moss_token");
   if (threadId) {
     url.searchParams.set("moss_thread", threadId);
@@ -291,6 +294,8 @@ export function MossCanvasWebSurface({
   onDesignChange,
   onDesignPlay,
 }: MossCanvasWebSurfaceProps) {
+  const gt = useGT();
+
   const boundary = useMossImagesAccountBoundary();
   const desktopTopBarWindowControlsGutterClassName =
     useDesktopTopBarWindowControlsGutterClassName();
@@ -311,7 +316,7 @@ export function MossCanvasWebSurface({
       (id) => {
         if (!cancelled) {
           if (!id) {
-            setPreparationError("请先选择此会话的工作文件夹。");
+            setPreparationError(m(msg("Choose a working folder for this chat first.")));
             return;
           }
           setResolvedThread(id);
@@ -319,7 +324,10 @@ export function MossCanvasWebSurface({
         }
       },
       () => {
-        if (!cancelled) setPreparationError("画布的工作文件夹尚未就绪，请稍后重新打开。");
+        if (!cancelled)
+          setPreparationError(
+            m(msg("The canvas working folder isn't ready yet. Try reopening later.")),
+          );
       },
     );
     return () => {
@@ -743,7 +751,7 @@ export function MossCanvasWebSurface({
         const lease = await loadMossCanvasBinding(resolvedThread, controller.signal);
         if (!current()) return;
         if (binding.current && JSON.stringify(binding.current) !== JSON.stringify(lease)) {
-          throw new Error("画布的账号或工作文件夹已变化，请重新打开。");
+          throw new Error(gt("The Canvas account or working folder has changed. Open it again."));
         }
         const firstBinding = !binding.current;
         binding.current = lease;
@@ -770,7 +778,7 @@ export function MossCanvasWebSurface({
         });
         if (!current()) return;
         const active = items.find((item) => item.sourceId === localImages.activeImageId);
-        if (!active) throw new Error("当前选中的图片无法打开，请重新选择。");
+        if (!active) throw new Error(gt("Can't open the selected image. Select it again."));
         const focus = lastFocus.current !== focusKey;
         const changed = items.filter((item) => openedAssets.current.get(item.id) !== item.assetId);
         const queued = focus
@@ -827,10 +835,12 @@ export function MossCanvasWebSurface({
             throw new Error(
               result.errorCode === "canvas_document_changed" ||
                 (result.documentEpoch !== undefined && epoch >= 0 && result.documentEpoch !== epoch)
-                ? "画布文档已切换，请返回会话后重新打开。"
+                ? gt("The Canvas document has switched. Go back to the chat and open it again.")
                 : result.errorCode === "timeout"
-                  ? "画布尚未确认图片已打开，请返回会话后重新打开。"
-                  : "图片未能打开，请返回会话后重新打开画布。",
+                  ? gt(
+                      "Canvas hasn't confirmed the image is open. Go back to the chat and open it again.",
+                    )
+                  : gt("The image couldn't be opened. Go back to the chat and reopen the canvas."),
             );
           }
           batch.forEach((item) => openedAssets.current.set(item.id, item.assetId));
@@ -838,7 +848,10 @@ export function MossCanvasWebSurface({
         if (current()) {
           setHistoryWarning(
             unavailable.length
-              ? `有 ${unavailable.length} 张历史图片暂不可用，已打开其余图片。`
+              ? gt(
+                  "{count, plural, one {# earlier image isn't available right now; the rest are open.} other {# earlier images aren't available right now; the rest are open.}}",
+                  { count: unavailable.length },
+                )
               : "",
           );
           importStateCallback.current?.("ready");
@@ -853,7 +866,9 @@ export function MossCanvasWebSurface({
           return;
         }
         setImageImportError(
-          cause instanceof Error ? cause.message : "图片未能打开，请返回会话后重新打开画布。",
+          cause instanceof Error
+            ? cause.message
+            : gt("The image couldn't be opened. Go back to the chat and reopen the canvas."),
         );
         importStateCallback.current?.("failed");
       })
@@ -896,7 +911,9 @@ export function MossCanvasWebSurface({
         pendingImport.current?.resolve({ ok: false, errorCode: "canvas_document_changed" });
         pendingFlush.current?.resolve(false);
         pendingContext.current?.resolve(null);
-        setImageImportError("画布文档已切换，请返回会话后重新打开。");
+        setImageImportError(
+          m(msg("The canvas document changed. Go back to the chat and reopen it.")),
+        );
         importStateCallback.current?.("failed");
       }
       if ((epoch as number) > selectionEpoch.current) {
@@ -1081,7 +1098,13 @@ export function MossCanvasWebSurface({
       }
       if (event.data?.type === "moss-canvas-media-import-status") {
         setImageImportError(
-          event.data.status === "ready" ? "" : "图像尚未导入画布，请检查账号和当前会话文件夹。",
+          event.data.status === "ready"
+            ? ""
+            : m(
+                msg(
+                  "The image hasn't been imported into the canvas. Check your account and the current chat folder.",
+                ),
+              ),
         );
         return;
       }
@@ -1096,7 +1119,13 @@ export function MossCanvasWebSurface({
           ? parseMossCanvasComposeContext(event.data, resolvedThread)
           : null;
         if (event.data.ok !== true && event.data.errorCode === "canvas_context_truncated") {
-          setContextError("选中的标注或评论过多，请缩小选择后再发送。");
+          setContextError(
+            m(
+              msg(
+                "Too many annotations or comments selected. Narrow the selection and send again.",
+              ),
+            ),
+          );
         }
         expected?.resolve(
           context &&
@@ -1171,7 +1200,13 @@ export function MossCanvasWebSurface({
         })
         .catch(() => {
           if (boundaryIsCurrentRef.current() && requestVersion === navigationVersion.current)
-            setSaveError("页面未能打开，画布和草稿已保留，请稍后再试。");
+            setSaveError(
+              m(
+                msg(
+                  "The page couldn't be opened. Your canvas and draft are kept. Try again later.",
+                ),
+              ),
+            );
         });
     };
     window.addEventListener("message", receive);
@@ -1282,7 +1317,7 @@ export function MossCanvasWebSurface({
       .then((ok) => {
         if (!current()) return false;
         setClosing(false);
-        if (!ok) setSaveError("画布还未保存完成，请稍后再关闭。");
+        if (!ok) setSaveError(gt("The canvas hasn't finished saving. Try closing it again later."));
         return ok;
       })
       .finally(() => {
@@ -1336,7 +1371,9 @@ export function MossCanvasWebSurface({
         }
       });
       if (context?.items.some((item) => item.context?.truncated) && current()) {
-        setContextError("选中的标注或评论过多，请缩小选择后再发送。");
+        setContextError(
+          gt("Too many annotations or comments selected. Narrow the selection and send again."),
+        );
         return null;
       }
       if (
@@ -1359,7 +1396,11 @@ export function MossCanvasWebSurface({
       .then((result) => {
         if (!result && current())
           setContextError(
-            (existing) => existing || "画布的图片或标注尚未确认，请检查当前选择后再发送。",
+            (existing) =>
+              existing ||
+              gt(
+                "Canvas hasn't confirmed the images or annotations. Check the selection, then send.",
+              ),
           );
         return result;
       })
@@ -1403,15 +1444,17 @@ export function MossCanvasWebSurface({
             desktopTopBarWindowControlsGutterClassName,
           )}
         >
-          <div className="text-ui-sm font-medium text-foreground">画布</div>
+          <div className="text-ui-sm font-medium text-foreground">
+            <T>Canvas</T>
+          </div>
           <button
             type="button"
-            aria-label="关闭画布"
+            aria-label={gt("Close canvas")}
             onClick={() => void close()}
             disabled={closing}
             className="no-drag rounded-control px-2 py-1 text-ui-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            {closing ? "正在保存…" : "关闭"}
+            {closing ? gt("Saving…") : gt("Close")}
           </button>
         </div>
       )}
@@ -1442,7 +1485,7 @@ export function MossCanvasWebSurface({
           </p>
         ) : !prepared ? (
           <div className="flex h-full items-center justify-center text-ui-sm text-muted-foreground">
-            正在加载画布…
+            <T>Loading canvas…</T>
           </div>
         ) : signedOut ? (
           <div
@@ -1451,7 +1494,7 @@ export function MossCanvasWebSurface({
           >
             <p>{MOSS_CANVAS_SIGN_IN_MESSAGE}</p>
             <Button size="sm" onClick={() => void navigate({ to: "/account" })}>
-              登录 Moss 账号
+              <T>Sign in to Moss</T>
             </Button>
           </div>
         ) : bootstrapError ? (
@@ -1459,8 +1502,8 @@ export function MossCanvasWebSurface({
             <p>
               {bootstrapError === "authentication_required" ||
               bootstrapError === "account_recovery_required"
-                ? "Moss 登录状态未恢复"
-                : "画布启动失败"}
+                ? gt("Moss sign-in wasn't restored")
+                : gt("Canvas failed to start")}
             </p>
             <Button
               size="sm"
@@ -1477,8 +1520,8 @@ export function MossCanvasWebSurface({
             >
               {bootstrapError === "authentication_required" ||
               bootstrapError === "account_recovery_required"
-                ? "登录 Moss 账号"
-                : "重新打开画布"}
+                ? gt("Sign in to Moss")
+                : gt("Reopen canvas")}
             </Button>
           </div>
         ) : state === "ready" && src && !loadHeld && !boundary.transitioning ? (
@@ -1503,7 +1546,7 @@ export function MossCanvasWebSurface({
                 // project-backed surface.
                 if (!resolvedThread) setReadyFrameKey(frameKey);
               }}
-              title="Moss Canvas"
+              title={gt("Moss Canvas")}
               className="absolute inset-0 h-full w-full border-0 bg-white"
               allow="clipboard-read; clipboard-write"
             />
@@ -1512,20 +1555,22 @@ export function MossCanvasWebSurface({
                 role="status"
                 className="absolute inset-0 z-10 flex items-center justify-center bg-background text-ui-sm text-muted-foreground"
               >
-                正在加载画布…
+                <T>Loading canvas…</T>
               </div>
             )}
           </>
         ) : state === "unavailable" ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-ui-sm text-muted-foreground">
-            <p>画布工作区暂不可用</p>
+            <p>
+              <T>Canvas workspace is unavailable</T>
+            </p>
             <p className="max-w-md text-center text-ui-xs">
-              请重新打开画布；如果问题持续，请更新 Moss。
+              <T>Reopen the canvas. If the problem continues, update Moss.</T>
             </p>
           </div>
         ) : (
           <div className="flex h-full items-center justify-center text-ui-sm text-muted-foreground">
-            正在加载画布…
+            <T>Loading canvas…</T>
           </div>
         )}
       </div>

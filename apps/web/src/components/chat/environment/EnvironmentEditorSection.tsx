@@ -21,6 +21,7 @@ import {
   EnvironmentLabeledSection,
   EnvironmentRowChevron,
 } from "./EnvironmentRow";
+import { useGT } from "gt-react";
 
 export function EnvironmentEditorSection({
   keybindings,
@@ -40,6 +41,8 @@ export function EnvironmentEditorSection({
    */
   bare?: boolean;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const {
     options,
@@ -68,7 +71,7 @@ export function EnvironmentEditorSection({
       {onOpenEditorView ? (
         <EnvironmentRow
           icon={<EditorViewIcon aria-hidden className={ENVIRONMENT_ROW_ICON_CLASS_NAME} />}
-          label="Editor view"
+          label={gt("Editor view")}
           onClick={onOpenEditorView}
         />
       ) : null}
@@ -89,7 +92,7 @@ export function EnvironmentEditorSection({
                 ) : null
               }
               label={
-                activeOption ? formatOpenInEditorLabel(locale, activeOption) : "Open in editor"
+                activeOption ? formatOpenInEditorLabel(locale, activeOption) : gt("Open in editor")
               }
               trailing={<EnvironmentRowChevron />}
             />
@@ -138,5 +141,9 @@ export function EnvironmentEditorSection({
       {openInRow}
     </>
   );
-  return bare ? rows : <EnvironmentLabeledSection label="Editor">{rows}</EnvironmentLabeledSection>;
+  return bare ? (
+    rows
+  ) : (
+    <EnvironmentLabeledSection label={gt("Editor")}>{rows}</EnvironmentLabeledSection>
+  );
 }

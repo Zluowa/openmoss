@@ -66,6 +66,7 @@ import {
   type SidechatCreationFlight,
 } from "../lib/sidechatCreation";
 import { isSidechatThread } from "@moss/shared/sidechatThread";
+import { useGT } from "gt-react";
 
 type ComposerSnapshot = {
   value: string;
@@ -130,6 +131,8 @@ export function useComposerSlashCommands(input: {
     setComposerHighlightedItemId: (id: string | null) => void;
   };
 }) {
+  const gt = useGT();
+
   const [isSlashStatusDialogOpen, setIsSlashStatusDialogOpen] = useState(false);
   const openGlobalFeedbackDialog = useFeedbackDialogStore((state) => state.openDialog);
   const {
@@ -186,8 +189,8 @@ export function useComposerSlashCommands(input: {
     ) {
       toastManager.add({
         type: "warning",
-        title: "Compact is unavailable",
-        description: "Open an active supported server thread before compacting context.",
+        title: gt("Compact is unavailable"),
+        description: gt("Open an active supported server thread before compacting context."),
       });
       return false;
     }
@@ -200,24 +203,26 @@ export function useComposerSlashCommands(input: {
         .catch((error) => {
           toastManager.add({
             type: "error",
-            title: "Could not compact thread",
+            title: gt("Could not compact thread"),
             description:
               error instanceof Error
                 ? error.message
-                : "An error occurred while compacting context.",
+                : gt("An error occurred while compacting context."),
           });
         });
       return true;
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Could not compact thread",
+        title: gt("Could not compact thread"),
         description:
-          error instanceof Error ? error.message : "An error occurred while compacting context.",
+          error instanceof Error
+            ? error.message
+            : gt("An error occurred while compacting context."),
       });
       return false;
     }
-  }, [activeThread, canOfferCompactCommand, isServerThread]);
+  }, [activeThread, canOfferCompactCommand, isServerThread, gt]);
 
   const setFastModeFromSlashCommand = useCallback(
     (enabled: boolean) => {
@@ -244,23 +249,23 @@ export function useComposerSlashCommands(input: {
       if (!supportsFastSlashCommand) {
         toastManager.add({
           type: "warning",
-          title: "Fast mode is unavailable",
-          description: "The selected model does not support Fast mode.",
+          title: gt("Fast mode is unavailable"),
+          description: gt("The selected model does not support Fast mode."),
         });
         return true;
       }
       if (action === "invalid") {
         toastManager.add({
           type: "warning",
-          title: "Invalid /fast command",
-          description: "Use /fast, /fast on, /fast off, or /fast status.",
+          title: gt("Invalid /fast command"),
+          description: gt("Use /fast, /fast on, /fast off, or /fast status."),
         });
         return true;
       }
       if (action === "status") {
         toastManager.add({
           type: "info",
-          title: `Fast mode is ${fastModeEnabled ? "on" : "off"}`,
+          title: fastModeEnabled ? gt("Fast mode is on") : gt("Fast mode is off"),
         });
         return true;
       }
@@ -268,11 +273,11 @@ export function useComposerSlashCommands(input: {
       setFastModeFromSlashCommand(nextEnabled);
       toastManager.add({
         type: "success",
-        title: `Fast mode ${nextEnabled ? "enabled" : "disabled"}`,
+        title: nextEnabled ? gt("Fast mode enabled") : gt("Fast mode disabled"),
       });
       return true;
     },
-    [fastModeEnabled, supportsFastSlashCommand, setFastModeFromSlashCommand],
+    [fastModeEnabled, supportsFastSlashCommand, setFastModeFromSlashCommand, gt],
   );
 
   const persistThreadGoal = useCallback(
@@ -293,8 +298,8 @@ export function useComposerSlashCommands(input: {
       if (!isServerThread || !activeThread) {
         toastManager.add({
           type: "warning",
-          title: "Thread goal is unavailable",
-          description: "Open a thread before setting a goal.",
+          title: gt("Thread goal is unavailable"),
+          description: gt("Open a thread before setting a goal."),
         });
         return false;
       }
@@ -305,21 +310,23 @@ export function useComposerSlashCommands(input: {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not update thread goal",
+          title: gt("Could not update thread goal"),
           description:
-            error instanceof Error ? error.message : "An error occurred while updating the goal.",
+            error instanceof Error
+              ? error.message
+              : gt("An error occurred while updating the goal."),
         });
         return false;
       }
     },
-    [activeThread, isServerThread],
+    [activeThread, isServerThread, gt],
   );
 
   const clearThreadGoal = useCallback(async () => {
     if (await persistThreadGoal("")) {
-      toastManager.add({ type: "success", title: "Thread goal cleared" });
+      toastManager.add({ type: "success", title: gt("Thread goal cleared") });
     }
-  }, [persistThreadGoal]);
+  }, [persistThreadGoal, gt]);
 
   const setThreadGoalPaused = useCallback(
     async (paused: boolean): Promise<boolean> => {
@@ -332,14 +339,18 @@ export function useComposerSlashCommands(input: {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: paused ? "Could not pause the thread goal" : "Could not resume the thread goal",
+          title: paused
+            ? gt("Could not pause the thread goal")
+            : gt("Could not resume the thread goal"),
           description:
-            error instanceof Error ? error.message : "An error occurred while updating the goal.",
+            error instanceof Error
+              ? error.message
+              : gt("An error occurred while updating the goal."),
         });
         return false;
       }
     },
-    [activeThread, isServerThread],
+    [activeThread, isServerThread, gt],
   );
 
   const runGoalSlashCommand = useCallback(
@@ -349,16 +360,18 @@ export function useComposerSlashCommands(input: {
         const currentGoal = activeThread?.goal?.trim();
         toastManager.add(
           currentGoal
-            ? { type: "info", title: "Thread goal", description: currentGoal }
-            : { type: "info", title: "No thread goal is set" },
+            ? { type: "info", title: gt("Thread goal"), description: currentGoal }
+            : { type: "info", title: gt("No thread goal is set") },
         );
         return;
       }
       if (action.action === "too-long") {
         toastManager.add({
           type: "warning",
-          title: "Thread goal is too long",
-          description: `Keep the goal within ${THREAD_GOAL_MAX_CHARS.toLocaleString()} characters.`,
+          title: gt("Thread goal is too long"),
+          description: gt("Keep the goal within {localeString} characters.", {
+            localeString: THREAD_GOAL_MAX_CHARS.toLocaleString(),
+          }),
         });
         return;
       }
@@ -371,7 +384,7 @@ export function useComposerSlashCommands(input: {
         if (await setThreadGoalPaused(paused)) {
           toastManager.add({
             type: "success",
-            title: `Thread goal ${paused ? "paused" : "resumed"}`,
+            title: paused ? gt("Thread goal paused") : gt("Thread goal resumed"),
           });
         }
         return;
@@ -383,10 +396,17 @@ export function useComposerSlashCommands(input: {
         return;
       }
       if (await persistThreadGoal(action.goal)) {
-        toastManager.add({ type: "success", title: "Thread goal updated" });
+        toastManager.add({ type: "success", title: gt("Thread goal updated") });
       }
     },
-    [activeThread?.goal, clearThreadGoal, editorActions, persistThreadGoal, setThreadGoalPaused],
+    [
+      activeThread?.goal,
+      clearThreadGoal,
+      editorActions,
+      persistThreadGoal,
+      setThreadGoalPaused,
+      gt,
+    ],
   );
 
   const runRenameSlashCommand = useCallback(
@@ -394,14 +414,14 @@ export function useComposerSlashCommands(input: {
       if (!activeThread) {
         toastManager.add({
           type: "warning",
-          title: "Rename is unavailable",
-          description: "Open a thread before renaming it.",
+          title: gt("Rename is unavailable"),
+          description: gt("Open a thread before renaming it."),
         });
         return;
       }
       if (args.length > 0) {
         if (!isServerThread && !isLocalDraftThread) {
-          toastManager.add({ type: "warning", title: "Rename is unavailable" });
+          toastManager.add({ type: "warning", title: gt("Rename is unavailable") });
           return;
         }
         const outcome = await dispatchThreadRename({
@@ -413,11 +433,11 @@ export function useComposerSlashCommands(input: {
             : undefined,
         });
         if (outcome === "renamed") {
-          toastManager.add({ type: "success", title: "Thread renamed" });
+          toastManager.add({ type: "success", title: gt("Thread renamed") });
         } else if (outcome === "unavailable") {
-          toastManager.add({ type: "warning", title: "Rename is unavailable" });
+          toastManager.add({ type: "warning", title: gt("Rename is unavailable") });
         } else {
-          toastManager.add({ type: "info", title: "Thread title is unchanged" });
+          toastManager.add({ type: "info", title: gt("Thread title is unchanged") });
         }
         return;
       }
@@ -425,8 +445,8 @@ export function useComposerSlashCommands(input: {
       if (!isServerThread) {
         toastManager.add({
           type: "warning",
-          title: "Nothing to rename yet",
-          description: "Send a message before generating a thread title.",
+          title: gt("Nothing to rename yet"),
+          description: gt("Send a message before generating a thread title."),
         });
         return;
       }
@@ -435,28 +455,28 @@ export function useComposerSlashCommands(input: {
       if (outcome.status === "renamed") {
         toastManager.add({
           type: "success",
-          title: "Thread renamed",
+          title: gt("Thread renamed"),
           description: outcome.title,
         });
       } else if (outcome.status === "no-context") {
         toastManager.add({
           type: "warning",
-          title: "Nothing to rename yet",
-          description: "Send a message before generating a thread title.",
+          title: gt("Nothing to rename yet"),
+          description: gt("Send a message before generating a thread title."),
         });
       } else if (outcome.status === "stale") {
         toastManager.add({
           type: "info",
-          title: "Newer thread title kept",
-          description: "The generated title was discarded because the title changed.",
+          title: gt("Newer thread title kept"),
+          description: gt("The generated title was discarded because the title changed."),
         });
       } else if (outcome.status === "unavailable") {
-        toastManager.add({ type: "warning", title: "Rename is unavailable" });
+        toastManager.add({ type: "warning", title: gt("Rename is unavailable") });
       } else {
-        toastManager.add({ type: "info", title: "Thread title is unchanged" });
+        toastManager.add({ type: "info", title: gt("Thread title is unchanged") });
       }
     },
-    [activeThread, isLocalDraftThread, isServerThread],
+    [activeThread, isLocalDraftThread, isServerThread, gt],
   );
 
   const createForkThreadFromSlashCommand = useCallback(
@@ -469,8 +489,8 @@ export function useComposerSlashCommands(input: {
       if (!api || !activeProject || !activeThread || !isServerThread) {
         toastManager.add({
           type: "warning",
-          title: "Fork is unavailable",
-          description: "Only existing server-backed threads can be forked right now.",
+          title: gt("Fork is unavailable"),
+          description: gt("Only existing server-backed threads can be forked right now."),
         });
         return true;
       }
@@ -500,6 +520,7 @@ export function useComposerSlashCommands(input: {
       runtimeMode,
       selectedModelSelection,
       syncServerShellSnapshot,
+      gt,
     ],
   );
 
@@ -517,8 +538,8 @@ export function useComposerSlashCommands(input: {
       ) {
         toastManager.add({
           type: "warning",
-          title: "Side is unavailable",
-          description: "Open a server-backed main thread before starting Side.",
+          title: gt("Side is unavailable"),
+          description: gt("Open a server-backed main thread before starting Side."),
         });
         return Promise.resolve(true);
       }
@@ -572,23 +593,28 @@ export function useComposerSlashCommands(input: {
           if (result.promptError) {
             toastManager.add({
               type: "warning",
-              title: "Side chat started without the prompt",
-              description: "The side chat is open. Send the prompt again when it finishes loading.",
+              title: gt("Side chat started without the prompt"),
+              description: gt(
+                "The side chat is open. Send the prompt again when it finishes loading.",
+              ),
             });
           } else if (result.snapshotError) {
             toastManager.add({
               type: "warning",
-              title: "Side chat is still syncing",
-              description:
+              title: gt("Side chat is still syncing"),
+              description: gt(
                 "The fork succeeded and will appear as soon as the thread list refreshes.",
+              ),
             });
           }
         },
         onQueuedPromptError: () => {
           toastManager.add({
             type: "warning",
-            title: "Side chat prompt was not sent",
-            description: "The side chat is open. Send the prompt again when it finishes loading.",
+            title: gt("Side chat prompt was not sent"),
+            description: gt(
+              "The side chat is open. Send the prompt again when it finishes loading.",
+            ),
           });
         },
       });
@@ -600,6 +626,7 @@ export function useComposerSlashCommands(input: {
       runtimeMode,
       selectedModelSelection,
       syncServerShellSnapshot,
+      gt,
     ],
   );
 
@@ -618,8 +645,8 @@ export function useComposerSlashCommands(input: {
       if (!api || !activeThread || !activeProject) {
         toastManager.add({
           type: "warning",
-          title: "Review is unavailable",
-          description: "Open a project thread before starting a native review.",
+          title: gt("Review is unavailable"),
+          description: gt("Open a project thread before starting a native review."),
         });
         return false;
       }
@@ -627,8 +654,8 @@ export function useComposerSlashCommands(input: {
       if (target === "base-branch" && !activeRootBranch) {
         toastManager.add({
           type: "warning",
-          title: "Base branch unavailable",
-          description: "Select or detect a base branch before starting this review.",
+          title: gt("Base branch unavailable"),
+          description: gt("Select or detect a base branch before starting this review."),
         });
         return false;
       }
@@ -705,9 +732,9 @@ export function useComposerSlashCommands(input: {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not start review",
+          title: gt("Could not start review"),
           description:
-            error instanceof Error ? error.message : "An error occurred while starting review.",
+            error instanceof Error ? error.message : gt("An error occurred while starting review."),
         });
         return false;
       }
@@ -720,6 +747,7 @@ export function useComposerSlashCommands(input: {
       runtimeMode,
       selectedModelSelection,
       syncServerShellSnapshot,
+      gt,
     ],
   );
 
@@ -746,15 +774,15 @@ export function useComposerSlashCommands(input: {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not fork thread",
+          title: gt("Could not fork thread"),
           description:
             error instanceof Error
               ? error.message
-              : "An error occurred while creating the forked thread.",
+              : gt("An error occurred while creating the forked thread."),
         });
       }
     },
-    [createForkThreadFromSlashCommand],
+    [createForkThreadFromSlashCommand, gt],
   );
 
   const handleForkTargetSelection = useCallback(
@@ -779,8 +807,8 @@ export function useComposerSlashCommands(input: {
       editorActions.clearComposerSlashDraft();
       toastManager.add({
         type: "warning",
-        title: "Fast mode could not be checked",
-        description: "Claude command discovery is unavailable right now.",
+        title: gt("Fast mode could not be checked"),
+        description: gt("Claude command discovery is unavailable right now."),
       });
       return false;
     }
@@ -805,8 +833,8 @@ export function useComposerSlashCommands(input: {
       editorActions.clearComposerSlashDraft();
       toastManager.add({
         type: "warning",
-        title: "Fast mode could not be checked",
-        description: "Claude command discovery failed. Please try again.",
+        title: gt("Fast mode could not be checked"),
+        description: gt("Claude command discovery failed. Please try again."),
       });
       return false;
     }
@@ -814,11 +842,11 @@ export function useComposerSlashCommands(input: {
     editorActions.clearComposerSlashDraft();
     toastManager.add({
       type: "info",
-      title: "Fast mode is unavailable",
-      description: "Claude did not expose /fast for this account or environment.",
+      title: gt("Fast mode is unavailable"),
+      description: gt("Claude did not expose /fast for this account or environment."),
     });
     return false;
-  }, [editorActions, providerCommandDiscoveryCwd, threadId]);
+  }, [editorActions, providerCommandDiscoveryCwd, threadId, gt]);
 
   const runExportSlashCommand = useCallback(() => {
     // Re-validate at call time (mirrors /compact): menu selections and stale
@@ -826,9 +854,10 @@ export function useComposerSlashCommands(input: {
     if (!canOfferExportCommand) {
       toastManager.add({
         type: "warning",
-        title: "Export is unavailable",
-        description:
+        title: gt("Export is unavailable"),
+        description: gt(
           "Open a server-backed thread and wait for the current turn to finish before exporting.",
+        ),
       });
       return;
     }
@@ -839,12 +868,14 @@ export function useComposerSlashCommands(input: {
     }).catch((error: unknown) => {
       toastManager.add({
         type: "error",
-        title: "Could not export thread",
+        title: gt("Could not export thread"),
         description:
-          error instanceof Error ? error.message : "An error occurred while exporting the thread.",
+          error instanceof Error
+            ? error.message
+            : gt("An error occurred while exporting the thread."),
       });
     });
-  }, [canOfferExportCommand, threadId]);
+  }, [canOfferExportCommand, threadId, gt]);
 
   const openFeedbackDialog = useCallback(() => {
     openGlobalFeedbackDialog({
@@ -894,8 +925,8 @@ export function useComposerSlashCommands(input: {
         if (slashInvocation.args) return false; // The normal send freezes one-turn activation.
         toastManager.add({
           type: "info",
-          title: "Add a task after /computer-use",
-          description: "For example: /computer-use open Calculator and calculate 123 × 45.",
+          title: gt("Add a task after /computer-use"),
+          description: gt("For example: /computer-use open Calculator and calculate 123 × 45."),
         });
         editorActions.scheduleComposerFocus();
         return true;
@@ -937,7 +968,7 @@ export function useComposerSlashCommands(input: {
         ) {
           if (await persistThreadGoal(goalAction.goal, { startBehavior: "start-with-message" })) {
             editorActions.clearComposerSlashDraft();
-            toastManager.add({ type: "success", title: "Thread goal updated" });
+            toastManager.add({ type: "success", title: gt("Thread goal updated") });
           }
           return true;
         }
@@ -950,11 +981,11 @@ export function useComposerSlashCommands(input: {
         void runRenameSlashCommand(slashInvocation.args).catch((error) => {
           toastManager.add({
             type: "error",
-            title: "Could not rename thread",
+            title: gt("Could not rename thread"),
             description:
               error instanceof Error
                 ? error.message
-                : "An error occurred while renaming the thread.",
+                : gt("An error occurred while renaming the thread."),
           });
         });
         return true;
@@ -986,8 +1017,8 @@ export function useComposerSlashCommands(input: {
           if (!target) {
             toastManager.add({
               type: "warning",
-              title: "Invalid /review command",
-              description: "Use /review and then choose a review target.",
+              title: gt("Invalid /review command"),
+              description: gt("Use /review and then choose a review target."),
             });
             return true;
           }
@@ -1016,8 +1047,8 @@ export function useComposerSlashCommands(input: {
         if (invalid) {
           toastManager.add({
             type: "warning",
-            title: "Invalid /fork command",
-            description: "Use /fork and then choose Local or New Worktree.",
+            title: gt("Invalid /fork command"),
+            description: gt("Use /fork and then choose Local or New Worktree."),
           });
           return true;
         }
@@ -1034,11 +1065,11 @@ export function useComposerSlashCommands(input: {
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: "Could not fork thread",
+            title: gt("Could not fork thread"),
             description:
               error instanceof Error
                 ? error.message
-                : "An error occurred while creating the forked thread.",
+                : gt("An error occurred while creating the forked thread."),
           });
         }
         return true;
@@ -1049,8 +1080,8 @@ export function useComposerSlashCommands(input: {
         if (!canExecuteSideCommand) {
           toastManager.add({
             type: "warning",
-            title: "Side is unavailable",
-            description: "Remove composer attachments or context before using /side.",
+            title: gt("Side is unavailable"),
+            description: gt("Remove composer attachments or context before using /side."),
           });
           return true;
         }
@@ -1064,8 +1095,10 @@ export function useComposerSlashCommands(input: {
         if (unavailableProvider) {
           toastManager.add({
             type: "warning",
-            title: `${PROVIDER_DISPLAY_NAMES[unavailableProvider]} is unavailable for Side`,
-            description: "Enable and sign in to that provider, then run /side again.",
+            title: gt("{value} is unavailable for Side", {
+              value: PROVIDER_DISPLAY_NAMES[unavailableProvider],
+            }),
+            description: gt("Enable and sign in to that provider, then run /side again."),
           });
           return true;
         }
@@ -1080,9 +1113,9 @@ export function useComposerSlashCommands(input: {
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: "Could not start Side",
+            title: gt("Could not start Side"),
             description:
-              error instanceof Error ? error.message : "An error occurred while creating Side.",
+              error instanceof Error ? error.message : gt("An error occurred while creating Side."),
           });
         }
         return true;
@@ -1115,6 +1148,7 @@ export function useComposerSlashCommands(input: {
       runFastSlashCommand,
       runGoalSlashCommand,
       runRenameSlashCommand,
+      gt,
     ],
   );
 
@@ -1316,9 +1350,9 @@ export function useComposerSlashCommands(input: {
         void createSidechatFromSlashCommand().catch((error) => {
           toastManager.add({
             type: "error",
-            title: "Could not start Side",
+            title: gt("Could not start Side"),
             description:
-              error instanceof Error ? error.message : "An error occurred while creating Side.",
+              error instanceof Error ? error.message : gt("An error occurred while creating Side."),
           });
         });
       }
@@ -1336,6 +1370,7 @@ export function useComposerSlashCommands(input: {
       supportsTextNativeReviewCommand,
       runExportSlashCommand,
       runFastSlashCommand,
+      gt,
     ],
   );
 

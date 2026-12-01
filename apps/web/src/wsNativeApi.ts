@@ -100,6 +100,8 @@ import {
   localizeMossMediaSkillsResult,
 } from "./lib/mossMediaPluginPresentation";
 import { documentMossLocale } from "./uiLocale";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type { WsThreadStreamFailure } from "./wsTransport";
 
@@ -306,7 +308,7 @@ function defaultBrowserState(threadId: ThreadId): ThreadBrowserState {
 
 function defaultBrowserTitle(url: string): string {
   if (url === "about:blank") {
-    return "New tab";
+    return m(msg("New tab"));
   }
   try {
     return new URL(url).hostname || url;

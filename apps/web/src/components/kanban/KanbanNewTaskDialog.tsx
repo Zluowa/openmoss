@@ -95,6 +95,7 @@ import { KanbanTaskProjectPicker } from "./KanbanTaskProjectPicker";
 import { useKanbanTaskComposerMenu } from "./useKanbanTaskComposerMenu";
 import { useKanbanTaskScratchDraft } from "./useKanbanTaskScratchDraft";
 import { useKanbanTaskSubmit } from "./useKanbanTaskSubmit";
+import { useGT, T } from "gt-react";
 
 const EMPTY_COMPOSER_FILES: ReadonlyArray<ComposerFileAttachment> = [];
 
@@ -124,6 +125,8 @@ export function KanbanNewTaskDialog({
   initialProjectId,
   initialSendAsDraft: initialSendAsDraftProp,
 }: KanbanNewTaskDialogProps) {
+  const gt = useGT();
+
   const initialSendAsDraft = resolveKanbanNewTaskInitialSendAsDraft(initialSendAsDraftProp);
   const { locale, t } = useTranslation();
   const { settings, updateSettings } = useAppSettings();
@@ -458,11 +461,11 @@ export function KanbanNewTaskDialog({
       onUnsupportedFiles: (files) => {
         toastManager.add({
           type: "warning",
-          title: "Only images can be attached to new tasks.",
+          title: gt("Only images can be attached to new tasks."),
           description:
             files.length === 1
-              ? "That file was not added."
-              : `${files.length} files were not added.`,
+              ? gt("That file was not added.")
+              : gt("{filesCount} files were not added.", { filesCount: files.length }),
         });
       },
     },
@@ -522,7 +525,7 @@ export function KanbanNewTaskDialog({
                 {isLocalFolderBrowserOpen ? (
                   <ComposerLocalDirectoryMenu
                     mentionQuery={mentionTriggerQuery}
-                    rootLabel={localFolderBrowseRootPath ?? "Local folders unavailable"}
+                    rootLabel={localFolderBrowseRootPath ?? gt("Local folders unavailable")}
                     homeDir={serverConfigQuery.data?.homeDir ?? null}
                     onSelectEntry={(absolutePath) =>
                       handleSelectLocalDirectoryMention(absolutePath)
@@ -561,7 +564,9 @@ export function KanbanNewTaskDialog({
                 role="status"
               >
                 <Spinner className="size-4" />
-                {`Optimizing ${pendingImageCount === 1 ? "image" : "images"}…`}
+                {gt("Optimizing {value, plural, one {image} other {images}}…", {
+                  value: pendingImageCount,
+                })}
               </div>
             ) : null}
             <ComposerPromptEditor
@@ -677,8 +682,8 @@ export function KanbanNewTaskDialog({
                   size="icon-sm"
                   variant="ghost"
                   className="mr-1 shrink-0 text-muted-foreground/70 hover:text-foreground"
-                  label="Attach images"
-                  tooltip="Attach images"
+                  label={gt("Attach images")}
+                  tooltip={gt("Attach images")}
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <PaperclipIcon className="size-4" />
@@ -700,7 +705,7 @@ export function KanbanNewTaskDialog({
                 disabled={sendAsDraft}
                 onCheckedChange={(checked) => setSendAsGoal(checked === true)}
               />
-              Send as goal
+              <T>Send as goal</T>
             </label>
             <KanbanNewTaskSubmissionControls
               sendAsDraft={sendAsDraft}

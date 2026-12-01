@@ -50,6 +50,8 @@ import type {
   DashboardPick,
   DashboardSourceState,
 } from "./useDashboardRuntime";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const RESULT_ROWS = 100;
 
@@ -67,12 +69,11 @@ function age(at: number | string | null | undefined, locale: string): string | n
   const time = typeof at === "number" ? at : Date.parse(at);
   if (!Number.isFinite(time)) return null;
   const minutes = Math.round((Date.now() - time) / 60_000);
-  const zh = locale.startsWith("zh");
-  if (minutes < 1) return zh ? "刚刚" : "just now";
-  if (minutes < 60) return zh ? `${minutes} 分钟前` : `${minutes} min ago`;
+  if (minutes < 1) return m(msg("just now", { $locale: locale }));
+  if (minutes < 60) return m(msg("{minutes} min ago", { $locale: locale, minutes }));
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return zh ? `${hours} 小时前` : `${hours} h ago`;
-  return new Date(time).toLocaleDateString(zh ? "zh-CN" : "en");
+  if (hours < 48) return m(msg("{hours} h ago", { $locale: locale, hours }));
+  return new Date(time).toLocaleDateString(locale);
 }
 
 function StatusDot(props: { status: string; stale?: boolean }) {
@@ -277,7 +278,7 @@ export function DashboardSourcesPanel(props: {
               <Button
                 size="xs"
                 variant="ghost"
-                aria-label={`${copy.refreshData}：${updatesLabel}`}
+                aria-label={copy.refreshDataWhen(updatesLabel)}
                 data-testid="dashboard-updates"
               >
                 {updatesLabel}
@@ -507,7 +508,14 @@ function SourcePage(props: Parameters<typeof DashboardSourcesPanel>[0] & { entry
         {entry.kind === "calc" ? (
           <Fold title={copy.formula} defaultOpen>
             <p className="mb-1.5 text-ui-sm text-muted-foreground">
-              {copy.inputs}：{entry.calc.inputs.join("、") || "—"}
+              {copy.inputsList(
+                entry.calc.inputs.length > 0
+                  ? new Intl.ListFormat(props.locale, {
+                      style: "narrow",
+                      type: "conjunction",
+                    }).format(entry.calc.inputs)
+                  : "—",
+              )}
             </p>
             <CodeBlock text={entry.calc.code} />
           </Fold>
@@ -590,9 +598,7 @@ function QueryFold(
             {props.dataset.saved.map((entry) => (
               <div key={entry.at} className="flex items-center justify-between gap-2 text-ui-sm">
                 <span className="truncate text-muted-foreground">
-                  {new Date(entry.at).toLocaleString(
-                    props.locale.startsWith("zh") ? "zh-CN" : "en",
-                  )}
+                  {new Date(entry.at).toLocaleString(props.locale)}
                 </span>
                 <Button
                   size="xs"
@@ -622,7 +628,7 @@ function QueryFold(
           <p className="text-ui-xs text-muted-foreground">
             {blanks
               .map((name) => `${name} = ${JSON.stringify(props.params[name] ?? "")}`)
-              .join("，")}
+              .join(", ")}
           </p>
         ) : null}
         {error ? <p className="text-ui-sm text-destructive">{error}</p> : null}
@@ -744,7 +750,7 @@ function FileFold(
             ? "json"
             : (source.format ?? "csv"),
       },
-      updated: { at: new Date().toISOString(), by: copy.historyBy.me ?? "我" },
+      updated: { at: new Date().toISOString(), by: copy.historyBy.me },
       edit: { via: "person", at: new Date().toISOString() },
     };
     try {
@@ -845,7 +851,7 @@ function FileFold(
                             text: "",
                             library: { itemId: item.id, size: file.size },
                           },
-                          updated: { at: new Date().toISOString(), by: copy.historyBy.me ?? "我" },
+                          updated: { at: new Date().toISOString(), by: copy.historyBy.me },
                           edit: { via: "person", at: new Date().toISOString() },
                         });
                       } catch (cause) {

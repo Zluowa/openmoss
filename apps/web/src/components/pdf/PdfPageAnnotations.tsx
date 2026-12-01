@@ -1,4 +1,5 @@
 import { Button } from "~/components/ui/button";
+import { T, useGT } from "gt-react";
 import { Popover, PopoverPopup } from "~/components/ui/popover";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import {
@@ -20,6 +21,7 @@ export function PdfPageAnnotations(props: {
   annotationMode: boolean;
   onAnnotate: (annotation: PdfPreviewAnnotation) => void;
 }) {
+  const gt = useGT();
   const [selection, setSelection] = useState<SelectionAnchor | null>(null);
   const [draft, setDraft] = useState<SelectionAnchor | null>(null);
   const [body, setBody] = useState("");
@@ -174,7 +176,7 @@ export function PdfPageAnnotations(props: {
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => startDraft(selection)}
         >
-          Ask for change
+          <T>Ask for change</T>
         </button>
       ) : null}
       {/* The comment box is a popover on the marked text or region. Only Escape or Cancel
@@ -192,7 +194,7 @@ export function PdfPageAnnotations(props: {
           sideOffset={8}
           initialFocus={draftRef}
           finalFocus="none"
-          aria-label="PDF annotation"
+          aria-label={gt("PDF annotation")}
           className="w-[294px] [&_[data-slot=popover-viewport]]:p-3"
         >
           {draft ? (
@@ -223,18 +225,18 @@ export function PdfPageAnnotations(props: {
             >
               <textarea
                 ref={draftRef}
-                aria-label="PDF annotation comment"
-                placeholder="Describe a change or ask a question"
+                aria-label={gt("PDF annotation comment")}
+                placeholder={gt("Describe a change or ask a question")}
                 className="min-h-20 resize-none rounded-control bg-transparent text-ui-lg outline-none"
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
               />
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" size="sm" type="button" onClick={cancelDraft}>
-                  Cancel
+                  <T>Cancel</T>
                 </Button>
                 <Button variant="default" size="sm" type="submit" disabled={!body.trim()}>
-                  Add comment
+                  <T>Add comment</T>
                 </Button>
               </div>
             </form>

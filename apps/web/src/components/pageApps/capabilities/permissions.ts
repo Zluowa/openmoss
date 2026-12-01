@@ -6,6 +6,8 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const MAX_MANAGE_PER_LOAD = 3;
 
@@ -15,8 +17,8 @@ export const permissionsShellPlugin: PageAppShellPlugin = (() => {
     name: "permissions",
     consent: "none",
     modes: ["full", "embed", "guest"],
-    label: "权限",
-    purpose: "让这个应用页查看和请求它的权限。",
+    label: m(msg("Permissions")),
+    purpose: m(msg("Lets this app page view and request its permissions.")),
     call: async (ctx, method, args) => {
       const field = (key: string) =>
         args && typeof args === "object" ? (args as Record<string, unknown>)[key] : undefined;

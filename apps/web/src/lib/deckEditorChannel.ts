@@ -6,6 +6,8 @@
 //      and storage; the child only edits a buffer, so every event is checked before Moss acts.
 
 import { parseSlidesDeck, type SlidesDeck } from "@moss/shared/spaceItems/slidesDeck";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type Message = Record<string, unknown>;
 
@@ -374,7 +376,7 @@ export function parseDeckEditorEvent(value: Message): DeckEditorEvent | null {
     case "error":
       return {
         event: "error",
-        message: short(value.message, 2_000) ? value.message : "编辑器出错",
+        message: short(value.message, 2_000) ? value.message : m(msg("Editor error")),
       };
     default:
       return null;
@@ -520,7 +522,9 @@ export class DeckEditorChannel {
         ? value.capabilities.filter((item): item is string => typeof item === "string")
         : [];
       if (!DECK_EDITOR_REQUIRED.every((capability) => capabilities.includes(capability))) {
-        this.onError("当前 Canvas 版本不支持幻灯片编辑，请更新后重试。");
+        this.onError(
+          m(msg("This Canvas version doesn’t support slide editing. Update and try again.")),
+        );
         return false;
       }
       this.capabilities = capabilities;

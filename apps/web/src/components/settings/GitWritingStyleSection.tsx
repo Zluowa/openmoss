@@ -1,14 +1,16 @@
 // FILE: GitWritingStyleSection.tsx
-// Purpose: How Moss writes commit notes, PR titles and branch names (通用 › Git). The model
-//          that writes them is chosen in 模型与智能体 with every other model.
+// Purpose: How Moss writes commit notes, PR titles and branch names (General › Git). The model
+//          that writes them is chosen in Models & agents with every other model.
 // Layer: Settings panel
 
 import {
   MAX_SOURCE_CONTROL_CUSTOM_INSTRUCTIONS_LENGTH,
   type SourceControlWritingStyle,
 } from "@moss/contracts";
+import { msg, useGT } from "gt-react";
 
 import type { AppSettings } from "~/appSettings";
+import { m } from "~/i18n/catalog";
 
 import { DisclosureRegion } from "../ui/DisclosureRegion";
 import { SelectItem } from "../ui/select";
@@ -20,9 +22,9 @@ const SOURCE_CONTROL_WRITING_OPTIONS: readonly {
   value: SourceControlWritingStyle;
   label: string;
 }[] = [
-  { value: "repository", label: "Like the project's earlier commits" },
-  { value: "conventional", label: "Conventional Commits" },
-  { value: "custom", label: "My own instructions" },
+  { value: "repository", label: m(msg("Like the project's earlier commits")) },
+  { value: "conventional", label: m(msg("Conventional Commits")) },
+  { value: "custom", label: m(msg("My own instructions")) },
 ];
 
 export function GitWritingStyleSection({
@@ -34,14 +36,15 @@ export function GitWritingStyleSection({
   readonly updateSettings: (patch: Partial<AppSettings>) => void;
   readonly resetEpoch: number;
 }) {
+  const gt = useGT();
   const writingOption = SOURCE_CONTROL_WRITING_OPTIONS.find(
     (option) => option.value === settings.sourceControlWritingStyle,
   )!;
 
   return (
-    <SettingsSection title="Git">
+    <SettingsSection title={gt("Git")}>
       <SettingsRow
-        title="How commit notes are written"
+        title={gt("How commit notes are written")}
         control={
           <SettingsSelectControl
             value={settings.sourceControlWritingStyle}
@@ -51,7 +54,7 @@ export function GitWritingStyleSection({
               );
               if (option) updateSettings({ sourceControlWritingStyle: option.value });
             }}
-            ariaLabel="How commit notes are written"
+            ariaLabel={gt("How commit notes are written")}
             triggerClassName="w-full sm:w-60"
             valueContent={writingOption.label}
           >
@@ -67,8 +70,8 @@ export function GitWritingStyleSection({
           <DebouncedSettingTextarea
             key={resetEpoch}
             className="mt-3 [&_textarea]:min-h-28 [&_textarea]:resize-y"
-            aria-label="Custom source control writing instructions"
-            placeholder="Keep titles concise. Use short bullet points in descriptions."
+            aria-label={gt("Custom source control writing instructions")}
+            placeholder={gt("Keep titles concise. Use short bullet points in descriptions.")}
             maxLength={MAX_SOURCE_CONTROL_CUSTOM_INSTRUCTIONS_LENGTH}
             value={settings.sourceControlCustomInstructions}
             onCommit={(value) => updateSettings({ sourceControlCustomInstructions: value })}

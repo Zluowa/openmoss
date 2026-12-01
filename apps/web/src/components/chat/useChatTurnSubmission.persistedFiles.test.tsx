@@ -12,7 +12,6 @@ import {
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { resetComposerDraftStore } from "../../composerDraftStoreTestFixtures";
 import * as composerFileBlobStore from "../../lib/composerFileBlobStore";
-import { translateZhCnPresentationText } from "../../localization/zhCN";
 import type { Project, Thread } from "../../types";
 import { toastManager } from "../ui/toast";
 import type { ChatTurnSubmissionInput } from "./chatSendTypes";
@@ -401,9 +400,6 @@ describe("useChatTurnSubmission pending persisted files", () => {
       title: "Could not restore saved files",
       description: "Retry or remove them before sending.",
     });
-    const toastArg = mocks.toastAdd.mock.calls[0]?.[0] as { title: string; description: string };
-    expect(translateZhCnPresentationText(toastArg.title)).toBe("无法恢复已保存的文件");
-    expect(translateZhCnPresentationText(toastArg.description)).toBe("请重试，或在发送前移除。");
     expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.persistedFiles).toEqual([
       persisted,
     ]);

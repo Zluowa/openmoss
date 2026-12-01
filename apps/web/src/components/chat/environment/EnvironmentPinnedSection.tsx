@@ -9,6 +9,7 @@ import { displayLabelFor } from "~/pinnedMessages";
 
 import { EnvironmentEditableChecklistRow } from "./EnvironmentEditableChecklistRow";
 import { EnvironmentCollapsibleSection } from "./EnvironmentRow";
+import { useGT } from "gt-react";
 
 interface EnvironmentPinnedSectionProps {
   pins: readonly PinnedMessage[];
@@ -28,11 +29,13 @@ export function EnvironmentPinnedSection({
   onUnpin,
   onRename,
 }: EnvironmentPinnedSectionProps) {
+  const gt = useGT();
+
   if (pins.length === 0) {
     return null;
   }
   return (
-    <EnvironmentCollapsibleSection label="Pinned">
+    <EnvironmentCollapsibleSection label={gt("Pinned")}>
       <ul className="flex flex-col">
         {pins.map((pin) => (
           <PinnedMessageRow
@@ -65,6 +68,8 @@ const PinnedMessageRow = function PinnedMessageRow({
   onUnpin: (messageId: MessageId) => void;
   onRename: (messageId: MessageId, label: string | null) => void;
 }) {
+  const gt = useGT();
+
   const available = text !== undefined;
   const resolvedLabel = displayLabelFor(pin, text);
   const displayLabel = resolvedLabel.length > 0 ? resolvedLabel : "(message unavailable)";
@@ -75,20 +80,20 @@ const PinnedMessageRow = function PinnedMessageRow({
       available={available}
       displayLabel={displayLabel}
       initialEditLabel={resolvedLabel}
-      editPlaceholder={available ? "" : "Label"}
-      checkboxAriaLabel={pin.done ? "Mark not done" : "Mark done"}
+      editPlaceholder={available ? "" : gt("Label")}
+      checkboxAriaLabel={pin.done ? gt("Mark not done") : gt("Mark done")}
       labelAriaLabel={
         available
-          ? "Jump to pinned message. Press F2 to rename."
-          : "Pinned message unavailable. Press Enter to rename."
+          ? gt("Jump to pinned message. Press F2 to rename.")
+          : gt("Pinned message unavailable. Press Enter to rename.")
       }
       labelTitle={
         available
-          ? "Click to jump · double-click or press F2 to rename"
-          : "Click or press Enter to rename"
+          ? gt("Click to jump · double-click or press F2 to rename")
+          : gt("Click or press Enter to rename")
       }
-      removeLabel="Unpin message"
-      removeTooltip="Unpin"
+      removeLabel={gt("Unpin message")}
+      removeTooltip={gt("Unpin")}
       className="group/pin"
       removeButtonClassName="group-hover/pin:opacity-100"
       onJump={() => onJump(pin.messageId)}

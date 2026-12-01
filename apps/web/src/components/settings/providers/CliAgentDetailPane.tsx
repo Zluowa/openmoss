@@ -29,6 +29,8 @@ import { SettingsCard, SettingsRow, SettingsSection } from "../SettingsPanelPrim
 import { CliAgentAction } from "./CliAgentAction";
 import { CLI_AGENT_TONE_DOT_CLASS, resolveCliAgentState } from "./cliAgentState";
 import { cliBrandIconId } from "./providerWorkbenchTypes";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function CliAgentDetailPane(props: {
   readonly provider: ProviderKind;
@@ -58,8 +60,9 @@ export function CliAgentDetailPane(props: {
   readonly renderUpdateAction: (status: ServerProviderStatus, active: boolean) => ReactNode;
   readonly renderAccountsControl: () => ReactNode;
 }) {
-  const { locale, t, format } = useTranslation();
-  const isZh = locale === "zh-CN";
+  const gt = useGT();
+
+  const { t, format } = useTranslation();
   const providerStatus = props.providerStatus;
   const runtimeStates = useAgentRuntimeDownloads();
   const agentState = resolveCliAgentState({
@@ -91,17 +94,11 @@ export function CliAgentDetailPane(props: {
   // The row is there only while an update needs the person: no bare version numbers.
   const updateText =
     updateState === "queued" || updateState === "running" || props.updating
-      ? isZh
-        ? "正在更新…"
-        : "Updating…"
+      ? gt("Updating…")
       : updateState === "failed" || updateState === "unchanged"
-        ? isZh
-          ? "更新没有完成"
-          : "Update didn't finish"
+        ? gt("Update didn't finish")
         : showUpdateButton
-          ? isZh
-            ? "有新版本"
-            : "New version available"
+          ? gt("New version available")
           : null;
   // An agent that is not on this computer cannot be on: its switch reads off until it is.
   const notInstalled = readiness?.state === "notInstalled";
@@ -116,7 +113,7 @@ export function CliAgentDetailPane(props: {
 
   const selectedSourceContent =
     effectiveSourceId === "personal" ? (
-      <span className="truncate">{isZh ? "本机账号" : "Local account"}</span>
+      <span className="truncate">{gt("Local account")}</span>
     ) : selectedUnified ? (
       <span className="flex min-w-0 items-center gap-2">
         <ProviderBrandTile variant="bare" iconId={selectedUnified.iconId} size="sm" />
@@ -134,12 +131,12 @@ export function CliAgentDetailPane(props: {
       ? [
           {
             id: "moss",
-            label: isZh ? "Moss" : "Moss",
+            label: "Moss",
             iconId: "moss" as string | null,
           },
         ]
       : []),
-    { id: "personal", label: isZh ? "本机账号" : "Local", iconId: null },
+    { id: "personal", label: gt("Local"), iconId: null },
     ...enabledUnifiedProviders.map((item) => ({
       id: item.id,
       label: item.name,
@@ -190,14 +187,14 @@ export function CliAgentDetailPane(props: {
             aria-busy={props.enablementPending}
             disabled={props.enablementDisabled || notInstalled}
             onCheckedChange={(checked) => props.onToggleEnabled(Boolean(checked))}
-            aria-label={`${props.enabled ? "Disable" : "Enable"} ${props.title}`}
+            aria-label={`${props.enabled ? "Disable" : m(msg("Enable"))} ${props.title}`}
           />
         </div>
       </div>
 
-      <SettingsSection title={isZh ? "设置" : "Settings"}>
+      <SettingsSection title={gt("Settings")}>
         <SettingsRow
-          title={isZh ? "模型来源" : "Model source"}
+          title={gt("Model source")}
           control={
             segmentedOptions.length === 1 ? (
               <span className="text-ui-sm text-muted-foreground">{selectedSourceContent}</span>
@@ -205,7 +202,7 @@ export function CliAgentDetailPane(props: {
               <Tabs
                 variant="segmented"
                 semantics="radio"
-                ariaLabel={isZh ? `${props.title} 模型来源` : `${props.title} model source`}
+                ariaLabel={gt("{title} model source", { title: props.title })}
                 selected={effectiveSourceId}
                 onSelect={props.onRouteChange}
                 tabs={segmentedOptions.map((option) => ({
@@ -222,7 +219,7 @@ export function CliAgentDetailPane(props: {
                 onValueChange={(value) => {
                   if (value) props.onRouteChange(value);
                 }}
-                ariaLabel={isZh ? `${props.title} 模型来源` : `${props.title} model source`}
+                ariaLabel={gt("{title} model source", { title: props.title })}
                 triggerClassName="min-w-44"
                 valueContent={selectedSourceContent}
               >
@@ -235,7 +232,7 @@ export function CliAgentDetailPane(props: {
                   </SelectItem>
                 ) : null}
                 <SelectItem hideIndicator value="personal">
-                  <span>{isZh ? "本机账号" : "Local account"}</span>
+                  <span>{gt("Local account")}</span>
                 </SelectItem>
                 {enabledUnifiedProviders.map((item) => (
                   <SelectItem hideIndicator key={item.id} value={item.id}>
@@ -252,7 +249,7 @@ export function CliAgentDetailPane(props: {
 
         {updateText ? (
           <SettingsRow
-            title={isZh ? "版本" : "Version"}
+            title={gt("Version")}
             control={
               <>
                 <span className="text-ui-sm text-muted-foreground">{updateText}</span>
@@ -266,12 +263,12 @@ export function CliAgentDetailPane(props: {
 
         {providerStatus?.available ? (
           <SettingsRow
-            title={isZh ? "在模型菜单显示" : "Show in model picker"}
+            title={gt("Show in model picker")}
             control={
               <Switch
                 checked={!props.isHidden}
                 onCheckedChange={(checked) => props.onToggleHidden(!checked)}
-                aria-label={`Show ${props.title} in the provider picker`}
+                aria-label={gt("Show {title} in the provider picker", { title: props.title })}
               />
             }
           />
@@ -283,7 +280,7 @@ export function CliAgentDetailPane(props: {
           <div className="px-1">
             <CollapsibleTrigger className="flex min-w-0 items-center gap-1.5 text-left text-ui-sm font-normal text-muted-foreground transition-colors hover:text-foreground">
               <DisclosureChevron open={props.advancedOpen} className="size-3.5 shrink-0" />
-              <span>{isZh ? "账号与高级设置" : "Accounts & advanced"}</span>
+              <span>{gt("Accounts & advanced")}</span>
             </CollapsibleTrigger>
           </div>
           <CollapsiblePanel>
@@ -291,12 +288,8 @@ export function CliAgentDetailPane(props: {
               <>
                 {props.isInstalled ? (
                   <div className="mt-3 flex items-center justify-between gap-3 px-1">
-                    <span className="text-ui text-foreground">
-                      {isZh ? "安装" : "Installation"}
-                    </span>
-                    <TextAction onClick={props.onOpenInstallation}>
-                      {isZh ? "管理" : "Manage"}
-                    </TextAction>
+                    <span className="text-ui text-foreground">{gt("Installation")}</span>
+                    <TextAction onClick={props.onOpenInstallation}>{gt("Manage")}</TextAction>
                   </div>
                 ) : null}
                 <SettingsCard divided={false} className="mt-3 p-4">

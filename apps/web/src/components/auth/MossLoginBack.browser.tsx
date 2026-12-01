@@ -58,8 +58,8 @@ async function mountLogin(initialEntries: string[]) {
 describe("登录 Moss page", () => {
   it("goes back to where the person was", async () => {
     const { router, screen } = await mountLogin(["/images", "/login"]);
-    await expect.element(page.getByRole("heading", { name: "登录 Moss" })).toBeVisible();
-    const back = page.getByRole("button", { name: "返回", exact: true });
+    await expect.element(page.getByRole("heading", { name: "Sign in to Moss" })).toBeVisible();
+    const back = page.getByRole("button", { name: "Back", exact: true });
     await expect.element(back).toBeVisible();
     // In the title bar, clear of the window buttons on the right.
     const box = back.element().getBoundingClientRect();
@@ -73,7 +73,7 @@ describe("登录 Moss page", () => {
 
   it("goes to the chats when the page was opened directly", async () => {
     const { router, screen } = await mountLogin(["/login"]);
-    await page.getByRole("button", { name: "返回", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect.element(page.getByText("对话首页")).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
     await screen.unmount();

@@ -115,6 +115,8 @@ import { PdfFilePreview } from "./PdfFilePreview";
 import { Skeleton } from "./ui/skeleton";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { useWorkspaceFileOpener } from "~/lib/workspaceFileOpener";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const MARKDOWN_PREVIEW_EXTENSIONS = new Set([".markdown", ".md", ".mdx"]);
 
@@ -311,14 +313,16 @@ type EditableFileContentsProps = {
 };
 
 function PierreEditableFileContents(props: EditableFileContentsProps) {
+  const gt = useGT();
+
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const editorId = useId();
   const labelEditor = useCallback(() => {
     editorContainerRef.current
       ?.querySelector("diffs-container")
       ?.shadowRoot?.querySelector<HTMLElement>('[contenteditable="true"]')
-      ?.setAttribute("aria-label", `Edit ${props.path}`);
-  }, [props.path]);
+      ?.setAttribute("aria-label", gt("Edit {path}", { path: props.path }));
+  }, [props.path, gt]);
   const editorObserverRef = useRef<MutationObserver | null>(null);
   const attachEditor = useCallback(() => {
     const shadowRoot = editorContainerRef.current?.querySelector("diffs-container")?.shadowRoot;
@@ -423,6 +427,8 @@ function EditableFileContents(props: EditableFileContentsProps) {
 }
 
 function NumberedPlainEditableFileContents(props: EditableFileContentsProps) {
+  const gt = useGT();
+
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
   const lineCount = props.contents.split("\n").length;
@@ -452,7 +458,7 @@ function NumberedPlainEditableFileContents(props: EditableFileContentsProps) {
       <textarea
         ref={editorRef}
         className="editor-file-editor"
-        aria-label={`Edit ${props.path}`}
+        aria-label={gt("Edit {path}", { path: props.path })}
         aria-busy={props.saving}
         aria-invalid={props.invalid ? "true" : undefined}
         value={props.contents}
@@ -530,11 +536,13 @@ const FILE_PREVIEW_SKELETON_LINES = [
 ];
 
 function FilePreviewLoadingState() {
+  const gt = useGT();
+
   return (
     <div
       className="min-h-0 flex-1 space-y-2.5 overflow-hidden px-3 py-3"
       role="status"
-      aria-label="Loading file..."
+      aria-label={gt("Loading file...")}
     >
       {FILE_PREVIEW_SKELETON_LINES.map((line) => (
         <div key={`${line.indent}-${line.width}`} className="flex h-3 items-center gap-2">
@@ -545,7 +553,9 @@ function FilePreviewLoadingState() {
           />
         </div>
       ))}
-      <span className="sr-only">Loading file...</span>
+      <span className="sr-only">
+        <T>Loading file...</T>
+      </span>
     </div>
   );
 }
@@ -584,6 +594,8 @@ export interface WorkspaceFilePreviewProps {
 }
 
 export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
+  const gt = useGT();
+
   const liveRevalidationEnabled = props.liveRevalidationEnabled ?? true;
   const { resolvedTheme } = useTheme();
   const diffThemeName = resolveDiffThemeName(resolvedTheme);
@@ -879,7 +891,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
     !props.editable || showMarkdownPreview || fileQuery.data === undefined
       ? null
       : !fileIsWorkspaceRelative
-        ? "Only files inside the project can be edited."
+        ? m(msg("Only files inside the project can be edited."))
         : editor.readOnlyReason;
   const handleEditBufferChange = editor.handleChange;
   const handleEditBufferSave = editor.save;
@@ -1094,7 +1106,9 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
   if (!props.workspaceRoot && !fileIsLocalAbsolute && !fileIsScratchBinaryPreview) {
     return (
       <PanelStateMessage density="compact" fill="flex">
-        <p>No workspace is attached to this chat.</p>
+        <p>
+          <T>No workspace is attached to this chat.</T>
+        </p>
       </PanelStateMessage>
     );
   }
@@ -1103,7 +1117,9 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
     return (
       props.emptyState ?? (
         <PanelStateMessage density="compact" fill="flex">
-          <p>Select a file from the explorer.</p>
+          <p>
+            <T>Select a file from the explorer.</T>
+          </p>
         </PanelStateMessage>
       )
     );
@@ -1115,7 +1131,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
           <p className="text-left text-ui-sm text-destructive/85">
             {localPreviewGrantQuery.error instanceof Error
               ? localPreviewGrantQuery.error.message
-              : "Could not create local file preview grant."}
+              : gt("Could not create local file preview grant.")}
           </p>
         </PanelStateMessage>
       );
@@ -1169,11 +1185,15 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
             <FilePreviewLoadingState />
           ) : fileQuery.error || fileQuery.data?.contents == null ? (
             <PanelStateMessage density="compact" fill="flex">
-              <p>Couldn’t load this preview</p>
+              <p>
+                <T>Couldn’t load this preview</T>
+              </p>
             </PanelStateMessage>
           ) : fileQuery.data.truncated ? (
             <PanelStateMessage density="compact" fill="flex">
-              <p>This file is too large to preview in the side panel.</p>
+              <p>
+                <T>This file is too large to preview in the side panel.</T>
+              </p>
             </PanelStateMessage>
           ) : (
             <DelimitedSpreadsheetPreview
@@ -1216,11 +1236,15 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
             <FilePreviewLoadingState />
           ) : fileQuery.error || !fileQuery.data ? (
             <PanelStateMessage density="compact" fill="flex">
-              <p>Couldn’t load this preview</p>
+              <p>
+                <T>Couldn’t load this preview</T>
+              </p>
             </PanelStateMessage>
           ) : fileQuery.data.truncated ? (
             <PanelStateMessage density="compact" fill="flex">
-              <p>This file is too large to preview in the side panel.</p>
+              <p>
+                <T>This file is too large to preview in the side panel.</T>
+              </p>
             </PanelStateMessage>
           ) : (
             <NotebookPreviewPanel
@@ -1335,11 +1359,15 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
             <FilePreviewLoadingState />
           ) : fileQuery.error || fileQuery.data?.contents == null ? (
             <PanelStateMessage density="compact" fill="flex">
-              <p>Unable to render preview</p>
+              <p>
+                <T>Unable to render preview</T>
+              </p>
             </PanelStateMessage>
           ) : fileQuery.data.truncated ? (
             <PanelStateMessage density="compact" fill="flex">
-              <p>This file is too large to preview in the side panel.</p>
+              <p>
+                <T>This file is too large to preview in the side panel.</T>
+              </p>
             </PanelStateMessage>
           ) : !shouldEmbedCodexHtml(fileQuery.data.contents.length) ? (
             <pre className="m-auto max-h-full w-[min(64rem,calc(100vw-4rem))] overflow-auto p-6 text-start font-mono text-ui-lg whitespace-pre-wrap">
@@ -1354,7 +1382,9 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
             />
           ) : htmlGrantQuery.isError || htmlAbsolutePath === null ? (
             <PanelStateMessage density="compact" fill="flex">
-              <p>Unable to render preview. You can still view the source.</p>
+              <p>
+                <T>Unable to render preview. You can still view the source.</T>
+              </p>
             </PanelStateMessage>
           ) : (
             <FilePreviewLoadingState />
@@ -1376,7 +1406,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
           contentsForCopy={null}
           onReload={handleFileReload}
           reloading={binaryPreviewReloading}
-          readOnlyReason="Media previews are read-only."
+          readOnlyReason={gt("Media previews are read-only.")}
         />
         <div className="min-h-0 flex-1">
           <LocalMediaPreview
@@ -1406,7 +1436,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
           contentsForCopy={null}
           onReload={handleFileReload}
           reloading={binaryPreviewReloading}
-          readOnlyReason="Archive files are read-only."
+          readOnlyReason={gt("Archive files are read-only.")}
         />
         <UnsupportedFilePreview
           key={binaryPreviewKey}
@@ -1451,7 +1481,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
                 ? "Saving..."
                 : editBufferDirty
                   ? "Unsaved changes"
-                  : "Saved"
+                  : m(msg("Saved"))
             : undefined
         }
         onSave={activeEditBuffer ? editor.save : undefined}
@@ -1464,16 +1494,18 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
           <AlertTitle>{activeEditBuffer.error}</AlertTitle>
           <AlertAction>
             <Button variant="ghost" size="sm" type="button" onClick={handleEditBufferReload}>
-              Reload from disk
+              <T>Reload from disk</T>
             </Button>
           </AlertAction>
         </Alert>
       ) : editBufferExternallyChanged ? (
         <Alert variant="warning" size="sm" className="shrink-0 rounded-none border-x-0 border-t-0">
-          <AlertTitle>This file changed on disk. Your unsaved edits are preserved.</AlertTitle>
+          <AlertTitle>
+            <T>This file changed on disk. Your unsaved edits are preserved.</T>
+          </AlertTitle>
           <AlertAction>
             <Button variant="ghost" size="sm" type="button" onClick={handleEditBufferReload}>
-              Reload from disk
+              <T>Reload from disk</T>
             </Button>
           </AlertAction>
         </Alert>
@@ -1487,18 +1519,20 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
           <AlertTitle>
             {fileReadCapacityError
               ? fileQuery.isFetching
-                ? "Refreshing file..."
-                : "File refresh delayed."
+                ? gt("Refreshing file...")
+                : gt("File refresh delayed.")
               : fileReadError instanceof Error
                 ? fileReadError.message
-                : "Could not refresh file."}
+                : gt("Could not refresh file.")}
           </AlertTitle>
         </Alert>
       ) : null}
       {changeGutterEnabled && workingTreeDiffQuery.data?.truncated === true ? (
         <DiffTruncationWarning className="rounded-none border-x-0 border-t-0">
-          Only part of this file&apos;s working-tree diff is available. Change markers may be
-          incomplete.
+          <T>
+            Only part of this file&apos;s working-tree diff is available. Change markers may be
+            incomplete.
+          </T>
         </DiffTruncationWarning>
       ) : null}
       {locatingOutOfRootFile ? (
@@ -1526,7 +1560,7 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
       ) : !hasFileContents && fileReadError ? (
         <PanelStateMessage density="compact" fill="flex" className="items-start justify-start p-3">
           <p className="text-left text-ui-sm text-destructive/85">
-            {fileReadError instanceof Error ? fileReadError.message : "Could not read file."}
+            {fileReadError instanceof Error ? fileReadError.message : gt("Could not read file.")}
           </p>
         </PanelStateMessage>
       ) : !hasFileContents ? (
@@ -1607,7 +1641,9 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
                           left: hoveredCommentLine.left,
                           height: hoveredCommentLine.height,
                         }}
-                        aria-label={`Comment on line ${hoveredCommentLine.lineNumber}`}
+                        aria-label={gt("Comment on line {lineNumber}", {
+                          lineNumber: hoveredCommentLine.lineNumber,
+                        })}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={(event) => {
                           event.preventDefault();
@@ -1621,7 +1657,9 @@ export function WorkspaceFilePreview(props: WorkspaceFilePreviewProps) {
                       <PlusIcon className="size-4" />
                     </span>
                   </TooltipTrigger>
-                  <TooltipPopup side="top">Comment</TooltipPopup>
+                  <TooltipPopup side="top">
+                    <T>Comment</T>
+                  </TooltipPopup>
                 </Tooltip>
               ) : null}
               {lineCommentingEnabled && activeCommentLine ? (

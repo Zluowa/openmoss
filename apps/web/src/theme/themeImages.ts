@@ -15,6 +15,9 @@ import {
   themeCssImageIds,
 } from "@moss/shared/themeCss";
 
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
 import { resolveWsHttpUrl } from "../lib/wsHttpUrl";
 
 /**
@@ -36,12 +39,18 @@ export interface UploadedThemeImage {
 }
 
 /** Store a picture the person picked; Moss keeps it at full quality under its content hash. */
-export async function uploadThemeImage(file: Blob, name = "图片"): Promise<UploadedThemeImage> {
-  if (file.size > THEME_IMAGE_MAX_BYTES) {
-    throw new Error(
-      `“${name}”超过 ${THEME_IMAGE_MAX_BYTES / 1024 / 1024} MB，主题图片最大 10 MB。`,
+export async function uploadThemeImage(
+  file: Blob,
+  name = m(msg("Image")),
+): Promise<UploadedThemeImage> {
+  const tooLarge = () =>
+    m(
+      msg('"{name}" is larger than {maxMb} MB, the most a theme picture can be.', {
+        name,
+        maxMb: THEME_IMAGE_MAX_BYTES / 1024 / 1024,
+      }),
     );
-  }
+  if (file.size > THEME_IMAGE_MAX_BYTES) throw new Error(tooLarge());
   const response = await fetch(resolveWsHttpUrl(THEME_IMAGE_UPLOAD_ROUTE_PATH), {
     method: "POST",
     credentials: "include",
@@ -52,14 +61,20 @@ export async function uploadThemeImage(file: Blob, name = "图片"): Promise<Upl
     // The server's reasons are written for agents; a person reads these.
     throw new Error(
       response.status === 413
-        ? `“${name}”超过 ${THEME_IMAGE_MAX_BYTES / 1024 / 1024} MB，主题图片最大 10 MB。`
+        ? tooLarge()
         : response.status === 400
-          ? `“${name}”不是 PNG、JPEG、WebP、GIF 或 AVIF 图片（按文件内容判断），不支持 SVG。`
-          : `“${name}”没有存好（${response.status}）。`,
+          ? m(
+              msg(
+                '"{name}" is not a PNG, JPEG, WebP, GIF or AVIF image (judged by its contents). SVG is not supported.',
+                { name },
+              ),
+            )
+          : m(msg('"{name}" could not be saved ({status}).', { name, status: response.status })),
     );
   }
   const uploaded = answer as UploadedThemeImage;
-  if (!uploaded || !isThemeImageId(uploaded.id)) throw new Error("Moss 返回的图片编号无效。");
+  if (!uploaded || !isThemeImageId(uploaded.id))
+    throw new Error(m(msg("Moss returned an invalid image id.")));
   return uploaded;
 }
 

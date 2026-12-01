@@ -7,6 +7,8 @@ import { memo, type ReactNode } from "react";
 
 import { MossLogo } from "../MossLogo";
 import { cn } from "~/lib/utils";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface CrossTaskOrigin {
   readonly sourceThreadId: ThreadId;
@@ -22,7 +24,9 @@ export interface CrossTaskOrigin {
 // handed it the task and where the result goes back to.
 function crossTaskOriginText(origin: CrossTaskOrigin): string {
   const groupName = origin.coordinatorGroupName?.trim();
-  return groupName ? `Sent by the ${groupName} coordinator` : "Sent by Moss from another thread";
+  return groupName
+    ? m(msg("Sent by the {groupName} coordinator", { groupName }))
+    : m(msg("Sent by Moss from another thread"));
 }
 
 function OriginContent({ text }: { readonly text: string }): ReactNode {
@@ -43,6 +47,8 @@ export const CrossTaskOriginLabel = memo(function CrossTaskOriginLabel({
   readonly origin: CrossTaskOrigin;
   readonly onOpenSourceThread?: (threadId: ThreadId) => void;
 }) {
+  const gt = useGT();
+
   const className = cn(
     "inline-flex max-w-full items-center gap-2 self-end rounded-control py-1",
     "font-system-ui text-ui font-normal text-muted-foreground/72",
@@ -56,7 +62,7 @@ export const CrossTaskOriginLabel = memo(function CrossTaskOriginLabel({
         type="button"
         className={className}
         data-cross-task-origin="true"
-        aria-label={origin.coordinatorGroupName ? "Open coordinator" : "Open source thread"}
+        aria-label={origin.coordinatorGroupName ? gt("Open coordinator") : gt("Open source thread")}
         onClick={() => onOpenSourceThread(origin.sourceThreadId)}
       >
         <OriginContent text={crossTaskOriginText(origin)} />

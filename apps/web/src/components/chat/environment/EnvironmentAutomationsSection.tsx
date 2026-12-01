@@ -17,6 +17,7 @@ import {
   EnvironmentRow,
   EnvironmentSectionLabel,
 } from "./EnvironmentRow";
+import { T } from "gt-react";
 
 export interface EnvironmentAutomationPanelItem {
   readonly definition: AutomationDefinition;
@@ -36,7 +37,9 @@ export function EnvironmentAutomationsSection({
 
   return (
     <div className="flex flex-col gap-0.5">
-      <EnvironmentSectionLabel>Automations</EnvironmentSectionLabel>
+      <EnvironmentSectionLabel>
+        <T>Automations</T>
+      </EnvironmentSectionLabel>
       {automations.map(({ definition }) => {
         const cadence = definition.enabled ? formatCadence(definition.schedule) : "Paused";
         const name = automationDisplayName(definition, locale);

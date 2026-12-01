@@ -19,6 +19,7 @@ import {
   type MossLoopLedgerRoleSummary,
   type MossLoopLedgerTaskSummary,
 } from "./mossLoopLedgerDashboardModel";
+import { useGT, T } from "gt-react";
 
 export {
   deriveMossLoopLedgerDashboardModel,
@@ -40,6 +41,8 @@ export type {
 } from "./mossLoopLedgerDashboardModel";
 
 export function MossLoopLedgerDashboard({ snapshot, className }: MossLoopLedgerDashboardProps) {
+  const gt = useGT();
+
   const model = useMemo(() => deriveMossLoopLedgerDashboardModel(snapshot), [snapshot]);
 
   return (
@@ -51,7 +54,9 @@ export function MossLoopLedgerDashboard({ snapshot, className }: MossLoopLedgerD
       <header className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-medium text-foreground">Loop Ledger</div>
+            <div className="font-medium text-foreground">
+              <T>Loop Ledger</T>
+            </div>
             <div className="mt-0.5 text-ui-sm text-muted-foreground">
               {snapshot.mission.branch} / {formatTime(snapshot.generatedAt)}
             </div>
@@ -84,36 +89,36 @@ export function MossLoopLedgerDashboard({ snapshot, className }: MossLoopLedgerD
         ))}
       </dl>
 
-      <DashboardSection title="Active Tasks" emptyLabel="No active tasks">
+      <DashboardSection title={gt("Active Tasks")} emptyLabel={gt("No active tasks")}>
         {model.activeTasks.map((task) => (
           <TaskRow key={task.taskId} task={task} />
         ))}
       </DashboardSection>
 
-      <DashboardSection title="Recent Reviews" emptyLabel="No recent reviews">
+      <DashboardSection title={gt("Recent Reviews")} emptyLabel={gt("No recent reviews")}>
         {model.recentReviews.map((review) => (
           <ReviewRow key={review.eventId} review={review} />
         ))}
       </DashboardSection>
 
-      <DashboardSection title="Evidence" emptyLabel="No evidence">
+      <DashboardSection title={gt("Evidence")} emptyLabel={gt("No evidence")}>
         <div className="grid grid-cols-3 gap-2 text-ui-sm" data-moss-ledger-evidence-counts="">
-          <CountPill label="Indexed" value={snapshot.evidence.indexedArtifacts} />
-          <CountPill label="Commands" value={snapshot.evidence.commandReferences} />
-          <CountPill label="Missing" value={snapshot.evidence.missingCompletedTaskEvidence} />
+          <CountPill label={gt("Indexed")} value={snapshot.evidence.indexedArtifacts} />
+          <CountPill label={gt("Commands")} value={snapshot.evidence.commandReferences} />
+          <CountPill label={gt("Missing")} value={snapshot.evidence.missingCompletedTaskEvidence} />
         </div>
         {model.evidenceRows.map((evidence) => (
           <EvidenceRow key={`${evidence.kind}:${evidence.label}`} evidence={evidence} />
         ))}
       </DashboardSection>
 
-      <DashboardSection title="Roles" emptyLabel="No role manifests">
+      <DashboardSection title={gt("Roles")} emptyLabel={gt("No role manifests")}>
         {model.roles.map((role) => (
           <RoleRow key={role.role} role={role} />
         ))}
       </DashboardSection>
 
-      <DashboardSection title="Release Gate" emptyLabel="No gate checks">
+      <DashboardSection title={gt("Release Gate")} emptyLabel={gt("No gate checks")}>
         <p className="text-ui-sm leading-5 text-muted-foreground">{model.statusSummary}</p>
         <ReleaseFreshnessSummary freshness={model.releaseFreshness} />
         <RefreshPlanSummary refreshPlan={model.refreshPlan} />
@@ -251,6 +256,8 @@ function ReleaseFreshnessSummary({
 }: {
   readonly freshness: MossLoopLedgerDashboardReleaseFreshnessModel | null;
 }) {
+  const gt = useGT();
+
   if (!freshness) {
     return (
       <div
@@ -258,7 +265,7 @@ function ReleaseFreshnessSummary({
         data-moss-ledger-release-freshness="missing"
         data-status="pending"
       >
-        Freshness evidence unavailable
+        <T>Freshness evidence unavailable</T>
       </div>
     );
   }
@@ -270,16 +277,21 @@ function ReleaseFreshnessSummary({
       data-status={freshness.status}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground">Artifact freshness</span>
+        <span className="font-medium text-foreground">
+          <T>Artifact freshness</T>
+        </span>
         <span className={cn("shrink-0", statusTextClassName(freshness.status))}>
           {freshness.statusLabel}
         </span>
       </div>
       <dl className="grid grid-cols-2 gap-2">
-        <FreshnessMetric label="Readiness" value={freshness.readinessLabel} />
-        <FreshnessMetric label="Issues" value={freshness.issueCountLabel} />
-        <FreshnessMetric label="Manifest gates" value={freshness.manifestGateCountLabel} />
-        <FreshnessMetric label="Latest gates" value={freshness.latestArtifactGateCountLabel} />
+        <FreshnessMetric label={gt("Readiness")} value={freshness.readinessLabel} />
+        <FreshnessMetric label={gt("Issues")} value={freshness.issueCountLabel} />
+        <FreshnessMetric label={gt("Manifest gates")} value={freshness.manifestGateCountLabel} />
+        <FreshnessMetric
+          label={gt("Latest gates")}
+          value={freshness.latestArtifactGateCountLabel}
+        />
       </dl>
       <div className="truncate text-muted-foreground">{freshness.artifactPathLabel}</div>
       <p className="leading-5 text-muted-foreground">{freshness.summary}</p>
@@ -292,6 +304,8 @@ function RefreshPlanSummary({
 }: {
   readonly refreshPlan: MossLoopLedgerDashboardRefreshPlanModel | null;
 }) {
+  const gt = useGT();
+
   if (!refreshPlan) {
     return (
       <div
@@ -299,7 +313,7 @@ function RefreshPlanSummary({
         data-moss-ledger-refresh-plan="missing"
         data-status="pending"
       >
-        Refresh plan evidence unavailable
+        <T>Refresh plan evidence unavailable</T>
       </div>
     );
   }
@@ -311,18 +325,23 @@ function RefreshPlanSummary({
       data-status={refreshPlan.status}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground">Refresh plan</span>
+        <span className="font-medium text-foreground">
+          <T>Refresh plan</T>
+        </span>
         <span className={cn("shrink-0", statusTextClassName(refreshPlan.status))}>
           {refreshPlan.statusLabel}
         </span>
       </div>
       <dl className="grid grid-cols-2 gap-2">
-        <FreshnessMetric label="Readiness" value={refreshPlan.readinessLabel} />
-        <FreshnessMetric label="Issues" value={refreshPlan.issueCountLabel} />
-        <FreshnessMetric label="Steps" value={refreshPlan.latestStepCountLabel} />
-        <FreshnessMetric label="Expected" value={refreshPlan.expectedStepCountLabel} />
-        <FreshnessMetric label="Artifact status" value={refreshPlan.latestArtifactStatusLabel} />
-        <FreshnessMetric label="Mode" value={refreshPlan.modeLabel} />
+        <FreshnessMetric label={gt("Readiness")} value={refreshPlan.readinessLabel} />
+        <FreshnessMetric label={gt("Issues")} value={refreshPlan.issueCountLabel} />
+        <FreshnessMetric label={gt("Steps")} value={refreshPlan.latestStepCountLabel} />
+        <FreshnessMetric label={gt("Expected")} value={refreshPlan.expectedStepCountLabel} />
+        <FreshnessMetric
+          label={gt("Artifact status")}
+          value={refreshPlan.latestArtifactStatusLabel}
+        />
+        <FreshnessMetric label={gt("Mode")} value={refreshPlan.modeLabel} />
       </dl>
       <div className="text-muted-foreground">{refreshPlan.writeFlagsLabel}</div>
       <div className="text-muted-foreground">{refreshPlan.refreshStateLabel}</div>

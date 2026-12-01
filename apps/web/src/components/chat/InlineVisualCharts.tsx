@@ -17,11 +17,14 @@ import {
   seriesColor,
   toneTextClassName,
 } from "./InlineVisualSurface";
+import { useGT } from "gt-react";
 
 type BarChartBlock = Extract<InlineVisualBlock, { type: "bar-chart" }>;
 type LineChartBlock = Extract<InlineVisualBlock, { type: "line-chart" }>;
 
 export function InlineVisualBarChart({ block }: { readonly block: BarChartBlock }) {
+  const gt = useGT();
+
   const items =
     block.sort === "value" ? block.items.toSorted((a, b) => b.value - a.value) : block.items;
   const compared = items.some((item) => item.baseline !== undefined);
@@ -46,11 +49,11 @@ export function InlineVisualBarChart({ block }: { readonly block: BarChartBlock 
           <span className="flex items-center gap-3 text-chat-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span aria-hidden className="h-1.5 w-3 rounded-full bg-[var(--chart-muted)]" />
-              {block.baselineLabel ?? "Before"}
+              {block.baselineLabel ?? gt("Before")}
             </span>
             <span className="flex items-center gap-1.5">
               <span aria-hidden className="h-2 w-3 rounded-full bg-[var(--chart-accent)]" />
-              {block.valueLabel ?? "After"}
+              {block.valueLabel ?? gt("After")}
             </span>
           </span>
         ) : null

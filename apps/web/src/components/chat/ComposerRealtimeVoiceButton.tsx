@@ -4,6 +4,8 @@
 
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function RealtimeVoiceBarsIcon({ busy }: { readonly busy: boolean }) {
   return (
@@ -33,10 +35,10 @@ export function ComposerRealtimeVoiceButton(props: {
 }) {
   const mode = props.mode ?? "start";
   const label = props.busy
-    ? "Starting voice chat"
+    ? m(msg("Starting voice chat"))
     : mode === "return"
-      ? "Open voice chat"
-      : "Start voice chat";
+      ? m(msg("Open voice chat"))
+      : m(msg("Start voice chat"));
   // The tooltip hangs on a wrapper so it also names the button while it is disabled
   // (walk 2026-11-24, V-1: hovering it showed nothing).
   return (

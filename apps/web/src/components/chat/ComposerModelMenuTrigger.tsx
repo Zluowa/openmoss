@@ -23,6 +23,7 @@ import {
   COMPOSER_PICKER_TRIGGER_TEXT_CLASS_NAME,
 } from "./composerPickerStyles";
 import { getProviderIconClassName } from "./ProviderModelPicker";
+import { useGT, T } from "gt-react";
 
 // Effort and context window ("High", "1M") share one muted tone after the model name.
 const TRIGGER_TRAIT_LABEL_CLASS_NAME = cn(
@@ -59,6 +60,8 @@ export function ComposerModelMenuTrigger(props: {
   freezesSizeWhileOpen?: boolean | undefined;
   shortcutLabel?: string | null | undefined;
 }) {
+  const gt = useGT();
+
   const freezesLabel = props.isMenuOpen && Boolean(props.freezesSizeWhileOpen);
   // Opening must not move the trigger at all: Base UI opens on mousedown and cancels the
   // open when the matching mouseup lands outside the trigger, so a resize under the cursor
@@ -92,7 +95,7 @@ export function ComposerModelMenuTrigger(props: {
         props.hideAccountName ? "gap-1 px-1.5" : "gap-1.5 px-2 sm:px-2.5",
         COMPOSER_PICKER_TRIGGER_TEXT_CLASS_NAME,
       )}
-      aria-label="Change model and reasoning"
+      aria-label={gt("Change model and reasoning")}
       data-moss-visible-model-reasoning-control="combined"
       {...(hiddenTriggerTitle.length > 0 ? { title: hiddenTriggerTitle } : {})}
     />
@@ -206,7 +209,9 @@ export function ComposerModelMenuTrigger(props: {
       {!props.isMenuOpen ? (
         <TooltipPopup side="top" sideOffset={6} variant="picker">
           <span className="inline-flex items-center gap-2 px-1 py-0.5">
-            <span>Change model</span>
+            <span>
+              <T>Change model</T>
+            </span>
             <ShortcutKbd shortcutLabel={props.shortcutLabel} className="h-4 min-w-4 text-ui-2xs" />
           </span>
         </TooltipPopup>

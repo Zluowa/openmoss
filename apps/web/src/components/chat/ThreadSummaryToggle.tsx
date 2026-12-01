@@ -2,6 +2,7 @@
 // Purpose: Exact Codex-style summary toolbar trigger and responsive overlay popover.
 // Layer: Chat shell presentation
 
+import { useGT } from "gt-react";
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef } from "react";
 
 import { cn } from "~/lib/utils";
@@ -86,10 +87,11 @@ export function ThreadSummaryToggle({
   onPopoverOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
+  const gt = useGT();
   const overlay = state.displayMode === "overlay";
   const isPopoverOpen = overlay && state.isPopoverOpen;
   const pressed = overlay ? state.isPopoverOpen : state.isPinned;
-  const label = overlay ? "切换摘要" : "切换置顶摘要";
+  const label = overlay ? gt("Toggle summary") : gt("Toggle pinned summary");
   useClearOpenStateOnUnmount(isPopoverOpen, onPopoverOpenChange);
 
   const handlePopoverOpenChange = useCallback<PopoverOpenChangeHandler>(

@@ -9,10 +9,12 @@
 
 import type { SVGProps } from "react";
 import { PinFilledIcon, PinIcon } from "./icons";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Accessible verb for a pin toggle: "Pin <target>" when unpinned, "Unpin <target>" when pinned. */
 export function pinActionLabel(target: string, pinned: boolean): string {
-  return `${pinned ? "Unpin" : "Pin"} ${target}`;
+  return `${pinned ? m(msg("Unpin")) : "Pin"} ${target}`;
 }
 
 // State-reflecting pin glyph: the solid fill-set pin once pinned, the outline pin

@@ -67,7 +67,7 @@ async function mount() {
   await router.load();
   await render(<RouterProvider router={router} />);
   await expect
-    .element(page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }))
+    .element(page.getByRole("navigation").getByRole("button", { name: "All", exact: true }))
     .toBeVisible();
 }
 
@@ -114,35 +114,33 @@ describe("Page recovery when the Canvas bundle cannot connect", () => {
     fixture.put(pageDocument());
     await mount();
     const titleMenu = async (entry: string) => {
-      await page.getByRole("button", { name: "页面菜单", exact: true }).click();
-      await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
+      await page.getByRole("button", { name: "Page menu", exact: true }).click();
+      await page.getByRole("menuitem", { name: "More actions", exact: true }).hover();
       await page.getByRole("menuitem", { name: entry, exact: true }).click();
     };
     await page
-      .getByRole("region", { name: "最近", exact: true })
+      .getByRole("region", { name: "Recent", exact: true })
       .getByRole("button", { name: "Research page", exact: true })
       .click();
     await expect.element(page.getByRole("alert")).toHaveTextContent(/页面编辑器尚未连接/);
     await page.screenshot({ path: "__screenshots__/qa-editor-unavailable.png" });
-    await titleMenu("编辑 Markdown 源码");
-    await page.getByRole("button", { name: "页面菜单", exact: true }).click();
-    await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
+    await titleMenu("Edit Markdown source");
+    await page.getByRole("button", { name: "Page menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: "More actions", exact: true }).hover();
     await expect
-      .element(page.getByRole("menuitem", { name: "返回文档编辑", exact: true }))
+      .element(page.getByRole("menuitem", { name: "Back to document editing", exact: true }))
       .toBeVisible();
     await userEvent.keyboard("{Escape}");
     await page.screenshot({ path: "__screenshots__/qa-editor-markdown-recovery.png" });
-    await titleMenu("置顶");
-    await page.getByRole("button", { name: "页面菜单", exact: true }).click();
-    await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
-    await expect
-      .element(page.getByRole("menuitem", { name: "取消置顶", exact: true }))
-      .toBeVisible();
+    await titleMenu("Pin");
+    await page.getByRole("button", { name: "Page menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: "More actions", exact: true }).hover();
+    await expect.element(page.getByRole("menuitem", { name: "Unpin", exact: true })).toBeVisible();
     await userEvent.keyboard("{Escape}");
     expect(fixture.mutate).toHaveBeenCalled();
-    await page.getByRole("button", { name: "全部", exact: true }).click();
+    await page.getByRole("button", { name: "All", exact: true }).click();
     await expect
-      .element(page.getByRole("textbox", { name: "页面标题", exact: true }))
+      .element(page.getByRole("textbox", { name: "Page title", exact: true }))
       .not.toBeInTheDocument();
   });
 });

@@ -19,6 +19,7 @@ import { normalizeHandle } from "./profileFormatting";
 import { PROFILE_AVATAR_COLORS } from "./useProfileAvatarColor";
 import { AvatarImageError, compressAvatarImage } from "./avatarImage";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { useGT, T } from "gt-react";
 
 // Inputs and footer buttons share one fixed height + radius so every control in
 // the dialog reads as the same size. The visible border keeps the fields legible
@@ -81,6 +82,8 @@ function EditProfileDialogContent({
   avatarImage,
   onSave,
 }: Omit<EditProfileDialogProps, "open">) {
+  const gt = useGT();
+
   const [draftName, setDraftName] = useState(name);
   const [draftHandle, setDraftHandle] = useState(handle.replace(/^@+/, ""));
   const [draftColor, setDraftColor] = useState(avatarColor);
@@ -99,7 +102,9 @@ function EditProfileDialogContent({
     try {
       setDraftImage(await compressAvatarImage(file));
     } catch (cause) {
-      setError(cause instanceof AvatarImageError ? cause.message : "Could not process that image.");
+      setError(
+        cause instanceof AvatarImageError ? cause.message : gt("Could not process that image."),
+      );
     } finally {
       setProcessing(false);
     }
@@ -117,7 +122,9 @@ function EditProfileDialogContent({
 
   return (
     <>
-      <DialogTitle className="px-4 pt-4 text-lg">Edit profile</DialogTitle>
+      <DialogTitle className="px-4 pt-4 text-lg">
+        <T>Edit profile</T>
+      </DialogTitle>
 
       <div className="flex flex-col gap-4 px-4 pt-3">
         {/* Avatar */}
@@ -133,7 +140,7 @@ function EditProfileDialogContent({
             <button
               type="button"
               onClick={() => setShowEditor((value) => !value)}
-              aria-label="Edit avatar"
+              aria-label={gt("Edit avatar")}
               className={cn(
                 "absolute bottom-0 end-0 flex size-7 items-center justify-center rounded-full",
                 "bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/60",
@@ -166,7 +173,11 @@ function EditProfileDialogContent({
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <CentralIcon name="add-image" className="size-4" />
-                  {processing ? "Processing…" : draftImage ? "Replace photo" : "Upload photo"}
+                  {processing
+                    ? gt("Processing…")
+                    : draftImage
+                      ? gt("Replace photo")
+                      : gt("Upload photo")}
                 </Button>
                 {draftImage && (
                   <Button
@@ -180,7 +191,7 @@ function EditProfileDialogContent({
                     }}
                   >
                     <CentralIcon name="trash-can-simple" className="size-4" />
-                    Remove
+                    <T>Remove</T>
                   </Button>
                 )}
               </div>
@@ -191,7 +202,7 @@ function EditProfileDialogContent({
                     key={color}
                     type="button"
                     onClick={() => setDraftColor(color)}
-                    aria-label={`Use ${color}`}
+                    aria-label={gt("Use {color}", { color })}
                     className={cn(
                       "size-5 rounded-full transition-transform hover:scale-110",
                       !draftImage &&
@@ -205,7 +216,7 @@ function EditProfileDialogContent({
 
               {draftImage && (
                 <p className="text-center text-ui leading-snug text-muted-foreground">
-                  Colors apply when no photo is set.
+                  <T>Colors apply when no photo is set.</T>
                 </p>
               )}
             </div>
@@ -216,16 +227,16 @@ function EditProfileDialogContent({
 
         {/* Fields */}
         <div className="divide-y divide-border/60 overflow-hidden rounded-card border border-border/60">
-          <Field label="Display name">
+          <Field label={gt("Display name")}>
             <InputGroup className={fieldControlClassName}>
               <InputGroupInput
                 value={draftName}
                 onChange={(event) => setDraftName(event.target.value)}
-                placeholder="Your name"
+                placeholder={gt("Your name")}
               />
             </InputGroup>
           </Field>
-          <Field label="Username">
+          <Field label={gt("Username")}>
             <InputGroup className={fieldControlClassName}>
               <InputGroupAddon>
                 <InputGroupText>@</InputGroupText>
@@ -246,7 +257,7 @@ function EditProfileDialogContent({
         <DialogClose
           render={<Button variant="ghost" size="default" className={dialogButtonClassName} />}
         >
-          Cancel
+          <T>Cancel</T>
         </DialogClose>
         <Button
           variant="default"
@@ -255,7 +266,7 @@ function EditProfileDialogContent({
           onClick={handleSave}
           disabled={processing}
         >
-          Save
+          <T>Save</T>
         </Button>
       </div>
     </>

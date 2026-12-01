@@ -1,211 +1,136 @@
 // FILE: pageGuestCopy.ts
-// Purpose: The words of the shared-page guest view in Chinese and English.
+// Purpose: The words of the shared-page guest view, in the guest window's language.
 // Layer: Guest page (page links and sites)
-// Why: Guests may not read Chinese; the page follows the browser's language like the thread
-//      guest page does. Kept here rather than in the app catalog because only this page uses it.
+// Why: Guests may not read the owner's language; the page follows the browser's language like
+//      the thread guest page does.
 
 import type { PageGuestErrorReason, PageShareRole } from "@moss/contracts";
 
 import type { MossLocaleCode } from "~/uiLocale";
+import { msg } from "gt-react";
+import { m, translateMessage } from "~/i18n/catalog";
 
-const zh = {
-  loading: "正在打开…",
-  notLink: "这不是一个有效的分享链接",
-  notLinkDetail: "请向分享给你的人要一个新链接。",
-  offline: "分享这个页面的人暂时不在线",
-  network: "网络连接有问题",
-  networkDetail: "请检查网络后重试。",
-  retry: "重试",
-  untitled: "未命名页面",
-  role: { view: "仅可查看", comment: "可以评论", edit: "可以评论" } satisfies Record<
-    PageShareRole,
-    string
-  >,
-  site: "站点",
-  pages: "页面",
-  comments: "评论",
-  closeComments: "收起评论",
-  noComments: "还没有评论。",
-  textComments: "文字评论",
-  wholePageComments: "整页评论",
-  commentOnWords: "评论",
-  replyPlaceholder: "回复",
-  resolvedCount: (n: number) => `另有 ${n} 条已解决`,
-  tabs: "标签页",
-  untitledTab: "未命名标签页",
-  moss: "Moss",
-  cancel: "取消",
-  yourName: "你的名字",
-  commentPlaceholder: "写下评论",
-  send: "发送",
-  sending: "正在发送…",
-  commentFailed: "评论没有发出去，请重试。",
-  owner: "所有者",
-  updated: "更新于",
-  editNote: "你有编辑权限。网页端暂时只能评论，正文请在 Moss 中修改。",
-  editor: {
-    title: "编辑正文",
-    open: "编辑正文",
-    role: "可以编辑",
-    text: "页面正文",
-    opening: "正在读取最新的已发布正文…",
-    editing: "可编辑段落。完成后点击保存。",
-    saving: "正在保存…",
-    saved: "正文已保存。",
-    conflict: "页面已有变更。本地草稿仍在，请复制需要保留的文字后重新打开。",
-    unavailable: "当前无法确认编辑权限。已输入的草稿仍保留在这里。",
-    unsupported: "这个页面暂不支持访客编辑。",
-    uncertain: "无法确认保存结果。草稿仍在，可以重查回执或重新打开页面核对。",
-    limit: "这次修改过大，请分次保存。",
-    save: "保存修改",
-    retryReceipt: "重新确认保存结果",
-    close: "关闭编辑",
-    discard: "放弃本地草稿",
-    keep: "保留草稿",
-    leave: "离开会丢失未保存的草稿。确定离开？",
-  },
-  appPlaceholder: "这是一个应用页",
-  appPlaceholderDetail: "这个分享暂不提供应用预览。",
-  openPreview: "打开只读预览",
-  reopenPreview: "重新打开预览",
-  closePreview: "关闭预览",
-  previewLimit: "预览不保存数据，5 分钟后失效。",
-  image: "图片",
-  present: "演示",
-  slideCount: "{count} 张幻灯片",
-  imageNotShared: "此媒体暂不提供预览",
-  errors: {
-    "invite-only": "只有受邀者可以打开这个页面",
-    unavailable: "这个链接已失效",
-    unpublished: "这个站点尚未发布",
-    forbidden: "这个链接无法打开该内容",
-    invalid: "请求无效",
-    "rate-limited": "操作太频繁，请稍后再试",
-  } satisfies Record<PageGuestErrorReason, string>,
-  errorDetails: {
-    forbidden: "链接可能不完整，请重新复制完整链接。",
-    invalid: "请刷新页面后重试。",
-    "rate-limited": "请稍等几分钟。",
-  } satisfies Partial<Record<PageGuestErrorReason, string>>,
-  request: {
-    title: "申请访问",
-    name: "你的名字",
-    contact: "联系方式（选填）",
-    note: "想对所有者说的话（选填）",
-    role: "需要的权限",
-    submit: "发送申请",
-    sending: "正在发送…",
-    pending: "已发送申请",
-    pendingDetail: "批准后页面会自动打开，也可以稍后用同一个链接回来。",
-    rejected: "所有者没有批准这次申请",
-    failed: "申请没有发出去，请重试。",
-  },
-  roleOptions: { view: "查看", comment: "评论" },
-  brand: "用 Moss 分享",
-} as const;
+function buildCopy(locale: MossLocaleCode) {
+  const t = (message: string) => m(message, { $locale: locale });
+  return {
+    loading: t(msg("Opening…")),
+    notLink: t(msg("This is not a valid share link")),
+    notLinkDetail: t(msg("Ask the person who shared it for a new link.")),
+    offline: t(msg("The person sharing this page is offline")),
+    network: t(msg("Connection problem")),
+    networkDetail: t(msg("Check your network and try again.")),
+    retry: t(msg("Try again")),
+    untitled: t(msg("Untitled page")),
+    role: {
+      view: t(msg("View only")),
+      comment: t(msg("Can comment")),
+      edit: t(msg("Can comment")),
+    } satisfies Record<PageShareRole, string>,
+    site: t(msg("Site")),
+    pages: t(msg("Pages")),
+    comments: t(msg("Comments")),
+    closeComments: t(msg("Hide comments")),
+    noComments: t(msg("No comments yet.")),
+    textComments: t(msg("Comments on text")),
+    wholePageComments: t(msg("On the whole page")),
+    commentOnWords: t(msg("Comment")),
+    replyPlaceholder: t(msg("Reply")),
+    resolvedCount: (count: number) => m(msg("{count} more resolved", { $locale: locale, count })),
+    tabs: t(msg("Tabs")),
+    untitledTab: t(msg("Untitled tab")),
+    moss: "Moss",
+    cancel: t(msg("Cancel")),
+    yourName: t(msg("Your name")),
+    commentPlaceholder: t(msg("Write a comment")),
+    send: t(msg("Send")),
+    sending: t(msg("Sending…")),
+    commentFailed: t(msg("The comment was not sent. Try again.")),
+    owner: t(msg("Owner")),
+    updated: t(msg("Updated")),
+    editNote: t(
+      msg("You can edit, but on the web you can only comment for now. Edit the text in Moss."),
+    ),
+    editor: {
+      title: t(msg("Edit page")),
+      open: t(msg("Edit page")),
+      role: t(msg("Can edit")),
+      text: t(msg("Page text")),
+      opening: t(msg("Opening the latest published text…")),
+      editing: t(msg("Edit the paragraphs, then save your changes.")),
+      saving: t(msg("Saving…")),
+      saved: t(msg("Page changes saved.")),
+      conflict: t(
+        msg(
+          "The page changed. Your draft is still here. Copy any text you want to keep before reopening.",
+        ),
+      ),
+      unavailable: t(msg("Editing access could not be confirmed. Your local draft has been kept.")),
+      unsupported: t(msg("This page does not support guest editing yet.")),
+      uncertain: t(
+        msg(
+          "The save could not be confirmed. Your draft is still here. Check the receipt or reopen the page to review it.",
+        ),
+      ),
+      limit: t(msg("This edit is too large. Save it in smaller pieces.")),
+      save: t(msg("Save changes")),
+      retryReceipt: t(msg("Check save receipt")),
+      close: t(msg("Close editor")),
+      discard: t(msg("Discard local draft")),
+      keep: t(msg("Keep draft")),
+      leave: t(msg("Leaving will discard your unsaved draft. Leave this page?")),
+    },
+    appPlaceholder: t(msg("This is an app page")),
+    appPlaceholderDetail: t(msg("This share does not currently offer an app preview.")),
+    openPreview: t(msg("Open read-only preview")),
+    reopenPreview: t(msg("Reopen preview")),
+    closePreview: t(msg("Close preview")),
+    previewLimit: t(msg("The preview saves no data and expires after 5 minutes.")),
+    image: t(msg("Image")),
+    present: t(msg("Present")),
+    /** A template: the deck view puts the number in place of `{count}`. */
+    slideCount: translateMessage(locale, msg("{count} slides")),
+    imageNotShared: t(msg("A preview is not available for this media")),
+    errors: {
+      "invite-only": t(msg("Only invited people can open this page")),
+      unavailable: t(msg("This link no longer works")),
+      unpublished: t(msg("This site is not published")),
+      forbidden: t(msg("This link cannot open that")),
+      invalid: t(msg("The request was not valid")),
+      "rate-limited": t(msg("Too many requests")),
+    } satisfies Record<PageGuestErrorReason, string>,
+    errorDetails: {
+      forbidden: t(msg("The link may be incomplete. Copy the whole link again.")),
+      invalid: t(msg("Reload the page and try again.")),
+      "rate-limited": t(msg("Wait a few minutes.")),
+    } satisfies Partial<Record<PageGuestErrorReason, string>>,
+    request: {
+      title: t(msg("Ask for access")),
+      name: t(msg("Your name")),
+      contact: t(msg("How to reach you (optional)")),
+      note: t(msg("A note to the owner (optional)")),
+      role: t(msg("Access you need")),
+      submit: t(msg("Send request")),
+      sending: t(msg("Sending…")),
+      pending: t(msg("Request sent")),
+      pendingDetail: t(
+        msg("The page opens once approved; you can also come back with the same link."),
+      ),
+      rejected: t(msg("The owner did not approve this request")),
+      failed: t(msg("The request was not sent. Try again.")),
+    },
+    roleOptions: {
+      view: m(msg("View", { $context: "access level", $locale: locale })),
+      comment: t(msg("Comment")),
+    },
+    brand: t(msg("Shared with Moss")),
+  };
+}
 
-type Copy = {
-  readonly [K in keyof typeof zh]: (typeof zh)[K] extends string
-    ? string
-    : (typeof zh)[K] extends (...args: infer A) => string
-      ? (...args: A) => string
-      : { readonly [P in keyof (typeof zh)[K]]: string };
+export type PageGuestCopy = ReturnType<typeof buildCopy>;
+
+let built: { locale: MossLocaleCode; copy: PageGuestCopy } | null = null;
+
+export const pageGuestCopy = (locale: MossLocaleCode): PageGuestCopy => {
+  if (built?.locale !== locale) built = { locale, copy: buildCopy(locale) };
+  return built.copy;
 };
-
-const en: Copy = {
-  loading: "Opening…",
-  notLink: "This is not a valid share link",
-  notLinkDetail: "Ask the person who shared it for a new link.",
-  offline: "The person sharing this page is offline",
-  network: "Connection problem",
-  networkDetail: "Check your network and try again.",
-  retry: "Try again",
-  untitled: "Untitled page",
-  role: { view: "View only", comment: "Can comment", edit: "Can comment" },
-  site: "Site",
-  pages: "Pages",
-  comments: "Comments",
-  closeComments: "Hide comments",
-  noComments: "No comments yet.",
-  textComments: "Comments on text",
-  wholePageComments: "On the whole page",
-  commentOnWords: "Comment",
-  replyPlaceholder: "Reply",
-  resolvedCount: (n: number) => `${n} more resolved`,
-  tabs: "Tabs",
-  untitledTab: "Untitled tab",
-  moss: "Moss",
-  cancel: "Cancel",
-  yourName: "Your name",
-  commentPlaceholder: "Write a comment",
-  send: "Send",
-  sending: "Sending…",
-  commentFailed: "The comment was not sent. Try again.",
-  owner: "Owner",
-  updated: "Updated",
-  editNote: "You can edit, but on the web you can only comment for now. Edit the text in Moss.",
-  editor: {
-    title: "Edit page",
-    open: "Edit page",
-    role: "Can edit",
-    text: "Page text",
-    opening: "Opening the latest published text…",
-    editing: "Edit the paragraphs, then save your changes.",
-    saving: "Saving…",
-    saved: "Page changes saved.",
-    conflict:
-      "The page changed. Your draft is still here. Copy any text you want to keep before reopening.",
-    unavailable: "Editing access could not be confirmed. Your local draft has been kept.",
-    unsupported: "This page does not support guest editing yet.",
-    uncertain:
-      "The save could not be confirmed. Your draft is still here. Check the receipt or reopen the page to review it.",
-    limit: "This edit is too large. Save it in smaller pieces.",
-    save: "Save changes",
-    retryReceipt: "Check save receipt",
-    close: "Close editor",
-    discard: "Discard local draft",
-    keep: "Keep draft",
-    leave: "Leaving will discard your unsaved draft. Leave this page?",
-  },
-  appPlaceholder: "This is an app page",
-  appPlaceholderDetail: "This share does not currently offer an app preview.",
-  openPreview: "Open read-only preview",
-  reopenPreview: "Reopen preview",
-  closePreview: "Close preview",
-  previewLimit: "The preview saves no data and expires after 5 minutes.",
-  image: "Image",
-  present: "Present",
-  slideCount: "{count} slides",
-  imageNotShared: "A preview is not available for this media",
-  errors: {
-    "invite-only": "Only invited people can open this page",
-    unavailable: "This link no longer works",
-    unpublished: "This site is not published",
-    forbidden: "This link cannot open that",
-    invalid: "The request was not valid",
-    "rate-limited": "Too many requests",
-  },
-  errorDetails: {
-    forbidden: "The link may be incomplete. Copy the whole link again.",
-    invalid: "Reload the page and try again.",
-    "rate-limited": "Wait a few minutes.",
-  },
-  request: {
-    title: "Ask for access",
-    name: "Your name",
-    contact: "How to reach you (optional)",
-    note: "A note to the owner (optional)",
-    role: "Access you need",
-    submit: "Send request",
-    sending: "Sending…",
-    pending: "Request sent",
-    pendingDetail: "The page opens once approved; you can also come back with the same link.",
-    rejected: "The owner did not approve this request",
-    failed: "The request was not sent. Try again.",
-  },
-  roleOptions: { view: "View", comment: "Comment" },
-  brand: "Shared with Moss",
-};
-
-export type PageGuestCopy = Copy;
-export const pageGuestCopy = (locale: MossLocaleCode): Copy => (locale === "zh-CN" ? zh : en);

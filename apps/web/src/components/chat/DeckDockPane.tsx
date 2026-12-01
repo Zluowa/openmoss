@@ -19,6 +19,7 @@ import { SpaceTypedItemView } from "../spaceTypes/SpaceTypedItemView";
 import { pageTypesQueryKeys } from "../spaceTypes/spaceItemTypes";
 import { openDeckInSidePanel } from "./ChatArtifactCards";
 import { PanelStateMessage } from "./PanelStateMessage";
+import { T } from "gt-react";
 
 /** Calls `listener` with each deck the agent records in this conversation, live only. */
 function useThreadDeckEvents(threadId: string, listener: (deck: SlidesDeckArtifact) => void) {
@@ -75,7 +76,12 @@ export function DeckDockPane(props: {
     suspend: async () => true,
   });
 
-  if (boundary.transitioning) return <PanelStateMessage>正在切换账号…</PanelStateMessage>;
+  if (boundary.transitioning)
+    return (
+      <PanelStateMessage>
+        <T>Switching account…</T>
+      </PanelStateMessage>
+    );
   if (!runtime.loaded) {
     // Unloaded while out of sight; it loads again when shown.
     return (

@@ -29,6 +29,7 @@ import {
   type CanvasGroup,
   type CanvasRect,
 } from "./galleryModel";
+import { useGT, T } from "gt-react";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 3;
@@ -46,6 +47,8 @@ export function GalleryCanvas(props: {
   container: string;
   groups: readonly CanvasGroup[];
 }) {
+  const gt = useGT();
+
   const gallery = useGallery();
   const aspects = useGalleryAspects((state) => state.aspects);
   const positions = useGalleryLocalStore((state) => state.positions[props.container]);
@@ -245,7 +248,12 @@ export function GalleryCanvas(props: {
         </div>
       </div>
       <div className="absolute right-4 bottom-4 flex items-center gap-1 rounded-popover border border-border bg-popover p-1 shadow-xl">
-        <Button size="icon-sm" variant="ghost" aria-label="缩小" onClick={() => zoomAt(1 / 1.25)}>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={gt("Zoom out")}
+          onClick={() => zoomAt(1 / 1.25)}
+        >
           <ZoomOutIcon />
         </Button>
         <span
@@ -254,15 +262,20 @@ export function GalleryCanvas(props: {
         >
           {Math.round(current.scale * 100)}%
         </span>
-        <Button size="icon-sm" variant="ghost" aria-label="放大" onClick={() => zoomAt(1.25)}>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={gt("Zoom in")}
+          onClick={() => zoomAt(1.25)}
+        >
           <ZoomInIcon />
         </Button>
         <Button size="sm" variant="ghost" onClick={fit}>
-          适应画面
+          <T>Fit to view</T>
         </Button>
         {positions && Object.keys(positions).length > 0 ? (
           <Button size="sm" variant="ghost" onClick={() => resetCanvas(props.container)}>
-            重新排列
+            <T>Rearrange</T>
           </Button>
         ) : null}
       </div>
@@ -277,6 +290,8 @@ function CanvasItem(props: {
   onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onOpen: () => void;
 }) {
+  const gt = useGT();
+
   const gallery = useGallery();
   const { item, rect } = props;
   const kind = galleryClassOf(item);
@@ -288,7 +303,7 @@ function CanvasItem(props: {
     <div
       role="button"
       tabIndex={0}
-      aria-label={kind === "image" ? `图片 ${title}` : title}
+      aria-label={kind === "image" ? gt("Image {title}", { title }) : title}
       data-canvas-item={item.key}
       className={cn(
         "absolute cursor-default overflow-hidden rounded-inline outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-info",

@@ -24,8 +24,7 @@ export interface MossWhatsNewDialogProps {
 }
 
 export function MossWhatsNewDialog({ open, onOpenChange, releases }: MossWhatsNewDialogProps) {
-  const { locale, t } = useTranslation();
-  const zh = locale === "zh-CN";
+  const { t } = useTranslation();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -42,7 +41,7 @@ export function MossWhatsNewDialog({ open, onOpenChange, releases }: MossWhatsNe
           ) : (
             <div className="flex flex-col gap-5">
               {releases.map((release) => (
-                <MossWhatsNewReleaseSection key={release.version} release={release} zh={zh} />
+                <MossWhatsNewReleaseSection key={release.version} release={release} />
               ))}
             </div>
           )}
@@ -52,22 +51,16 @@ export function MossWhatsNewDialog({ open, onOpenChange, releases }: MossWhatsNe
   );
 }
 
-function MossWhatsNewReleaseSection({
-  release,
-  zh,
-}: {
-  readonly release: MossRelease;
-  readonly zh: boolean;
-}) {
+function MossWhatsNewReleaseSection({ release }: { readonly release: MossRelease }) {
   return (
     <section
       className="flex flex-col gap-3 border-b border-[color:var(--color-border)] pb-5 last:border-0 last:pb-0"
       data-whats-new-release={release.version}
     >
       <h3 className="flex items-center gap-2">
-        <MossReleaseHeading release={release} zh={zh} />
+        <MossReleaseHeading release={release} />
       </h3>
-      <MossReleaseNotes release={release} zh={zh} />
+      <MossReleaseNotes release={release} />
     </section>
   );
 }

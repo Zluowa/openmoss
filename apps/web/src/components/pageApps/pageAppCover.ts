@@ -10,6 +10,8 @@ import {
   PAGE_APP_THUMBNAIL_WIDTH,
 } from "@moss/shared/pageAppFrameRuntime";
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { pageAppsClient } from "./pageAppsClient";
 
 const JPEG_QUALITIES = [0.86, 0.78, 0.68, 0.56, 0.44] as const;
@@ -29,7 +31,7 @@ function loadCoverImage(sourceUrl: string): Promise<HTMLImageElement> {
       img.crossOrigin = "anonymous";
     }
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("无法加载封面"));
+    img.onerror = () => reject(new Error(m(msg("Couldn’t load the cover"))));
     img.src = sourceUrl;
   });
 }
@@ -44,7 +46,7 @@ export async function encodeImageToPageAppThumbnail(sourceUrl: string): Promise<
   canvas.height = PAGE_APP_THUMBNAIL_HEIGHT;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    throw new Error("无法处理封面");
+    throw new Error(m(msg("Couldn’t process the cover")));
   }
 
   const surfaceBg =

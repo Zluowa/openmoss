@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
+import { T } from "gt-react";
 
 export function ConfirmDialogHost() {
   useEffect(() => registerConfirmHost(), []);
@@ -42,9 +43,11 @@ export function ConfirmDialogHost() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => settleConfirm(false)}>
-            取消
+            <T>Cancel</T>
           </Button>
-          <Button onClick={() => settleConfirm(true)}>确定</Button>
+          <Button onClick={() => settleConfirm(true)}>
+            <T>OK</T>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
     </AlertDialog>

@@ -2,6 +2,8 @@ import type * as React from "react";
 
 import { splitShortcutLabel } from "~/keybindings";
 import { cn, isMacNavigatorPlatform } from "~/lib/utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
@@ -86,7 +88,7 @@ function ButtonKeycap({ children }: { children: string }) {
 
 /** The "submit this dialog" chord, spelled for the host platform. */
 export function getSubmitShortcutKeyShortcuts(): string {
-  return isMacNavigatorPlatform() ? "Meta+Enter" : "Control+Enter";
+  return isMacNavigatorPlatform() ? m(msg("Meta+Enter")) : m(msg("Control+Enter"));
 }
 
 function SubmitShortcutKbd({ className }: { className?: string }) {

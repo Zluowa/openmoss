@@ -9,6 +9,8 @@ import { toastManager } from "../components/ui/toast";
 import { useStore } from "../store";
 import { getThreadFromState } from "../threadDerivation";
 import { formatWorktreePathForDisplay } from "../worktreeCleanup";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type ArchiveWorktreeCleanupOutcome = "removed" | "kept" | "skipped";
 
@@ -53,15 +55,22 @@ export async function releaseOrphanedWorktreeAfterArchive(input: {
     });
     toastManager.add({
       type: "info",
-      title: "Worktree kept",
-      description: `${displayName} could not be removed safely. Check its task, Git status, or connection.`,
+      title: m(msg("Worktree kept")),
+      description: m(
+        msg(
+          "{displayName} could not be removed safely. Check its task, Git status, or connection.",
+          { displayName },
+        ),
+      ),
     });
     return "kept";
   }
   toastManager.add({
     type: "success",
-    title: "Worktree removed",
-    description: `${displayName} was deleted. Its branch remains available for recovery.`,
+    title: m(msg("Worktree removed")),
+    description: m(
+      msg("{displayName} was deleted. Its branch remains available for recovery.", { displayName }),
+    ),
   });
   return "removed";
 }

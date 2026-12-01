@@ -55,6 +55,8 @@ import {
 } from "../theme/theme.logic";
 import { inspectThemeCss } from "../theme/themeCss";
 import { missingThemeImageIds, uploadThemeImage } from "../theme/themeImages";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ThemePackEditorProps = {
   isActive?: boolean;
@@ -64,12 +66,14 @@ type ThemePackEditorProps = {
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const WINDOW_MATERIAL_OPTIONS = [
-  { value: "solid", label: "Solid" },
-  { value: "translucent", label: "Translucent" },
+  { value: "solid", label: m(msg("Solid")) },
+  { value: "translucent", label: m(msg("Translucent")) },
 ] as const;
 const COLOR_PICKER_COMMIT_DELAY_MS = 220;
 
 export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEditorProps) {
+  const gt = useGT();
+
   const {
     darkTheme,
     lightTheme,
@@ -110,7 +114,7 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
   }, [variant, locale]);
   const codeThemeLabel = resolveCodeThemeLabel(pack.codeThemeId, locale);
   const isPristine = isDefaultThemePack(variant);
-  const titleLabel = variant === "dark" ? "Dark theme" : "Light theme";
+  const titleLabel = variant === "dark" ? m(msg("Dark theme")) : m(msg("Light theme"));
 
   const handleCopy = async () => {
     try {
@@ -120,17 +124,19 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
       );
       toastManager.add({
         type: "success",
-        title: "Theme copied",
+        title: gt("Theme copied"),
         description:
           pictures.length > 0
-            ? "Pictures added on this computer stay on this computer: the copy keeps their references, and on another computer they do not show."
-            : `Copied the ${variant} theme share string.`,
+            ? gt(
+                "Pictures added on this computer stay on this computer: the copy keeps their references, and on another computer they do not show.",
+              )
+            : gt("Copied the {variant} theme share string.", { variant }),
       });
     } catch {
       toastManager.add({
         type: "error",
-        title: "Copy failed",
-        description: "Unable to copy the theme share string.",
+        title: gt("Copy failed"),
+        description: gt("Unable to copy the theme share string."),
       });
     }
   };
@@ -147,14 +153,14 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
           <h3 className="text-ui-lg font-medium text-foreground">{titleLabel}</h3>
           {!isPristine ? (
             <Button size="xs" variant="ghost" onClick={() => resetThemeVariant(variant)}>
-              Reset
+              <T>Reset</T>
             </Button>
           ) : null}
         </div>
         <div className="flex items-center gap-1">
           <ImportThemeDialog variant={variant} onImport={handleImport} />
           <Button size="xs" variant="ghost" onClick={() => void handleCopy()}>
-            Copy
+            <T>Copy</T>
           </Button>
           <Select
             value={pack.codeThemeId}
@@ -166,7 +172,7 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
             <SelectTrigger
               size="sm"
               className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "ml-1 min-w-52 gap-2")}
-              aria-label={`${titleLabel} code theme`}
+              aria-label={gt("{titleLabel} code theme", { titleLabel })}
             >
               <SelectValue className="flex-1 text-left">
                 <CodeThemeSelectOption label={codeThemeLabel} theme={theme} />
@@ -210,16 +216,16 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
               color: "var(--color-text-accent)",
             }}
           >
-            Accent preview
+            <T>Accent preview</T>
           </span>
         </div>
       </div>
 
       <div className={SETTINGS_STACKED_ROWS_DIVIDER_CLASS_NAME}>
-        <ThemeRow label="Accent">
+        <ThemeRow label={gt("Accent")}>
           <ColorPill
             color={theme.accent}
-            ariaLabel={`${titleLabel} accent color`}
+            ariaLabel={gt("{titleLabel} accent color", { titleLabel })}
             onChange={(next) => updateThemePack(variant, { accent: next })}
             onReset={
               theme.accent !== defaultTheme.accent
@@ -232,10 +238,10 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
           />
         </ThemeRow>
 
-        <ThemeRow label="Background">
+        <ThemeRow label={gt("Background")}>
           <ColorPill
             color={theme.surface}
-            ariaLabel={`${titleLabel} background color`}
+            ariaLabel={gt("{titleLabel} background color", { titleLabel })}
             onChange={(next) => updateThemePack(variant, { surface: next })}
             onReset={
               theme.surface !== defaultTheme.surface
@@ -248,10 +254,10 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
           />
         </ThemeRow>
 
-        <ThemeRow label="Sidebar">
+        <ThemeRow label={gt("Sidebar")}>
           <ColorPill
             color={theme.sidebar ?? theme.surface}
-            ariaLabel={`${titleLabel} sidebar color`}
+            ariaLabel={gt("{titleLabel} sidebar color", { titleLabel })}
             onChange={(next) => updateThemePack(variant, { sidebar: next })}
             onReset={
               theme.sidebar !== defaultTheme.sidebar
@@ -264,10 +270,10 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
           />
         </ThemeRow>
 
-        <ThemeRow label="Foreground">
+        <ThemeRow label={gt("Foreground")}>
           <ColorPill
             color={theme.ink}
-            ariaLabel={`${titleLabel} foreground color`}
+            ariaLabel={gt("{titleLabel} foreground color", { titleLabel })}
             onChange={(next) => updateThemePack(variant, { ink: next })}
             onReset={
               theme.ink !== defaultTheme.ink
@@ -281,11 +287,11 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
         </ThemeRow>
 
         {/* The one UI font control: empty follows the system font, a name uses that font. */}
-        <ThemeRow label="UI font">
+        <ThemeRow label={gt("UI font")}>
           <FontInput
             value={systemUiFont ? "" : displayFontFamily(theme.fonts.ui ?? "")}
-            placeholder="System default"
-            ariaLabel={`${titleLabel} UI font`}
+            placeholder={gt("System default")}
+            ariaLabel={gt("{titleLabel} UI font", { titleLabel })}
             onChange={(next) => {
               const font = next.trim();
               updateThemeFonts(variant, { ui: font.length > 0 ? next : null });
@@ -294,12 +300,12 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
           />
         </ThemeRow>
 
-        <ThemeRow label="Code font">
+        <ThemeRow label={gt("Code font")}>
           <div className="flex flex-col items-end gap-1">
             <FontInput
               value={displayFontFamily(theme.fonts.code ?? "")}
-              placeholder="JetBrains Mono"
-              ariaLabel={`${titleLabel} code font`}
+              placeholder={gt("JetBrains Mono")}
+              ariaLabel={gt("{titleLabel} code font", { titleLabel })}
               mono
               onChange={(next) =>
                 updateThemeFonts(variant, { code: next.length > 0 ? next : null })
@@ -309,13 +315,13 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
         </ThemeRow>
 
         <div>
-          <ThemeRow label="Window">
+          <ThemeRow label={gt("Window")}>
             <SettingsSegmentedControl
               value={theme.opaqueWindows ? "solid" : "translucent"}
               onValueChange={(value) =>
                 updateThemePack(variant, { opaqueWindows: value === "solid" })
               }
-              ariaLabel={`${titleLabel} window material`}
+              ariaLabel={gt("{titleLabel} window material", { titleLabel })}
               options={WINDOW_MATERIAL_OPTIONS}
             />
           </ThemeRow>
@@ -326,50 +332,50 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
                 "border-t border-[color:var(--color-border)]",
               )}
             >
-              <ThemeRow label="Sidebar only">
+              <ThemeRow label={gt("Sidebar only")}>
                 <Switch
                   checked={translucency.sidebarOnly}
                   onCheckedChange={(checked) =>
                     setWindowTranslucency(variant, { sidebarOnly: checked })
                   }
-                  aria-label={`${titleLabel} translucent sidebar only`}
+                  aria-label={gt("{titleLabel} translucent sidebar only", { titleLabel })}
                 />
               </ThemeRow>
-              <ThemeRow label="Opacity">
+              <ThemeRow label={gt("Opacity")}>
                 <ThemeSlider
                   value={translucency.opacity}
                   min={WINDOW_TRANSLUCENCY_OPACITY_MIN}
                   max={100}
                   suffix="%"
                   onChange={(next) => setWindowTranslucency(variant, { opacity: next })}
-                  ariaLabel={`${titleLabel} translucency opacity`}
+                  ariaLabel={gt("{titleLabel} translucency opacity", { titleLabel })}
                 />
               </ThemeRow>
-              <ThemeRow label="Blur">
+              <ThemeRow label={gt("Blur")}>
                 {translucency.blur !== null ? (
                   <Button
                     variant="outline"
                     size="xs"
                     onClick={() => setWindowTranslucency(variant, { blur: null })}
-                    aria-label={`${titleLabel} automatic background blur`}
+                    aria-label={gt("{titleLabel} automatic background blur", { titleLabel })}
                   >
-                    {isActive && desktopBlurUnavailable ? "Unavailable, use Auto" : "Auto"}
+                    {isActive && desktopBlurUnavailable ? gt("Unavailable, use Auto") : gt("Auto")}
                   </Button>
                 ) : null}
                 <ThemeSlider
                   value={translucency.blur ?? VIBRANCY_EQUIVALENT_BLUR_RADIUS}
-                  {...(translucency.blur === null ? { valueLabel: "Auto" } : {})}
+                  {...(translucency.blur === null ? { valueLabel: gt("Auto") } : {})}
                   min={DESKTOP_WINDOW_BLUR_RADIUS_MIN}
                   max={DESKTOP_WINDOW_BLUR_RADIUS_MAX}
                   onChange={(next) => setWindowTranslucency(variant, { blur: next })}
-                  ariaLabel={`${titleLabel} background blur`}
+                  ariaLabel={gt("{titleLabel} background blur", { titleLabel })}
                 />
               </ThemeRow>
             </div>
           </DisclosureRegion>
         </div>
 
-        <ThemeRow label="Contrast">
+        <ThemeRow label={gt("Contrast")}>
           <ThemeSlider
             value={theme.contrast}
             max={100}
@@ -406,6 +412,8 @@ function ThemeCssSection({
   titleLabel: string;
   onCommit: (next: string) => void;
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(css.length > 0);
   const [draftRaw, setDraft] = useState<string | null>(null);
   // Once the stored CSS catches up with the draft, the draft dissolves in the same render.
@@ -453,23 +461,25 @@ function ThemeCssSection({
 
   return (
     <div data-theme-css-section="">
-      <ThemeRow label="Custom styles">
-        <span className="text-ui-sm text-muted-foreground">{css.length > 0 ? "On" : "Off"}</span>
+      <ThemeRow label={gt("Custom styles")}>
+        <span className="text-ui-sm text-muted-foreground">
+          {css.length > 0 ? gt("On") : gt("Off")}
+        </span>
         <Button
           variant="outline"
           size="xs"
           aria-expanded={open}
-          aria-label={`${titleLabel} custom styles`}
+          aria-label={gt("{titleLabel} custom styles", { titleLabel })}
           onClick={() => setOpen((current) => !current)}
         >
-          {open ? "Hide" : "Edit"}
+          {open ? gt("Hide") : gt("Edit")}
         </Button>
       </ThemeRow>
       <DisclosureRegion open={open}>
         <div className="space-y-2 border-t border-[color:var(--color-border)] px-4 py-3">
           <ThemeCssEditor
             value={value}
-            ariaLabel={`${titleLabel} custom styles`}
+            ariaLabel={gt("{titleLabel} custom styles", { titleLabel })}
             onChange={handleChange}
           />
           <ThemePictureButton
@@ -480,7 +490,7 @@ function ThemeCssSection({
           />
           {loadsFiles ? (
             <p className="text-ui-sm leading-snug text-warning">
-              Rules that load files are removed.
+              <T>Rules that load files are removed.</T>
             </p>
           ) : null}
           {removedCount > 0 ? (
@@ -488,7 +498,10 @@ function ThemeCssSection({
               className="text-ui-sm leading-snug text-muted-foreground"
               data-theme-css-removed={removedCount}
             >
-              <span>Rules removed by the safety check:</span> <span>{removedCount}</span>
+              <span>
+                <T>Rules removed by the safety check:</T>
+              </span>{" "}
+              <span>{removedCount}</span>
             </p>
           ) : null}
         </div>
@@ -510,6 +523,8 @@ function ThemePictureButton({
   titleLabel: string;
   onAdded: (rule: string) => void;
 }) {
+  const gt = useGT();
+
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ kind: "added" | "error"; text: string } | null>(null);
@@ -547,7 +562,7 @@ function ThemePictureButton({
         type="file"
         accept={THEME_PICTURE_ACCEPT}
         className="hidden"
-        aria-label={`${titleLabel} picture file`}
+        aria-label={gt("{titleLabel} picture file", { titleLabel })}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -555,7 +570,7 @@ function ThemePictureButton({
         }}
       />
       <Button variant="outline" size="xs" disabled={busy} onClick={() => inputRef.current?.click()}>
-        {busy ? "Adding picture…" : "Add picture"}
+        {busy ? gt("Adding picture…") : gt("Add picture")}
       </Button>
       {status ? (
         <p
@@ -565,7 +580,11 @@ function ThemePictureButton({
           )}
           data-theme-picture-status={status.kind}
         >
-          {status.kind === "added" ? <span>Picture added behind the chat:</span> : null}{" "}
+          {status.kind === "added" ? (
+            <span>
+              <T>Picture added behind the chat:</T>
+            </span>
+          ) : null}{" "}
           <span data-translation-skip="true">{status.text}</span>
         </p>
       ) : null}
@@ -602,6 +621,8 @@ function ColorPill({
   onChange: (next: string) => void;
   onReset?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   const commitTimerRef = useRef<number | null>(null);
   const pendingCommitRef = useRef<string | null>(null);
   const colorRef = useRef(color);
@@ -675,8 +696,8 @@ function ColorPill({
     <div className="flex items-center gap-1">
       {onReset ? (
         <IconButton
-          label={`Reset ${ariaLabel}`}
-          tooltip="Reset to default"
+          label={gt("Reset {ariaLabel}", { ariaLabel })}
+          tooltip={gt("Reset to default")}
           onClick={() => {
             clearCommitTimer();
             pendingCommitRef.current = null;
@@ -729,7 +750,7 @@ function ColorPill({
                 SETTINGS_CONTROL_RADIUS_CLASS_NAME,
                 "h-8 border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] px-2 text-center font-chat-code text-ui leading-snug uppercase outline-none focus:border-[color:var(--color-border-focus)]",
               )}
-              aria-label={`${ariaLabel} hex value`}
+              aria-label={gt("{ariaLabel} hex value", { ariaLabel })}
             />
           </div>
         </PopoverPopup>
@@ -749,7 +770,7 @@ function CodeThemeBadge({ theme }: { theme: ChromeTheme }) {
         color: theme.accent,
       }}
     >
-      Aa
+      <T>Aa</T>
     </span>
   );
 }
@@ -858,6 +879,8 @@ function ImportThemeDialog({
   variant: ThemeVariant;
   onImport: (value: string) => void;
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -867,8 +890,8 @@ function ImportThemeDialog({
       onImport(value);
       toastManager.add({
         type: "success",
-        title: "Theme imported",
-        description: `Updated the ${variant} theme pack.`,
+        title: gt("Theme imported"),
+        description: gt("Updated the {variant} theme pack.", { variant }),
       });
       const importedCss = parseThemeShareString(value).theme.css ?? "";
       if (themeCssImageIds(importedCss).length > 0) {
@@ -876,9 +899,10 @@ function ImportThemeDialog({
           if (missing.length === 0) return;
           toastManager.add({
             type: "warning",
-            title: "Pictures not on this computer",
-            description:
+            title: gt("Pictures not on this computer"),
+            description: gt(
               "This theme uses pictures added on another computer. Rules that use them show nothing here; add the pictures again with Add picture.",
+            ),
           });
         });
       }
@@ -886,7 +910,7 @@ function ImportThemeDialog({
       setError(null);
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to import that theme string.");
+      setError(err instanceof Error ? err.message : gt("Unable to import that theme string."));
     }
   };
 
@@ -895,18 +919,24 @@ function ImportThemeDialog({
       <DialogTrigger
         render={
           <Button size="xs" variant="ghost">
-            Import
+            <T>Import</T>
           </Button>
         }
       />
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Import {variant} theme</DialogTitle>
+          <DialogTitle>
+            <T>
+              Import <Var>{variant}</Var> theme
+            </T>
+          </DialogTitle>
           <p className="text-ui leading-snug text-muted-foreground">
-            Paste a{" "}
+            <T>Paste a</T>{" "}
             <code className="rounded bg-muted px-1 py-0.5 font-chat-code">codex-theme-v1:</code>{" "}
-            share string. The embedded variant must match {variant}, and the selected code theme
-            must exist for that variant.
+            <T>
+              share string. The embedded variant must match <Var>{variant}</Var>, and the selected
+              code theme must exist for that variant.
+            </T>
           </p>
         </DialogHeader>
         <DialogPanel>
@@ -920,7 +950,7 @@ function ImportThemeDialog({
             spellCheck={false}
             rows={5}
             className="font-chat-code text-chat-code"
-            aria-label="Theme share string"
+            aria-label={gt("Theme share string")}
           />
           {error ? <p className="mt-2 text-ui leading-snug text-destructive">{error}</p> : null}
         </DialogPanel>
@@ -928,7 +958,7 @@ function ImportThemeDialog({
           <DialogClose
             render={
               <Button variant="outline" type="button" size="sm">
-                Cancel
+                <T>Cancel</T>
               </Button>
             }
           />
@@ -938,7 +968,7 @@ function ImportThemeDialog({
             disabled={value.trim().length === 0}
             onClick={handleSubmit}
           >
-            Import
+            <T>Import</T>
           </Button>
         </DialogFooter>
       </DialogPopup>

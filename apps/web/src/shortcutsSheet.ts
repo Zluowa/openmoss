@@ -16,6 +16,8 @@ import { isMacPlatform } from "./lib/utils";
 import { formatShortcutLabel, resolveKeybindingForCommand } from "./keybindings";
 import { commandForProjectScript } from "./projectScripts";
 import type { ProjectScript } from "./types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ShortcutSheetContext {
   terminalFocus: boolean;
@@ -56,8 +58,10 @@ interface ShortcutDefinition {
 
 const EFFORT_CYCLE_DEFINITION: ShortcutDefinition = {
   command: "model.effort.next",
-  label: "Next model effort",
-  description: "Cycle the model's available effort levels and briefly show the selected level.",
+  label: m(msg("Next model effort")),
+  description: m(
+    msg("Cycle the model's available effort levels and briefly show the selected level."),
+  ),
 };
 
 const RETIRED_SPACE_COMMANDS: readonly KeybindingCommand[] = [
@@ -73,282 +77,297 @@ const RETIRED_PROVIDER_COMMANDS: readonly KeybindingCommand[] = ["chat.newGemini
 const AVAILABLE_NOW_DEFINITIONS: readonly ShortcutDefinition[] = [
   {
     command: "sidebar.addProject",
-    label: "Add project",
-    description: "Open the Create project dialog to import a local folder.",
+    label: m(msg("Add project")),
+    description: m(msg("Open the Create project dialog to import a local folder.")),
   },
   {
     command: "sidebar.search",
-    label: "Search projects and threads",
-    description: "Open the sidebar search palette from anywhere in the app.",
+    label: m(msg("Search projects and threads")),
+    description: m(msg("Open the sidebar search palette from anywhere in the app.")),
   },
   {
     command: "sidebar.activity",
-    label: "Toggle Activity",
-    description: "Show or hide running tasks, completed work, and items that need attention.",
+    label: m(msg("Toggle Activity")),
+    description: m(
+      msg("Show or hide running tasks, completed work, and items that need attention."),
+    ),
   },
   {
     command: "sidebar.floatToggle",
-    label: "Float or dock the sidebar",
-    description: "Float the sidebar over the chat or dock it back into the shell.",
+    label: m(msg("Float or dock the sidebar")),
+    description: m(msg("Float the sidebar over the chat or dock it back into the shell.")),
   },
   {
     command: "rightPanel.toggle",
-    label: "Toggle right sidebar",
-    description: "Show or hide the right-hand dock for the active thread.",
+    label: m(msg("Toggle right sidebar")),
+    description: m(msg("Show or hide the right-hand dock for the active thread.")),
   },
   {
     command: "sidebar.importThread",
-    label: "Import thread",
-    description: "Bring an existing conversation into the current workspace.",
+    label: m(msg("Import thread")),
+    description: m(msg("Bring an existing conversation into the current workspace.")),
   },
   {
     command: "chat.new",
-    label: "New thread",
-    description: "Start a fresh thread in the current project, or the most recent one.",
+    label: m(msg("New thread")),
+    description: m(msg("Start a fresh thread in the current project, or the most recent one.")),
   },
   {
     command: "chat.newLatestProject",
-    label: "New thread in latest project",
-    description: "Jump back into the most recently used project with a new thread.",
+    label: m(msg("New thread in latest project")),
+    description: m(msg("Jump back into the most recently used project with a new thread.")),
   },
   {
     command: ["chat.newChat", "chat.newLocal"],
-    label: "Open new chat page",
-    description: "Open the empty chat landing view.",
+    label: m(msg("Open new chat page")),
+    description: m(msg("Open the empty chat landing view.")),
   },
   {
     command: "quickChat",
-    label: "Quick Chat",
-    description: "Toggle Quick Chat without leaving the current task.",
+    label: m(msg("Quick Chat")),
+    description: m(msg("Toggle Quick Chat without leaving the current task.")),
   },
   {
     command: "chat.newTerminal",
-    label: "New terminal thread",
-    description: "Create a thread that opens directly into terminal mode.",
+    label: m(msg("New terminal thread")),
+    description: m(msg("Create a thread that opens directly into terminal mode.")),
   },
   {
     command: "chat.newClaude",
-    label: "New Claude thread",
-    description: "Start a fresh thread with Claude selected.",
+    label: m(msg("New Claude thread")),
+    description: m(msg("Start a fresh thread with Claude selected.")),
   },
   {
     command: "chat.newCodex",
-    label: "New Codex thread",
-    description: "Start a fresh thread with Codex selected.",
+    label: m(msg("New Codex thread")),
+    description: m(msg("Start a fresh thread with Codex selected.")),
   },
   {
     command: "chat.newCursor",
-    label: "New Cursor thread",
-    description: "Start a fresh thread with Cursor selected.",
+    label: m(msg("New Cursor thread")),
+    description: m(msg("Start a fresh thread with Cursor selected.")),
   },
   {
     command: "chat.newAntigravity",
-    label: "New Antigravity thread",
-    description: "Start a fresh thread with Antigravity selected.",
+    label: m(msg("New Antigravity thread")),
+    description: m(msg("Start a fresh thread with Antigravity selected.")),
   },
   {
     command: "chat.split",
-    label: "Split chat",
-    description: "Open the current conversation in a second pane.",
+    label: m(msg("Split chat")),
+    description: m(msg("Open the current conversation in a second pane.")),
   },
   {
     command: "view.recent.previous",
-    label: "Previous recent view",
-    description: "Cycle backward through recently opened primary views.",
+    label: m(msg("Previous recent view")),
+    description: m(msg("Cycle backward through recently opened primary views.")),
   },
   {
     command: "view.recent.next",
-    label: "Next recent view",
-    description: "Cycle forward through recently opened primary views.",
+    label: m(msg("Next recent view")),
+    description: m(msg("Cycle forward through recently opened primary views.")),
   },
   {
     command: "modelPicker.toggle",
-    label: "Model picker",
-    description: "Open the composer provider and model picker.",
+    label: m(msg("Model picker")),
+    description: m(msg("Open the composer provider and model picker.")),
   },
   {
     command: "model.next",
-    label: "Next model",
-    description:
-      "Cycle to the next model for the active provider (favorites first, then remaining models).",
+    label: m(msg("Next model")),
+    description: m(
+      msg(
+        "Cycle to the next model for the active provider (favorites first, then remaining models).",
+      ),
+    ),
   },
   {
     command: "model.previous",
-    label: "Previous model",
-    description:
-      "Cycle to the previous model for the active provider (favorites first, then remaining models).",
+    label: m(msg("Previous model")),
+    description: m(
+      msg(
+        "Cycle to the previous model for the active provider (favorites first, then remaining models).",
+      ),
+    ),
   },
   EFFORT_CYCLE_DEFINITION,
   {
     command: "traitsPicker.toggle",
-    label: "Reasoning picker",
-    description: "Open the composer reasoning and trait controls.",
+    label: m(msg("Reasoning picker")),
+    description: m(msg("Open the composer reasoning and trait controls.")),
   },
   {
     command: "settings.usage",
-    label: "Open usage settings",
-    description: "Open Settings → Usage for provider quota and token totals.",
+    label: m(msg("Open usage settings")),
+    description: m(msg("Open Settings → Usage for provider quota and token totals.")),
   },
   {
     command: "composer.focus.toggle",
-    label: "Focus composer",
-    description: "Focus or blur the chat prompt composer.",
+    label: m(msg("Focus composer")),
+    description: m(msg("Focus or blur the chat prompt composer.")),
   },
   {
     command: "chat.find",
-    label: "Find in thread",
-    description: "Search the current transcript and jump to each matching message.",
+    label: m(msg("Find in thread")),
+    description: m(msg("Search the current transcript and jump to each matching message.")),
   },
   {
     command: "search.files",
-    label: "Search files",
-    description: "Open the workspace file-name search palette.",
+    label: m(msg("Search files")),
+    description: m(msg("Open the workspace file-name search palette.")),
   },
   {
     command: "search.content",
-    label: "Search snippets",
-    description: "Open the workspace content search palette across file snippets.",
+    label: m(msg("Search snippets")),
+    description: m(msg("Open the workspace content search palette across file snippets.")),
   },
   {
     command: "terminal.toggle",
-    label: "Toggle terminal",
-    description: "Show or hide the terminal surface for the active thread.",
+    label: m(msg("Toggle terminal")),
+    description: m(msg("Show or hide the terminal surface for the active thread.")),
   },
   {
     command: "terminal.new",
-    label: "Focus terminal",
-    description: "Open or focus the terminal panel for this thread.",
+    label: m(msg("Focus terminal")),
+    description: m(msg("Open or focus the terminal panel for this thread.")),
   },
   {
     command: "terminal.close",
-    label: "Close terminal (in terminal)",
-    description: "Close the terminal session for this thread.",
+    label: m(msg("Close terminal (in terminal)")),
+    description: m(msg("Close the terminal session for this thread.")),
   },
   {
     command: "diff.toggle",
-    label: "Toggle diff",
-    description: "Open or close the working tree diff panel.",
+    label: m(msg("Toggle diff")),
+    description: m(msg("Open or close the working tree diff panel.")),
   },
   {
     command: "diff.change.next",
-    label: "Next change",
-    description: "Jump the diff viewport to the next changed file.",
+    label: m(msg("Next change")),
+    description: m(msg("Jump the diff viewport to the next changed file.")),
   },
   {
     command: "diff.change.previous",
-    label: "Previous change",
-    description: "Jump the diff viewport to the previous changed file.",
+    label: m(msg("Previous change")),
+    description: m(msg("Jump the diff viewport to the previous changed file.")),
   },
   {
     command: "sidechat.toggle",
-    label: "Toggle side chat",
-    description: "Open or hide a side chat beside the main conversation.",
+    label: m(msg("Toggle side chat")),
+    description: m(msg("Open or hide a side chat beside the main conversation.")),
   },
   {
     command: "browser.toggle",
-    label: "Toggle browser",
-    description: "Reveal the built-in browser panel for the active thread.",
+    label: m(msg("Toggle browser")),
+    description: m(msg("Reveal the built-in browser panel for the active thread.")),
   },
   {
     command: "preview.toggle",
-    label: "Toggle preview",
-    description: "Show or hide the preview pane for the active thread.",
+    label: m(msg("Toggle preview")),
+    description: m(msg("Show or hide the preview pane for the active thread.")),
   },
   {
     command: "preview.refresh",
-    label: "Refresh preview",
-    description: "Reload the content in the preview pane.",
+    label: m(msg("Refresh preview")),
+    description: m(msg("Reload the content in the preview pane.")),
   },
   {
     command: "preview.focusUrl",
-    label: "Focus preview URL",
-    description: "Move keyboard focus to the preview pane's address field.",
+    label: m(msg("Focus preview URL")),
+    description: m(msg("Move keyboard focus to the preview pane's address field.")),
   },
   {
     command: "preview.zoomIn",
-    label: "Zoom in preview",
-    description: "Increase the preview pane's zoom level.",
+    label: m(msg("Zoom in preview")),
+    description: m(msg("Increase the preview pane's zoom level.")),
   },
   {
     command: "preview.zoomOut",
-    label: "Zoom out preview",
-    description: "Decrease the preview pane's zoom level.",
+    label: m(msg("Zoom out preview")),
+    description: m(msg("Decrease the preview pane's zoom level.")),
   },
   {
     command: "preview.resetZoom",
-    label: "Reset preview zoom",
-    description: "Return the preview pane to the default zoom level.",
+    label: m(msg("Reset preview zoom")),
+    description: m(msg("Return the preview pane to the default zoom level.")),
   },
   {
     command: "device.toggle",
-    label: "Toggle iOS Simulator",
-    description: "Reveal the iOS Simulator panel for the active thread. macOS servers only.",
+    label: m(msg("Toggle iOS Simulator")),
+    description: m(
+      msg("Reveal the iOS Simulator panel for the active thread. macOS servers only."),
+    ),
   },
   {
     command: "thread.copyId",
-    label: "Copy thread ID",
-    description: "Copy the active thread's ID to the clipboard.",
+    label: m(msg("Copy thread ID")),
+    description: m(msg("Copy the active thread's ID to the clipboard.")),
   },
   {
     command: "thread.archive",
-    label: "Archive thread",
-    description: "Archive the active chat, with the same confirmation and undo as the thread menu.",
+    label: m(msg("Archive thread")),
+    description: m(
+      msg("Archive the active chat, with the same confirmation and undo as the thread menu."),
+    ),
   },
   {
     command: "thread.snooze",
-    label: "Snooze thread",
-    description: "Open the snooze date and time picker for the active chat.",
+    label: m(msg("Snooze thread")),
+    description: m(msg("Open the snooze date and time picker for the active chat.")),
   },
   {
     command: "thread.markUnread",
-    label: "Mark thread unread",
-    description: "Mark the active chat unread and restore its dismissed notification.",
+    label: m(msg("Mark thread unread")),
+    description: m(msg("Mark the active chat unread and restore its dismissed notification.")),
   },
   {
     command: "chat.visible.previous",
-    label: "Previous visible thread",
-    description: "Cycle to the previous thread that is currently visible in the sidebar.",
+    label: m(msg("Previous visible thread")),
+    description: m(msg("Cycle to the previous thread that is currently visible in the sidebar.")),
   },
   {
     command: "chat.visible.next",
-    label: "Next visible thread",
-    description: "Cycle to the next thread that is currently visible in the sidebar.",
+    label: m(msg("Next visible thread")),
+    description: m(msg("Cycle to the next thread that is currently visible in the sidebar.")),
   },
   {
     command: "chat.attention.next",
-    label: "Next chat needing attention",
-    description:
-      "Open the most urgent other chat: one waiting on you first, then unseen work, as Activity's Priority ranks them.",
+    label: m(msg("Next chat needing attention")),
+    description: m(
+      msg(
+        "Open the most urgent other chat: one waiting on you first, then unseen work, as Activity's Priority ranks them.",
+      ),
+    ),
   },
   {
     command: "threadTab.previous",
-    label: "Previous tab",
-    description: "Switch to the open thread tab on the left of the active one.",
+    label: m(msg("Previous tab")),
+    description: m(msg("Switch to the open thread tab on the left of the active one.")),
   },
   {
     command: "threadTab.next",
-    label: "Next tab",
-    description: "Switch to the open thread tab on the right of the active one.",
+    label: m(msg("Next tab")),
+    description: m(msg("Switch to the open thread tab on the right of the active one.")),
   },
   {
     command: "threadTab.close",
-    label: "Close tab (in chat)",
-    description: "Close the active open thread tab.",
+    label: m(msg("Close tab (in chat)")),
+    description: m(msg("Close the active open thread tab.")),
   },
   {
     command: "editor.openFavorite",
-    label: "Open in favorite editor",
-    description: "Send the current thread or workspace target to your preferred editor.",
+    label: m(msg("Open in favorite editor")),
+    description: m(msg("Send the current thread or workspace target to your preferred editor.")),
   },
   {
     command: "editor.file.save",
-    label: "Save file",
-    description: "Write the focused editor's unsaved changes back to disk.",
+    label: m(msg("Save file")),
+    description: m(msg("Write the focused editor's unsaved changes back to disk.")),
   },
   {
     command: "git.commitAndPush",
-    label: "Commit and push",
-    description: "Commit pending changes and push the active thread's repo.",
+    label: m(msg("Commit and push")),
+    description: m(msg("Commit pending changes and push the active thread's repo.")),
   },
 ] as const;
 
@@ -356,38 +375,38 @@ const THREAD_JUMP_DEFINITIONS: readonly ShortcutDefinition[] = Array.from(
   { length: 9 },
   (_, index) => ({
     command: `thread.jump.${index + 1}` as KeybindingCommand,
-    label: `Jump to visible thread ${index + 1}`,
-    description: "Focus a visible thread directly from the sidebar number row.",
+    label: m(msg("Jump to visible thread {value}", { value: index + 1 })),
+    description: m(msg("Focus a visible thread directly from the sidebar number row.")),
   }),
 );
 
 const WORKSPACE_DEFINITIONS: readonly ShortcutDefinition[] = [
   {
     command: "terminal.workspace.newFullWidth",
-    label: "Open full-width terminal workspace",
-    description: "Expand the active thread into the workspace terminal layout.",
+    label: m(msg("Open full-width terminal workspace")),
+    description: m(msg("Expand the active thread into the workspace terminal layout.")),
   },
   {
     command: "terminal.workspace.terminal",
-    label: "Terminal tab (in terminal workspace)",
-    description: "Switch the workspace to the terminal tab.",
+    label: m(msg("Terminal tab (in terminal workspace)")),
+    description: m(msg("Switch the workspace to the terminal tab.")),
   },
   {
     command: "terminal.workspace.chat",
-    label: "Chat tab (in terminal workspace)",
-    description: "Switch the workspace back to the chat tab.",
+    label: m(msg("Chat tab (in terminal workspace)")),
+    description: m(msg("Switch the workspace back to the chat tab.")),
   },
   {
     command: "terminal.workspace.closeActive",
-    label: "Close panel (in terminal workspace)",
-    description: "Close the currently focused workspace panel or tab.",
+    label: m(msg("Close panel (in terminal workspace)")),
+    description: m(msg("Close the currently focused workspace panel or tab.")),
   },
 ] as const;
 
 const SIDEBAR_TOGGLE_DEFINITION: ShortcutDefinition = {
   command: "sidebar.toggle",
-  label: "Toggle sidebar",
-  description: "Collapse or reveal the sidebar shell.",
+  label: m(msg("Toggle sidebar")),
+  description: m(msg("Collapse or reveal the sidebar shell.")),
 };
 
 export interface ShortcutEditorDefinition {
@@ -429,8 +448,8 @@ export function listShortcutEditorDefinitions(): ShortcutEditorDefinition[] {
     ...singleCommandEditorDefinitions(WORKSPACE_DEFINITIONS),
     {
       id: "thread.jump",
-      label: "Jump to visible thread 1–9",
-      description: "Focus a visible thread directly from the sidebar number row.",
+      label: m(msg("Jump to visible thread 1–9")),
+      description: m(msg("Focus a visible thread directly from the sidebar number row.")),
       commands: THREAD_JUMP_KEYBINDING_COMMANDS,
       members: singleCommandEditorDefinitions(THREAD_JUMP_DEFINITIONS),
     },
@@ -448,7 +467,7 @@ export function listShortcutEditorDefinitions(): ShortcutEditorDefinition[] {
     definitions.push({
       id: command,
       label: command,
-      description: "Assign a shortcut to this built-in command.",
+      description: m(msg("Assign a shortcut to this built-in command.")),
       commands: [command],
     });
   }
@@ -530,8 +549,8 @@ export function buildShortcutSheetSections(
       id: "shortcuts.show",
       command: null,
       binding: null,
-      label: "Show keybindings",
-      description: "Open this sheet from anywhere without leaving your current context.",
+      label: m(msg("Show keybindings")),
+      description: m(msg("Open this sheet from anywhere without leaving your current context.")),
       shortcutLabel: modSlashLabel(options.platform),
     },
     ...definitionsToEntries(
@@ -568,10 +587,10 @@ export function buildShortcutSheetSections(
 
   sections.push({
     id: "available-now",
-    title: "Available now",
+    title: m(msg("Available now")),
     description: options.context.terminalWorkspaceOpen
-      ? "These reflect the active workspace-terminal context."
-      : "These reflect the current chat and sidebar context.",
+      ? m(msg("These reflect the active workspace-terminal context."))
+      : m(msg("These reflect the current chat and sidebar context.")),
     entries: [...currentEntries, ...currentNavigationEntries],
   });
 
@@ -594,10 +613,12 @@ export function buildShortcutSheetSections(
   if (alternateEntries.length > 0) {
     sections.push({
       id: "alternate-context",
-      title: options.context.terminalWorkspaceOpen ? "Outside workspace mode" : "In workspace mode",
+      title: options.context.terminalWorkspaceOpen
+        ? m(msg("Outside workspace mode"))
+        : m(msg("In workspace mode")),
       description: options.context.terminalWorkspaceOpen
-        ? "Number-row jumps return when the terminal workspace is closed."
-        : "These bindings take over when the terminal switches into workspace mode.",
+        ? m(msg("Number-row jumps return when the terminal workspace is closed."))
+        : m(msg("These bindings take over when the terminal switches into workspace mode.")),
       tone: "muted",
       entries: alternateEntries,
     });
@@ -614,10 +635,12 @@ export function buildShortcutSheetSections(
         id: script.id,
         command,
         binding,
-        label: script.runOnWorktreeCreate ? `${script.name} setup script` : script.name,
+        label: script.runOnWorktreeCreate
+          ? m(msg("{name} setup script", { name: script.name }))
+          : script.name,
         description: script.runOnWorktreeCreate
-          ? "Run the project setup script directly from the keyboard."
-          : "Run this project script without opening the scripts menu.",
+          ? m(msg("Run the project setup script directly from the keyboard."))
+          : m(msg("Run this project script without opening the scripts menu.")),
         shortcutLabel: formatShortcutLabel(binding.shortcut, options.platform),
       };
     })
@@ -626,8 +649,8 @@ export function buildShortcutSheetSections(
   if (projectScriptEntries.length > 0) {
     sections.push({
       id: "project-scripts",
-      title: "Project scripts",
-      description: "Custom shortcuts defined for the active project's scripts.",
+      title: m(msg("Project scripts")),
+      description: m(msg("Custom shortcuts defined for the active project's scripts.")),
       entries: projectScriptEntries,
     });
   }
@@ -642,8 +665,8 @@ export function buildShortcutSheetSections(
     if (composerEntries.length > 0) {
       sections.push({
         id: "composer-context",
-        title: "In composer",
-        description: "Available while the prompt composer or its effort picker has focus.",
+        title: m(msg("In composer")),
+        description: m(msg("Available while the prompt composer or its effort picker has focus.")),
         tone: "muted",
         entries: composerEntries,
       });

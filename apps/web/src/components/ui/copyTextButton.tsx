@@ -1,6 +1,7 @@
 import { CheckIcon, CopyIcon } from "~/lib/icons";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { Button } from "./button";
+import { useGT } from "gt-react";
 
 /** Shared by toast copy actions and inline diagnostic reports. */
 export function CopyTextButton({
@@ -21,6 +22,8 @@ export function CopyTextButton({
   /** Translated visible text after copying; defaults to "Copied". */
   copiedText?: string;
 }) {
+  const gt = useGT();
+
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   const idleText = copyLabel ?? `Copy ${label}`;
   const title = isCopied ? (copiedLabel ?? `Copied ${label}`) : idleText;
@@ -34,7 +37,7 @@ export function CopyTextButton({
       onClick={() => copyToClipboard(text, undefined)}
     >
       {isCopied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
-      <span>{isCopied ? (copiedText ?? "Copied") : idleText}</span>
+      <span>{isCopied ? (copiedText ?? gt("Copied")) : idleText}</span>
     </Button>
   );
 }

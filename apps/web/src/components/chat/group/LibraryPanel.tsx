@@ -78,6 +78,8 @@ import {
   toggleLibraryDirectory,
 } from "./libraryPanel.logic";
 import { useGroupLibrary } from "./useGroupLibrary";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface LibraryPanelProps {
   open: boolean;
@@ -90,16 +92,16 @@ const TYPE_FILTER_OPTIONS: ReadonlyArray<{
   readonly value: LibraryTypeFilter;
   readonly label: string;
 }> = [
-  { value: "all", label: "All" },
-  { value: "documents", label: "Documents" },
-  { value: "images", label: "Images" },
-  { value: "code", label: "Code" },
-  { value: "other", label: "Other" },
+  { value: "all", label: m(msg("All")) },
+  { value: "documents", label: m(msg("Documents")) },
+  { value: "images", label: m(msg("Images")) },
+  { value: "code", label: m(msg("Code")) },
+  { value: "other", label: m(msg("Other")) },
 ];
 
 const VIEW_MODE_OPTIONS = [
-  { value: "list" as const, label: "List" },
-  { value: "grid" as const, label: "Grid" },
+  { value: "list" as const, label: m(msg("List")) },
+  { value: "grid" as const, label: m(msg("Grid")) },
 ];
 
 // The server names delete commits "Delete <relativePath>" (wsRpc.ts) — the only
@@ -109,6 +111,8 @@ function deletedPathFromCommitMessage(message: string): string | null {
 }
 
 export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanelProps) {
+  const gt = useGT();
+
   const library = useGroupLibrary({ projectId, enabled: open && projectId !== null });
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<LibraryTypeFilter>("all");
@@ -230,12 +234,12 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
       if (!api) return;
       const clicked = await api.contextMenu.show(
         [
-          { id: "rename" as const, label: "Rename" },
+          { id: "rename" as const, label: gt("Rename") },
           ...(entry.kind === "directory"
-            ? [{ id: "upload-here" as const, label: "Upload here" }]
+            ? [{ id: "upload-here" as const, label: gt("Upload here") }]
             : []),
           { id: "delete" as const, label: "Delete" },
-          { id: "history" as const, label: "History" },
+          { id: "history" as const, label: gt("History") },
         ],
         { x: event.clientX, y: event.clientY },
       );
@@ -256,7 +260,7 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
         void showHistory(entry);
       }
     },
-    [pickUploadDirectory, showHistory],
+    [pickUploadDirectory, showHistory, gt],
   );
 
   const confirmDelete = useCallback(async () => {
@@ -334,12 +338,14 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
   const content = (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 px-2 pb-1 pt-0.5">
-        <EnvironmentPanelTitle>Library</EnvironmentPanelTitle>
+        <EnvironmentPanelTitle>
+          <T>Library</T>
+        </EnvironmentPanelTitle>
         <div className="ml-auto flex items-center gap-0.5">
           <IconButton
             type="button"
-            label="Add files"
-            tooltip="Add files"
+            label={gt("Add files")}
+            tooltip={gt("Add files")}
             disabled={library.busy}
             onClick={() => pickUploadDirectory(undefined)}
           >
@@ -347,16 +353,16 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
           </IconButton>
           <IconButton
             type="button"
-            label="Library history"
-            tooltip="History"
+            label={gt("Library history")}
+            tooltip={gt("History")}
             onClick={() => void showLibraryHistory()}
           >
             <HistoryIcon className="size-4" />
           </IconButton>
           <IconButton
             type="button"
-            label={fullHeight ? "Collapse library" : "Expand library"}
-            tooltip={fullHeight ? "Collapse" : "Expand"}
+            label={fullHeight ? gt("Collapse library") : gt("Expand library")}
+            tooltip={fullHeight ? gt("Collapse") : gt("Expand")}
             onClick={() => setFullHeight((current) => !current)}
           >
             {fullHeight ? (
@@ -365,7 +371,12 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
               <PanelExpandIcon className="size-4" />
             )}
           </IconButton>
-          <IconButton type="button" label="Close library" tooltip="Close" onClick={onClose}>
+          <IconButton
+            type="button"
+            label={gt("Close library")}
+            tooltip={gt("Close")}
+            onClick={onClose}
+          >
             <XIcon className="size-4" />
           </IconButton>
         </div>
@@ -375,8 +386,8 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
         <SearchInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search library..."
-          aria-label="Search library"
+          placeholder={gt("Search library...")}
+          aria-label={gt("Search library")}
         />
       </div>
 
@@ -389,7 +400,12 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
             if (next !== null) setTypeFilter(next as LibraryTypeFilter);
           }}
         >
-          <SelectTrigger variant="ghost" size="xs" className="w-auto min-w-0" aria-label="Type">
+          <SelectTrigger
+            variant="ghost"
+            size="xs"
+            className="w-auto min-w-0"
+            aria-label={gt("Type")}
+          >
             <SelectValue>
               {TYPE_FILTER_OPTIONS.find((option) => option.value === typeFilter)?.label}
             </SelectValue>
@@ -407,7 +423,7 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
             value={viewMode}
             onValueChange={setViewMode}
             options={VIEW_MODE_OPTIONS}
-            ariaLabel="View mode"
+            ariaLabel={gt("View mode")}
           />
         </div>
         <input
@@ -415,7 +431,7 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
           type="file"
           multiple
           className="hidden"
-          aria-label="Upload files to the library"
+          aria-label={gt("Upload files to the library")}
           onChange={(event) => void handleUploadChange(event.target.files)}
         />
       </div>
@@ -429,14 +445,14 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
                 ? "border-destructive/40 text-destructive"
                 : "border-[color:var(--color-border)] text-muted-foreground",
             )}
-            title={remoteStatus.lastPushError ?? remoteStatus.lastPushAt ?? "Not pushed yet"}
+            title={remoteStatus.lastPushError ?? remoteStatus.lastPushAt ?? gt("Not pushed yet")}
           >
             <CloudSyncIcon className="size-3" />
             {remoteStatus.lastPushError
-              ? "Push failed"
+              ? gt("Push failed")
               : remoteStatus.lastPushAt
-                ? "Pushed"
-                : "Not pushed yet"}
+                ? gt("Pushed")
+                : gt("Not pushed yet")}
           </span>
         </div>
       ) : null}
@@ -452,8 +468,8 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
           <div className="flex items-center px-2 pb-1">
             <button
               type="button"
-              aria-label={`Back to library from ${previewPath}`}
-              title="Back to library"
+              aria-label={gt("Back to library from {previewPath}", { previewPath })}
+              title={gt("Back to library")}
               className="flex min-w-0 flex-1 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-ui-sm text-muted-foreground transition-colors hover:bg-[var(--color-background-button-secondary-hover)] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
               onClick={() => setPreviewPath(null)}
             >
@@ -477,8 +493,8 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
           <div className="flex items-center px-2 pb-1">
             <button
               type="button"
-              aria-label="Back to library from history"
-              title="Back to library"
+              aria-label={gt("Back to library from history")}
+              title={gt("Back to library")}
               className="flex min-w-0 flex-1 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-ui-sm text-muted-foreground transition-colors hover:bg-[var(--color-background-button-secondary-hover)] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
               onClick={() => {
                 setHistoryPath(null);
@@ -488,20 +504,26 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
               <ArrowLeftIcon className="size-4 shrink-0" />
               <span
                 className="min-w-0 truncate"
-                title={historyScope === "library" ? "Library" : historyPath}
+                title={historyScope === "library" ? gt("Library") : historyPath}
               >
-                {historyScope === "library" ? "History" : `History — ${historyPath}`}
+                {historyScope === "library"
+                  ? gt("History")
+                  : gt("History — {historyPath}", { historyPath })}
               </span>
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-1">
             {historyCommits === null ? (
               <PanelStateMessage density="compact" fill="flex">
-                <p>Loading history…</p>
+                <p>
+                  <T>Loading history…</T>
+                </p>
               </PanelStateMessage>
             ) : historyCommits.length === 0 ? (
               <PanelStateMessage density="compact" fill="flex">
-                <p>No versions yet.</p>
+                <p>
+                  <T>No versions yet.</T>
+                </p>
               </PanelStateMessage>
             ) : (
               <ul className="flex flex-col gap-0.5">
@@ -535,15 +557,18 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
                               if (restored) {
                                 toastManager.add({
                                   type: "success",
-                                  title: "Restored",
-                                  description: `${restorePath} was restored from ${restoreSha.slice(0, 7)}.`,
+                                  title: gt("Restored"),
+                                  description: gt("{restorePath} was restored from {value}.", {
+                                    restorePath,
+                                    value: restoreSha.slice(0, 7),
+                                  }),
                                 });
                                 void refreshHistory();
                               }
                             });
                           }}
                         >
-                          Restore
+                          <T>Restore</T>
                         </Button>
                       ) : null}
                     </li>
@@ -561,15 +586,15 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
             <div className="grid grid-cols-[1fr_auto] items-center gap-1 px-3 pb-0.5 text-ui-xs text-muted-foreground">
               {(
                 [
-                  ["name", "Name"],
-                  ["modifiedAt", "Date modified"],
+                  ["name", m(msg("Name"))],
+                  ["modifiedAt", m(msg("Date modified"))],
                 ] as ReadonlyArray<readonly [LibrarySortKey, string]>
               ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
                   className="flex items-center gap-0.5 text-left transition-colors hover:text-foreground"
-                  aria-label={`Sort by ${label}`}
+                  aria-label={gt("Sort by {label}", { label })}
                   onClick={() => setSort((current) => nextLibrarySort(current, key))}
                 >
                   {label}
@@ -588,9 +613,13 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
             {emptyLibrary ? (
               <PanelStateMessage density="compact" fill="flex">
                 {query || typeFilter !== "all" ? (
-                  <p>No files match.</p>
+                  <p>
+                    <T>No files match.</T>
+                  </p>
                 ) : (
-                  <p>No files yet. Add documents or artifacts for this hub.</p>
+                  <p>
+                    <T>No files yet. Add documents or artifacts for this hub.</T>
+                  </p>
                 )}
               </PanelStateMessage>
             ) : viewMode === "grid" ? (
@@ -664,12 +693,12 @@ export function LibraryPanel({ open, variant, projectId, onClose }: LibraryPanel
               "?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This removes it from the library. It can be restored from History.
+              <T>This removes it from the library. It can be restored from History.</T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" size="sm" />}>
-              Cancel
+              <T>Cancel</T>
             </AlertDialogClose>
             <Button
               size="sm"
@@ -697,6 +726,8 @@ function LibraryListRow(props: {
   onOpen: (entry: LibraryEntry) => void;
   onContextMenu: (entry: LibraryEntry, event: ReactMouseEvent<HTMLElement>) => void;
 }) {
+  const gt = useGT();
+
   const { entry, depth } = props.row;
   return (
     <div
@@ -708,7 +739,7 @@ function LibraryListRow(props: {
           <Input
             autoFocus
             value={props.renameDraft}
-            aria-label={`Rename ${entry.name}`}
+            aria-label={gt("Rename {name}", { name: entry.name })}
             className="h-6 flex-1 text-ui"
             onChange={(event) => props.onRenameDraftChange(event.target.value)}
             onKeyDown={(event) => {
@@ -760,6 +791,8 @@ function LibraryGridTile(props: {
   onOpen: (entry: LibraryEntry) => void;
   onContextMenu: (entry: LibraryEntry, event: ReactMouseEvent<HTMLElement>) => void;
 }) {
+  const gt = useGT();
+
   const { entry, depth } = props.row;
   if (props.renaming) {
     return (
@@ -767,7 +800,7 @@ function LibraryGridTile(props: {
         <Input
           autoFocus
           value={props.renameDraft}
-          aria-label={`Rename ${entry.name}`}
+          aria-label={gt("Rename {name}", { name: entry.name })}
           className="h-6 flex-1 text-ui"
           onChange={(event) => props.onRenameDraftChange(event.target.value)}
           onKeyDown={(event) => {

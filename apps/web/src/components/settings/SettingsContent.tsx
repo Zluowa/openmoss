@@ -81,6 +81,7 @@ import {
   SettingsSegmentedControl,
   SettingsSelectControl,
 } from "./SettingControls";
+import { LanguageSettingsRow } from "./LanguageSettingsRow";
 import { SettingsRow, SettingsSection, SettingsSectionShell } from "./SettingsPanelPrimitives";
 import { ThemeModePicker } from "./ThemeModePicker";
 import { ThemePackEditor } from "~/components/ThemePackEditor";
@@ -117,6 +118,8 @@ import {
 import { isAudioLevelAvailable } from "~/lib/audioLevel";
 import { PageHeader } from "~/components/ui/page-header";
 import { useSettingsPageStartsAtTop, useSettingsTargetScroll } from "./useSettingsTargetScroll";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // ── Settings taxonomy ──────────────────────────────────────────────────────
 
@@ -126,18 +129,18 @@ const DEFAULT_TERMINAL_FONT_NAME = "JetBrains Mono";
 const UI_DENSITY_OPTIONS = [
   {
     value: "compact",
-    label: "Compact",
-    description: "Tighter spacing everywhere.",
+    label: m(msg("Compact")),
+    description: m(msg("Tighter spacing everywhere.")),
   },
   {
     value: "comfortable",
-    label: "Comfortable",
-    description: "Balanced spacing for everyday use.",
+    label: m(msg("Comfortable")),
+    description: m(msg("Balanced spacing for everyday use.")),
   },
   {
     value: "spacious",
-    label: "Spacious",
-    description: "More room around everything.",
+    label: m(msg("Spacious")),
+    description: m(msg("More room around everything.")),
   },
 ] as const satisfies ReadonlyArray<{
   value: UiDensity;
@@ -148,15 +151,15 @@ const UI_DENSITY_OPTIONS = [
 const CHAT_WIDTH_OPTIONS = [
   {
     value: "standard",
-    label: "Standard",
+    label: m(msg("Standard")),
   },
   {
     value: "wide",
-    label: "Wide",
+    label: m(msg("Wide")),
   },
   {
     value: "full",
-    label: "Full",
+    label: m(msg("Full")),
   },
 ] as const satisfies ReadonlyArray<{
   value: ChatWidthMode;
@@ -188,9 +191,9 @@ const FOLLOW_UP_BEHAVIOR_OPTIONS = [
 ] as const satisfies ReadonlyArray<{ value: FollowUpBehavior; labelKey: TranslationKey }>;
 
 const SIDECHAT_EXPIRY_OPTIONS = [
-  { value: "1h", label: "1 hour" },
-  { value: "24h", label: "24 hours" },
-  { value: "never", label: "Never" },
+  { value: "1h", label: m(msg("1 hour")) },
+  { value: "24h", label: m(msg("24 hours")) },
+  { value: "never", label: m(msg("Never")) },
 ] as const satisfies ReadonlyArray<{ value: SidechatExpiry; label: string }>;
 
 const GITHUB_LINK_OPEN_TARGET_LABELS = {
@@ -200,10 +203,10 @@ const GITHUB_LINK_OPEN_TARGET_LABELS = {
 } as const satisfies Record<GitHubLinkOpenTarget, string>;
 
 const MESSAGE_TRAIL_AUDIO_SOURCE_OPTIONS = [
-  { value: "off", label: "Off" },
-  { value: "system", label: "Mac audio" },
-  { value: "microphone", label: "Microphone" },
-  { value: "both", label: "Both" },
+  { value: "off", label: m(msg("Off")) },
+  { value: "system", label: m(msg("Mac audio")) },
+  { value: "microphone", label: m(msg("Microphone")) },
+  { value: "both", label: m(msg("Both")) },
 ] as const satisfies ReadonlyArray<{ value: MessageTrailAudioSource; label: string }>;
 
 // Select items need a non-empty value; "" in settings means the Mac's default input.
@@ -220,6 +223,8 @@ function MessageTrailMicrophoneRow({
   value: string;
   onChange: (microphoneId: string) => void;
 }) {
+  const gt = useGT();
+
   const [devices, setDevices] = useState<readonly DesktopAudioInputDevice[]>([]);
 
   // Listing only reads device names; plugging a device in or out refreshes it.
@@ -252,16 +257,16 @@ function MessageTrailMicrophoneRow({
     ? macDefaultLabel
     : selected
       ? microphoneLabel(selected)
-      : "Not connected";
+      : m(msg("Not connected"));
 
   return (
     <SettingsRow
-      title="Message trail microphone"
+      title={gt("Message trail microphone")}
       control={
         <SettingsSelectControl
           value={value || MAC_DEFAULT_MICROPHONE_VALUE}
           onValueChange={(next) => onChange(next === MAC_DEFAULT_MICROPHONE_VALUE ? "" : next)}
-          ariaLabel="Message trail microphone"
+          ariaLabel={gt("Message trail microphone")}
           triggerClassName="w-full sm:w-64"
           valueContent={valueContent}
         >
@@ -275,7 +280,7 @@ function MessageTrailMicrophoneRow({
           ))}
           {value && !selected ? (
             <SelectItem hideIndicator value={value}>
-              Not connected
+              <T>Not connected</T>
             </SelectItem>
           ) : null}
         </SettingsSelectControl>
@@ -285,8 +290,8 @@ function MessageTrailMicrophoneRow({
 }
 
 const VOICE_ENTER_BEHAVIOR_OPTIONS = [
-  { value: "stop", label: "Stop" },
-  { value: "send", label: "Stop and send" },
+  { value: "stop", label: m(msg("Stop")) },
+  { value: "send", label: m(msg("Stop and send")) },
 ] as const satisfies ReadonlyArray<{ value: VoiceEnterBehavior; label: string }>;
 
 // ── Settings UI primitives ────────────────────────────────────────────────
@@ -311,6 +316,8 @@ export function SettingsContent({
   readonly location: SettingsLocation;
   readonly onNavigate: (request: SettingsOpenRequest) => void;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const [defaultDiffRenderMode, setDefaultDiffRenderMode] = useLocalStorage(
     DIFF_RENDER_MODE_STORAGE_KEY,
@@ -372,11 +379,11 @@ export function SettingsContent({
   function showCustomTitleBarRestartToast(): void {
     toastManager.add({
       type: "warning",
-      title: "Restart to apply title bar",
-      description: "Applies the next time Moss opens.",
+      title: gt("Restart to apply title bar"),
+      description: gt("Applies the next time Moss opens."),
       actionProps: {
-        "aria-label": "Restart Moss",
-        children: "Restart",
+        "aria-label": gt("Restart Moss"),
+        children: gt("Restart"),
         onClick: () => {
           void window.desktopBridge?.customTitleBar?.relaunch();
         },
@@ -396,7 +403,7 @@ export function SettingsContent({
       }
       return state;
     } catch {
-      toastManager.add({ type: "error", title: "Could not update title bar" });
+      toastManager.add({ type: "error", title: gt("Could not update title bar") });
       return null;
     }
   }
@@ -438,80 +445,88 @@ export function SettingsContent({
   useSettingsTargetScroll(activeSection, settingsTarget);
 
   const changedSettingLabels = [
-    ...(theme !== "system" ? ["Theme"] : []),
+    ...(theme !== "system" ? [m(msg("Theme"))] : []),
     // resetAllThemes() restores both theme packs and the default-UI-font preference.
-    ...(!isDefaultThemePack("dark") ? ["Dark theme pack"] : []),
-    ...(!isDefaultThemePack("light") ? ["Light theme pack"] : []),
-    ...(!systemUiFont ? ["UI font"] : []),
-    ...(settings.defaultProvider !== defaults.defaultProvider ? ["Default provider"] : []),
+    ...(!isDefaultThemePack("dark") ? [m(msg("Dark theme pack"))] : []),
+    ...(!isDefaultThemePack("light") ? [m(msg("Light theme pack"))] : []),
+    ...(!systemUiFont ? [m(msg("UI font"))] : []),
+    ...(settings.defaultProvider !== defaults.defaultProvider ? [m(msg("Default provider"))] : []),
     ...(settings.defaultThreadEnvMode !== defaults.defaultThreadEnvMode ? ["New thread mode"] : []),
     ...(settings.composerPredictionsEnabled !== defaults.composerPredictionsEnabled
-      ? ["Show predictions"]
+      ? [m(msg("Show predictions"))]
       : []),
     ...(settings.anchorSentMessagesToTop !== defaults.anchorSentMessagesToTop
-      ? ["Move sent messages to top"]
+      ? [m(msg("Move sent messages to top"))]
       : []),
     ...(settings.archiveDeletesOrphanedWorktree !== defaults.archiveDeletesOrphanedWorktree
-      ? ["Delete worktree on archive"]
+      ? [m(msg("Delete worktree on archive"))]
       : []),
     ...(settings.sidebarProjectSortOrder !== defaults.sidebarProjectSortOrder
-      ? ["Project sort order"]
+      ? [m(msg("Project sort order"))]
       : []),
     ...(settings.sidebarThreadSortOrder !== defaults.sidebarThreadSortOrder
-      ? ["Thread sort order"]
+      ? [m(msg("Thread sort order"))]
       : []),
     ...(settings.sidebarThreadAttentionFirst !== defaults.sidebarThreadAttentionFirst
-      ? ["Working and unread on top"]
+      ? [m(msg("Working and unread on top"))]
       : []),
     ...(settings.showChatsSection !== defaults.showChatsSection ? ["Chats section"] : []),
     ...(settings.showAutomationRunThreads !== defaults.showAutomationRunThreads
-      ? ["Automation runs"]
+      ? [m(msg("Automation runs"))]
       : []),
-    ...(settings.uiDensity !== defaults.uiDensity ? ["UI density"] : []),
-    ...(settings.chatWidth !== defaults.chatWidth ? ["Chat width"] : []),
-    ...(settings.desktopAppIcon !== defaultDesktopAppIcon ? ["App icon"] : []),
+    ...(settings.uiDensity !== defaults.uiDensity ? [m(msg("UI density"))] : []),
+    ...(settings.chatWidth !== defaults.chatWidth ? [m(msg("Chat width"))] : []),
+    ...(settings.desktopAppIcon !== defaultDesktopAppIcon ? [m(msg("App icon"))] : []),
     ...(customTitleBarPreferenceDirty ? ["Custom title bar"] : []),
-    ...(settings.chatFontSizePx !== defaults.chatFontSizePx ? ["Base font size"] : []),
-    ...(settings.terminalFontSizePx !== defaults.terminalFontSizePx ? ["Terminal font size"] : []),
-    ...(settings.terminalFontFamily !== defaults.terminalFontFamily ? ["Terminal font"] : []),
+    ...(settings.chatFontSizePx !== defaults.chatFontSizePx ? [m(msg("Base font size"))] : []),
+    ...(settings.terminalFontSizePx !== defaults.terminalFontSizePx
+      ? [m(msg("Terminal font size"))]
+      : []),
+    ...(settings.terminalFontFamily !== defaults.terminalFontFamily
+      ? [m(msg("Terminal font"))]
+      : []),
     ...(shouldShowFontSmoothing &&
     settings.enableNativeFontSmoothing !== defaults.enableNativeFontSmoothing
-      ? ["Font smoothing"]
+      ? [m(msg("Font smoothing"))]
       : []),
-    ...(settings.timestampFormat !== defaults.timestampFormat ? ["Time format"] : []),
+    ...(settings.timestampFormat !== defaults.timestampFormat ? [m(msg("Time format"))] : []),
     ...(settings.enableTaskCompletionToasts !== defaults.enableTaskCompletionToasts
-      ? ["Activity toasts"]
+      ? [m(msg("Activity toasts"))]
       : []),
     ...(settings.enableSystemTaskCompletionNotifications !==
     defaults.enableSystemTaskCompletionNotifications
-      ? ["Desktop notifications"]
+      ? [m(msg("Desktop notifications"))]
       : []),
     ...(settings.notifyAfterSubagentsFinish !== defaults.notifyAfterSubagentsFinish
-      ? ["Wait for subagents"]
+      ? [m(msg("Wait for subagents"))]
       : []),
     ...(settings.enableAssistantStreaming !== defaults.enableAssistantStreaming
-      ? ["Assistant output"]
+      ? [m(msg("Assistant output"))]
       : []),
     ...(settings.collapseFinishedTurns !== defaults.collapseFinishedTurns
-      ? ["Fold finished turns"]
+      ? [m(msg("Fold finished turns"))]
       : []),
-    ...(settings.composerEffortSlider !== defaults.composerEffortSlider ? ["Effort slider"] : []),
+    ...(settings.composerEffortSlider !== defaults.composerEffortSlider
+      ? [m(msg("Effort slider"))]
+      : []),
     ...(settings.showRateLimitWarnings !== defaults.showRateLimitWarnings
-      ? ["Rate limit warnings"]
+      ? [m(msg("Rate limit warnings"))]
       : []),
     ...(settings.messageTrailAudioSource !== defaults.messageTrailAudioSource
-      ? ["Message trail sound"]
+      ? [m(msg("Message trail sound"))]
       : []),
     ...(settings.messageTrailMicrophoneId !== defaults.messageTrailMicrophoneId
-      ? ["Message trail microphone"]
+      ? [m(msg("Message trail microphone"))]
       : []),
-    ...(settings.followUpBehavior !== defaults.followUpBehavior ? ["Follow-up behavior"] : []),
-    ...(settings.sidechatExpiry !== defaults.sidechatExpiry ? ["Side chat expiry"] : []),
+    ...(settings.followUpBehavior !== defaults.followUpBehavior
+      ? [m(msg("Follow-up behavior"))]
+      : []),
+    ...(settings.sidechatExpiry !== defaults.sidechatExpiry ? [m(msg("Side chat expiry"))] : []),
     ...(settings.voiceEnterBehavior !== defaults.voiceEnterBehavior
-      ? ["Enter while dictating"]
+      ? [m(msg("Enter while dictating"))]
       : []),
     ...(settings.autoOpenDevicePane !== defaults.autoOpenDevicePane
-      ? ["Automatically open simulator"]
+      ? [m(msg("Automatically open simulator"))]
       : []),
     ...(settings.enableAppSnap !== defaults.enableAppSnap ? ["AppSnap"] : []),
     ...(!sameAppSnapShortcut(settings.appSnapShortcut, defaults.appSnapShortcut)
@@ -519,45 +534,47 @@ export function SettingsContent({
       : []),
     ...(settings.appSnapPlaySound !== defaults.appSnapPlaySound ? ["AppSnap capture sound"] : []),
     ...(settings.computerControlEnabled !== defaults.computerControlEnabled
-      ? ["Computer control"]
+      ? [m(msg("Computer control"))]
       : []),
     ...(settings.autoOpenComputerPane !== defaults.autoOpenComputerPane
       ? ["Computer preview auto-open"]
       : []),
     ...(settings.agentCursorColorMode !== defaults.agentCursorColorMode
-      ? ["Agent cursor colors"]
+      ? [m(msg("Agent cursor colors"))]
       : []),
     ...(settings.enableProviderUpdateChecks !== defaults.enableProviderUpdateChecks
-      ? ["Provider update checks"]
+      ? [m(msg("Provider update checks"))]
       : []),
     ...(settings.lowerProviderProcessPriority !== defaults.lowerProviderProcessPriority
-      ? ["Keep Moss responsive"]
+      ? [m(msg("Keep Moss responsive"))]
       : []),
-    ...(defaultDiffRenderMode !== DEFAULT_DIFF_RENDER_MODE ? ["Show changes"] : []),
-    ...(settings.diffWordWrap !== defaults.diffWordWrap ? ["Wrap long lines in changes"] : []),
+    ...(defaultDiffRenderMode !== DEFAULT_DIFF_RENDER_MODE ? [m(msg("Show changes"))] : []),
+    ...(settings.diffWordWrap !== defaults.diffWordWrap
+      ? [m(msg("Wrap long lines in changes"))]
+      : []),
     ...(settings.githubLinkOpenTarget !== defaults.githubLinkOpenTarget
-      ? ["Open GitHub links"]
+      ? [m(msg("Open GitHub links"))]
       : []),
     ...(settings.showPullRequestDiffColors !== defaults.showPullRequestDiffColors
-      ? ["Pull request diff colors"]
+      ? [m(msg("Pull request diff colors"))]
       : []),
     ...(settings.githubInboxIncludeUpstreams !== defaults.githubInboxIncludeUpstreams
-      ? ["Also show the original project"]
+      ? [m(msg("Also show the original project"))]
       : []),
-    ...(settings.issueSourceHiddenTeams.length > 0 ? ["Task trackers"] : []),
+    ...(settings.issueSourceHiddenTeams.length > 0 ? [m(msg("Task trackers"))] : []),
     ...(settings.confirmThreadDelete !== defaults.confirmThreadDelete
-      ? ["Delete confirmation"]
+      ? [m(msg("Delete confirmation"))]
       : []),
     ...(settings.confirmThreadArchive !== defaults.confirmThreadArchive
-      ? ["Archive confirmation"]
+      ? [m(msg("Archive confirmation"))]
       : []),
     ...(settings.confirmTerminalTabClose !== defaults.confirmTerminalTabClose
-      ? ["Terminal close confirmation"]
+      ? [m(msg("Terminal close confirmation"))]
       : []),
-    ...(isGitTextGenerationModelDirty ? ["Model that writes commit notes"] : []),
+    ...(isGitTextGenerationModelDirty ? [m(msg("Model that writes commit notes"))] : []),
     ...(settings.sourceControlWritingStyle !== defaults.sourceControlWritingStyle ||
     settings.sourceControlCustomInstructions !== defaults.sourceControlCustomInstructions
-      ? ["How commit notes are written"]
+      ? [m(msg("How commit notes are written"))]
       : []),
     ...(settings.customCodexModels.length > 0 ||
     settings.customClaudeModels.length > 0 ||
@@ -566,11 +583,11 @@ export function SettingsContent({
     settings.customGrokModels.length > 0 ||
     settings.customOpenCodeModels.length > 0 ||
     settings.customPiModels.length > 0
-      ? ["Custom models"]
+      ? [m(msg("Custom models"))]
       : []),
-    ...(isInstallSettingsDirty ? ["Provider installs"] : []),
-    ...(isProviderActivityDirty ? ["Provider activity"] : []),
-    ...(hiddenProviderCount > 0 ? ["Provider visibility"] : []),
+    ...(isInstallSettingsDirty ? [m(msg("Provider installs"))] : []),
+    ...(isProviderActivityDirty ? [m(msg("Provider activity"))] : []),
+    ...(hiddenProviderCount > 0 ? [m(msg("Provider visibility"))] : []),
     ...(isProviderOrderDirty ? ["Provider order"] : []),
   ];
 
@@ -579,9 +596,10 @@ export function SettingsContent({
 
     const api = readNativeApi();
     const confirmed = await (api ?? ensureNativeApi()).dialogs.confirm(
-      ["Restore default settings?", `This will reset: ${changedSettingLabels.join(", ")}.`].join(
-        "\n",
-      ),
+      [
+        m(msg("Restore default settings?")),
+        `This will reset: ${changedSettingLabels.join(", ")}.`,
+      ].join("\n"),
     );
     if (!confirmed) return;
 
@@ -633,9 +651,10 @@ export function SettingsContent({
       <SafariAccessSetupButton />
       <BetaChannelSettingsPanel active={true} />
       <UpdatesSettingsSection active={true} />
-      <SettingsSection title="Core defaults">
+      <SettingsSection title={gt("Core defaults")}>
+        <LanguageSettingsRow />
         <SettingsRow
-          title="Default provider"
+          title={gt("Default provider")}
           control={
             <SettingsSelectControl
               value={
@@ -649,7 +668,7 @@ export function SettingsContent({
                   return;
                 updateSettings({ defaultProvider: value });
               }}
-              ariaLabel="Default provider"
+              ariaLabel={gt("Default provider")}
               valueContent={
                 settings.disabledProviders.includes(settings.defaultProvider) ? (
                   "Choose an enabled provider"
@@ -674,7 +693,7 @@ export function SettingsContent({
         />
 
         <SettingsRow
-          title="Where new chats work"
+          title={gt("Where new chats work")}
           control={
             <SettingsSelectControl
               value={settings.defaultThreadEnvMode}
@@ -684,14 +703,14 @@ export function SettingsContent({
                   defaultThreadEnvMode: value,
                 });
               }}
-              ariaLabel="Default thread mode"
+              ariaLabel={gt("Default thread mode")}
               valueContent={settings.defaultThreadEnvMode === "worktree" ? "New worktree" : "Local"}
             >
               <SelectItem hideIndicator value="local">
-                Local
+                <T>Local</T>
               </SelectItem>
               <SelectItem hideIndicator value="worktree">
-                New worktree
+                <T>New worktree</T>
               </SelectItem>
             </SettingsSelectControl>
           }
@@ -705,25 +724,25 @@ export function SettingsContent({
 
         {renderBooleanSettingRow({
           settingKey: "archiveDeletesOrphanedWorktree",
-          title: "Delete worktree on archive",
-          description: "Remove an unused worktree after archiving. The branch stays.",
-          ariaLabel: "Delete worktree on archive",
+          title: gt("Delete worktree on archive"),
+          description: gt("Remove an unused worktree after archiving. The branch stays."),
+          ariaLabel: gt("Delete worktree on archive"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "anchorSentMessagesToTop",
-          title: "Move sent messages to top",
-          ariaLabel: "Move sent messages to top",
+          title: gt("Move sent messages to top"),
+          ariaLabel: gt("Move sent messages to top"),
         })}
         <SettingsRow
-          title="Welcome tour"
+          title={gt("Welcome tour")}
           control={
             <Button
               size="xs"
               variant="outline"
               onClick={() => useOnboardingDialogStore.getState().openDialog()}
             >
-              Open welcome tour
+              <T>Open welcome tour</T>
             </Button>
           }
         />
@@ -731,9 +750,9 @@ export function SettingsContent({
 
       <DesktopTraySettingsSection />
 
-      <SettingsSection title="Sidebar organization">
+      <SettingsSection title={gt("Sidebar organization")}>
         <SettingsRow
-          title="Project order"
+          title={gt("Project order")}
           control={
             <SettingsSelectControl
               value={settings.sidebarProjectSortOrder}
@@ -743,7 +762,7 @@ export function SettingsContent({
                 }
                 updateSettings({ sidebarProjectSortOrder: value });
               }}
-              ariaLabel="Project sort order"
+              ariaLabel={gt("Project sort order")}
               valueContent={SIDEBAR_PROJECT_SORT_ORDER_LABELS[settings.sidebarProjectSortOrder]}
             >
               <SelectItem hideIndicator value="updated_at">
@@ -760,7 +779,7 @@ export function SettingsContent({
         />
 
         <SettingsRow
-          title="Thread order"
+          title={gt("Thread order")}
           control={
             <SettingsSelectControl
               value={settings.sidebarThreadSortOrder}
@@ -770,7 +789,7 @@ export function SettingsContent({
                 }
                 updateSettings({ sidebarThreadSortOrder: value });
               }}
-              ariaLabel="Thread sort order"
+              ariaLabel={gt("Thread sort order")}
               valueContent={SIDEBAR_THREAD_SORT_ORDER_LABELS[settings.sidebarThreadSortOrder]}
             >
               <SelectItem hideIndicator value="updated_at">
@@ -785,85 +804,85 @@ export function SettingsContent({
 
         {renderBooleanSettingRow({
           settingKey: "sidebarThreadAttentionFirst",
-          title: "Working and unread on top",
-          ariaLabel: "Move working and unread threads to the top of the sidebar",
+          title: gt("Working and unread on top"),
+          ariaLabel: gt("Move working and unread threads to the top of the sidebar"),
         })}
       </SettingsSection>
 
-      <SettingsSection title="Sidebar sections">
+      <SettingsSection title={gt("Sidebar sections")}>
         {renderBooleanSettingRow({
           settingKey: "showChatsSection",
-          title: "Chats",
-          ariaLabel: "Show the Chats section in the sidebar",
+          title: gt("Chats"),
+          ariaLabel: gt("Show the Chats section in the sidebar"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "showAutomationRunThreads",
-          title: "Automation runs",
-          ariaLabel: "Show automation run threads in the sidebar",
+          title: gt("Automation runs"),
+          ariaLabel: gt("Show automation run threads in the sidebar"),
         })}
       </SettingsSection>
 
       <div id={SETTINGS_TARGETS.environmentPanel}>
-        <SettingsSection title="Environment panel">
+        <SettingsSection title={gt("Environment panel")}>
           {renderBooleanSettingRow({
             settingKey: "environmentPanelDefaultOpen",
-            title: "Open by default",
-            ariaLabel: "Open by default",
+            title: gt("Open by default"),
+            ariaLabel: gt("Open by default"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentSubagents",
-            title: "Show subagents",
-            ariaLabel: "Show subagents",
+            title: gt("Show subagents"),
+            ariaLabel: gt("Show subagents"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentUsage",
-            title: "Show usage",
-            ariaLabel: "Show usage",
+            title: gt("Show usage"),
+            ariaLabel: gt("Show usage"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentRepository",
-            title: "Show GitHub link",
-            ariaLabel: "Show GitHub link",
+            title: gt("Show GitHub link"),
+            ariaLabel: gt("Show GitHub link"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentPullRequest",
-            title: "Show code review",
-            ariaLabel: "Show code review",
+            title: gt("Show code review"),
+            ariaLabel: gt("Show code review"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentEditor",
-            title: "Show Open in editor",
-            ariaLabel: "Show Open in editor",
+            title: gt("Show Open in editor"),
+            ariaLabel: gt("Show Open in editor"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentRecap",
-            title: "Show chat summary",
-            ariaLabel: "Show chat summary",
+            title: gt("Show chat summary"),
+            ariaLabel: gt("Show chat summary"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentPinned",
-            title: "Show pinned messages",
-            ariaLabel: "Show pinned messages",
+            title: gt("Show pinned messages"),
+            ariaLabel: gt("Show pinned messages"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentInstructions",
-            title: "Show project instructions",
-            ariaLabel: "Show project instructions",
+            title: gt("Show project instructions"),
+            ariaLabel: gt("Show project instructions"),
           })}
 
           {renderBooleanSettingRow({
             settingKey: "showEnvironmentNotepad",
-            title: "Show notepad",
-            ariaLabel: "Show notepad",
+            title: gt("Show notepad"),
+            ariaLabel: gt("Show notepad"),
           })}
         </SettingsSection>
       </div>
@@ -887,13 +906,17 @@ export function SettingsContent({
 
   const renderAppearancePanel = () => (
     <div className="space-y-6">
-      <SettingsSectionShell title="Theme">
+      <SettingsSectionShell title={gt("Theme")}>
         {/* The mode picker is the one settings control that sits directly on the page
             instead of inside a card — the mockups are the whole UI, so boxing them in
             a card reads as chrome around chrome. The anchor keeps search deep-links
             (`?target=setting-theme`) working without the SettingsRow. */}
         <div id={settingRowAnchorId("Theme")} className="scroll-mt-24 pb-1.5">
-          <ThemeModePicker value={theme} onValueChange={setTheme} ariaLabel="Theme preference" />
+          <ThemeModePicker
+            value={theme}
+            onValueChange={setTheme}
+            ariaLabel={gt("Theme preference")}
+          />
         </div>
 
         {/* One set of controls: the theme in use. Switch 浅色 / 深色 above to edit the other. */}
@@ -901,9 +924,9 @@ export function SettingsContent({
       </SettingsSectionShell>
 
       {isElectron ? (
-        <SettingsSection title="App">
+        <SettingsSection title={gt("App")}>
           <SettingsRow
-            title="App icon"
+            title={gt("App icon")}
             control={
               <AppIconPicker
                 platform={platform}
@@ -919,8 +942,8 @@ export function SettingsContent({
           />
           {supportsCustomTitleBarSetting ? (
             <SettingsRow
-              title="Use custom title bar"
-              status={customTitleBarRestartRequired ? "Restart required" : undefined}
+              title={gt("Use custom title bar")}
+              status={customTitleBarRestartRequired ? m(msg("Restart required")) : undefined}
               control={
                 <div className="flex items-center gap-2">
                   {customTitleBarRestartRequired ? (
@@ -932,7 +955,7 @@ export function SettingsContent({
                         void window.desktopBridge?.customTitleBar?.relaunch();
                       }}
                     >
-                      Restart
+                      <T>Restart</T>
                     </Button>
                   ) : null}
                   <Switch
@@ -940,7 +963,7 @@ export function SettingsContent({
                     onCheckedChange={(checked) => {
                       void applyCustomTitleBarPreference(Boolean(checked));
                     }}
-                    aria-label="Use custom title bar"
+                    aria-label={gt("Use custom title bar")}
                   />
                 </div>
               }
@@ -949,9 +972,9 @@ export function SettingsContent({
         </SettingsSection>
       ) : null}
 
-      <SettingsSection title="Typography and spacing">
+      <SettingsSection title={gt("Typography and spacing")}>
         <SettingsRow
-          title="UI density"
+          title={gt("UI density")}
           control={
             <SettingsSegmentedControl
               value={settings.uiDensity}
@@ -961,14 +984,14 @@ export function SettingsContent({
                 }
                 updateSettings({ uiDensity: value });
               }}
-              ariaLabel="UI density"
+              ariaLabel={gt("UI density")}
               options={UI_DENSITY_OPTIONS}
             />
           }
         />
 
         <SettingsRow
-          title="Chat width"
+          title={gt("Chat width")}
           control={
             <SettingsSegmentedControl
               value={settings.chatWidth}
@@ -978,14 +1001,14 @@ export function SettingsContent({
                 }
                 updateSettings({ chatWidth: value });
               }}
-              ariaLabel="Chat width"
+              ariaLabel={gt("Chat width")}
               options={CHAT_WIDTH_OPTIONS}
             />
           }
         />
 
         <SettingsRow
-          title="Base font size"
+          title={gt("Base font size")}
           control={
             <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
               <Input
@@ -1005,7 +1028,7 @@ export function SettingsContent({
                     chatFontSizePx: normalizeChatFontSizePx(Number(nextValue)),
                   });
                 }}
-                aria-label="Base font size in pixels"
+                aria-label={gt("Base font size in pixels")}
               />
               <span className="text-ui leading-snug text-muted-foreground">px</span>
             </div>
@@ -1013,7 +1036,7 @@ export function SettingsContent({
         />
 
         <SettingsRow
-          title="Terminal font size"
+          title={gt("Terminal font size")}
           control={
             <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
               <Input
@@ -1033,7 +1056,7 @@ export function SettingsContent({
                     terminalFontSizePx: normalizeTerminalFontSizePx(Number(nextValue)),
                   });
                 }}
-                aria-label="Terminal font size in pixels"
+                aria-label={gt("Terminal font size in pixels")}
               />
               <span className="text-ui leading-snug text-muted-foreground">px</span>
             </div>
@@ -1041,7 +1064,7 @@ export function SettingsContent({
         />
 
         <SettingsRow
-          title="Terminal font"
+          title={gt("Terminal font")}
           control={
             <SettingsSelectControl
               value={terminalFontValue}
@@ -1052,7 +1075,7 @@ export function SettingsContent({
                     value === DEFAULT_TERMINAL_FONT_NAME ? "" : normalizeTerminalFontFamily(value),
                 })
               }
-              ariaLabel="Terminal font"
+              ariaLabel={gt("Terminal font")}
               triggerClassName="w-full sm:w-56"
               valueContent={terminalFontValue}
             >
@@ -1068,16 +1091,16 @@ export function SettingsContent({
         {shouldShowFontSmoothing
           ? renderBooleanSettingRow({
               settingKey: "enableNativeFontSmoothing",
-              title: "Font smoothing",
-              description: "Lighter, crisper text.",
-              ariaLabel: "Enable font smoothing",
+              title: gt("Font smoothing"),
+              description: gt("Lighter, crisper text."),
+              ariaLabel: gt("Enable font smoothing"),
             })
           : null}
       </SettingsSection>
 
-      <SettingsSection title="Time and reading">
+      <SettingsSection title={gt("Time and reading")}>
         <SettingsRow
-          title="Time format"
+          title={gt("Time format")}
           control={
             <SettingsSelectControl
               value={settings.timestampFormat}
@@ -1089,7 +1112,7 @@ export function SettingsContent({
                   timestampFormat: value,
                 });
               }}
-              ariaLabel="Timestamp format"
+              ariaLabel={gt("Timestamp format")}
               triggerClassName="w-full sm:w-40"
               valueContent={TIMESTAMP_FORMAT_LABELS[settings.timestampFormat]}
             >
@@ -1111,7 +1134,7 @@ export function SettingsContent({
 
   const renderBehaviorPanel = () => (
     <div className="space-y-6">
-      <SettingsSection title="Conversation">
+      <SettingsSection title={gt("Conversation")}>
         <SettingsRow
           title={t("settings.behavior.followUp.title")}
           control={
@@ -1128,24 +1151,24 @@ export function SettingsContent({
         />
 
         <SettingsRow
-          title="Side chat expiry"
+          title={gt("Side chat expiry")}
           control={
             <SettingsSegmentedControl
               value={settings.sidechatExpiry}
               onValueChange={(value) => updateSettings({ sidechatExpiry: value })}
-              ariaLabel="Side chat expiry"
+              ariaLabel={gt("Side chat expiry")}
               options={SIDECHAT_EXPIRY_OPTIONS}
             />
           }
         />
 
         <SettingsRow
-          title="Enter while dictating"
+          title={gt("Enter while dictating")}
           control={
             <SettingsSegmentedControl
               value={settings.voiceEnterBehavior}
               onValueChange={(value) => updateSettings({ voiceEnterBehavior: value })}
-              ariaLabel="Enter while dictating"
+              ariaLabel={gt("Enter while dictating")}
               options={VOICE_ENTER_BEHAVIOR_OPTIONS}
             />
           }
@@ -1153,36 +1176,36 @@ export function SettingsContent({
 
         {renderBooleanSettingRow({
           settingKey: "enableAssistantStreaming",
-          title: "Assistant output",
-          ariaLabel: "Stream assistant messages",
+          title: gt("Assistant output"),
+          ariaLabel: gt("Stream assistant messages"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "collapseFinishedTurns",
-          title: "Fold finished turns",
-          ariaLabel: "Fold finished turns",
+          title: gt("Fold finished turns"),
+          ariaLabel: gt("Fold finished turns"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "composerEffortSlider",
-          title: "Effort slider",
-          ariaLabel: "Show effort slider in the composer",
+          title: gt("Effort slider"),
+          ariaLabel: gt("Show effort slider in the composer"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "showRateLimitWarnings",
-          title: "Rate limit warnings",
-          ariaLabel: "Show rate limit warnings",
+          title: gt("Rate limit warnings"),
+          ariaLabel: gt("Show rate limit warnings"),
         })}
 
         {isAudioLevelAvailable() ? (
           <SettingsRow
-            title="Message trail sound"
+            title={gt("Message trail sound")}
             control={
               <SettingsSegmentedControl
                 value={settings.messageTrailAudioSource}
                 onValueChange={(value) => updateSettings({ messageTrailAudioSource: value })}
-                ariaLabel="Message trail sound"
+                ariaLabel={gt("Message trail sound")}
                 options={MESSAGE_TRAIL_AUDIO_SOURCE_OPTIONS}
               />
             }
@@ -1202,8 +1225,8 @@ export function SettingsContent({
         {isElectron && isMacPlatform(platform)
           ? renderBooleanSettingRow({
               settingKey: "autoOpenDevicePane",
-              title: "Automatically open simulator",
-              ariaLabel: "Automatically open simulator",
+              title: gt("Automatically open simulator"),
+              ariaLabel: gt("Automatically open simulator"),
             })
           : null}
       </SettingsSection>
@@ -1215,25 +1238,25 @@ export function SettingsContent({
         onSelectMode={(keepAwakeMode) => updateSettings({ keepAwakeMode })}
       />
 
-      <SettingsSection title="Code review">
+      <SettingsSection title={gt("Code review")}>
         <SettingsRow
-          title="Show changes"
+          title={gt("Show changes")}
           control={
             <SettingsSegmentedControl
               value={defaultDiffRenderMode}
               onValueChange={setDefaultDiffRenderMode}
-              ariaLabel="Show changes"
+              ariaLabel={gt("Show changes")}
               options={
                 [
-                  { value: "stacked", label: "One column" },
-                  { value: "split", label: "Side by side" },
+                  { value: "stacked", label: gt("One column") },
+                  { value: "split", label: gt("Side by side") },
                 ] satisfies ReadonlyArray<{ value: DiffRenderMode; label: string }>
               }
             />
           }
         />
         <SettingsRow
-          title="Open GitHub links"
+          title={gt("Open GitHub links")}
           control={
             <SettingsSelectControl
               value={settings.githubLinkOpenTarget}
@@ -1245,7 +1268,7 @@ export function SettingsContent({
                   githubLinkOpenTarget: value,
                 });
               }}
-              ariaLabel="Open GitHub links"
+              ariaLabel={gt("Open GitHub links")}
               triggerClassName="w-full sm:w-40"
               valueContent={GITHUB_LINK_OPEN_TARGET_LABELS[settings.githubLinkOpenTarget]}
             >
@@ -1270,35 +1293,35 @@ export function SettingsContent({
 
         {renderBooleanSettingRow({
           settingKey: "githubInboxIncludeUpstreams",
-          title: "Also show the original project",
-          ariaLabel: "Also show the original project",
+          title: gt("Also show the original project"),
+          ariaLabel: gt("Also show the original project"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "diffWordWrap",
-          title: "Wrap long lines in changes",
-          ariaLabel: "Wrap long lines in changes",
+          title: gt("Wrap long lines in changes"),
+          ariaLabel: gt("Wrap long lines in changes"),
         })}
       </SettingsSection>
 
-      <SettingsSection title="Safety confirmations">
+      <SettingsSection title={gt("Safety confirmations")}>
         {renderBooleanSettingRow({
           settingKey: "confirmThreadDelete",
-          title: "Delete confirmation",
-          ariaLabel: "Confirm thread deletion",
+          title: gt("Delete confirmation"),
+          ariaLabel: gt("Confirm thread deletion"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "confirmThreadArchive",
-          title: "Archive confirmation",
-          ariaLabel: "Confirm thread archive",
+          title: gt("Archive confirmation"),
+          ariaLabel: gt("Confirm thread archive"),
         })}
 
         {renderBooleanSettingRow({
           settingKey: "confirmTerminalTabClose",
-          title: "Terminal close confirmation",
-          description: "Closing a tab clears its history.",
-          ariaLabel: "Confirm terminal tab close",
+          title: gt("Terminal close confirmation"),
+          description: gt("Closing a tab clears its history."),
+          ariaLabel: gt("Confirm terminal tab close"),
         })}
       </SettingsSection>
     </div>

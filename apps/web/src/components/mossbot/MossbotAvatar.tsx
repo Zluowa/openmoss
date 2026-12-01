@@ -12,16 +12,18 @@ import { MOSSBOT_DEFAULT_AVATAR_KEY } from "./mossbot.logic";
 import { MossbotKid, MossbotKidStill, mossbotKidToneFor } from "./kid/MossbotKid";
 import type { MossbotKidForm } from "./kid/mossbotKidSprite";
 import "./mossbot.css";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // The pinwheel kid (风车娃) is the original Mossbot body; an assistant chooses one of its forms and wears it in the
 // assistant's colour. Keys are "mossbot-kid-<form>".
 const KID_FORMS: ReadonlyArray<{ form: MossbotKidForm; label: string }> = [
-  { form: "block", label: "Block kid" },
-  { form: "cat", label: "Cat kid" },
-  { form: "robot", label: "Robot kid" },
-  { form: "dog", label: "Dog kid" },
-  { form: "chick", label: "Chick kid" },
-  { form: "penguin", label: "Penguin kid" },
+  { form: "block", label: m(msg("Block kid")) },
+  { form: "cat", label: m(msg("Cat kid")) },
+  { form: "robot", label: m(msg("Robot kid")) },
+  { form: "dog", label: m(msg("Dog kid")) },
+  { form: "chick", label: m(msg("Chick kid")) },
+  { form: "penguin", label: m(msg("Penguin kid")) },
 ];
 const KID_KEY_PREFIX = "mossbot-kid-";
 
@@ -90,9 +92,9 @@ export const MOSSBOT_AVATARS = [
     Icon: (props: SVGProps<SVGSVGElement>) => <MossbotKidStill form={form} {...props} />,
   })),
   { key: MOSSBOT_COMPANION_AVATAR_KEY, label: "Moss", tone: "default", Icon: MossbotCompanionIcon },
-  { key: "mossbot-spark", label: "Spark", tone: "mint", Icon: MossbotSpark },
-  { key: "mossbot-prism", label: "Prism", tone: "jade", Icon: MossbotPrism },
-  { key: "mossbot-drop", label: "Drop", tone: "teal", Icon: MossbotDrop },
+  { key: "mossbot-spark", label: m(msg("Spark")), tone: "mint", Icon: MossbotSpark },
+  { key: "mossbot-prism", label: m(msg("Prism")), tone: "jade", Icon: MossbotPrism },
+  { key: "mossbot-drop", label: m(msg("Drop")), tone: "teal", Icon: MossbotDrop },
 ] as const;
 
 /** The avatar an assistant shows: its saved key, or the default kid for an empty, unknown or retired one. */

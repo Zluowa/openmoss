@@ -18,12 +18,16 @@ import { serverAuthSessionQueryOptions, serverConfigQueryOptions } from "~/lib/s
 import { useStore } from "~/store";
 import { createAllThreadsMessagelessSelector, createThreadShellsSelector } from "~/storeSelectors";
 import { SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * General › About. The repair row only exists when projects are present and no chat
  * history loaded — the one situation it fixes — so nobody else has to read about it.
  */
 export function AboutSettingsSection() {
+  const gt = useGT();
+
   const authSessionQuery = useQuery(serverAuthSessionQueryOptions());
   const syncServerReadModel = useStore((store) => store.syncServerReadModel);
   const threadShells = useStore(useMemo(() => createThreadShellsSelector(), []));
@@ -42,7 +46,10 @@ export function AboutSettingsSection() {
     if (isRepairingLocalState) return;
     const api = readNativeApi() ?? ensureNativeApi();
     const confirmed = await api.dialogs.confirm(
-      ["Repair local data?", "Moss rebuilds its project index. Your chats stay."].join("\n"),
+      [
+        m(msg("Repair local data?")),
+        m(msg("Moss rebuilds its project index. Your chats stay.")),
+      ].join("\n"),
     );
     if (!confirmed) return;
 
@@ -51,15 +58,15 @@ export function AboutSettingsSection() {
       .repairState()
       .then((snapshot) => {
         syncServerReadModel(snapshot);
-        toastManager.add({ type: "success", title: "Local data repaired" });
+        toastManager.add({ type: "success", title: gt("Local data repaired") });
       })
       .catch(() => {
-        toastManager.add({ type: "error", title: "Couldn't repair local data. Try again." });
+        toastManager.add({ type: "error", title: gt("Couldn't repair local data. Try again.") });
       })
       .finally(() => {
         setIsRepairingLocalState(false);
       });
-  }, [isRepairingLocalState, syncServerReadModel]);
+  }, [isRepairingLocalState, syncServerReadModel, gt]);
 
   const logoutCurrentSession = useCallback(async () => {
     if (
@@ -71,24 +78,30 @@ export function AboutSettingsSection() {
     const api = readNativeApi() ?? ensureNativeApi();
     setIsLoggingOut(true);
     const result = await logoutCurrentBrowserSession({
-      confirm: () => api.dialogs.confirm("Sign out this browser?"),
+      confirm: () => api.dialogs.confirm(gt("Sign out this browser?")),
       logout: () => api.server.logoutAuthSession(),
       navigate: (path) => window.location.assign(path),
-      onError: () => toastManager.add({ type: "error", title: "Couldn't sign out. Try again." }),
+      onError: () =>
+        toastManager.add({ type: "error", title: gt("Couldn't sign out. Try again.") }),
     });
     if (result !== "redirecting") setIsLoggingOut(false);
-  }, [isLoggingOut, authSessionQuery.data?.authenticated, authSessionQuery.data?.sessionMethod]);
+  }, [
+    isLoggingOut,
+    authSessionQuery.data?.authenticated,
+    authSessionQuery.data?.sessionMethod,
+    gt,
+  ]);
 
   const signedInBrowser = Boolean(
     authSessionQuery.data?.authenticated && authSessionQuery.data.sessionMethod,
   );
   if (!shouldOfferRecoveryTools && !signedInBrowser) return null;
   return (
-    <SettingsSection title="About">
+    <SettingsSection title={gt("About")}>
       {shouldOfferRecoveryTools ? (
         <SettingsRow
-          title="Repair local data"
-          description="Your chats stay."
+          title={gt("Repair local data")}
+          description={gt("Your chats stay.")}
           control={
             <Button
               size="xs"
@@ -96,14 +109,14 @@ export function AboutSettingsSection() {
               disabled={isRepairingLocalState}
               onClick={() => void repairLocalState()}
             >
-              {isRepairingLocalState ? "Repairing…" : "Repair"}
+              {isRepairingLocalState ? gt("Repairing…") : gt("Repair")}
             </Button>
           }
         />
       ) : null}
       {signedInBrowser ? (
         <SettingsRow
-          title="This browser"
+          title={gt("This browser")}
           control={
             <Button
               size="xs"
@@ -111,7 +124,7 @@ export function AboutSettingsSection() {
               disabled={isLoggingOut}
               onClick={() => void logoutCurrentSession()}
             >
-              {isLoggingOut ? "Signing out…" : "Sign out"}
+              {isLoggingOut ? gt("Signing out…") : gt("Sign out")}
             </Button>
           }
         />
@@ -122,6 +135,8 @@ export function AboutSettingsSection() {
 
 /** Keybindings › the saved bindings file, for people who prefer editing it by hand. */
 export function KeybindingsFileRow() {
+  const gt = useGT();
+
   const configQuery = useQuery(serverConfigQueryOptions());
   const [isOpening, setIsOpening] = useState(false);
   const keybindingsConfigPath = configQuery.data?.keybindingsConfigPath ?? null;
@@ -131,22 +146,22 @@ export function KeybindingsFileRow() {
     if (!keybindingsConfigPath) return;
     const editor = resolveAndPersistPreferredEditor(availableEditors ?? []);
     if (!editor) {
-      toastManager.add({ type: "error", title: "No editor found to open the file." });
+      toastManager.add({ type: "error", title: gt("No editor found to open the file.") });
       return;
     }
     setIsOpening(true);
     void ensureNativeApi()
       .shell.openInEditor(keybindingsConfigPath, editor)
       .catch(() => {
-        toastManager.add({ type: "error", title: "Couldn't open the file. Try again." });
+        toastManager.add({ type: "error", title: gt("Couldn't open the file. Try again.") });
       })
       .finally(() => setIsOpening(false));
-  }, [availableEditors, keybindingsConfigPath]);
+  }, [availableEditors, keybindingsConfigPath, gt]);
 
   return (
-    <SettingsSection title="Advanced">
+    <SettingsSection title={gt("Advanced")}>
       <SettingsRow
-        title="Keybindings file"
+        title={gt("Keybindings file")}
         control={
           <Button
             size="xs"
@@ -154,7 +169,7 @@ export function KeybindingsFileRow() {
             disabled={!keybindingsConfigPath || isOpening}
             onClick={openKeybindingsFile}
           >
-            {isOpening ? "Opening…" : "Open"}
+            {isOpening ? gt("Opening…") : gt("Open")}
           </Button>
         }
       />

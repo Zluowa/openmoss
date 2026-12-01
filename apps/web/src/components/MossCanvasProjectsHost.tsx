@@ -16,6 +16,7 @@ import {
   type MossCanvasEmbedProbe,
   type MossCanvasLaunchResult,
 } from "~/lib/mossCanvasLaunch";
+import { useGT, T } from "gt-react";
 
 export interface MossCanvasProjectsHostProps {
   readonly onClose: () => void;
@@ -27,6 +28,8 @@ export interface MossCanvasProjectsHostProps {
  * Do not mount a blank iframe just because local vite answered an opaque no-cors fetch.
  */
 export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps) {
+  const gt = useGT();
+
   const [launchState, setLaunchState] = useState<"idle" | "pending" | "done">("idle");
   const [lastResult, setLastResult] = useState<MossCanvasLaunchResult | null>(null);
   const [probe, setProbe] = useState<MossCanvasEmbedProbe | null>(null);
@@ -74,25 +77,28 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
   }, []);
 
   const statusLabel = (() => {
-    if (embedChecking) return "正在检测 Moss Canvas 嵌入能力…";
-    if (launchState === "pending") return "正在打开 Moss Canvas 桌面…";
-    if (embedUrl) return "已嵌入 Moss Canvas 项目主页";
-    if (lastResult?.ok) return `已通过 ${lastResult.via} 打开 Moss Canvas 桌面（项目主页）`;
+    if (embedChecking) return gt("Checking Moss Canvas embedding…");
+    if (launchState === "pending") return gt("Opening Moss Canvas desktop…");
+    if (embedUrl) return gt("Moss Canvas projects home embedded");
+    if (lastResult?.ok)
+      return gt("Opened Moss Canvas desktop via {via} (projects home)", { via: lastResult.via });
     if (lastResult && !lastResult.ok) return lastResult.reason;
     if (probe && !probe.projectsEmbedReady && probe.shellReachable) {
-      return "本地 vite 壳可达，但项目主页需 Moss Canvas.app — 请打开桌面";
+      return gt(
+        "The local vite shell is reachable, but the projects home needs Moss Canvas.app. Open the desktop app.",
+      );
     }
     if (probe && !probe.shellReachable) {
-      return `本地 vite 不可用：${probe.detail}`;
+      return gt("Local vite unavailable: {detail}", { detail: probe.detail });
     }
-    return "等待 Moss Canvas 桌面 / bridge";
+    return gt("Waiting for Moss Canvas desktop / bridge");
   })();
 
   const showEmbed = Boolean(embedUrl) && !embedLoadFailed;
 
   return (
     <section
-      aria-label="Moss Canvas"
+      aria-label={gt("Moss Canvas")}
       data-moss-canvas-host
       data-canvas-surface="images"
       data-moss-canvas-integration="desktop-launch"
@@ -110,16 +116,20 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
             <DeviceShutterIcon className="size-4" />
           </span>
           <div className="flex items-baseline gap-2">
-            <h1 className="text-ui-lg font-semibold tracking-tight">Moss Canvas</h1>
-            <span className="text-ui-sm text-muted-foreground">Projects · tldraw</span>
+            <h1 className="text-ui-lg font-semibold tracking-tight">
+              <T>Moss Canvas</T>
+            </h1>
+            <span className="text-ui-sm text-muted-foreground">
+              <T>Projects · tldraw</T>
+            </span>
           </div>
         </div>
         <Button
           variant="ghost"
           size="icon"
           type="button"
-          aria-label="Close Moss Canvas"
-          title="Close Moss Canvas"
+          aria-label={gt("Close Moss Canvas")}
+          title={gt("Close Moss Canvas")}
           onClick={onClose}
           className="transition-colors"
         >
@@ -130,7 +140,7 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
       {showEmbed ? (
         <div className="relative min-h-0 flex-1" data-moss-canvas-embed-shell>
           <iframe
-            title="Moss Canvas"
+            title={gt("Moss Canvas")}
             src={embedUrl!}
             data-moss-canvas-embed
             className="min-h-0 h-full w-full border-0 bg-background"
@@ -140,7 +150,7 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
             }}
           />
           <div className="pointer-events-none absolute bottom-3 right-3 rounded-control bg-background/90 px-3 py-1.5 text-ui-xs text-muted-foreground shadow-sm ring-1 ring-border/60">
-            嵌入 Moss Canvas · {MOSS_CANVAS_DEV_WEB_URL}
+            <T>Embed Moss Canvas ·</T> {MOSS_CANVAS_DEV_WEB_URL}
           </div>
         </div>
       ) : (
@@ -148,14 +158,17 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
           <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-10 lg:px-12 lg:py-14">
             <div className="max-w-2xl">
               <p className="mb-2 text-ui-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                Moss Canvas
+                <T>Moss Canvas</T>
               </p>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                正在打开 Moss Canvas
+                <T>Opening Moss Canvas</T>
               </h2>
               <p className="mt-3 text-ui-lg leading-6 text-muted-foreground">
-                Images 只走我们自己的 Moss Canvas：项目主页（HoolaDesktopProjectsPage）→
-                打开项目进入 tldraw（HoolaTldrawApp）。假壳已移除；不会再嵌入空白 vite 白屏。
+                <T>
+                  Images uses only our own Moss Canvas: projects home (HoolaDesktopProjectsPage) →
+                  open a project to enter tldraw (HoolaTldrawApp). The placeholder shell is removed;
+                  a blank vite page will no longer be embedded.
+                </T>
               </p>
               <p
                 className="mt-2 text-ui-sm leading-5 text-muted-foreground"
@@ -190,13 +203,19 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
                   className="mt-2 text-ui-sm leading-5 text-muted-foreground"
                   data-moss-canvas-probe-detail
                 >
-                  探测：{probe.detail}
+                  <T>Probe:</T>
+                  {probe.detail}
                 </p>
               ) : null}
               <p className="mt-2 text-ui-sm leading-5 text-muted-foreground">
-                主路径：打开 Moss Canvas.app（优先 release 94a451916201）。本地 vite（
-                {MOSS_CANVAS_DEV_WEB_URL}）仅在 projects 可嵌入时才会
-                iframe；否则显示本重试卡，避免白屏。
+                <T>
+                  Main path: open Moss Canvas.app (release 94a451916201 preferred). Local vite (
+                </T>
+                {MOSS_CANVAS_DEV_WEB_URL}
+                <T>
+                  ) is only embedded in an iframe when projects can be embedded; otherwise this
+                  retry card is shown to avoid a blank page.
+                </T>
               </p>
               <div
                 className="mt-4 flex flex-wrap items-center gap-3"
@@ -212,7 +231,9 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
                   className="transition-opacity disabled:cursor-not-allowed"
                 >
                   <PlusIcon className="size-4" aria-hidden="true" />
-                  {launchState === "pending" ? "Opening Moss Canvas…" : "重试打开 Moss Canvas"}
+                  {launchState === "pending"
+                    ? gt("Opening Moss Canvas…")
+                    : gt("Retry opening Moss Canvas")}
                 </Button>
                 <Button
                   variant="outline"
@@ -223,7 +244,7 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
                   disabled={embedChecking}
                   className="transition-colors disabled:cursor-not-allowed"
                 >
-                  {embedChecking ? "检测嵌入中…" : "重新探测嵌入"}
+                  {embedChecking ? gt("Checking embedding…") : gt("Probe embedding again")}
                 </Button>
               </div>
             </div>
@@ -236,12 +257,13 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h3 id="moss-canvas-projects-heading" className="text-ui-lg font-semibold">
-                    Projects
+                    <T>Projects</T>
                   </h3>
                   <p className="mt-1 text-ui-sm text-muted-foreground">
-                    真项目网格与 tldraw 在 Moss Canvas.app（
+                    <T>The real project grid and tldraw live in Moss Canvas.app (</T>
                     <code className="text-ui-xs">{MOSS_CANVAS_SOURCE_HOME}</code>
-                    ）。开发可用 <code className="text-ui-xs">npm run desktop:dev</code>。
+                    <T>). For development, use</T>{" "}
+                    <code className="text-ui-xs">npm run desktop:dev</code>。
                   </p>
                 </div>
               </div>
@@ -249,10 +271,15 @@ export function MossCanvasProjectsHost({ onClose }: MossCanvasProjectsHostProps)
                 className="flex min-h-40 flex-col items-center justify-center rounded-card border border-dashed border-border/70 bg-muted/20 px-6 py-10 text-center"
                 data-moss-canvas-projects-empty
               >
-                <p className="text-ui-lg font-medium">在 Moss Canvas 中打开项目主页</p>
+                <p className="text-ui-lg font-medium">
+                  <T>Open projects home in Moss Canvas</T>
+                </p>
                 <p className="mt-2 max-w-md text-ui-sm leading-5 text-muted-foreground">
-                  完整项目网格 / 文件夹 / 新建项目与 tldraw 画布由 moss-canvas Electron
-                  宿主提供。嵌入未就绪时请用上方重试，勿停留在空白页。
+                  <T>
+                    The full project grid, folders, new project and tldraw canvas are provided by
+                    the moss-canvas Electron host. If embedding isn't ready, retry above instead of
+                    staying on a blank page.
+                  </T>
                 </p>
               </div>
             </section>

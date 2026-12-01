@@ -28,6 +28,8 @@ import {
 } from "./composerTraits";
 import { FastModeToggle } from "./TraitsPicker";
 import { useComposerTraitCommit } from "./useComposerTraitCommit";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ComposerEffortSliderCardProps = {
   provider: ProviderKind;
@@ -71,7 +73,8 @@ export function ComposerEffortSliderCard(props: ComposerEffortSliderCardProps) {
 
   const ladderIndex = resolveComposerEffortLadderIndex(selection);
   const activeLevel = effortLevels[ladderIndex];
-  const statusLabel = resolveComposerTraitStatusLabel(selection) ?? activeLevel?.label ?? "Effort";
+  const statusLabel =
+    resolveComposerTraitStatusLabel(selection) ?? activeLevel?.label ?? m(msg("Effort"));
   const effortIsDefault = ultrathinkPromptControlled || effort === defaultEffort;
   const canReset = fastModeEnabled || !effortIsDefault;
 

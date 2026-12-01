@@ -17,6 +17,7 @@ import { DelayedLoaderFade } from "./DelayedLoaderFade";
 import { Spinner } from "../ui/spinner";
 import { cn } from "~/lib/utils";
 import { scheduleDeferredChatMount } from "./deferredChatMount";
+import { useGT } from "gt-react";
 
 const DiffPanel = lazy(() => import("../DiffPanel"));
 const LazyDiffWorkerPoolProvider = lazy(() =>
@@ -30,12 +31,14 @@ export const LazyDevicePanel = lazy(() => import("../DevicePanel"));
 export const noopChatSurfaceAction = () => {};
 
 function DiffLoadingFallback(props: { mode: DiffPanelMode; hideHeader?: boolean }) {
+  const gt = useGT();
+
   return (
     <DiffPanelShell
       mode={props.mode}
       header={props.hideHeader ? null : <DiffPanelHeaderSkeleton />}
     >
-      <DiffPanelLoadingState label="Loading diff viewer..." />
+      <DiffPanelLoadingState label={gt("Loading diff viewer...")} />
     </DiffPanelShell>
   );
 }

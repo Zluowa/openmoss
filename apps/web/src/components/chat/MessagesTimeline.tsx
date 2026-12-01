@@ -87,7 +87,6 @@ import {
 } from "~/lib/icons";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useStableCallback } from "~/hooks/useStableCallback";
-import { translateZhCnPresentationText } from "~/localization/zhCN";
 import { mapsEqual, setsEqual, useStableValue } from "~/hooks/useStableValue";
 import { Button } from "../ui/button";
 import { composerOverlayScrollFadeVars } from "./composerOverlay";
@@ -273,6 +272,8 @@ import {
   type ThreadFindMatch,
 } from "./threadFind.logic";
 import { shouldPrefetchThreadHistory } from "./threadHistoryPrefetch";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** A text toggle in the transcript (Show more, +N more tool calls): the shared Button's link
  *  variant without its control box, so it reads as the muted line it sits in. */
@@ -356,9 +357,9 @@ const USER_TURN_MARKER_PRESENTATION: Record<
   UserTurnMarkerKind,
   { readonly Icon: LucideIcon; readonly label: string }
 > = {
-  automation: { Icon: ClockIcon, label: "Sent via Automation" },
-  agent: { Icon: BotIcon, label: "Sent by agent" },
-  steer: { Icon: SteerIcon, label: "Steering conversation" },
+  automation: { Icon: ClockIcon, label: m(msg("Sent via Automation")) },
+  agent: { Icon: BotIcon, label: m(msg("Sent by agent")) },
+  steer: { Icon: SteerIcon, label: m(msg("Steering conversation")) },
 };
 
 function UserDispatchModeChip({
@@ -370,14 +371,12 @@ function UserDispatchModeChip({
   dispatchOrigin: TimelineMessage["dispatchOrigin"];
   hasLeadingMedia: boolean;
 }) {
-  const { locale } = useTranslation();
   const markerKind = resolveUserTurnMarker({ dispatchMode, dispatchOrigin });
   if (!markerKind) {
     return null;
   }
 
   const { Icon, label } = USER_TURN_MARKER_PRESENTATION[markerKind];
-  const localizedLabel = locale === "zh-CN" ? translateZhCnPresentationText(label) : label;
   return (
     <div
       className={cn(
@@ -386,7 +385,7 @@ function UserDispatchModeChip({
       )}
     >
       <Icon className="size-3 shrink-0 text-muted-foreground/75" />
-      <span>{localizedLabel}</span>
+      <span>{label}</span>
     </div>
   );
 }
@@ -823,6 +822,8 @@ export const MessagesTimeline = memo(function MessagesTimeline({
   contentInsetBottomClearancePx,
   findHighlight: findHighlightProp,
 }: MessagesTimelineProps) {
+  const gt = useGT();
+
   const hasOlderHistory = hasOlderHistoryProp ?? false;
   const isLoadingOlderHistory = isLoadingOlderHistoryProp ?? false;
   // Prop defaults are resolved in the body rather than in the destructuring pattern:
@@ -904,10 +905,10 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       onOpenHtmlDocument({
         kind: "inline-visualization",
         path: directive.path,
-        title: directive.title ?? "Visualization",
+        title: directive.title ?? gt("Visualization"),
       });
     },
-    [onOpenHtmlDocument],
+    [onOpenHtmlDocument, gt],
   );
   const handleOpenHtmlRender = useCallback(
     (htmlRender: HtmlRenderReference) => onOpenHtmlDocument?.(htmlRenderDockDocument(htmlRender)),
@@ -2272,7 +2273,11 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                       style={{ fontSize: `${appTypographyScale.uiSmPx}px` }}
                       onClick={() => handleToggleWorkGroup(groupId)}
                     >
-                      {isExpanded ? "Show less" : `Show ${cappedRenderPlan.hiddenEntryCount} more`}
+                      {isExpanded
+                        ? gt("Show less")
+                        : gt("Show {hiddenEntryCount} more", {
+                            hiddenEntryCount: cappedRenderPlan.hiddenEntryCount,
+                          })}
                     </Button>
                   </div>
                 )}
@@ -2299,7 +2304,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                     style={{ fontSize: `${appTypographyScale.uiSmPx}px` }}
                     onClick={() => handleToggleWorkGroup(groupId)}
                   >
-                    {isExpanded ? "Show less" : `Show ${hiddenCount} more`}
+                    {isExpanded ? gt("Show less") : gt("Show {hiddenCount} more", { hiddenCount })}
                   </Button>
                 </div>
               )}
@@ -2734,8 +2739,8 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                         )}
                         {showEditUserMessage && (
                           <MessageActionButton
-                            label="Edit message"
-                            tooltip="Edit and resend"
+                            label={gt("Edit message")}
+                            tooltip={gt("Edit and resend")}
                             disabled={isRevertingCheckpoint}
                             className={cn(
                               MESSAGE_HOVER_REVEAL_CLASS_NAME,
@@ -3106,8 +3111,10 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                             onClick={() => handleToggleWorkGroup(display.toolGroupId!)}
                           >
                             {display.toolExpanded
-                              ? "Show less"
-                              : `+${cappedRenderPlan.hiddenEntryCount} more tool calls`}
+                              ? gt("Show less")
+                              : gt("+{hiddenEntryCount} more tool calls", {
+                                  hiddenEntryCount: cappedRenderPlan.hiddenEntryCount,
+                                })}
                           </Button>
                         </div>
                       )}
@@ -3132,8 +3139,10 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                             onClick={() => handleToggleWorkGroup(display.toolGroupId!)}
                           >
                             {display.toolExpanded
-                              ? "Show less"
-                              : `+${display.hiddenToolCount} more tool calls`}
+                              ? gt("Show less")
+                              : gt("+{hiddenToolCount} more tool calls", {
+                                  hiddenToolCount: display.hiddenToolCount,
+                                })}
                           </Button>
                         </div>
                       )}
@@ -3864,8 +3873,8 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                             aria-expanded={fileChangesExpanded}
                             aria-label={
                               fileChangesExpanded
-                                ? "Collapse changed files list"
-                                : "Expand changed files list"
+                                ? gt("Collapse changed files list")
+                                : gt("Expand changed files list")
                             }
                             onClick={(event) => {
                               event.preventDefault();
@@ -3902,11 +3911,14 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                             <DisclosureChevron open={fileListExpanded} />
                             <span>
                               {fileListExpanded
-                                ? "Show less"
-                                : `Show ${overflowCheckpointFiles.length} more ${pluralize(
-                                    overflowCheckpointFiles.length,
-                                    "file",
-                                  )}`}
+                                ? gt("Show less")
+                                : gt(
+                                    "Show {overflowCheckpointFilesCount} more {value, plural, one {file} other {files}}",
+                                    {
+                                      overflowCheckpointFilesCount: overflowCheckpointFiles.length,
+                                      value: overflowCheckpointFiles.length,
+                                    },
+                                  )}
                             </span>
                           </HitArea>
                         ) : null}
@@ -3987,8 +3999,10 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                             <GoalIcon className={MESSAGE_ACTION_ICON_CLASS_NAME} />
                             <span className="truncate">
                               {goalAchievement.elapsedMs !== null
-                                ? `Goal achieved in ${formatClockDuration(goalAchievement.elapsedMs)}`
-                                : "Goal achieved"}
+                                ? gt("Goal achieved in {clockDuration}", {
+                                    clockDuration: formatClockDuration(goalAchievement.elapsedMs),
+                                  })
+                                : gt("Goal achieved")}
                             </span>
                           </p>
                         </>
@@ -4130,7 +4144,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                     : row.turnEndMarker.elapsed,
                   resumedBy: null,
                 });
-                return locale === "zh-CN" ? translateZhCnPresentationText(label) : label;
+                return label;
               })()}
             </span>
             <div aria-hidden className="h-px flex-1 bg-border" />
@@ -4213,7 +4227,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
         <div className="flex flex-1 items-center justify-center">
           {emptyStateContent ?? (
             <p className="text-ui leading-snug text-muted-foreground/30">
-              Send a message to start the conversation.
+              <T>Send a message to start the conversation.</T>
             </p>
           )}
         </div>
@@ -4931,6 +4945,8 @@ const UserMessageEditForm = memo(function UserMessageEditForm(props: {
   onCancel: () => void;
   onSubmit: (value: string) => void;
 }) {
+  const gt = useGT();
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(props.initialValue);
   const canSubmit = canSubmitUserMessageEdit({
@@ -4992,7 +5008,7 @@ const UserMessageEditForm = memo(function UserMessageEditForm(props: {
         value={draft}
         disabled={props.disabled}
         rows={1}
-        aria-label="Edit message"
+        aria-label={gt("Edit message")}
         className="max-h-60 min-h-0 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 font-system-ui text-inherit outline-none placeholder:text-white/45 disabled:opacity-70"
         style={props.chatTypographyStyle}
         onChange={(event) => setDraft(event.target.value)}
@@ -5008,7 +5024,7 @@ const UserMessageEditForm = memo(function UserMessageEditForm(props: {
           disabled={props.disabled}
           onClick={props.onCancel}
         >
-          Cancel
+          <T>Cancel</T>
         </Button>
         <Button
           type="submit"
@@ -5017,7 +5033,7 @@ const UserMessageEditForm = memo(function UserMessageEditForm(props: {
           style={props.chatTypographyStyle}
           disabled={!canSubmit}
         >
-          Send
+          <T>Send</T>
         </Button>
       </div>
     </form>
@@ -5033,6 +5049,8 @@ const UserMessageCollapsibleText = memo(function UserMessageCollapsibleText(prop
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const gt = useGT();
+
   const contentRef = useRef<HTMLDivElement>(null);
   const contentId = useId();
   const [overflowing, setOverflowing] = useState(() => userMessageLikelyOverflows(props.text));
@@ -5096,7 +5114,7 @@ const UserMessageCollapsibleText = memo(function UserMessageCollapsibleText(prop
             props.onToggle();
           }}
         >
-          {props.expanded ? "Show less" : "Show more"}
+          {props.expanded ? gt("Show less") : gt("Show more")}
         </Button>
       )}
     </>

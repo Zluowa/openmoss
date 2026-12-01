@@ -28,6 +28,8 @@ import { DiffStat } from "../chat/DiffStatLabel";
 import { ProviderIcon } from "../ProviderIcon";
 import { resolveThreadProjectLabel, type SidebarActionBadge } from "../Sidebar.logic";
 import type { InboxThreadGroups, NeedsYouKind } from "./inbox.logic";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const NEEDS_YOU_REASONS: Partial<Record<NeedsYouKind, string>> = {
   approval: "approve a command",
@@ -177,6 +179,8 @@ export function InboxTaskList({
   onOpenPullRequests: () => void;
   onOpenAutomations: () => void;
 }) {
+  const gt = useGT();
+
   const needsYouCount = groups.needsYou.length + (reviewRequests?.count ?? 0) + automationAttention;
   const threadRow = (thread: SidebarThreadSummary, tone: RowTone, reason?: string) => (
     <TaskRow
@@ -195,7 +199,7 @@ export function InboxTaskList({
   return (
     <div className="flex flex-col gap-3">
       {needsYouCount > 0 ? (
-        <Group label="Needs you" count={needsYouCount}>
+        <Group label={gt("Needs you")} count={needsYouCount}>
           {groups.needsYou.map((item) =>
             threadRow(item.thread, "attention", NEEDS_YOU_REASONS[item.kind]),
           )}
@@ -203,10 +207,13 @@ export function InboxTaskList({
             <TaskRow
               tone="link"
               icon={<GitPullRequestIcon className="size-4 shrink-0 text-info" aria-hidden />}
-              title={`${reviewRequests.badge.text} ${pluralize(
-                reviewRequests.count,
-                "pull request",
-              )} to review`}
+              title={gt(
+                "{text} {value, plural, one {pull request} other {pull requests}} to review",
+                {
+                  text: reviewRequests.badge.text,
+                  value: reviewRequests.count,
+                },
+              )}
               meta="GitHub"
               onOpen={onOpenPullRequests}
             />
@@ -215,28 +222,31 @@ export function InboxTaskList({
             <TaskRow
               tone="link"
               icon={<ClockIcon className="size-4 shrink-0 text-info" aria-hidden />}
-              title={`${automationAttention} ${pluralize(
-                automationAttention,
-                "automation run",
-              )} to check`}
-              meta="Automations"
+              title={gt(
+                "{automationAttention} {value, plural, one {automation run} other {automation runs}} to check",
+                {
+                  automationAttention,
+                  value: automationAttention,
+                },
+              )}
+              meta={m(msg("Automations"))}
               onOpen={onOpenAutomations}
             />
           ) : null}
         </Group>
       ) : null}
       {groups.working.length > 0 ? (
-        <Group label="In progress" count={groups.working.length}>
+        <Group label={gt("In progress")} count={groups.working.length}>
           {groups.working.map((thread) => threadRow(thread, "working"))}
         </Group>
       ) : null}
       {groups.finished.length > 0 ? (
-        <Group label="Ready for review" count={groups.finished.length}>
+        <Group label={gt("Ready for review")} count={groups.finished.length}>
           {groups.finished.map((thread) => threadRow(thread, "done"))}
         </Group>
       ) : null}
       {groups.failed.length > 0 ? (
-        <Group label="Failed" count={groups.failed.length}>
+        <Group label={gt("Failed")} count={groups.failed.length}>
           {groups.failed.map((thread) => threadRow(thread, "failed", "turn failed"))}
         </Group>
       ) : null}

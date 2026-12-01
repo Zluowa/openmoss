@@ -9,18 +9,12 @@ import { toBlob } from "html-to-image";
 import type { MossLocaleCode } from "~/appSettings";
 import { copyPngBlobToDesktopClipboard } from "~/lib/desktopClipboard";
 import { readNativeApi } from "~/nativeApi";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export { downloadBlob } from "~/lib/browserDownload";
 
 const SHARE_BRAND_HANDLE = "@tryMoss";
-const SHARE_TWEET_TEXT: Readonly<Record<MossLocaleCode, string>> = {
-  en: `Just checking my ${SHARE_BRAND_HANDLE} dev stats. Absolute masterpiece of an IDE.`,
-  "zh-CN": `晒一下我的 ${SHARE_BRAND_HANDLE} 开发数据。这个 IDE 简直是艺术品。`,
-};
-const SHARE_REDDIT_TITLE: Readonly<Record<MossLocaleCode, string>> = {
-  en: "My Moss dev stats",
-  "zh-CN": "我的 Moss 开发数据",
-};
 const SHARE_URL = MOSS_OFFICIAL_SITE_URL;
 
 export type ShareTarget = "x" | "linkedin" | "reddit";
@@ -73,12 +67,19 @@ export function openExternalUrl(url: string): void {
 export function shareIntentUrl(target: ShareTarget, locale: MossLocaleCode): string {
   switch (target) {
     case "x":
-      return `https://x.com/intent/tweet?text=${encodeURIComponent(SHARE_TWEET_TEXT[locale])}`;
+      return `https://x.com/intent/tweet?text=${encodeURIComponent(
+        m(
+          msg("Just checking my {handle} dev stats. Absolute masterpiece of an IDE.", {
+            $locale: locale,
+            handle: SHARE_BRAND_HANDLE,
+          }),
+        ),
+      )}`;
     case "linkedin":
       return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(SHARE_URL)}`;
     case "reddit":
       return `https://www.reddit.com/submit?url=${encodeURIComponent(
         SHARE_URL,
-      )}&title=${encodeURIComponent(SHARE_REDDIT_TITLE[locale])}`;
+      )}&title=${encodeURIComponent(m(msg("My Moss dev stats", { $locale: locale })))}`;
   }
 }

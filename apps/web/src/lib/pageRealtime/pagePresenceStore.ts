@@ -4,6 +4,8 @@
 // Layer: Web page realtime (collab)
 
 import { useSyncExternalStore } from "react";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface PagePresencePeer {
   readonly clientId: number;
@@ -80,11 +82,11 @@ export function localDeviceLabel(
 ) {
   if (/iPhone/iu.test(userAgent)) return "iPhone";
   if (/iPad/iu.test(userAgent)) return "iPad";
-  if (/Android/iu.test(userAgent)) return "Android 设备";
-  if (/Mac OS X|Macintosh/iu.test(userAgent)) return "Mac";
-  if (/Windows/iu.test(userAgent)) return "Windows 设备";
-  if (/Linux/iu.test(userAgent)) return "Linux 设备";
-  return "Moss 设备";
+  if (/Android/iu.test(userAgent)) return m(msg("Android device"));
+  if (/Mac OS X|Macintosh/iu.test(userAgent)) return m(msg("Mac"));
+  if (/Windows/iu.test(userAgent)) return m(msg("Windows device"));
+  if (/Linux/iu.test(userAgent)) return m(msg("Linux device"));
+  return m(msg("Moss device"));
 }
 
 const PALETTE = [

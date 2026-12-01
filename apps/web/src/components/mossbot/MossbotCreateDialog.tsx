@@ -16,6 +16,7 @@ import {
 import { GroupModelRow } from "~/components/chat/group/GroupModelEffortRow";
 import { MOSSBOT_DEFAULT_AVATAR_KEY, MOSSBOT_TEMPLATES } from "./mossbot.logic";
 import { useMossbotCreation } from "./useMossbotCreation";
+import { useGT, T } from "gt-react";
 
 export function MossbotCreateDialog(props: {
   open: boolean;
@@ -25,6 +26,8 @@ export function MossbotCreateDialog(props: {
   onClose: () => void;
   onCreated: (overview: ProjectAgentOverview) => void;
 }) {
+  const gt = useGT();
+
   const { t } = useMossbotCopy();
   const template =
     MOSSBOT_TEMPLATES.find((item) => item.id === props.templateId) ?? MOSSBOT_TEMPLATES[0];
@@ -53,7 +56,9 @@ export function MossbotCreateDialog(props: {
     >
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create a Mossbot</DialogTitle>
+          <DialogTitle>
+            <T>Create a Mossbot</T>
+          </DialogTitle>
         </DialogHeader>
         <DialogPanel className="space-y-5">
           <div className="space-y-2">
@@ -67,7 +72,7 @@ export function MossbotCreateDialog(props: {
           </div>
           <div className="space-y-2">
             <label htmlFor="mossbot-name" className="text-ui font-medium">
-              Name
+              <T>Name</T>
             </label>
             <Input
               id="mossbot-name"
@@ -80,7 +85,7 @@ export function MossbotCreateDialog(props: {
           </div>
           <div className="space-y-2">
             <label htmlFor="mossbot-personality" className="text-ui font-medium">
-              Personality & instructions
+              <T>Personality & instructions</T>
             </label>
             <Textarea
               id="mossbot-personality"
@@ -92,8 +97,8 @@ export function MossbotCreateDialog(props: {
             />
           </div>
           <GroupModelRow
-            title="CLI & model"
-            description="Use any provider configured in Moss."
+            title={gt("CLI & model")}
+            description={gt("Use any provider configured in Moss.")}
             selection={model}
             defaultSelection={props.defaultModelSelection}
             projectCwd={props.workspacePath}
@@ -110,13 +115,13 @@ export function MossbotCreateDialog(props: {
         </DialogPanel>
         <DialogFooter>
           <Button variant="ghost" disabled={busy} onClick={() => void close()}>
-            Cancel
+            <T>Cancel</T>
           </Button>
           <Button
             disabled={busy || !name.trim() || !instructions.trim()}
             onClick={() => void create()}
           >
-            {busy ? "Creating…" : "Create assistant"}
+            {busy ? gt("Creating…") : gt("Create assistant")}
           </Button>
         </DialogFooter>
       </DialogPopup>

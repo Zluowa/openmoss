@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   mossEnterpriseKeyErrorMessage,
   mossEnterpriseKeyStatusNotice,
   validateMossEnterpriseKeyInput,
 } from "./mossEnterpriseKey.logic";
+import { setActiveLocale } from "~/i18n/catalog";
+
+// These cases read the Chinese copy.
+beforeEach(() => setActiveLocale("zh-CN"));
+afterEach(() => setActiveLocale("en"));
 
 const KEY = `moss_sk_${"a".repeat(43)}`;
 

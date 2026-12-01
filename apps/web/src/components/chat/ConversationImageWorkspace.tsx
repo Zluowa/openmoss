@@ -41,14 +41,15 @@ import type { RightDockImagePreviewView, RightDockPane } from "~/rightDockStore.
 import { MossCanvasWebSurface, type MossCanvasComposeContextReader } from "../MossCanvasWebSurface";
 import { Button } from "../ui/button";
 import { GeneratedImagePreviewPane } from "./GeneratedImagePreviewPane";
+import { msg, useGT, useMessages } from "gt-react";
 
 type CanvasAction = NonNullable<MossCanvasImageFocus["action"]>;
 const ACTIONS: readonly [CanvasAction, string][] = [
-  ["annotate", "标注"],
-  ["comment", "添加评论"],
-  ["remove-background", "移除背景"],
-  ["erase", "擦除"],
-  ["resize", "调整大小"],
+  ["annotate", msg("Annotate")],
+  ["comment", msg("Add comment")],
+  ["remove-background", msg("Remove background")],
+  ["erase", msg("Erase")],
+  ["resize", msg("Resize")],
 ];
 
 /** Keeps the normal conversation and composer alive while hosting our original Canvas. */
@@ -70,6 +71,9 @@ export function ConversationImageWorkspace(props: {
    */
   readonly prepareThread?: (() => Promise<string | null>) | undefined;
 }) {
+  const gt = useGT();
+  const m = useMessages();
+
   const preview = props.pane.imagePreview;
   const boundary = useMossImagesAccountBoundary();
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
@@ -154,8 +158,8 @@ export function ConversationImageWorkspace(props: {
     ownedAttachments.current = [];
     setSelectedCanvasImage(null);
     setCanvasLaunchAsset(null);
-    setError("账号已变化，请重新打开画布。");
-  }, [boundary.key, boundary.identityKey, props.threadId, props.pane.id]);
+    setError(gt("Your account changed. Reopen the canvas."));
+  }, [boundary.key, boundary.identityKey, props.threadId, props.pane.id, gt]);
 
   const prepareSelection = useCallback(
     (load: () => Promise<readonly File[]>) => {
@@ -181,7 +185,8 @@ export function ConversationImageWorkspace(props: {
           result.images.forEach((image) => {
             if (image.previewUrl.startsWith("blob:")) URL.revokeObjectURL(image.previewUrl);
           });
-          if (current()) throw new Error(result.error || "图片引用尚未就绪。");
+          if (current())
+            throw new Error(result.error || gt("The image reference isn't ready yet."));
           return;
         }
         const store = useComposerDraftStore.getState();
@@ -216,7 +221,7 @@ export function ConversationImageWorkspace(props: {
           newImages.forEach((image) => {
             if (image.previewUrl.startsWith("blob:")) URL.revokeObjectURL(image.previewUrl);
           });
-          throw new Error("图片数量超过当前会话可接收的上限。");
+          throw new Error(gt("There are more images than this chat can take."));
         }
         for (const id of previousOwned) store.removeImage(props.threadId, id);
         const accepted = store.addImages(props.threadId, newImages);
@@ -228,11 +233,14 @@ export function ConversationImageWorkspace(props: {
         ownedAttachments.current = newImages
           .filter((image) => committedIds.has(image.id))
           .map((image) => image.id);
-        if (accepted !== newImages.length) throw new Error("图片数量超过当前会话可接收的上限。");
+        if (accepted !== newImages.length)
+          throw new Error(gt("There are more images than this chat can take."));
       })().catch((cause) => {
         if (!current()) return;
         selectionError.current = true;
-        setError(cause instanceof Error ? cause.message : "图片引用尚未就绪。");
+        setError(
+          cause instanceof Error ? cause.message : gt("The image reference isn't ready yet."),
+        );
       });
       selectionWork.current = work;
     },
@@ -335,13 +343,15 @@ export function ConversationImageWorkspace(props: {
         }
         const result = await composeContextRef.current?.();
         if (!result) {
-          setError("画布上下文尚未保存，请保留草稿并稍后再发送。");
+          setError(gt("Canvas context hasn't been saved. Keep your draft and send later."));
           return false;
         }
         if (!visibleRef.current || !boundary.isCurrent() || version !== selectionVersion.current)
           return false;
         if (result.context.items.some((item) => item.context?.truncated)) {
-          setError("标注或评论较多，请缩小图片选择后再发送。");
+          setError(
+            gt("Too many annotations or comments. Narrow the image selection and send again."),
+          );
           return false;
         }
         // Reuse normal image and pasted-context attachments. JSON encodes all
@@ -361,7 +371,7 @@ export function ConversationImageWorkspace(props: {
                   {
                     ...item,
                     assetId: item.context.annotationAssetId,
-                    title: `${item.title} — 标注`,
+                    title: gt("{title} — annotations", { title: item.title }),
                   },
                   result.binding,
                 );
@@ -404,7 +414,11 @@ export function ConversationImageWorkspace(props: {
               .getState()
               .draftsByThreadId[props.threadId]?.pastedTexts.some((entry) => entry.id === id)
           ) {
-            setError("画布评论未能加入会话，请保留草稿并稍后再发送。");
+            setError(
+              gt(
+                "The canvas comments couldn't be added to the chat. Keep your draft and send later.",
+              ),
+            );
             return false;
           }
         }
@@ -444,7 +458,7 @@ export function ConversationImageWorkspace(props: {
       }
       return true;
     } catch {
-      setError("画布上下文尚未就绪，请保留草稿并稍后再发送。");
+      setError(gt("Canvas context isn't ready yet. Keep your draft and send later."));
       return false;
     } finally {
       sendingRef.current = false;
@@ -583,7 +597,7 @@ export function ConversationImageWorkspace(props: {
           <div
             className="pointer-events-auto mb-2 flex max-w-full items-center gap-1 overflow-x-auto rounded-card bg-foreground px-2 py-1 text-background shadow-lg"
             role="toolbar"
-            aria-label="图片编辑"
+            aria-label={gt("Image editing")}
           >
             {ACTIONS.map(([value, label]) => (
               <Button
@@ -595,7 +609,7 @@ export function ConversationImageWorkspace(props: {
                 className="shrink-0 text-ui-xs text-background/85 hover:bg-background/15 hover:text-background"
                 onClick={() => edit(value)}
               >
-                {label}
+                {m(label)}
               </Button>
             ))}
           </div>

@@ -155,6 +155,8 @@ import {
   resolveEffectiveCliSourceUi,
   type ProviderWorkbenchSelection,
 } from "./providers/providerWorkbenchTypes";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ProviderInstallTextKey =
   | "claudeBinaryPath"
@@ -237,20 +239,20 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "codexBinaryPath",
-        label: "Codex binary path",
+        label: m(msg("Codex binary path")),
         placeholder: "codex",
       },
       {
         kind: "text",
         settingsKey: "codexHomePath",
         folder: true,
-        label: "CODEX_HOME path",
+        label: m(msg("CODEX_HOME path")),
         placeholder: "~/.codex",
       },
       {
         kind: "boolean",
         settingsKey: "codexShareStateAcrossAccounts",
-        label: "Share Codex history across accounts",
+        label: m(msg("Share Codex history across accounts")),
       },
     ],
   },
@@ -260,33 +262,33 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "claudeBinaryPath",
-        label: "Claude binary path",
+        label: m(msg("Claude binary path")),
         placeholder: "claude",
       },
       {
         kind: "text",
         settingsKey: "claudeHomePath",
         folder: true,
-        label: "Claude HOME path",
+        label: m(msg("Claude HOME path")),
         placeholder: "~/.claude",
       },
       {
         kind: "text",
         settingsKey: "claudeSharedProjectsPath",
-        label: "Shared Claude projects directory",
-        placeholder: "Absolute projects directory",
+        label: m(msg("Shared Claude projects directory")),
+        placeholder: m(msg("Absolute projects directory")),
         folder: true,
       },
       {
         kind: "boolean",
         settingsKey: "claudeShareStateAcrossAccounts",
-        label: "Share Claude history across accounts",
+        label: m(msg("Share Claude history across accounts")),
       },
       {
         kind: "boolean",
         settingsKey: "claudeEnableArtifacts",
-        label: "Artifacts, /design and /slides",
-        description: "Publishes to claude.ai. Needs a paid claude.ai plan.",
+        label: m(msg("Artifacts, /design and /slides")),
+        description: m(msg("Publishes to claude.ai. Needs a paid claude.ai plan.")),
       },
     ],
   },
@@ -296,18 +298,18 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "cursorBinaryPath",
-        label: "Cursor binary path",
-        placeholder: "Cursor Agent or Cursor CLI path",
+        label: m(msg("Cursor binary path")),
+        placeholder: m(msg("Cursor Agent or Cursor CLI path")),
         description: (
           <>
-            Leave blank to use <code>cursor-agent</code> from your PATH.
+            <T>Leave blank to use</T> <code>cursor-agent</code> <T>from your PATH.</T>
           </>
         ),
       },
       {
         kind: "text",
         settingsKey: "cursorApiEndpoint",
-        label: "Cursor API endpoint",
+        label: m(msg("Cursor API endpoint")),
         placeholder: "https://api2.cursor.sh",
       },
     ],
@@ -318,11 +320,11 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "antigravityBinaryPath",
-        label: "Antigravity binary path",
-        placeholder: "Antigravity CLI binary path",
+        label: m(msg("Antigravity binary path")),
+        placeholder: m(msg("Antigravity CLI binary path")),
         description: (
           <>
-            Leave blank to use <code>agy</code> from your PATH.
+            <T>Leave blank to use</T> <code>agy</code> <T>from your PATH.</T>
           </>
         ),
       },
@@ -334,11 +336,11 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "grokBinaryPath",
-        label: "Grok binary path",
-        placeholder: "Grok binary path",
+        label: m(msg("Grok binary path")),
+        placeholder: m(msg("Grok binary path")),
         description: (
           <>
-            Leave blank to use <code>grok</code> from your PATH.
+            <T>Leave blank to use</T> <code>grok</code> <T>from your PATH.</T>
           </>
         ),
       },
@@ -350,11 +352,11 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "devinBinaryPath",
-        label: "Devin binary path",
+        label: m(msg("Devin binary path")),
         placeholder: "devin",
         description: (
           <>
-            Leave blank to use <code>devin</code> from your PATH.
+            <T>Leave blank to use</T> <code>devin</code> <T>from your PATH.</T>
           </>
         ),
       },
@@ -366,33 +368,35 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "openCodeBinaryPath",
-        label: "OpenCode binary path",
-        placeholder: "OpenCode binary path",
+        label: m(msg("OpenCode binary path")),
+        placeholder: m(msg("OpenCode binary path")),
         description: (
           <>
-            Leave blank to use <code>opencode</code> from your PATH.
+            <T>Leave blank to use</T> <code>opencode</code> <T>from your PATH.</T>
           </>
         ),
       },
       {
         kind: "text",
         settingsKey: "openCodeServerUrl",
-        label: "OpenCode server URL",
+        label: m(msg("OpenCode server URL")),
         placeholder: "http://127.0.0.1:4096",
-        description: "Optional existing OpenCode server URL. Leave blank to spawn a local server.",
+        description: m(
+          msg("Optional existing OpenCode server URL. Leave blank to spawn a local server."),
+        ),
       },
       {
         kind: "password",
         settingsKey: "openCodeServerPassword",
         configuredKey: "openCodeServerPasswordConfigured",
-        label: "OpenCode server password",
-        placeholder: "OpenCode server password",
-        description: "Optional password for an externally managed OpenCode server.",
+        label: m(msg("OpenCode server password")),
+        placeholder: m(msg("OpenCode server password")),
+        description: m(msg("Optional password for an externally managed OpenCode server.")),
       },
       {
         kind: "boolean",
         settingsKey: "openCodeExperimentalWebSockets",
-        label: "OpenAI response WebSockets",
+        label: m(msg("OpenAI response WebSockets")),
       },
     ],
   },
@@ -402,19 +406,19 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "piBinaryPath",
-        label: "Pi binary path",
-        placeholder: "Pi binary path",
+        label: m(msg("Pi binary path")),
+        placeholder: m(msg("Pi binary path")),
         description: (
           <>
-            Leave blank to use <code>pi</code> from your PATH.
+            <T>Leave blank to use</T> <code>pi</code> <T>from your PATH.</T>
           </>
         ),
       },
       {
         kind: "text",
         settingsKey: "piAgentDir",
-        label: "Pi agent directory",
-        placeholder: "Pi agent directory",
+        label: m(msg("Pi agent directory")),
+        placeholder: m(msg("Pi agent directory")),
       },
     ],
   },
@@ -424,19 +428,19 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "ompBinaryPath",
-        label: "Oh My Pi binary path",
-        placeholder: "Oh My Pi binary path",
+        label: m(msg("Oh My Pi binary path")),
+        placeholder: m(msg("Oh My Pi binary path")),
         description: (
           <>
-            Leave blank to use <code>omp</code> from your PATH.
+            <T>Leave blank to use</T> <code>omp</code> <T>from your PATH.</T>
           </>
         ),
       },
       {
         kind: "text",
         settingsKey: "ompAgentDir",
-        label: "Oh My Pi agent directory",
-        placeholder: "Oh My Pi agent directory",
+        label: m(msg("Oh My Pi agent directory")),
+        placeholder: m(msg("Oh My Pi agent directory")),
       },
     ],
   },
@@ -450,11 +454,11 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "kimiBinaryPath",
-        label: "Kimi Code binary path",
-        placeholder: "Kimi Code binary path",
+        label: m(msg("Kimi Code binary path")),
+        placeholder: m(msg("Kimi Code binary path")),
         description: (
           <>
-            Leave blank to use <code>kimi</code> from your PATH.
+            <T>Leave blank to use</T> <code>kimi</code> <T>from your PATH.</T>
           </>
         ),
       },
@@ -472,11 +476,11 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "minimaxBinaryPath",
-        label: "MiniMax Code binary path",
-        placeholder: "MiniMax Code binary path",
+        label: m(msg("MiniMax Code binary path")),
+        placeholder: m(msg("MiniMax Code binary path")),
         description: (
           <>
-            Leave blank to use <code>mcode</code> from your PATH.
+            <T>Leave blank to use</T> <code>mcode</code> <T>from your PATH.</T>
           </>
         ),
       },
@@ -492,11 +496,11 @@ const PROVIDER_INSTALL_SETTINGS: readonly ProviderInstallSettings[] = [
       {
         kind: "text",
         settingsKey: "zcodeBinaryPath",
-        label: "ZCode binary path",
-        placeholder: "ZCode bridge binary path",
+        label: m(msg("ZCode binary path")),
+        placeholder: m(msg("ZCode bridge binary path")),
         description: (
           <>
-            Leave blank to use <code>zcode-acp-server</code> from your PATH.
+            <T>Leave blank to use</T> <code>zcode-acp-server</code> <T>from your PATH.</T>
           </>
         ),
       },
@@ -618,6 +622,8 @@ function SortableProviderVisibilityRow(props: {
   isHidden: boolean;
   onHiddenChange: (hidden: boolean) => void;
 }) {
+  const gt = useGT();
+
   const { t, format } = useTranslation();
   const {
     attributes,
@@ -662,7 +668,7 @@ function SortableProviderVisibilityRow(props: {
           ref={setActivatorNodeRef}
           size="icon-sm"
           className="cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
-          label={`Reorder ${props.option.title}`}
+          label={gt("Reorder {title}", { title: props.option.title })}
           {...attributes}
           {...listeners}
         >
@@ -692,10 +698,10 @@ function SortableProviderVisibilityRow(props: {
           onCheckedChange={(checked) => props.onHiddenChange(!Boolean(checked))}
           aria-label={
             isChecking
-              ? `Checking ${props.option.title} CLI availability`
+              ? gt("Checking {title} CLI availability", { title: props.option.title })
               : isAvailable
-                ? `Show ${props.option.title} in the provider picker`
-                : `${props.option.title} is unavailable in the provider picker`
+                ? gt("Show {title} in the provider picker", { title: props.option.title })
+                : gt("{title} is unavailable in the provider picker", { title: props.option.title })
           }
         />
       </div>
@@ -719,16 +725,18 @@ function formatProviderVersion(value: string | null | undefined): string | null 
 
 function providerUpdateStatusLabel(provider: ServerProviderStatus): string | null {
   const state = provider.updateState?.status;
-  if (state === "queued") return "Update queued";
-  if (state === "running") return "Updating";
-  if (state === "succeeded") return "Updated";
-  if (state === "failed") return "Update failed";
-  if (state === "unchanged") return "Still outdated";
+  if (state === "queued") return m(msg("Update queued"));
+  if (state === "running") return m(msg("Updating"));
+  if (state === "succeeded") return m(msg("Updated"));
+  if (state === "failed") return m(msg("Update failed"));
+  if (state === "unchanged") return m(msg("Still outdated"));
   const advisory = provider.versionAdvisory;
   if (advisory?.status === "behind_latest" && advisory.latestVersion) {
     const currentVersion = formatProviderVersion(advisory.currentVersion);
     const latestVersion = formatProviderVersion(advisory.latestVersion);
-    return currentVersion ? `${currentVersion} -> ${latestVersion}` : `Latest ${latestVersion}`;
+    return currentVersion
+      ? `${currentVersion} -> ${latestVersion}`
+      : m(msg("Latest {latestVersion}", { latestVersion }));
   }
   return installedVersionLabel(provider, true);
 }
@@ -750,6 +758,7 @@ function ProviderUpdateAction(props: {
   disabled: boolean;
   onUpdate: (provider: ProviderKind, instanceId?: ProviderInstanceId) => void;
 }) {
+  const gt = useGT();
   return (
     <Button
       type="button"
@@ -768,7 +777,7 @@ function ProviderUpdateAction(props: {
       ) : (
         <DownloadIcon className="size-4" />
       )}
-      {props.active ? "Updating" : "Update"}
+      {props.active ? gt("Updating") : gt("Update")}
     </Button>
   );
 }
@@ -792,7 +801,7 @@ function AccountFolderButton({ onSelect }: { onSelect: (directory: string) => vo
       }}
     >
       <FolderOpenIcon className="size-4" />
-      Choose folder
+      <T>Choose folder</T>
     </Button>
   );
 }
@@ -802,6 +811,8 @@ function ProviderInstallFieldControl(props: {
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => void;
 }) {
+  const gt = useGT();
+
   const id = `provider-install-${props.field.settingsKey}`;
   if (props.field.kind === "boolean") {
     return (
@@ -848,7 +859,7 @@ function ProviderInstallFieldControl(props: {
           onCommit={(nextValue) =>
             props.updateSettings({ [props.field.settingsKey]: nextValue } as Partial<AppSettings>)
           }
-          placeholder={isPassword && configured ? "Configured" : props.field.placeholder}
+          placeholder={isPassword && configured ? gt("Configured") : props.field.placeholder}
           type={isPassword ? "password" : undefined}
           autoComplete={isPassword ? "new-password" : undefined}
           spellCheck={false}
@@ -874,6 +885,8 @@ function CodexDefaultAccountControl(props: {
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => void;
 }) {
+  const gt = useGT();
+
   // The default account goes by the provider's name here too, as in the account list.
   const accountOptions = getCodexAccountOptions(props.settings).map((account) =>
     account.isDefault ? { ...account, label: PROVIDER_DISPLAY_NAMES.codex } : account,
@@ -885,12 +898,12 @@ function CodexDefaultAccountControl(props: {
   return (
     <div className="space-y-1">
       <span className="block text-ui-sm font-medium text-foreground">
-        Codex account for new threads
+        <T>Codex account for new threads</T>
       </span>
       <SettingsSelectControl
         value={props.settings.selectedCodexAccountId}
         onValueChange={(selectedCodexAccountId) => props.updateSettings({ selectedCodexAccountId })}
-        ariaLabel="Codex account for new threads"
+        ariaLabel={gt("Codex account for new threads")}
         triggerClassName="w-full"
         valueContent={<span className="truncate">{selectedAccountLabel}</span>}
       >
@@ -972,7 +985,7 @@ function providerAccountIdentityFields(
     return [
       {
         key: "homePath",
-        label: "CODEX_HOME path",
+        label: m(msg("CODEX_HOME path")),
         placeholder: "~/.codex-work",
       },
     ];
@@ -981,7 +994,7 @@ function providerAccountIdentityFields(
     return [
       {
         key: "configDir",
-        label: "Claude config directory",
+        label: m(msg("Claude config directory")),
         placeholder: "~/.claude-work",
       },
     ];
@@ -990,8 +1003,8 @@ function providerAccountIdentityFields(
   return [
     {
       key: "profileDir",
-      label: "Profile directory",
-      placeholder: "Provider account directory",
+      label: m(msg("Profile directory")),
+      placeholder: m(msg("Provider account directory")),
     },
   ];
 }
@@ -1012,6 +1025,8 @@ function ProviderAccountsControl(props: {
   updateSettings: (patch: Partial<AppSettings>) => void;
   updateSettingsAndWait: (patch: Partial<AppSettings>) => Promise<void>;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const provider = props.config.provider;
   const providerLabel = PROVIDER_DISPLAY_NAMES[provider];
@@ -1059,7 +1074,7 @@ function ProviderAccountsControl(props: {
       await props.updateSettingsAndWait({});
       if (mountedRef.current) setSignInAccount(account);
     } catch {
-      toastManager.add({ type: "error", title: "Unable to start sign-in" });
+      toastManager.add({ type: "error", title: gt("Unable to start sign-in") });
     } finally {
       signInPendingRef.current = false;
       if (mountedRef.current) setStartingSignIn(false);
@@ -1106,10 +1121,11 @@ function ProviderAccountsControl(props: {
     if (input.provider === provider) setSelectedAccountId(input.instanceId);
     toastManager.add({
       type: "success",
-      title: "Account added",
-      description: `${PROVIDER_DISPLAY_NAMES[input.provider]} account '${
-        input.displayName || input.instanceId
-      }' was added.`,
+      title: gt("Account added"),
+      description: gt("{value} account ''{value2}'' was added.", {
+        value: PROVIDER_DISPLAY_NAMES[input.provider],
+        value2: input.displayName || input.instanceId,
+      }),
     });
   };
   const nextImportedInstanceId = () => {
@@ -1147,8 +1163,8 @@ function ProviderAccountsControl(props: {
     setSelectedAccountId(instanceId);
     toastManager.add({
       type: "success",
-      title: `${providerLabel} account imported`,
-      description: "Moss references the selected directory; no files were moved or copied.",
+      title: gt("{providerLabel} account imported", { providerLabel }),
+      description: gt("Moss references the selected directory; no files were moved or copied."),
     });
   };
   const updateInstance = (
@@ -1240,7 +1256,7 @@ function ProviderAccountsControl(props: {
               if (redacted && value.length === 0) return;
               updateInstance(instanceId, { config: { [configKey]: value } }, legacyCodexAccountId);
             }}
-            placeholder={redacted ? "Secret saved — type to replace" : field.placeholder}
+            placeholder={redacted ? gt("Secret saved — type to replace") : field.placeholder}
             spellCheck={false}
           />
           {redacted ? (
@@ -1249,11 +1265,12 @@ function ProviderAccountsControl(props: {
               size="xs"
               variant="ghost"
               onClick={() => updateInstance(instanceId, { config: { [configKey]: "" } })}
-              aria-label={`Clear saved ${field.label.toLowerCase()} for ${
-                instance.displayName || instanceId
-              }`}
+              aria-label={gt("Clear saved {lowerCase} for {value}", {
+                lowerCase: field.label.toLowerCase(),
+                value: instance.displayName || instanceId,
+              })}
             >
-              Clear
+              <T>Clear</T>
             </Button>
           ) : null}
         </div>
@@ -1269,8 +1286,8 @@ function ProviderAccountsControl(props: {
       <div>
         <label htmlFor={inputId} className="block text-ui-sm font-medium text-foreground">
           {props.settings.codexShareStateAcrossAccounts
-            ? "Private config and sign-in directory"
-            : "Shadow auth home"}
+            ? gt("Private config and sign-in directory")
+            : gt("Shadow auth home")}
         </label>
         <div className="mt-1 flex items-center gap-2">
           <DebouncedSettingTextInput
@@ -1282,7 +1299,7 @@ function ProviderAccountsControl(props: {
             onCommit={save}
             placeholder={
               props.settings.codexShareStateAcrossAccounts
-                ? "Absolute private directory"
+                ? gt("Absolute private directory")
                 : "~/.codex_work"
             }
             spellCheck={false}
@@ -1303,7 +1320,9 @@ function ProviderAccountsControl(props: {
       <>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="block sm:col-span-2">
-            <span className="block text-ui-sm font-medium text-foreground">Terminal command</span>
+            <span className="block text-ui-sm font-medium text-foreground">
+              <T>Terminal command</T>
+            </span>
             <div className="mt-1 flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate rounded-control border border-border/70 bg-background/60 px-2.5 py-1.5 text-ui-sm">
                 {cliCommand}
@@ -1312,7 +1331,7 @@ function ProviderAccountsControl(props: {
                 type="button"
                 size="xs"
                 variant="ghost"
-                aria-label={`Copy ${cliCommand}`}
+                aria-label={gt("Copy {cliCommand}", { cliCommand })}
                 onClick={() => void copyTextToClipboard(cliCommand)}
               >
                 <CopyIcon className="size-4" />
@@ -1328,7 +1347,7 @@ function ProviderAccountsControl(props: {
           {provider === "claudeAgent" ? (
             <label className="block sm:col-span-2">
               <span className="block text-ui-sm font-medium text-foreground">
-                Claude config directory
+                <T>Claude config directory</T>
               </span>
               <DebouncedSettingTextInput
                 id={`provider-instance-${instanceId}-config-dir`}
@@ -1345,7 +1364,7 @@ function ProviderAccountsControl(props: {
           {!isAccountProvider && provider !== "pi" && provider !== "omp" ? (
             <label className="block sm:col-span-2">
               <span className="block text-ui-sm font-medium text-foreground">
-                Profile directory
+                <T>Profile directory</T>
               </span>
               <DebouncedSettingTextInput
                 id={`provider-instance-${instanceId}-profile-dir`}
@@ -1354,13 +1373,15 @@ function ProviderAccountsControl(props: {
                 className="mt-1"
                 value={readConfigString(instance.config, "profileDir")}
                 onCommit={(profileDir) => updateInstance(instanceId, { config: { profileDir } })}
-                placeholder="Provider account directory"
+                placeholder={gt("Provider account directory")}
                 spellCheck={false}
               />
             </label>
           ) : null}
           <label className="block sm:col-span-2">
-            <span className="block text-ui-sm font-medium text-foreground">Command override</span>
+            <span className="block text-ui-sm font-medium text-foreground">
+              <T>Command override</T>
+            </span>
             <DebouncedSettingTextInput
               id={`provider-instance-${instanceId}-cli-alias`}
               size="sm"
@@ -1374,8 +1395,12 @@ function ProviderAccountsControl(props: {
             {cliAliasInvalid || cliCommandConflicts ? (
               <span className="mt-1 block text-ui-sm text-destructive">
                 {cliAliasInvalid
-                  ? "Use 1–64 letters, numbers, dashes, or underscores; bare provider commands are reserved."
-                  : "This command is already assigned to another account. Choose a unique override."}
+                  ? gt(
+                      "Use 1–64 letters, numbers, dashes, or underscores; bare provider commands are reserved.",
+                    )
+                  : gt(
+                      "This command is already assigned to another account. Choose a unique override.",
+                    )}
               </span>
             ) : null}
           </label>
@@ -1383,7 +1408,7 @@ function ProviderAccountsControl(props: {
           {provider === "claudeAgent" ? (
             <label className="block">
               <span className="block text-ui-sm font-medium text-foreground">
-                Claude credential directory
+                <T>Claude credential directory</T>
               </span>
               <DebouncedSettingTextInput
                 id={`provider-instance-${instanceId}-secure-storage-dir`}
@@ -1394,7 +1419,7 @@ function ProviderAccountsControl(props: {
                 onCommit={(secureStorageDir) =>
                   updateInstance(instanceId, { config: { secureStorageDir } })
                 }
-                placeholder="Optional shared credential directory"
+                placeholder={gt("Optional shared credential directory")}
                 spellCheck={false}
               />
             </label>
@@ -1459,7 +1484,7 @@ function ProviderAccountsControl(props: {
               </span>
               {account.newChatDefault ? (
                 <span className="shrink-0 rounded-full border border-border/70 px-1.5 py-px text-ui-2xs font-medium text-muted-foreground">
-                  Default
+                  <T>Default</T>
                 </span>
               ) : null}
             </div>
@@ -1475,11 +1500,11 @@ function ProviderAccountsControl(props: {
             size="xs"
             variant="outline"
             disabled={!account.enabled || liveStatus?.available === false || startingSignIn}
-            aria-label={`Sign in to ${account.label}`}
+            aria-label={gt("Sign in to {label}", { label: account.label })}
             onClick={() => void startSignIn(account)}
           >
             {startingSignIn ? <Spinner aria-label="" className="size-4" /> : null}
-            Sign in
+            <T>Sign in</T>
           </Button>
           {account.isDefault ? (
             defaultIsCustomized ? (
@@ -1499,19 +1524,19 @@ function ProviderAccountsControl(props: {
               }}
             >
               <XIcon className="size-4" />
-              Remove
+              <T>Remove</T>
             </Button>
           )}
         </div>
 
-        <ProviderAccountEditorSection title="Identity">
+        <ProviderAccountEditorSection title={gt("Identity")}>
           <div className="space-y-3">
             <div className="space-y-1">
               <label
                 htmlFor={`provider-instance-${instanceId}-label`}
                 className="block text-ui-sm font-medium text-foreground"
               >
-                Display name
+                <T>Display name</T>
               </label>
               <DebouncedSettingTextInput
                 id={`provider-instance-${instanceId}-label`}
@@ -1525,12 +1550,14 @@ function ProviderAccountsControl(props: {
                 onCommit={(displayName) =>
                   updateInstance(instanceId, { displayName }, legacyCodexAccountId)
                 }
-                placeholder={account.isDefault ? providerLabel : "Work"}
+                placeholder={account.isDefault ? providerLabel : gt("Work")}
                 spellCheck={false}
               />
             </div>
             <div className="space-y-1">
-              <span className="block text-ui-sm font-medium text-foreground">Accent color</span>
+              <span className="block text-ui-sm font-medium text-foreground">
+                <T>Accent color</T>
+              </span>
               <div className="flex min-h-7 items-center">
                 <ProviderAccentColorControl
                   value={account.accentColor}
@@ -1554,7 +1581,7 @@ function ProviderAccountsControl(props: {
         ) : null}
 
         {/* Where the program and its files live, and its environment: details few people
-            touch, behind one plain 高级. */}
+            touch, behind one plain Advanced. */}
         <ProviderAccountEditorSection>
           <ProviderInstanceAdvancedSection>
             {account.isDefault ? (
@@ -1579,7 +1606,7 @@ function ProviderAccountsControl(props: {
             {legacyCodexAccountId === null ? (
               <div className="space-y-2">
                 <SectionLabel as="h4" className="px-0">
-                  Environment variables
+                  <T>Environment variables</T>
                 </SectionLabel>
                 <ProviderInstanceEnvironmentEditor
                   instanceId={instanceId}
@@ -1611,11 +1638,11 @@ function ProviderAccountsControl(props: {
             disabled={typeof window === "undefined" || !window.desktopBridge}
           >
             <FolderOpenIcon className="size-4" />
-            Import directory
+            <T>Import directory</T>
           </Button>
           <Button type="button" size="xs" variant="outline" onClick={() => setAddDialogOpen(true)}>
             <PlusIcon className="size-4" />
-            Add account
+            <T>Add account</T>
           </Button>
         </div>
       </div>
@@ -1659,7 +1686,7 @@ function ProviderAccountsControl(props: {
               >
                 <button
                   type="button"
-                  aria-label={`Select ${account.label}`}
+                  aria-label={gt("Select {label}", { label: account.label })}
                   aria-current={selected ? "true" : undefined}
                   className="flex min-w-0 flex-1 cursor-interaction items-center gap-2.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring/60"
                   onClick={() => setSelectedAccountId(account.instanceId)}
@@ -1681,7 +1708,7 @@ function ProviderAccountsControl(props: {
                   onCheckedChange={(enabled) =>
                     updateInstance(account.instanceId, { enabled: Boolean(enabled) })
                   }
-                  aria-label={`Enable ${account.label}`}
+                  aria-label={gt("Enable {label}", { label: account.label })}
                 />
               </div>
             );
@@ -1691,7 +1718,13 @@ function ProviderAccountsControl(props: {
       </div>
 
       {signInAccount ? (
-        <Suspense fallback={<p className="text-ui-sm text-muted-foreground">Opening sign-in…</p>}>
+        <Suspense
+          fallback={
+            <p className="text-ui-sm text-muted-foreground">
+              <T>Opening sign-in…</T>
+            </p>
+          }
+        >
           <ProviderSignInDialog
             provider={provider}
             instanceId={String(signInAccount.instanceId)}
@@ -1757,7 +1790,7 @@ function ProviderInstanceAdvancedSection(props: { children: ReactNode }) {
         type="button"
         className="flex items-center gap-1 text-ui-sm text-muted-foreground hover:text-foreground"
       >
-        Advanced
+        <T>Advanced</T>
         <DisclosureChevron open={open} className="size-4 shrink-0" />
       </CollapsibleTrigger>
       <CollapsiblePanel>
@@ -1770,7 +1803,7 @@ function ProviderInstanceAdvancedSection(props: { children: ReactNode }) {
 export type ProvidersSettingsPanelProps = AppSettingsBinding & {
   readonly active: boolean;
   readonly providerTarget?: ProviderKind | null;
-  /** A deep-link row anchor; one inside 偏好与默认设置 opens that pane. */
+  /** A deep-link row anchor; one inside Preferences & defaults opens that pane. */
   readonly target?: string | null;
   readonly resetEpoch: number;
   readonly updateSettingsAndWait: (patch: Partial<AppSettings>) => Promise<void>;
@@ -1786,7 +1819,8 @@ export function ProvidersSettingsPanel({
   target = null,
   resetEpoch,
 }: ProvidersSettingsPanelProps) {
-  const { locale, t } = useTranslation();
+  const gt = useGT();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const localProviderStatuses = useProviderStatusesForLocalConfig();
@@ -2019,8 +2053,8 @@ export function ProvidersSettingsPanel({
     setOpenInstallProviders(createClosedProviderInstallDisclosureState());
   });
 
-  // Every settings navigation is a new request, a click on 模型与智能体 in the list too: one
-  // without an agent to show returns this page to its list, or opens 偏好与默认设置 when it
+  // Every settings navigation is a new request, a click on Models & agents in the list too: one
+  // without an agent to show returns this page to its list, or opens Preferences & defaults when it
   // points at one of its rows. Before paint, so the deep-link scroll finds the row.
   const settingsRequest = useStore(settingsDialogStore, (state) => state.request);
   useLayoutEffect(() => {
@@ -2071,14 +2105,18 @@ export function ProvidersSettingsPanel({
           if (providerUpdateFailed(refreshedProvider)) {
             toastManager.add({
               type: "error",
-              title: `Could not update ${refreshedProvider ? providerStatusDisplayName(refreshedProvider) : PROVIDER_DISPLAY_NAMES[provider]}`,
+              title: gt("Could not update {value}", {
+                value: refreshedProvider
+                  ? providerStatusDisplayName(refreshedProvider)
+                  : PROVIDER_DISPLAY_NAMES[provider],
+              }),
             });
           }
         })
         .catch(() => {
           toastManager.add({
             type: "error",
-            title: `Could not update ${PROVIDER_DISPLAY_NAMES[provider]}`,
+            title: gt("Could not update {value}", { value: PROVIDER_DISPLAY_NAMES[provider] }),
           });
         })
         .finally(async () => {
@@ -2092,7 +2130,7 @@ export function ProvidersSettingsPanel({
           });
         });
     },
-    [queryClient, updatingProviders],
+    [queryClient, updatingProviders, gt],
   );
 
   if (!active) return null;
@@ -2363,9 +2401,7 @@ export function ProvidersSettingsPanel({
       : selection.kind === "cli" && selectedCliOption
         ? selectedCliOption.title
         : selection.kind === "preferences"
-          ? locale === "zh-CN"
-            ? "偏好与默认设置"
-            : "Preferences & defaults"
+          ? gt("Preferences & defaults")
           : null;
 
   return (

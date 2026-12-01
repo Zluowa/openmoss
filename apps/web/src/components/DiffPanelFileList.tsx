@@ -16,6 +16,7 @@ import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
 import { IconButton } from "./ui/icon-button";
 import { TOOLBAR_ICON_BUTTON_TONE_CLASS_NAME } from "./ui/button-group";
 import { Menu, MenuItem, MenuTrigger } from "./ui/menu";
+import { useGT, T } from "gt-react";
 
 type DiffRenderMode = "stacked" | "split";
 
@@ -30,6 +31,8 @@ const DIFF_FILE_ACTIONS_MENU_ICON_CLASS_NAME = "size-4 shrink-0 text-muted-foreg
 // the collapse chevron. Marked with data-diff-header-menu so header clicks on
 // it do not toggle the file collapse state.
 function DiffFileHeaderActionsMenu(props: { filePath: string; chatActions: DiffFileChatActions }) {
+  const gt = useGT();
+
   const copyPathToClipboard = useCopyPathToClipboard();
 
   return (
@@ -40,8 +43,8 @@ function DiffFileHeaderActionsMenu(props: { filePath: string; chatActions: DiffF
             variant="ghost"
             size="icon-xs"
             shape="capsule"
-            label="File actions"
-            title="File actions"
+            label={gt("File actions")}
+            title={gt("File actions")}
             className={TOOLBAR_ICON_BUTTON_TONE_CLASS_NAME}
           >
             <EllipsisIcon className="size-4" />
@@ -55,7 +58,9 @@ function DiffFileHeaderActionsMenu(props: { filePath: string; chatActions: DiffF
           }}
         >
           <MessageCircleIcon className={DIFF_FILE_ACTIONS_MENU_ICON_CLASS_NAME} />
-          <span>Reference in chat</span>
+          <span>
+            <T>Reference in chat</T>
+          </span>
         </MenuItem>
         <MenuItem
           onClick={() => {
@@ -63,11 +68,15 @@ function DiffFileHeaderActionsMenu(props: { filePath: string; chatActions: DiffF
           }}
         >
           <MessageCircleIcon className={DIFF_FILE_ACTIONS_MENU_ICON_CLASS_NAME} />
-          <span>Ask why this changed</span>
+          <span>
+            <T>Ask why this changed</T>
+          </span>
         </MenuItem>
         <MenuItem onClick={() => copyPathToClipboard(props.filePath)}>
           <CopyIcon className={DIFF_FILE_ACTIONS_MENU_ICON_CLASS_NAME} />
-          <span>Copy path</span>
+          <span>
+            <T>Copy path</T>
+          </span>
         </MenuItem>
       </ComposerPickerMenuPopup>
     </Menu>
@@ -107,6 +116,8 @@ const DiffPanelFileRow = function DiffPanelFileRow(props: {
   onToggleFileCollapsed: (fileKey: string) => void;
   chatActions?: DiffFileChatActions | undefined;
 }) {
+  const gt = useGT();
+
   const filePath = resolveFileDiffPath(props.fileDiff);
   const fileKey = buildFileDiffRenderKey(props.fileDiff);
   const { chatActions, isCollapsed } = props;
@@ -161,7 +172,7 @@ const DiffPanelFileRow = function DiffPanelFileRow(props: {
         <LocalImagePreview
           src={filePath}
           cwd={props.workspaceRoot}
-          alt={`Preview of ${filePath}`}
+          alt={gt("Preview of {filePath}", { filePath })}
           className="diff-render-file__image-preview"
           imageClassName="max-h-[320px]"
         />
@@ -184,7 +195,9 @@ export const DiffPanelFileList = function DiffPanelFileList(props: {
     return (
       <FileDiffSurface className="h-full min-h-0 overflow-auto px-2 pb-2">
         <PanelStateMessage density="compact" fill="flex">
-          <p>No files in this diff.</p>
+          <p>
+            <T>No files in this diff.</T>
+          </p>
         </PanelStateMessage>
       </FileDiffSurface>
     );

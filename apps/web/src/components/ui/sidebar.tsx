@@ -21,6 +21,8 @@ import { useIsMobile } from "~/hooks/useMediaQuery";
 import { useEdgeSwipeOpen } from "~/hooks/useEdgeSwipeOpen";
 import { getLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorage";
 import { Schema } from "effect";
+import { T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // The Codex desktop layout has no icon rail. The conversation column still needs the
 // same left inset the previous rail-plus-panel used (about 279px) so a 717px
@@ -357,8 +359,12 @@ function Sidebar({
             }
           >
             <SheetHeader className="sr-only">
-              <SheetTitle>Sidebar</SheetTitle>
-              <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+              <SheetTitle>
+                <T>Sidebar</T>
+              </SheetTitle>
+              <SheetDescription>
+                <T>Displays the mobile sidebar.</T>
+              </SheetDescription>
             </SheetHeader>
             <div className={cn("flex h-full w-full flex-col", innerClassName)}>{children}</div>
           </SheetPopup>
@@ -463,7 +469,9 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       {...props}
     >
       <SidebarStateIcon aria-hidden className="size-4" />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">
+        <T>Toggle Sidebar</T>
+      </span>
     </Button>
   );
 }
@@ -535,8 +543,8 @@ function SidebarRail({
   } | null>(null);
   const resolvedResizable = sidebarInstance?.resizable ?? null;
   const canResize = resolvedResizable !== null && open;
-  const railLabel = canResize ? "Resize Sidebar" : "Toggle Sidebar";
-  const railTitle = canResize ? "Drag to resize sidebar" : "Toggle Sidebar";
+  const railLabel = canResize ? m(msg("Resize Sidebar")) : m(msg("Toggle Sidebar"));
+  const railTitle = canResize ? m(msg("Drag to resize sidebar")) : m(msg("Toggle Sidebar"));
 
   const stopResize = React.useCallback(
     (pointerId: number) => {

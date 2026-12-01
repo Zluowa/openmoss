@@ -22,6 +22,7 @@ import {
 import { CentralIcon } from "~/lib/central-icons";
 import { BugIcon, ListTodoIcon, MessageCircleIcon, PlusIcon, WorktreeIcon } from "~/lib/icons";
 import type { DraftThreadEnvMode } from "../../composerDraftStore";
+import { useGT, T } from "gt-react";
 
 interface KanbanTaskExtrasMenuProps {
   readonly interactionMode: ProviderInteractionMode;
@@ -41,6 +42,8 @@ export function KanbanTaskExtrasMenu({
   envMode,
   onEnvModeChange,
 }: KanbanTaskExtrasMenuProps) {
+  const gt = useGT();
+
   return (
     <Menu>
       <MenuTrigger
@@ -49,7 +52,7 @@ export function KanbanTaskExtrasMenu({
             size="icon-sm"
             variant="chrome"
             className="shrink-0 rounded-control"
-            aria-label="Task options"
+            aria-label={gt("Task options")}
           />
         }
       >
@@ -57,7 +60,9 @@ export function KanbanTaskExtrasMenu({
       </MenuTrigger>
       <ComposerPickerMenuPopup align="start">
         <MenuSub>
-          <MenuSubTrigger>Mode</MenuSubTrigger>
+          <MenuSubTrigger>
+            <T>Mode</T>
+          </MenuSubTrigger>
           <ComposerPickerMenuSubPopup>
             <MenuRadioGroup
               value={interactionMode}
@@ -70,19 +75,19 @@ export function KanbanTaskExtrasMenu({
               <MenuRadioItem value="default">
                 <span className="inline-flex items-center gap-2">
                   <MessageCircleIcon className="size-4 shrink-0" />
-                  Default
+                  <T>Default</T>
                 </span>
               </MenuRadioItem>
               <MenuRadioItem value="plan">
                 <span className="inline-flex items-center gap-2">
                   <ListTodoIcon className="size-4 shrink-0" />
-                  Plan
+                  <T>Plan</T>
                 </span>
               </MenuRadioItem>
               <MenuRadioItem value="debug">
                 <span className="inline-flex items-center gap-2">
                   <BugIcon className="size-4 shrink-0" />
-                  Debug
+                  <T>Debug</T>
                 </span>
               </MenuRadioItem>
             </MenuRadioGroup>
@@ -100,13 +105,13 @@ export function KanbanTaskExtrasMenu({
           <MenuRadioItem value="local">
             <span className="inline-flex items-center gap-2">
               <CentralIcon name="macbook-air" className="size-4 shrink-0" />
-              Local
+              <T>Local</T>
             </span>
           </MenuRadioItem>
           <MenuRadioItem value="worktree">
             <span className="inline-flex items-center gap-2">
               <WorktreeIcon className="size-4 shrink-0" aria-hidden />
-              Worktree
+              <T>Worktree</T>
             </span>
           </MenuRadioItem>
         </MenuRadioGroup>

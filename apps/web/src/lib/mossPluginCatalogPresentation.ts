@@ -2,8 +2,8 @@
 // Purpose: How the Moss plugin catalog's plugins read in the directory. The
 //          CLI lists every catalog plugin from Moss's local marketplace, but
 //          only knows a plugin's name and category until its files are on disk;
-//          Moss's own catalog copy fills in the card (name, one-line Chinese or
-//          English description, developer, icon) either way.
+//          Moss's own catalog copy fills in the card (name, one-line description,
+//          developer, icon) either way.
 // Layer: Web model (pure)
 // Exports: isMossPluginCatalogPlugin, withMossPluginCatalogPresentation,
 //          withMossPluginCatalogEntryPresentation
@@ -22,7 +22,10 @@ import {
   mossPluginCatalogIconUrl,
 } from "@moss/shared/mossPluginCatalog";
 
+import { msg } from "gt-react";
+
 import type { MossLocaleCode } from "../appSettings";
+import { m, SOURCE_LOCALE } from "~/i18n/catalog";
 import type { ProviderPluginDirectoryEntry } from "./pluginLibraryModel";
 
 export function isMossPluginCatalogPlugin(plugin: Pick<ProviderPluginDescriptor, "id">): boolean {
@@ -51,6 +54,34 @@ const EMPTY_INTERFACE: ProviderPluginInterface = {
   screenshotUrls: [],
 };
 
+/** The catalog's English descriptions from `@moss/shared`, listed so the catalogs carry them. */
+const CATALOG_DESCRIPTIONS: ReadonlySet<string> = new Set([
+  msg("Planning, TDD, debugging, and delivery workflows for coding agents"),
+  msg(
+    "Build frontend-focused web apps with generated assets, browser testing, payments, and databases",
+  ),
+  msg("Build, refine, and debug iOS apps with App Intents, SwiftUI, and Xcode workflows"),
+  msg("Build, debug, instrument, and implement macOS apps with SwiftUI and AppKit guidance"),
+  msg("Reproduce issues, inspect UI, and capture performance evidence from Android emulators"),
+  msg("Build, deploy, upgrade, and debug Expo and React Native apps"),
+  msg("Cloudflare platform guidance with official MCP"),
+  msg("Deploy, debug, monitor, and migrate apps on Render."),
+  msg("Inspect recent Sentry issues and events"),
+  msg("Develop, run, and manage Temporal applications across the entire platform lifecycle"),
+  msg("Build, test, and deploy any application"),
+  msg("Run AI-powered code review for your current changes"),
+  msg("Design, prototype, and ship browser games"),
+  msg("Create motion graphics from prompts"),
+  msg("Write HTML, render video"),
+  msg("Find papers and add citations from Zotero"),
+]);
+
+/** The catalog's own description in `locale`, or null when it has none there. */
+function catalogDescription(description: string, locale: MossLocaleCode): string | null {
+  if (locale === SOURCE_LOCALE || !CATALOG_DESCRIPTIONS.has(description)) return null;
+  return m(description, { $locale: locale });
+}
+
 /** The catalog plugin as the directory shows it; any other plugin is returned unchanged. */
 export function withMossPluginCatalogPresentation<
   TPlugin extends Pick<ProviderPluginDescriptor, "id" | "interface">,
@@ -59,15 +90,15 @@ export function withMossPluginCatalogPresentation<
   if (!entry) return plugin;
   const listed = plugin.interface ?? EMPTY_INTERFACE;
   const hasOwnLogo = Boolean(listed.logo?.trim() || listed.logoUrl?.trim());
+  // The plugin's own copy is English; in any other language the catalog's translation reads better.
+  const translated = catalogDescription(entry.description, locale);
   return {
     ...plugin,
     interface: {
       ...listed,
       displayName: listed.displayName?.trim() || entry.displayName,
-      shortDescription:
-        locale === "zh-CN" ? entry.zhDescription : listed.shortDescription || entry.description,
-      longDescription:
-        locale === "zh-CN" ? entry.zhDescription : listed.longDescription || entry.description,
+      shortDescription: translated ?? (listed.shortDescription || entry.description),
+      longDescription: translated ?? (listed.longDescription || entry.description),
       developerName: listed.developerName?.trim() || entry.developerName,
       // Moss's directory sections, not the upstream catalog's own labels.
       category: entry.category,
@@ -161,7 +192,7 @@ export function mossRemoteCatalogEntriesToDirectory(
   locale: MossLocaleCode,
 ): ProviderPluginDirectoryEntry[] {
   if (!catalog || catalog.kind !== "plugin" || catalog.entries.length === 0) return [];
-  const displayName = locale === "zh-CN" ? "扩展市场" : "Moss Marketplace";
+  const displayName = m(msg("Moss Marketplace", { $locale: locale }));
   return catalog.entries.map((entry) => {
     const id = `${entry.id}@${MOSS_REMOTE_MARKETPLACE_NAME}`;
     const primarySource = entry.sourceIds[0] ?? null;

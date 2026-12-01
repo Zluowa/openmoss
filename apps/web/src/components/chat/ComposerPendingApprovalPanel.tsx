@@ -14,20 +14,25 @@ import {
   MOSS_CODEX_MCP_SERVER_NAME,
 } from "@moss/shared/codexDiagnostics";
 import { isMossAppsServer } from "@moss/shared/mossAppsPresentation";
-import { mossToolApprovalAction } from "@moss/shared/mossToolPresentation";
 import { pendingRequestInstanceKey } from "@moss/shared/threadSummary";
 import { type KeyboardEvent, useState, useRef } from "react";
 import { type PendingApproval } from "../../session-logic";
 import { useTranslation } from "../../localization";
 import { ChevronDownIcon, PencilIcon, TerminalIcon } from "~/lib/icons";
 import { approvalParamLabel } from "~/lib/approvalParamLabels";
-import { localizeMossAppsToolAction, resolveMcpApprovalTool } from "~/lib/toolCallLabel";
+import {
+  localizeMossAppsToolAction,
+  localizeMossToolApprovalAction,
+  resolveMcpApprovalTool,
+} from "~/lib/toolCallLabel";
 import { isWebMcpCallToolName } from "~/lib/webMcpToolPresentation";
 import { Button } from "../ui/button";
 import { ButtonKeycap } from "../ui/kbd";
 import { Menu, MenuItem, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerPickerMenuPopup } from "./ComposerPickerMenuPopup";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // Approval chrome, modeled on the Codex desktop app's approval card:
 // - shell: 1.5rem radius with a glass fill
 // - header: identity in `text-size-chat-sm text-secondary`, title in `text-size-chat font-medium`
@@ -64,30 +69,30 @@ const COMPUTER_SCOPES: Record<
 > = {
   "computer-task": {
     prompt: "Allow Computer for this task?",
-    allowLabel: "Allow Computer for this task",
+    allowLabel: m(msg("Allow Computer for this task")),
     allowDetail:
       "Continue routine desktop actions until this response ends. Stop cancels access. Clipboard reads still ask separately.",
-    denyLabel: "Deny",
+    denyLabel: m(msg("Deny")),
     denyDetail: "Stop desktop for this turn, agent continues without tools",
-    cancelLabel: "Cancel this request",
+    cancelLabel: m(msg("Cancel this request")),
     cancelDetail: "Deny this request; use Stop to end the agent turn.",
   },
   "computer-foreground": {
     prompt: "Show this on your screen?",
-    allowLabel: "Show on screen for this task",
+    allowLabel: m(msg("Show on screen for this task")),
     allowDetail: "Computer may bring windows to the front until this response ends.",
-    denyLabel: "Keep it in the background",
+    denyLabel: m(msg("Keep it in the background")),
     denyDetail: "No window is raised; the agent continues in the background",
-    cancelLabel: "Cancel this request",
+    cancelLabel: m(msg("Cancel this request")),
     cancelDetail: "Use Stop to end the agent turn.",
   },
   "device-task": {
     prompt: "Allow Device for this task?",
-    allowLabel: "Allow Device for this task",
+    allowLabel: m(msg("Allow Device for this task")),
     allowDetail: "Continue routine device actions until this response ends. Stop cancels access.",
-    denyLabel: "Deny",
+    denyLabel: m(msg("Deny")),
     denyDetail: "Stop device control for this turn, agent continues without tools",
-    cancelLabel: "Cancel this request",
+    cancelLabel: m(msg("Cancel this request")),
     cancelDetail: "Use Stop to end the agent turn.",
   },
 };
@@ -130,9 +135,7 @@ export const ComposerPendingApprovalPanel = function ComposerPendingApprovalPane
   // showed 「允许 moss 运行 moss_canvas_open 工具？」 and Codex's English question under it).
   const mossOwnTool = mcpTool.server === MOSS_CODEX_MCP_SERVER_NAME && mcpTool.tool !== null;
   const mossOwnAction =
-    mossOwnTool && mcpTool.tool
-      ? mossToolApprovalAction(mcpTool.tool, locale === "zh-CN" ? "zh-CN" : "en")
-      : null;
+    mossOwnTool && mcpTool.tool ? localizeMossToolApprovalAction(mcpTool.tool, locale) : null;
   const connectorName = mossAppsAction
     ? t("composer.mcpToolCallApproval.mossAppsName")
     : mossOwnTool
@@ -447,6 +450,8 @@ function ApprovalDetail({
   hideFallback?: boolean;
   namesRequest?: boolean;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const shownDetail = detail && !hideFallback && detail !== suppressText ? detail : null;
   if (permissionProfile) {
@@ -455,7 +460,7 @@ function ApprovalDetail({
         {shownDetail ? <VerbatimDetail detail={shownDetail} /> : null}
         <pre
           className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-control bg-[var(--color-background-elevated-secondary)] px-2.5 py-2 font-mono text-ui-sm leading-relaxed text-foreground/85"
-          title="Requested permission profile"
+          title={gt("Requested permission profile")}
         >
           <code>{JSON.stringify(permissionProfile, null, 2)}</code>
         </pre>
@@ -489,7 +494,9 @@ function ApprovalDetail({
 
   if (suppressText || hideFallback || namesRequest) return null;
   return (
-    <p className="px-4 pb-2 text-ui text-muted-foreground/65">Review the request to continue.</p>
+    <p className="px-4 pb-2 text-ui text-muted-foreground/65">
+      <T>Review the request to continue.</T>
+    </p>
   );
 }
 

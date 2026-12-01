@@ -8,6 +8,8 @@ import type {
   ProviderStartAppConnectionResult,
 } from "@moss/contracts";
 import { MOSS_CONNECTOR_OAUTH_SCHEME } from "@moss/shared/desktopIdentity";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const APP_CONNECTOR_OAUTH_CALLBACK_URL = `${MOSS_CONNECTOR_OAUTH_SCHEME}://connector/oauth_callback`;
 
@@ -16,10 +18,21 @@ export interface AppToolSection {
   readonly tools: ReadonlyArray<ProviderAppTool>;
 }
 
+const APP_TOOL_SECTION_TITLE_TEXT: Record<AppToolSection["title"], string> = {
+  Write: msg("Write"),
+  Read: msg("Read"),
+};
+
+export function appToolSectionTitleText(title: AppToolSection["title"]): string {
+  return m(APP_TOOL_SECTION_TITLE_TEXT[title]);
+}
+
 export function groupAppTools(tools: ReadonlyArray<ProviderAppTool>): AppToolSection[] {
   const read = tools.filter((tool) => tool.accessBadges.includes("READ"));
   const sections: AppToolSection[] = [
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     { title: "Write", tools: tools.filter((tool) => !tool.accessBadges.includes("READ")) },
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     { title: "Read", tools: read },
   ];
   return sections.filter((section) => section.tools.length > 0);
@@ -31,9 +44,18 @@ export function appToolsSummary(
 ): string {
   const totalActions = sections.reduce((total, section) => total + section.tools.length, 0);
   const actionTypes = sections
-    .map((section) => `${section.tools.length} ${section.title.toLowerCase()}`)
+    .map(
+      (section) =>
+        `${section.tools.length} ${appToolSectionTitleText(section.title).toLowerCase()}`,
+    )
     .join(", ");
-  return `The ${app.name} app contains ${totalActions} actions (${actionTypes})`;
+  return m(
+    msg("The {name} app contains {totalActions} actions ({actionTypes})", {
+      name: app.name,
+      totalActions,
+      actionTypes,
+    }),
+  );
 }
 
 export function isAppToolDisabledByAdmin(tool: ProviderAppTool): boolean {

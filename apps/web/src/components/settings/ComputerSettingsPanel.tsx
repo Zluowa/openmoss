@@ -57,6 +57,8 @@ import {
   ComputerAppRows,
   useComputerAppControls,
 } from "./ComputerAppControls";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Stable identity, so the provision hook's toast copy is not rebuilt every render. */
 const EMPTY_PERMISSIONS: readonly ComputerPermission[] = [];
@@ -125,6 +127,8 @@ export function ComputerSettingsPanel({
   updateSettings,
   active,
 }: AppSettingsBinding & { readonly active: boolean }) {
+  const gt = useGT();
+
   const statusQuery = useQuery({
     ...computerStatusQueryOptions(),
     enabled: active,
@@ -284,7 +288,11 @@ export function ComputerSettingsPanel({
           setup.provision();
         }}
       >
-        {statusBusy ? "Checking…" : statusLine.action === "grant" ? "Allow access" : "Try again"}
+        {statusBusy
+          ? gt("Checking…")
+          : statusLine.action === "grant"
+            ? gt("Allow access")
+            : gt("Try again")}
       </Button>
     ) : null;
   // Stock is the default and stores no override; only an explicit Custom
@@ -304,11 +312,11 @@ export function ComputerSettingsPanel({
 
   return (
     <div className="space-y-8" data-computer-backend={backend ?? undefined}>
-      <SettingsSectionShell id={settingRowAnchorId("Computer control")} title="Control apps">
+      <SettingsSectionShell id={settingRowAnchorId("Computer control")} title={gt("Control apps")}>
         <SettingsCard>
           <SettingsRow
             leading={<ComputerUseAppTile />}
-            title="Any app"
+            title={gt("Any app")}
             control={
               <Switch
                 checked={settings.computerControlEnabled}
@@ -318,7 +326,7 @@ export function ComputerSettingsPanel({
                     computerControlPreferenceSaved: true,
                   })
                 }
-                aria-label="Let Moss use the apps on your computer"
+                aria-label={gt("Let Moss use the apps on your computer")}
               />
             }
           />
@@ -352,7 +360,7 @@ export function ComputerSettingsPanel({
         <AppSnapPermissionSection
           panes={COMPUTER_PERMISSION_PANES}
           permissionKinds={COMPUTER_PERMISSION_KINDS}
-          feature="Computer control"
+          feature={m(msg("Computer control"))}
           state={appSnapState}
           onStateChange={setAppSnapState}
           guidePane={guidePane}
@@ -360,17 +368,17 @@ export function ComputerSettingsPanel({
         />
       ) : null}
 
-      <SettingsSectionShell title="While Moss works">
+      <SettingsSectionShell title={gt("While Moss works")}>
         <SettingsCard>
           {/* The agent's on-screen pointer. Stock keeps the driver's monochrome
               cursor and stores nothing beyond the default; Custom is the only
               state that carries fill/rim overrides to the desktop cursor host. */}
           <SettingsRow
-            title="Pointer color"
+            title={gt("Pointer color")}
             resetAction={
               cursorColorsDirty ? (
                 <SettingResetButton
-                  label="cursor colors"
+                  label={gt("cursor colors")}
                   onClick={() =>
                     updateSettings({
                       agentCursorColorMode:
@@ -387,22 +395,22 @@ export function ComputerSettingsPanel({
                 value={cursorColorMode}
                 onValueChange={(value) => updateSettings({ agentCursorColorMode: value })}
                 options={[
-                  { value: "stock", label: "Default" },
-                  { value: "custom", label: "Custom" },
+                  { value: "stock", label: gt("Default") },
+                  { value: "custom", label: gt("Custom") },
                 ]}
-                ariaLabel="Agent cursor colors"
+                ariaLabel={gt("Agent cursor colors")}
               />
             }
           >
             {cursorColorMode === "custom" ? (
               <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:gap-4">
                 <CursorColorField
-                  label="Fill"
+                  label={gt("Fill")}
                   value={settings.agentCursorFillColor ?? ""}
                   onChange={(value) => updateSettings({ agentCursorFillColor: value })}
                 />
                 <CursorColorField
-                  label="Rim"
+                  label={gt("Rim")}
                   value={settings.agentCursorRimColor ?? ""}
                   onChange={(value) => updateSettings({ agentCursorRimColor: value })}
                 />
@@ -410,7 +418,7 @@ export function ComputerSettingsPanel({
             ) : null}
           </SettingsRow>
           <SettingsRow
-            title="Live preview"
+            title={gt("Live preview")}
             resetAction={
               previewDirty ? (
                 <SettingResetButton
@@ -430,17 +438,19 @@ export function ComputerSettingsPanel({
                   value={settings.computerPreviewSize}
                   onValueChange={(value) => updateSettings({ computerPreviewSize: value })}
                   options={[
-                    { value: "compact", label: "Compact" },
-                    { value: "large", label: "Large" },
+                    { value: "compact", label: gt("Compact") },
+                    { value: "large", label: gt("Large") },
                   ]}
-                  ariaLabel="In-chat computer preview size"
+                  ariaLabel={gt("In-chat computer preview size")}
                 />
                 <Switch
                   checked={settings.autoOpenComputerPane}
                   onCheckedChange={(checked) =>
                     updateSettings({ autoOpenComputerPane: Boolean(checked) })
                   }
-                  aria-label="Show the computer preview automatically when an agent drives the desktop"
+                  aria-label={gt(
+                    "Show the computer preview automatically when an agent drives the desktop",
+                  )}
                 />
               </div>
             }
@@ -489,48 +499,52 @@ export function resolveComputerUseStatusLine(input: {
   readonly needsSetup: boolean;
 }): ComputerUseStatusLine | null {
   if (input.queryFailed) {
-    return { text: "Moss can't reach computer use right now", tone: "error", action: "retry" };
+    return {
+      text: m(msg("Moss can't reach computer use right now")),
+      tone: "error",
+      action: "retry",
+    };
   }
   if (input.availabilityKind === "unsupported-platform") {
     return {
-      text: "Computer use isn't available on this computer yet",
+      text: m(msg("Computer use isn't available on this computer yet")),
       tone: "warning",
       action: null,
     };
   }
   if (input.missingPermissions || input.availabilityKind === "permission-required") {
     return {
-      text: "Moss needs your permission to use other apps",
+      text: m(msg("Moss needs your permission to use other apps")),
       tone: "warning",
       action: "grant",
     };
   }
   if (input.captureBlocked) {
-    return { text: "Moss can't see the screen yet", tone: "warning", action: "grant" };
+    return { text: m(msg("Moss can't see the screen yet")), tone: "warning", action: "grant" };
   }
   if (input.availabilityKind === "backend-unavailable") {
     // Say what is missing when the backend knows, so the person can fix it.
     if (input.unavailableReason === "component-missing") {
       return {
-        text: "Moss is missing its computer control part. Restart or reinstall Moss",
+        text: m(msg("Moss is missing its computer control part. Restart or reinstall Moss")),
         tone: "error",
         action: "recheck",
       };
     }
     if (input.unavailableReason === "host-not-running") {
       return {
-        text: "Computer control didn't start. Restart Moss",
+        text: m(msg("Computer control didn't start. Restart Moss")),
         tone: "error",
         action: "recheck",
       };
     }
-    return { text: "Computer use isn't working right now", tone: "error", action: "retry" };
+    return { text: m(msg("Computer use isn't working right now")), tone: "error", action: "retry" };
   }
   if (input.reconnecting) {
-    return { text: "Reconnecting…", tone: "warning", action: null };
+    return { text: m(msg("Reconnecting…")), tone: "warning", action: null };
   }
   if (input.viewKind === "blocked" && input.needsSetup) {
-    return { text: "Computer use isn't working right now", tone: "error", action: "retry" };
+    return { text: m(msg("Computer use isn't working right now")), tone: "error", action: "retry" };
   }
   return null;
 }

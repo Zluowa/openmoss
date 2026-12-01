@@ -11,6 +11,8 @@ import { createPastedTextDraft } from "./composerPastedText";
 import type { ThreadId } from "@moss/contracts";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { resolveWsHttpUrl } from "./wsHttpUrl";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface MossCanvasBinding {
   readonly expectedAccount: { readonly id: string; readonly realm: string };
@@ -31,7 +33,7 @@ export interface MossCanvasImportedImage {
 /** Memory-only cache. The key includes the owner and trusted workspace fingerprint. */
 export type MossCanvasImageImportCache = Map<string, MossCanvasImportedImage | null>;
 
-export const MOSS_CANVAS_SIGN_IN_MESSAGE = "登录 Moss 账号后即可使用画布。";
+export const MOSS_CANVAS_SIGN_IN_MESSAGE = m(msg("Sign in to your Moss account to use Canvas."));
 
 /** The Canvas stores each document under the signed-in Moss account. */
 export class MossCanvasSignInRequiredError extends Error {
@@ -108,7 +110,8 @@ export async function loadMossCanvasBinding(
   threadId: string,
   signal?: AbortSignal,
 ): Promise<MossCanvasBinding> {
-  if (!/^[A-Za-z0-9_-]{1,128}$/u.test(threadId)) throw new Error("会话的工作文件夹尚未就绪。");
+  if (!/^[A-Za-z0-9_-]{1,128}$/u.test(threadId))
+    throw new Error(m(msg("This chat's working folder isn't ready yet.")));
   const value = await readCanvasAccountJson(
     `/api/moss/media/canvas/account?canvasThread=${encodeURIComponent(threadId)}`,
     signal,
@@ -134,7 +137,7 @@ export async function loadMossCanvasBinding(
     typeof body.workspace.fingerprint !== "string" ||
     !/^[a-f0-9]{64}$/u.test(body.workspace.fingerprint)
   )
-    throw new Error("画布的会话或账号已变化，请重新打开。");
+    throw new Error(m(msg("The Canvas chat or account has changed. Open it again.")));
   return {
     expectedAccount: { id: body.user.id, realm: body.realm },
     expectedWorkspace: { threadId, fingerprint: body.workspace.fingerprint },
@@ -143,7 +146,7 @@ export async function loadMossCanvasBinding(
 
 export function mossCanvasAssetUrl(assetId: string, binding: MossCanvasBinding): string {
   const match = MOSS_CANVAS_IMAGE_ASSET.exec(assetId);
-  if (!match) throw new Error("画布图片引用无效。");
+  if (!match) throw new Error(m(msg("Invalid Canvas image reference.")));
   const query = new URLSearchParams({
     canvasThread: binding.expectedWorkspace.threadId,
     canvasWorkspace: binding.expectedWorkspace.fingerprint,
@@ -179,15 +182,15 @@ export async function importMossCanvasLocalImages(input: {
   const cache = input.cache ?? new Map<string, MossCanvasImportedImage | null>();
   const assertCurrent = () => {
     if (!input.isCurrent() || input.signal?.aborted)
-      throw new DOMException("画布已切换。", "AbortError");
+      throw new DOMException(m(msg("Canvas has switched.")), "AbortError");
   };
   if (input.activeImageId && !input.images.some((image) => image.id === input.activeImageId)) {
-    throw new Error("当前选中的图片已不可用，请重新选择。");
+    throw new Error(m(msg("The selected image is no longer available. Select it again.")));
   }
   for (const image of input.images) {
     assertCurrent();
     if (image.assetId !== undefined && !MOSS_CANVAS_IMAGE_ASSET.test(image.assetId)) {
-      throw new Error("画布图片引用无效。");
+      throw new Error(m(msg("Invalid Canvas image reference.")));
     }
     const key = JSON.stringify([
       input.binding.expectedAccount,
@@ -225,7 +228,12 @@ export async function importMossCanvasLocalImages(input: {
       // Missing historical files do not invalidate a still-available selected
       // image. Storage/account failures below remain fatal rather than hidden.
       if (!input.activeImageId || image.id === input.activeImageId) {
-        throw new Error("当前选中的图片无法读取，请返回会话后重新选择。", { cause });
+        throw new Error(
+          m(msg("Can't read the selected image. Go back to the chat and select it again.")),
+          {
+            cause,
+          },
+        );
       }
       cache.set(key, null);
       unavailable.push(image.id);
@@ -251,10 +259,10 @@ export async function importMossCanvasLocalImages(input: {
       )) as { result?: { url?: unknown } };
       assertCurrent();
       if (typeof value.result?.url !== "string" || !MOSS_CANVAS_IMAGE_ASSET.test(value.result.url))
-        throw new Error("图片未能保存到画布。");
+        throw new Error(m(msg("Couldn't save the image to Canvas.")));
       assetId = value.result.url;
     }
-    if (!assetId) throw new Error("图片未能保存到画布。");
+    if (!assetId) throw new Error(m(msg("Couldn't save the image to Canvas.")));
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(image.id));
     assertCurrent();
     const id = `image:${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;

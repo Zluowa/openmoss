@@ -6,6 +6,7 @@ import { buildLocalImageUrl } from "~/lib/localImageUrls";
 import type { PreviewWorkbook, WorkbookAnnotation } from "~/lib/preview/workbookModel";
 
 import { WorkbookPreview } from "./preview/WorkbookPreview";
+import { T, Var } from "gt-react";
 
 type Props = {
   filePath: string;
@@ -69,7 +70,7 @@ export function XlsxReader(props: Props) {
         role="status"
         className="flex flex-1 items-center justify-center text-ui-lg text-muted-foreground"
       >
-        Loading spreadsheet…
+        <T>Loading spreadsheet…</T>
       </div>
     );
   if (state.status === "error")
@@ -79,14 +80,18 @@ export function XlsxReader(props: Props) {
         className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-ui-lg text-muted-foreground"
       >
         <TriangleAlertIcon className="size-5" />
-        <p>Unable to render {basenameOfPath(props.filePath)}.</p>
+        <p>
+          <T>
+            Unable to render <Var>{basenameOfPath(props.filePath)}</Var>.
+          </T>
+        </p>
         <p className="max-w-md text-ui-sm">{state.error}</p>
         <a
           className="inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-ui-sm font-medium"
           href={downloadUrl}
           download={basenameOfPath(props.filePath)}
         >
-          <DownloadIcon className="size-4" /> Download file
+          <DownloadIcon className="size-4" /> <T>Download file</T>
         </a>
       </div>
     );

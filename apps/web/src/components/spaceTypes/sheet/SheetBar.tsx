@@ -19,6 +19,7 @@ import { Button } from "../../ui/button";
 import { IconButton } from "../../ui/icon-button";
 import { Input } from "../../ui/input";
 import { Menu, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu";
+import { T, msg, useGT, useMessages } from "gt-react";
 
 export interface SelectionFigures {
   readonly sum: number;
@@ -31,12 +32,12 @@ export interface SelectionFigures {
 }
 type FigureKind = "sum" | "average" | "count" | "numbers" | "min" | "max";
 const FIGURE_LABELS: Record<FigureKind, string> = {
-  sum: "求和",
-  average: "平均值",
-  count: "计数",
-  numbers: "数字计数",
-  min: "最小值",
-  max: "最大值",
+  sum: msg("Sum"),
+  average: msg("Average"),
+  count: msg("Count"),
+  numbers: msg("Count numbers"),
+  min: msg("Min"),
+  max: msg("Max"),
 };
 const FIGURE_KEY = "moss.sheet.figure";
 
@@ -87,6 +88,9 @@ export function SheetBar(props: {
   onMove: (id: string, by: -1 | 1) => void;
   onDelete: (id: string) => void;
 }) {
+  const gt = useGT();
+  const m = useMessages();
+
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +144,7 @@ export function SheetBar(props: {
   return (
     <div
       role="toolbar"
-      aria-label="工作表"
+      aria-label={gt("Sheets")}
       data-sheet-bar
       className="relative flex h-9 shrink-0 items-center gap-1 border-t border-border/80 bg-[var(--color-background-elevated,var(--background))] pr-3"
     >
@@ -148,15 +152,15 @@ export function SheetBar(props: {
         {props.readOnly ? null : (
           <Menu>
             <MenuTrigger
-              render={iconButton("添加工作表", <PlusIcon className="size-4" aria-hidden />)}
+              render={iconButton(gt("Add sheet"), <PlusIcon className="size-4" aria-hidden />)}
               data-testid="sheet-add"
             />
             <ComposerPickerMenuPopup side="top" align="start" className="w-48">
               <MenuItem onClick={props.onAdd}>
-                <PlusIcon aria-hidden /> 空白工作表
+                <PlusIcon aria-hidden /> <T>Blank sheet</T>
               </MenuItem>
               <MenuItem onClick={props.onImport}>
-                <FileAddIcon aria-hidden /> 导入 CSV 或 Excel…
+                <FileAddIcon aria-hidden /> <T>Import CSV or Excel…</T>
               </MenuItem>
             </ComposerPickerMenuPopup>
           </Menu>
@@ -164,7 +168,7 @@ export function SheetBar(props: {
       </div>
       <Menu>
         <MenuTrigger
-          render={iconButton("全部工作表", <ListBulletsIcon className="size-4" aria-hidden />)}
+          render={iconButton(gt("All sheets"), <ListBulletsIcon className="size-4" aria-hidden />)}
           data-testid="sheet-all"
         />
         <ComposerPickerMenuPopup side="top" align="start" className="max-h-80 w-56 overflow-y-auto">
@@ -183,7 +187,7 @@ export function SheetBar(props: {
       </Menu>
       <div
         role="tablist"
-        aria-label="工作表"
+        aria-label={gt("Sheets")}
         className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
       >
         {props.sheets.map((sheet, index) => {
@@ -195,7 +199,7 @@ export function SheetBar(props: {
                   ref={input}
                   nativeInput
                   size="sm"
-                  aria-label="工作表名称"
+                  aria-label={gt("Sheet name")}
                   value={draft}
                   maxLength={100}
                   onChange={(event) => setDraft(event.target.value)}
@@ -254,7 +258,7 @@ export function SheetBar(props: {
                         type="button"
                         size="icon-xs"
                         variant="ghost"
-                        aria-label={`${sheet.name} 的更多选项`}
+                        aria-label={gt("More options for {name}", { name: sheet.name })}
                         className="-ml-1 size-6 text-muted-foreground"
                       />
                     }
@@ -269,17 +273,19 @@ export function SheetBar(props: {
                         setRenaming(sheet.id);
                       }}
                     >
-                      重命名
+                      <T>Rename</T>
                     </MenuItem>
-                    <MenuItem onClick={() => props.onDuplicate(sheet.id)}>复制</MenuItem>
+                    <MenuItem onClick={() => props.onDuplicate(sheet.id)}>
+                      <T>Copy</T>
+                    </MenuItem>
                     <MenuItem disabled={index === 0} onClick={() => props.onMove(sheet.id, -1)}>
-                      左移
+                      <T>Move left</T>
                     </MenuItem>
                     <MenuItem
                       disabled={index === props.sheets.length - 1}
                       onClick={() => props.onMove(sheet.id, 1)}
                     >
-                      右移
+                      <T>Move right</T>
                     </MenuItem>
                     <MenuSeparator />
                     <MenuItem
@@ -287,10 +293,10 @@ export function SheetBar(props: {
                       variant="destructive"
                       onClick={() => props.onDelete(sheet.id)}
                     >
-                      删除
+                      <T>Delete</T>
                       {props.sheets.length === 1 ? (
                         <span className="ms-auto ps-3 text-ui-sm text-muted-foreground tabular-nums">
-                          仅剩这一张
+                          <T>Only one left</T>
                         </span>
                       ) : null}
                     </MenuItem>
@@ -314,7 +320,10 @@ export function SheetBar(props: {
               />
             }
           >
-            {FIGURE_LABELS[figure]}：{showFigure(props.figures, figure)}
+            {gt("{label}: {value}", {
+              label: m(FIGURE_LABELS[figure]),
+              value: showFigure(props.figures, figure),
+            })}
             <ChevronDownIcon className="size-3" aria-hidden />
           </MenuTrigger>
           <ComposerPickerMenuPopup side="top" align="end" className="w-56">
@@ -324,7 +333,7 @@ export function SheetBar(props: {
                 onClick={() => chooseFigure(kind)}
                 data-checked={kind === figure ? "" : undefined}
               >
-                {FIGURE_LABELS[kind]}
+                {m(FIGURE_LABELS[kind])}
                 <span className="ms-auto ps-3 text-ui-sm text-muted-foreground tabular-nums">
                   {showFigure(props.figures!, kind)}
                 </span>

@@ -1,5 +1,7 @@
 import { AutomationCreateInput } from "@moss/contracts";
 import { Schema } from "effect";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function safeInput(input: AutomationCreateInput): AutomationCreateInput {
   // Instance launch options come from the server's registry. Never put their
@@ -23,7 +25,7 @@ export class AutomationCreateIntent {
     try {
       this.pending = this.read();
     } catch {
-      this.error = "The saved creation cannot be read. Preserve this window and retry.";
+      this.error = m(msg("The saved creation cannot be read. Preserve this window and retry."));
     }
   }
   private read(): AutomationCreateInput | null {

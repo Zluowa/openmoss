@@ -19,7 +19,6 @@ import type {
   PersistedComposerFileAttachment,
   PersistedComposerImageAttachment,
 } from "../composerDraftStore";
-import { translateZhCnPresentationText } from "../localization/zhCN";
 import type { SidebarThreadSummary } from "../types";
 import { dispatchKanbanDraftThread, dispatchKanbanDraftThreadAsGoal } from "./kanbanDispatch";
 
@@ -470,14 +469,6 @@ describe("kanbanDispatch persisted file attachments", () => {
           message:
             "Could not restore saved files. Open the chat to retry or remove them before sending.",
         });
-        expect(translateZhCnPresentationText(result.kind === "error" ? result.message : "")).toBe(
-          "无法恢复已保存的文件。请打开对话重试，或在发送前移除它们。",
-        );
-        expect(
-          translateZhCnPresentationText(
-            "Could not restore saved images. Open the chat to retry or remove them before sending.",
-          ),
-        ).toBe("无法恢复已保存的图片。请打开对话重试，或在发送前移除它们。");
         expect(nativeApiMocks.dispatchCommand).not.toHaveBeenCalled();
         expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.persistedFiles).toEqual(
           [persistedFirst, persistedSecond],

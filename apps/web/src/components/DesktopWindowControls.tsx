@@ -9,6 +9,8 @@ import { cn, getNavigatorPlatform, isWindowsPlatform } from "~/lib/utils";
 
 import { CHAT_SURFACE_HEADER_HEIGHT_CLASS } from "./chat/chatHeaderControls";
 import { toastManager } from "./ui/toast";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const DEFAULT_WINDOW_STATE: DesktopWindowState = {
   isMaximized: false,
@@ -41,7 +43,7 @@ function reportWindowControlError(title: string, error: unknown): void {
   toastManager.add({
     type: "error",
     title,
-    description: error instanceof Error ? error.message : "Please try again.",
+    description: error instanceof Error ? error.message : m(msg("Please try again.")),
   });
 }
 
@@ -66,6 +68,8 @@ function CaptionSvg({ children }: { children: ReactNode }) {
 }
 
 export function DesktopWindowControls({ className }: { className?: string }) {
+  const gt = useGT();
+
   const [windowState, setWindowState] = useState<DesktopWindowState>(DEFAULT_WINDOW_STATE);
   const customTitleBarActive = useDesktopCustomTitleBarActive();
   const platform = getNavigatorPlatform();
@@ -82,7 +86,7 @@ export function DesktopWindowControls({ className }: { className?: string }) {
         if (!cancelled) setWindowState(state);
       })
       .catch((error: unknown) => {
-        if (!cancelled) reportWindowControlError("Could not read window state", error);
+        if (!cancelled) reportWindowControlError(gt("Could not read window state"), error);
       });
     const unsubscribe = controls.onState(setWindowState);
 
@@ -90,7 +94,7 @@ export function DesktopWindowControls({ className }: { className?: string }) {
       cancelled = true;
       unsubscribe();
     };
-  }, [controls]);
+  }, [controls, gt]);
 
   if (!isElectron || !customTitleBarActive || !controls) {
     return null;
@@ -110,12 +114,12 @@ export function DesktopWindowControls({ className }: { className?: string }) {
     >
       <button
         type="button"
-        aria-label="Minimize"
-        title="Minimize"
+        aria-label={gt("Minimize")}
+        title={gt("Minimize")}
         className={CAPTION_BUTTON_CLASS}
         onClick={() => {
           void controls.minimize().catch((error: unknown) => {
-            reportWindowControlError("Could not minimize window", error);
+            reportWindowControlError(gt("Could not minimize window"), error);
           });
         }}
       >
@@ -129,15 +133,15 @@ export function DesktopWindowControls({ className }: { className?: string }) {
       </button>
       <button
         type="button"
-        aria-label={isMaximized ? "Restore" : "Maximize"}
-        title={isMaximized ? "Restore" : "Maximize"}
+        aria-label={isMaximized ? gt("Restore") : gt("Maximize")}
+        title={isMaximized ? gt("Restore") : gt("Maximize")}
         className={CAPTION_BUTTON_CLASS}
         onClick={() => {
           void controls
             .toggleMaximize()
             .then(setWindowState)
             .catch((error: unknown) => {
-              reportWindowControlError("Could not resize window", error);
+              reportWindowControlError(gt("Could not resize window"), error);
             });
         }}
       >
@@ -151,12 +155,12 @@ export function DesktopWindowControls({ className }: { className?: string }) {
       </button>
       <button
         type="button"
-        aria-label="Close"
-        title="Close"
+        aria-label={gt("Close")}
+        title={gt("Close")}
         className={cn(CAPTION_BUTTON_CLASS, CLOSE_BUTTON_CLASS)}
         onClick={() => {
           void controls.close().catch((error: unknown) => {
-            reportWindowControlError("Could not close window", error);
+            reportWindowControlError(gt("Could not close window"), error);
           });
         }}
       >

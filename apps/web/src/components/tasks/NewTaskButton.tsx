@@ -9,6 +9,7 @@ import { ShortcutKbd } from "~/components/ui/kbd";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { PlusIcon } from "~/lib/icons";
 import { NEW_TASK_SHORTCUT_LABEL } from "~/lib/newTaskShortcut";
+import { T } from "gt-react";
 
 export function NewTaskButton({
   onClick,
@@ -29,13 +30,13 @@ export function NewTaskButton({
             onClick={onClick}
           >
             <PlusIcon className="size-4" />
-            New task
+            <T>New task</T>
           </Button>
         }
       />
       <TooltipPopup side="bottom">
         <span className="flex items-center gap-2">
-          New task
+          <T>New task</T>
           <ShortcutKbd shortcutLabel={NEW_TASK_SHORTCUT_LABEL} />
         </span>
       </TooltipPopup>

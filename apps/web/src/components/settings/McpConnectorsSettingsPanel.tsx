@@ -26,7 +26,7 @@ import {
 
 import { serverMossAccountSessionQueryOptions } from "~/components/auth/mossServerReactQuery";
 import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPopup";
-import { translateZhCnPresentationText } from "~/localization/zhCN";
+import { localizeServerText } from "~/lib/serverText";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -56,6 +56,7 @@ import {
 import { McpConnectorGlyph } from "./McpConnectorGlyph";
 import { Alert, AlertTitle } from "~/components/ui/alert";
 import { SettingsEmptyState } from "./SettingsPanelPrimitives";
+import { useGT, T } from "gt-react";
 import { failureSentence } from "~/lib/localizedError";
 
 const CATEGORY_LABELS: Record<McpConnectorCategory, string> = {
@@ -107,7 +108,7 @@ function connectorHost(connector: McpConnector): string {
 function matchesSearch(query: string, ...fields: ReadonlyArray<string>): boolean {
   if (query.length === 0) return true;
   return fields.some((field) => {
-    const translated = translateZhCnPresentationText(field);
+    const translated = localizeServerText(field);
     return field.toLowerCase().includes(query) || translated.toLowerCase().includes(query);
   });
 }
@@ -150,7 +151,9 @@ function ConnectedRow(props: {
       description={
         <span className="block truncate">
           {needsAuth ? (
-            <span className="text-destructive">Sign-in expired. Reconnect to keep using it.</span>
+            <span className="text-destructive">
+              <T>Sign-in expired. Reconnect to keep using it.</T>
+            </span>
           ) : (
             (connectorPreset(connector)?.description ?? connectorHost(connector))
           )}
@@ -160,7 +163,7 @@ function ConnectedRow(props: {
         <>
           {needsAuth ? (
             <Button size="xs" variant="outline" onClick={props.onReconnect}>
-              Reconnect
+              <T>Reconnect</T>
             </Button>
           ) : null}
           <Menu>
@@ -183,9 +186,13 @@ function ConnectedRow(props: {
               sideOffset={6}
               className="w-44 min-w-44"
             >
-              {needsAuth ? null : <MenuItem onClick={props.onReconnect}>Reconnect</MenuItem>}
+              {needsAuth ? null : (
+                <MenuItem onClick={props.onReconnect}>
+                  <T>Reconnect</T>
+                </MenuItem>
+              )}
               <MenuItem variant="destructive" onClick={props.onDisconnect}>
-                Disconnect
+                <T>Disconnect</T>
               </MenuItem>
             </ComposerPickerMenuPopup>
           </Menu>
@@ -200,6 +207,8 @@ function AddCustomConnectorDialog(props: {
   onOpenChange: (open: boolean) => void;
   onSubmit: (url: string) => void;
 }) {
+  const gt = useGT();
+
   const formId = useId();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -226,9 +235,11 @@ function AddCustomConnectorDialog(props: {
     >
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Add a custom connector</DialogTitle>
+          <DialogTitle>
+            <T>Add a custom connector</T>
+          </DialogTitle>
           <DialogDescription>
-            Any remote MCP server. Moss signs in with OAuth when the server asks for it.
+            <T>Any remote MCP server. Moss signs in with OAuth when the server asks for it.</T>
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -237,7 +248,7 @@ function AddCustomConnectorDialog(props: {
               value={url}
               maxLength={2048}
               placeholder="https://mcp.example.com/mcp"
-              aria-label="MCP server URL"
+              aria-label={gt("MCP server URL")}
               aria-invalid={error ? true : undefined}
               autoFocus
               onChange={(event) => {
@@ -250,10 +261,10 @@ function AddCustomConnectorDialog(props: {
         </DialogPanel>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => props.onOpenChange(false)}>
-            Cancel
+            <T>Cancel</T>
           </Button>
           <Button type="submit" form={formId} disabled={!url.trim()}>
-            Continue
+            <T>Continue</T>
           </Button>
         </DialogFooter>
       </DialogPopup>
@@ -262,6 +273,8 @@ function AddCustomConnectorDialog(props: {
 }
 
 export function McpConnectorsSettingsPanel(props: { active: boolean }) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const [target, setTarget] = useState<McpConnectorTarget | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -284,7 +297,7 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
     mutationFn: (connectorId: string) =>
       ensureNativeApi().server.disconnectMcpConnector({ connectorId }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: MCP_CONNECTORS_QUERY_KEY }),
-    onError: () => toastManager.add({ type: "error", title: "Could not disconnect" }),
+    onError: () => toastManager.add({ type: "error", title: gt("Could not disconnect") }),
   });
 
   const onConnected = useCallback(
@@ -294,15 +307,18 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
       toastManager.add({
         type: "success",
         title: `${connector.name} connected`,
-        description: "New chats can use its tools.",
+        description: gt("New chats can use its tools."),
       });
     },
-    [queryClient],
+    [queryClient, gt],
   );
 
   const disconnect = async (connector: McpConnector) => {
     const confirmed = await ensureNativeApi().dialogs.confirm(
-      `Disconnect ${connector.name}?\nAgents lose its tools, and Moss deletes its sign-in from this computer.`,
+      gt(
+        "Disconnect {name}?\nAgents lose its tools, and Moss deletes its sign-in from this computer.",
+        { name: connector.name },
+      ),
     );
     if (confirmed) disconnectMutation.mutate(connector.connectorId);
   };
@@ -351,8 +367,8 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
           type="search"
           nativeInput
           shape="capsule"
-          placeholder="Search connectors"
-          aria-label="Search connectors"
+          placeholder={gt("Search connectors")}
+          aria-label={gt("Search connectors")}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
@@ -365,20 +381,20 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
         />
         <Button shape="capsule" className="shrink-0" onClick={() => setAddOpen(true)}>
           <AddPlusIcon className="size-4" />
-          Add custom
+          <T>Add custom</T>
         </Button>
       </div>
 
       {connectorsQuery.isError ? (
         <Alert variant="error">
           <AlertTitle>
-            {failureSentence(connectorsQuery.error, "Could not load connectors.")}
+            {failureSentence(connectorsQuery.error, gt("Could not load connectors."))}
           </AlertTitle>
         </Alert>
       ) : null}
 
       {visibleConnectors.length > 0 ? (
-        <ConnectorShelf title="Connected">
+        <ConnectorShelf title={gt("Connected")}>
           {visibleConnectors.map((connector) => (
             <ConnectedRow
               key={connector.connectorId}
@@ -406,12 +422,16 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
       ))}
 
       {query.length > 0 && visibleConnectors.length === 0 && shelves.length === 0 ? (
-        <SettingsEmptyState>{`No connectors match “${deferredSearch.trim()}”.`}</SettingsEmptyState>
+        <SettingsEmptyState>
+          {gt("No connectors match “{value}”.", { value: deferredSearch.trim() })}
+        </SettingsEmptyState>
       ) : null}
 
       <p className="px-3 text-ui-sm text-muted-foreground">
-        Agents in new chats can use the services you connect here. Pi, Devin, and Antigravity don't
-        support connectors yet.
+        <T>
+          Agents in new chats can use the services you connect here. Pi, Devin, and Antigravity
+          don't support connectors yet.
+        </T>
       </p>
 
       <AddCustomConnectorDialog open={addOpen} onOpenChange={setAddOpen} onSubmit={addCustom} />

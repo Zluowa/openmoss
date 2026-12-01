@@ -10,6 +10,7 @@ import { deriveThreadMarkerLabel } from "~/threadMarkers";
 
 import { EnvironmentEditableChecklistRow } from "./EnvironmentEditableChecklistRow";
 import { EnvironmentCollapsibleSection } from "./EnvironmentRow";
+import { useGT } from "gt-react";
 
 const MARKER_SWATCH_CLASS: Record<ThreadMarker["color"], string> = {
   yellow: "bg-[color-mix(in_srgb,var(--color-text-accent)_14%,transparent)]",
@@ -36,11 +37,13 @@ export function EnvironmentMarkersSection({
   onRemove,
   onRename,
 }: EnvironmentMarkersSectionProps) {
+  const gt = useGT();
+
   if (markers.length === 0) {
     return null;
   }
   return (
-    <EnvironmentCollapsibleSection label="Markers">
+    <EnvironmentCollapsibleSection label={gt("Markers")}>
       <ul className="flex flex-col">
         {markers.map((marker) => (
           <MarkerRow
@@ -73,6 +76,8 @@ function MarkerRow({
   onRemove: (markerId: ThreadMarkerId) => void;
   onRename: (markerId: ThreadMarkerId, label: string | null) => void;
 }) {
+  const gt = useGT();
+
   const available = text !== undefined && isThreadMarkerAvailable(marker, text);
   const resolvedLabel = marker.label?.trim() || deriveThreadMarkerLabel(marker);
   const displayLabel = available ? resolvedLabel : `${resolvedLabel} (unavailable)`;
@@ -83,19 +88,19 @@ function MarkerRow({
       available={available}
       displayLabel={displayLabel}
       initialEditLabel={marker.label ?? resolvedLabel}
-      checkboxAriaLabel={marker.done ? "Mark not done" : "Mark done"}
+      checkboxAriaLabel={marker.done ? gt("Mark not done") : gt("Mark done")}
       labelAriaLabel={
         available
-          ? "Jump to marker. Press F2 to rename."
-          : "Marker unavailable. Press Enter to rename."
+          ? gt("Jump to marker. Press F2 to rename.")
+          : gt("Marker unavailable. Press Enter to rename.")
       }
       labelTitle={
         available
-          ? "Click to jump · double-click or press F2 to rename"
-          : "Source text changed or is unavailable"
+          ? gt("Click to jump · double-click or press F2 to rename")
+          : gt("Source text changed or is unavailable")
       }
-      removeLabel="Remove marker"
-      removeTooltip="Remove"
+      removeLabel={gt("Remove marker")}
+      removeTooltip={gt("Remove")}
       leading={
         <span
           aria-hidden="true"

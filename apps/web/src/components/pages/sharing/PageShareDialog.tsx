@@ -42,6 +42,8 @@ import {
   roleLabel,
 } from "./pageSharing.logic";
 import { ShareSelect } from "./ShareSelect";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type PageShareTab = "share" | "publish" | "activity";
 
@@ -68,21 +70,26 @@ export function PageShareDialog(props: PageShareDialogProps) {
 }
 
 const TABS: ReadonlyArray<{ readonly id: PageShareTab; readonly label: string }> = [
-  { id: "share", label: "分享" },
-  { id: "publish", label: "发布" },
-  { id: "activity", label: "动态" },
+  { id: "share", label: m(msg("Share")) },
+  { id: "publish", label: m(msg("Publish")) },
+  { id: "activity", label: m(msg("Activity")) },
 ];
 
 function PageShareDialogContent(props: PageShareDialogProps) {
+  const gt = useGT();
+
   const [tab, setTab] = useState<PageShareTab>(props.initialTab ?? "share");
   const [target, setTarget] = useState<PageShareTarget>({ kind: "page", id: props.page.id });
   return (
     <div className="flex max-h-[min(640px,85vh)] flex-col">
       <div className="px-5 pt-5">
-        <DialogTitle className="truncate pr-8">分享“{props.page.title}”</DialogTitle>
+        <DialogTitle className="truncate pr-8">
+          <T>Share “</T>
+          {props.page.title}”
+        </DialogTitle>
         <div
           role="tablist"
-          aria-label="分享选项"
+          aria-label={gt("Share options")}
           className="mt-3 flex gap-1 border-b border-border"
         >
           {TABS.map((item) => (
@@ -132,6 +139,8 @@ function ShareTab(
     readonly onTargetChange: (target: PageShareTarget) => void;
   },
 ) {
+  const gt = useGT();
+
   const { account, scopeSpaceId, target } = props;
   const client = useQueryClient();
   const queryKey = pageSharingQueryKeys.state(account, scopeSpaceId, target);
@@ -164,7 +173,7 @@ function ShareTab(
   if (state.isPending) {
     return (
       <p role="status" className="py-6 text-center text-ui-sm text-muted-foreground">
-        正在读取分享设置…
+        <T>Loading share settings…</T>
       </p>
     );
   }
@@ -173,7 +182,7 @@ function ShareTab(
       <div role="alert" className="flex items-center gap-3 py-6 text-ui-sm text-destructive">
         <span>{describePageSharingError(state.error).message}</span>
         <Button size="xs" variant="outline" onClick={() => void state.refetch()}>
-          重试
+          <T>Retry</T>
         </Button>
       </div>
     );
@@ -186,14 +195,16 @@ function ShareTab(
     <div className="flex flex-col gap-5">
       {target.kind === "space" ? (
         <TargetSwitch
-          label={`正在分享整个资料空间“${share.title}”，其中所有页面都会一起分享。`}
-          action="只分享这个页面"
+          label={gt("Sharing the entire Space “{title}”. All pages in it are shared together.", {
+            title: share.title,
+          })}
+          action={gt("Share only this page")}
           onClick={() => props.onTargetChange({ kind: "page", id: props.page.id })}
         />
       ) : spaceId !== null && share.inheritedFrom ? (
         <TargetSwitch
-          label={`这个页面在资料空间“${share.inheritedFrom.title}”中。`}
-          action="分享整个文件夹"
+          label={gt("This page is in the Space “{title}”.", { title: share.inheritedFrom.title })}
+          action={gt("Share the entire folder")}
           onClick={() => props.onTargetChange({ kind: "space", id: spaceId })}
         />
       ) : null}
@@ -204,7 +215,7 @@ function ShareTab(
       />
 
       {share.requests.length > 0 ? (
-        <Section title={`访问请求（${share.requests.length}）`}>
+        <Section title={gt("Access requests ({count})", { count: share.requests.length })}>
           {share.requests.map((request) => (
             <AccessRequestRow
               key={request.id}
@@ -226,14 +237,16 @@ function ShareTab(
         </Section>
       ) : null}
 
-      <Section title="有访问权限的人">
-        <PersonRow name="你" detail="所有者" />
+      <Section title={gt("People with access")}>
+        <PersonRow name={gt("You")} detail={gt("Owner")} />
         {share.members.map((member) => (
           <PersonRow
             key={member.id}
             name={member.name}
             detail={
-              member.source === "space" && target.kind === "page" ? "来自文件夹" : member.contact
+              member.source === "space" && target.kind === "page"
+                ? gt("From folder")
+                : member.contact
             }
             url={member.url}
           >
@@ -243,9 +256,9 @@ function ShareTab(
               </span>
             ) : (
               <ShareSelect
-                label={`${member.name}的权限`}
+                label={gt("{name}’s permission", { name: member.name })}
                 value={member.role as PageShareRole | "remove"}
-                options={[...ROLE_OPTIONS, { value: "remove" as const, label: "移除" }]}
+                options={[...ROLE_OPTIONS, { value: "remove" as const, label: gt("Remove") }]}
                 disabled={busy}
                 onChange={(value) =>
                   void mutate({
@@ -261,7 +274,7 @@ function ShareTab(
         ))}
       </Section>
 
-      <Section title="一般访问">
+      <Section title={gt("General access")}>
         <LinkAccessEditor
           share={share}
           disabled={busy}
@@ -333,9 +346,15 @@ function PersonRow(props: {
   url?: string | null;
   children?: ReactNode;
 }) {
+  const gt = useGT();
+
   const { copyToClipboard, isCopied } = useCopyToClipboard({
-    onCopy: () => toastManager.add({ type: "success", title: "已复制个人链接，发给对方即可打开" }),
-    onError: () => toastManager.add({ type: "error", title: "无法复制链接" }),
+    onCopy: () =>
+      toastManager.add({
+        type: "success",
+        title: gt("Personal link copied. Send it to them to open."),
+      }),
+    onError: () => toastManager.add({ type: "error", title: gt("Couldn’t copy the link") }),
   });
   return (
     <div className="flex min-h-10 items-center gap-2.5">
@@ -347,7 +366,7 @@ function PersonRow(props: {
         ) : null}
       </div>
       {props.url ? (
-        <IconButton label="复制个人链接" onClick={() => copyToClipboard(props.url!)}>
+        <IconButton label={gt("Copy personal link")} onClick={() => copyToClipboard(props.url!)}>
           {isCopied ? <CheckIcon /> : <LinkIcon />}
         </IconButton>
       ) : null}
@@ -360,6 +379,8 @@ function InviteRow(props: {
   disabled: boolean;
   onInvite: (name: string, role: PageShareRole) => Promise<PageShareState | null>;
 }) {
+  const gt = useGT();
+
   const [name, setName] = useState("");
   const [role, setRole] = useState<PageShareRole>("comment");
   const submit = async () => {
@@ -371,9 +392,12 @@ function InviteRow(props: {
     const member = next.members.findLast((item) => item.name === trimmed);
     if (member?.url) {
       await navigator.clipboard?.writeText(member.url).catch(() => undefined);
-      toastManager.add({ type: "success", title: `已邀请${trimmed}，个人链接已复制` });
+      toastManager.add({
+        type: "success",
+        title: gt("Invited {trimmed}. Personal link copied.", { trimmed }),
+      });
     } else {
-      toastManager.add({ type: "success", title: `已邀请${trimmed}` });
+      toastManager.add({ type: "success", title: gt("Invited {trimmed}", { trimmed }) });
     }
   };
   return (
@@ -386,22 +410,22 @@ function InviteRow(props: {
     >
       <Input
         size="sm"
-        aria-label="邀请的人"
-        placeholder="输入名字，邀请协作者"
+        aria-label={gt("Invited people")}
+        placeholder={gt("Enter a name to invite collaborators")}
         maxLength={60}
         value={name}
         onChange={(event) => setName(event.target.value)}
         className="min-w-0 flex-1"
       />
       <ShareSelect
-        label="被邀请者的权限"
+        label={gt("Invitee permission")}
         value={role}
         options={ROLE_OPTIONS}
         onChange={setRole}
         variant="default"
       />
       <Button type="submit" size="sm" disabled={props.disabled || name.trim() === ""}>
-        邀请
+        <T>Invite</T>
       </Button>
     </form>
   );
@@ -414,6 +438,8 @@ function AccessRequestRow(props: {
   disabled: boolean;
   onDecide: (decision: "approve" | "reject", role: PageShareRole) => void;
 }) {
+  const gt = useGT();
+
   const [role, setRole] = useState(props.role);
   return (
     <div className="flex min-h-10 items-center gap-2.5">
@@ -421,11 +447,11 @@ function AccessRequestRow(props: {
       <div className="min-w-0 flex-1">
         <div className="truncate text-ui text-foreground">{props.name}</div>
         <div className="truncate text-ui-xs text-muted-foreground">
-          {props.note ?? `请求${roleLabel(props.role)}权限`}
+          {props.note ?? gt("Request {value} access", { value: roleLabel(props.role) })}
         </div>
       </div>
       <ShareSelect
-        label={`给${props.name}的权限`}
+        label={gt("Permission for {name}", { name: props.name })}
         value={role}
         options={ROLE_OPTIONS}
         onChange={setRole}
@@ -436,10 +462,10 @@ function AccessRequestRow(props: {
         disabled={props.disabled}
         onClick={() => props.onDecide("reject", role)}
       >
-        拒绝
+        <T>Decline</T>
       </Button>
       <Button size="xs" disabled={props.disabled} onClick={() => props.onDecide("approve", role)}>
-        批准
+        <T>Approve</T>
       </Button>
     </div>
   );
@@ -452,6 +478,8 @@ function LinkAccessEditor(props: {
   disabled: boolean;
   onChange: (setting: PageShareLinkSetting | null) => void;
 }) {
+  const gt = useGT();
+
   const { share } = props;
   const inherited = share.inheritedFrom?.setting ?? null;
   const effective = share.effective;
@@ -480,7 +508,7 @@ function LinkAccessEditor(props: {
         </span>
         <div className="min-w-0 flex-1">
           <ShareSelect
-            label="谁可以通过链接打开"
+            label={gt("Who can open with the link")}
             value={effective.access}
             options={accessOptions}
             disabled={props.disabled}
@@ -493,7 +521,7 @@ function LinkAccessEditor(props: {
         </div>
         {effective.access === "invited" ? null : (
           <ShareSelect
-            label="通过链接打开的人的权限"
+            label={gt("Permission for people who open with the link")}
             value={effective.role}
             options={roleOptions}
             disabled={props.disabled}
@@ -505,8 +533,13 @@ function LinkAccessEditor(props: {
         <div className="flex items-center justify-between gap-2 text-ui-xs text-muted-foreground">
           <span className="min-w-0">
             {share.direct === null
-              ? `访问权限继承自资料空间“${share.inheritedFrom.title}”`
-              : `资料空间“${share.inheritedFrom.title}”：${linkAccessLabel(share.inheritedFrom.setting.access)}，本页设置更开放`}
+              ? gt("Access inherited from the Space “{title}”", {
+                  title: share.inheritedFrom.title,
+                })
+              : gt("Space “{title}”: {value}. This page is more open.", {
+                  title: share.inheritedFrom.title,
+                  value: linkAccessLabel(share.inheritedFrom.setting.access),
+                })}
           </span>
           {share.direct !== null ? (
             <Button
@@ -515,7 +548,7 @@ function LinkAccessEditor(props: {
               disabled={props.disabled}
               onClick={() => props.onChange(null)}
             >
-              使用资料空间的访问权限
+              <T>Use the Space’s access</T>
             </Button>
           ) : null}
         </div>
@@ -529,10 +562,12 @@ function LinkFooter(props: {
   disabled: boolean;
   onRotate: () => Promise<PageShareState | null>;
 }) {
+  const gt = useGT();
+
   const { share } = props;
   const [confirmRotate, setConfirmRotate] = useState(false);
   const { copyToClipboard, isCopied } = useCopyToClipboard({
-    onError: () => toastManager.add({ type: "error", title: "无法复制链接" }),
+    onError: () => toastManager.add({ type: "error", title: gt("Couldn’t copy the link") }),
   });
   const tone =
     share.relayStatus === "online"
@@ -544,10 +579,12 @@ function LinkFooter(props: {
     <div className="flex flex-col gap-2 border-t border-border pt-4">
       {confirmRotate ? (
         <div className="flex items-center justify-between gap-2 text-ui-sm">
-          <span className="text-muted-foreground">旧链接会立即失效，已邀请的人不受影响。</span>
+          <span className="text-muted-foreground">
+            <T>The old link stops working immediately. People already invited aren’t affected.</T>
+          </span>
           <div className="flex shrink-0 gap-1">
             <Button size="xs" variant="ghost" onClick={() => setConfirmRotate(false)}>
-              取消
+              <T>Cancel</T>
             </Button>
             <Button
               size="xs"
@@ -556,11 +593,11 @@ function LinkFooter(props: {
               onClick={() =>
                 void props.onRotate().then((next) => {
                   setConfirmRotate(false);
-                  if (next) toastManager.add({ type: "success", title: "已更换链接" });
+                  if (next) toastManager.add({ type: "success", title: gt("Link replaced") });
                 })
               }
             >
-              更换链接
+              <T>Replace link</T>
             </Button>
           </div>
         </div>
@@ -571,8 +608,8 @@ function LinkFooter(props: {
           <span className="truncate">{RELAY_STATUS_LABELS[share.relayStatus]}</span>
         </span>
         <IconButton
-          label="更换链接"
-          tooltip="更换链接"
+          label={gt("Replace link")}
+          tooltip={gt("Replace link")}
           disabled={props.disabled || share.linkUrl === null}
           onClick={() => setConfirmRotate(true)}
         >
@@ -587,12 +624,15 @@ function LinkFooter(props: {
           }}
         >
           {isCopied ? <CheckIcon /> : <CopyIcon />}
-          {isCopied ? "已复制" : "复制链接"}
+          {isCopied ? gt("Copied") : gt("Copy link")}
         </Button>
       </div>
       {share.effective.access === "invited" && share.linkUrl !== null ? (
         <p className="text-ui-xs text-muted-foreground">
-          仅限受邀者时，其他人打开链接只能申请访问，你批准后才能查看。
+          <T>
+            When limited to invitees, others who open the link can only request access, and can view
+            it after you approve.
+          </T>
         </p>
       ) : null}
     </div>

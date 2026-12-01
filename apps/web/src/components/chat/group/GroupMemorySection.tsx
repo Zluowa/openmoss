@@ -38,12 +38,16 @@ import {
   memoryNoteDocumentPath,
   type GroupSettingsDraft,
 } from "./groupSettingsDialog.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function MemoryDocumentDialog(props: {
   readonly logicalPath: string | null;
   readonly agent: ReturnType<typeof useProjectAgent>;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const open = props.logicalPath !== null;
@@ -60,19 +64,19 @@ function MemoryDocumentDialog(props: {
         const read = await readDocument(logicalPath);
         if (cancelled) return;
         if (!read) {
-          setError("Project coordinator is unavailable.");
+          setError(gt("Project coordinator is unavailable."));
           return;
         }
         setContent(read.document.content);
       } catch (cause) {
         if (cancelled) return;
-        setError(cause instanceof Error ? cause.message : "Failed to load this file.");
+        setError(cause instanceof Error ? cause.message : gt("Failed to load this file."));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [open, props.logicalPath, readDocument]);
+  }, [open, props.logicalPath, readDocument, gt]);
 
   return (
     <Dialog
@@ -91,9 +95,13 @@ function MemoryDocumentDialog(props: {
               {error}
             </p>
           ) : content === null ? (
-            <p className="text-ui text-muted-foreground">Loading…</p>
+            <p className="text-ui text-muted-foreground">
+              <T>Loading…</T>
+            </p>
           ) : content.trim().length === 0 ? (
-            <p className="text-ui text-muted-foreground">This file is empty.</p>
+            <p className="text-ui text-muted-foreground">
+              <T>This file is empty.</T>
+            </p>
           ) : (
             <ChatMarkdown text={content} cwd={undefined} className="pull-request-prose" />
           )}
@@ -111,6 +119,8 @@ export function GroupMemorySection(props: {
   readonly instructionsAutosave: ReturnType<typeof useProjectInstructionsAutosave>;
   readonly onChange: (patch: Partial<GroupSettingsDraft>) => void;
 }) {
+  const gt = useGT();
+
   const { draft, onChange } = props;
   const personal = props.agent.overview?.config?.agentKind === "mossbot";
   const instructionsSource = props.instructionsSource;
@@ -144,14 +154,16 @@ export function GroupMemorySection(props: {
         setNoteDraft("");
       })
       .catch((cause: unknown) => {
-        setNoteError(cause instanceof Error ? cause.message : "Could not save the note.");
+        setNoteError(cause instanceof Error ? cause.message : gt("Could not save the note."));
       })
       .finally(() => setNoteBusy(false));
   };
 
   return (
     <div className="space-y-6">
-      <SettingsSectionShell title={personal ? "Personality & instructions" : "Hub instructions"}>
+      <SettingsSectionShell
+        title={personal ? gt("Personality & instructions") : gt("Hub instructions")}
+      >
         <div className="space-y-1">
           <CharacterCountTextarea
             value={autosave.value}
@@ -161,18 +173,28 @@ export function GroupMemorySection(props: {
             maxChars={GROUP_INSTRUCTIONS_MAX_CHARS}
             helper={
               personal
-                ? "The preferences and instructions your assistant follows in every conversation."
-                : "Like a CLAUDE.md: instructions and rules you write that every new thread reads and follows."
+                ? m(
+                    msg(
+                      "The preferences and instructions your assistant follows in every conversation.",
+                    ),
+                  )
+                : m(
+                    msg(
+                      "Like a CLAUDE.md: instructions and rules you write that every new thread reads and follows.",
+                    ),
+                  )
             }
             placeholder={
               personal
-                ? "How should your assistant help you?"
-                : "Instructions every thread in this hub follows."
+                ? gt("How should your assistant help you?")
+                : gt("Instructions every thread in this hub follows.")
             }
-            aria-label={personal ? "Personality & instructions" : "Hub instructions"}
+            aria-label={personal ? gt("Personality & instructions") : gt("Hub instructions")}
           />
           {instructionsSource.serverBacked ? (
-            <p className="text-ui-sm text-muted-foreground">Applies immediately.</p>
+            <p className="text-ui-sm text-muted-foreground">
+              <T>Applies immediately.</T>
+            </p>
           ) : null}
           {instructionsSource.conflict ? (
             <p className="text-ui-sm text-destructive" role="alert">
@@ -182,29 +204,29 @@ export function GroupMemorySection(props: {
         </div>
       </SettingsSectionShell>
 
-      <SettingsSectionShell title="Auto memory">
+      <SettingsSectionShell title={gt("Auto memory")}>
         <SettingsCard>
           <SettingsRow
-            title="Write memory notes"
+            title={gt("Write memory notes")}
             description={
               personal
-                ? "Notes your assistant saves as it works."
-                : "Notes the coordinator writes itself as it works in this hub."
+                ? gt("Notes your assistant saves as it works.")
+                : gt("Notes the coordinator writes itself as it works in this hub.")
             }
             control={
               <Switch
                 checked={draft.autoMemoryEnabled}
                 onCheckedChange={(checked) => onChange({ autoMemoryEnabled: Boolean(checked) })}
-                aria-label="Write memory notes"
+                aria-label={gt("Write memory notes")}
               />
             }
           />
           <SettingsListRow
-            title="MEMORY.md"
+            title={gt("MEMORY.md")}
             description={
               personal
-                ? "Your assistant’s ongoing memory."
-                : "The coordinator's running memory for this hub."
+                ? gt("Your assistant’s ongoing memory.")
+                : gt("The coordinator's running memory for this hub.")
             }
             actions={
               <Button
@@ -212,16 +234,18 @@ export function GroupMemorySection(props: {
                 variant="outline"
                 onClick={() => setViewingPath(MEMORY_AUTO_DOCUMENT_PATH)}
               >
-                View
+                <T>View</T>
               </Button>
             }
           />
         </SettingsCard>
       </SettingsSectionShell>
 
-      <SettingsSectionShell title="Memory files">
+      <SettingsSectionShell title={gt("Memory files")}>
         {memoryDocuments.length === 0 ? (
-          <SettingsEmptyState layout="status">No memory files yet.</SettingsEmptyState>
+          <SettingsEmptyState layout="status">
+            <T>No memory files yet.</T>
+          </SettingsEmptyState>
         ) : (
           <SettingsCard>
             {memoryDocuments.map((document) => (
@@ -235,7 +259,7 @@ export function GroupMemorySection(props: {
                     variant="outline"
                     onClick={() => setViewingPath(document.logicalPath)}
                   >
-                    View
+                    <T>View</T>
                   </Button>
                 }
               />
@@ -245,7 +269,9 @@ export function GroupMemorySection(props: {
         {threadDocuments.length > 0 ? (
           <div className="mt-3">
             <EnvironmentCollapsibleSection
-              label={`Thread memory (${threadDocuments.length})`}
+              label={gt("Thread memory ({threadDocumentsCount})", {
+                threadDocumentsCount: threadDocuments.length,
+              })}
               defaultOpen={false}
             >
               <SettingsCard>
@@ -260,7 +286,7 @@ export function GroupMemorySection(props: {
                         variant="outline"
                         onClick={() => setViewingPath(document.logicalPath)}
                       >
-                        View
+                        <T>View</T>
                       </Button>
                     }
                   />
@@ -280,21 +306,23 @@ export function GroupMemorySection(props: {
                   submitNote();
                 }
               }}
-              placeholder="Note that releases go out on Tuesdays"
-              aria-label="Add a memory note"
+              placeholder={gt("Note that releases go out on Tuesdays")}
+              aria-label={gt("Add a memory note")}
               disabled={!props.configured}
             />
             <IconButton
               type="button"
-              label="Save memory note"
-              tooltip="Save note"
+              label={gt("Save memory note")}
+              tooltip={gt("Save note")}
               disabled={!props.configured || noteDraft.trim().length === 0 || noteBusy}
               onClick={submitNote}
             >
               <ArrowUpIcon className="size-4" />
             </IconButton>
           </div>
-          <p className="mt-1 text-ui-sm text-muted-foreground">Notes apply immediately.</p>
+          <p className="mt-1 text-ui-sm text-muted-foreground">
+            <T>Notes apply immediately.</T>
+          </p>
           {noteError ? (
             <p className="mt-1 text-ui-sm text-destructive" role="alert">
               {noteError}

@@ -26,6 +26,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ensureNativeApi } from "~/nativeApi";
+import { useGT } from "gt-react";
 
 export type DashboardSourceStatus = "idle" | "loading" | "ok" | "error" | "connect" | "declined";
 
@@ -117,6 +118,8 @@ export function useDashboardRuntime(props: {
   /** The view shows the draft: its changed sources run as the draft has them. */
   readonly draft?: boolean;
 }) {
+  const gt = useGT();
+
   const frame = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState<DashboardFrameStatus>("loading");
   const [sources, setSources] = useState<Record<string, DashboardSourceState>>({});
@@ -183,7 +186,7 @@ export function useDashboardRuntime(props: {
                 ...(latest.current.draft ? { draft: true } : {}),
               });
               if (result.status !== "ok" || typeof result.answer !== "string")
-                throw new Error(result.message ?? "文件读不出来");
+                throw new Error(result.message ?? gt("Couldn’t read the file"));
               fileText = result.answer;
               libraryText.set(source.library.itemId, fileText);
               if (libraryText.size > 20) libraryText.delete(libraryText.keys().next().value!);
@@ -201,7 +204,7 @@ export function useDashboardRuntime(props: {
             answer: fileText,
           });
         } catch (error) {
-          const message = error instanceof Error ? error.message : "文件读不出来";
+          const message = error instanceof Error ? error.message : gt("Couldn’t read the file");
           patchSource(id, { status: "error", message, refreshing: false });
           send({ kind: "data", id, status: "error", message });
         }
@@ -284,12 +287,12 @@ export function useDashboardRuntime(props: {
           ...rowsOfAnswer(result.answer),
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "这个数据来源没载入";
+        const message = error instanceof Error ? error.message : gt("This source didn’t load");
         patchSource(id, { status: "error", message, refreshing: false });
         send({ kind: "data", id, status: "error", message });
       }
     },
-    [patchSource, send],
+    [patchSource, send, gt],
   );
 
   const onFrameMessage = useCallback(
@@ -379,14 +382,14 @@ export function useDashboardRuntime(props: {
                     : {
                         kind: "callResult",
                         ref: message.ref,
-                        error: result.message ?? "调用没成功",
+                        error: result.message ?? gt("Call failed"),
                       },
                 ),
               (error: unknown) =>
                 send({
                   kind: "callResult",
                   ref: message.ref,
-                  error: error instanceof Error ? error.message : "调用没成功",
+                  error: error instanceof Error ? error.message : gt("Call failed"),
                 }),
             );
           break;
@@ -395,7 +398,7 @@ export function useDashboardRuntime(props: {
           break;
       }
     },
-    [load, patchSource, send],
+    [load, patchSource, send, gt],
   );
 
   // A new frame whenever the page, the look or the edit mode changes.

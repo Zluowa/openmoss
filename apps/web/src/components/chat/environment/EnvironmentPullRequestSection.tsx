@@ -131,6 +131,8 @@ import {
   withStableCheckKeys,
   type PullRequestChecksTone,
 } from "./environmentPullRequest.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const EMPTY_PULL_REQUEST_LINKS: ReadonlyArray<OrchestrationThreadPullRequestLink> = [];
 
@@ -142,6 +144,8 @@ function PullRequestAutoFixToggle(props: {
   disabled: boolean;
   number?: number;
 }) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const { updateSettings } = useAppSettings();
   const autoFixMutation = useMutation(pullRequestSetAutoFixMutationOptions(queryClient));
@@ -157,7 +161,7 @@ function PullRequestAutoFixToggle(props: {
           toastManager.add({
             type: "error",
             timeout: DEFAULT_TOAST_TIMEOUT_MS,
-            title: "Couldn't update Auto-fix CI",
+            title: gt("Couldn't update Auto-fix CI"),
             description: error instanceof Error ? error.message : undefined,
           });
         },
@@ -178,7 +182,7 @@ function PullRequestAutoFixToggle(props: {
       data-testid="pr-auto-fix-ci"
       onCheckedChange={onCheckedChange}
     >
-      <MenuRowLabel icon={null} label="Auto-fix CI" trailing={display.trailing} />
+      <MenuRowLabel icon={null} label={gt("Auto-fix CI")} trailing={display.trailing} />
     </MenuCheckboxItem>
   ) : (
     <span className="flex shrink-0 items-center gap-2">
@@ -186,7 +190,7 @@ function PullRequestAutoFixToggle(props: {
         <span className="text-ui-sm text-muted-foreground">{display.trailing}</span>
       ) : null}
       <Checkbox
-        aria-label={`Auto-fix CI for #${props.number}`}
+        aria-label={gt("Auto-fix CI for #{number}", { number: props.number })}
         title={display.title}
         checked={display.checked}
         disabled={disabled}
@@ -400,6 +404,8 @@ export function EnvironmentPullRequestSection({
   onOpenUrl: (url: string) => void;
   onClose: () => void;
 }) {
+  const gt = useGT();
+
   const showDiffColors = showDiffColorsProp ?? true;
   const openPane = useRightDockStore((store) => store.openPane);
   const queryClient = useQueryClient();
@@ -499,7 +505,7 @@ export function EnvironmentPullRequestSection({
         toastManager.add({
           type: "error",
           timeout: DEFAULT_TOAST_TIMEOUT_MS,
-          title: "Couldn't unlink the pull request",
+          title: gt("Couldn't unlink the pull request"),
           description: error instanceof Error ? error.message : undefined,
         });
       });
@@ -510,8 +516,8 @@ export function EnvironmentPullRequestSection({
       variant="ghost"
       size="icon-xs"
       className={cn("shrink-0 opacity-60 hover:opacity-100 focus-visible:opacity-100", className)}
-      aria-label="Unlink from this chat"
-      title="Unlink from this chat"
+      aria-label={gt("Unlink from this chat")}
+      title={gt("Unlink from this chat")}
       onClick={() => unlinkPullRequest(url)}
     >
       <XIcon className="size-3.5" aria-hidden />
@@ -534,12 +540,16 @@ export function EnvironmentPullRequestSection({
     // Linking needs a server thread; drafts keep the section hidden as before.
     if (threadPullRequestLinks === null) return null;
     return (
-      <EnvironmentLabeledSection label="Pull request">
+      <EnvironmentLabeledSection label={gt("Pull request")}>
         <EnvironmentRow
           onClick={() => setLinkDialogOpen(true)}
           data-testid="pr-link-row"
           icon={<PlusIcon className={ENVIRONMENT_ROW_ICON_CLASS_NAME} aria-hidden />}
-          label={<span className="text-muted-foreground">Link pull request…</span>}
+          label={
+            <span className="text-muted-foreground">
+              <T>Link pull request…</T>
+            </span>
+          }
         />
         {linkDialog}
       </EnvironmentLabeledSection>
@@ -625,8 +635,8 @@ export function EnvironmentPullRequestSection({
       .catch((error: unknown) => {
         toastManager.add({
           type: "error",
-          title: "Could not open GitHub",
-          description: error instanceof Error ? error.message : "The link could not be opened.",
+          title: gt("Could not open GitHub"),
+          description: error instanceof Error ? error.message : gt("The link could not be opened."),
         });
       });
     onClose();
@@ -680,7 +690,7 @@ export function EnvironmentPullRequestSection({
           timeout: DEFAULT_TOAST_TIMEOUT_MS,
           title:
             action === "merge" && result.mergeOutcome === "enqueued"
-              ? "Pull request added to merge queue"
+              ? gt("Pull request added to merge queue")
               : ACTION_SUCCESS_TITLES[action],
         });
       })
@@ -688,8 +698,8 @@ export function EnvironmentPullRequestSection({
         toastManager.update(toastId, {
           type: "error",
           timeout: DEFAULT_TOAST_TIMEOUT_MS,
-          title: "Pull request action failed",
-          description: error instanceof Error ? error.message : "GitHub CLI action failed.",
+          title: gt("Pull request action failed"),
+          description: error instanceof Error ? error.message : gt("GitHub CLI action failed."),
         });
       });
   };
@@ -705,13 +715,13 @@ export function EnvironmentPullRequestSection({
     : [];
   // Local snapshot facts first (draft, conflicts) so the reason shows before detail loads.
   const mergeBlocker = displayPr.isDraft
-    ? "Mark the pull request ready for review before merging"
+    ? m(msg("Mark the pull request ready for review before merging"))
     : displayPr.mergeability === "conflicting"
-      ? "Resolve merge conflicts before merging"
+      ? m(msg("Resolve merge conflicts before merging"))
       : detail
         ? (pullRequestMergeBlocker(detail, stackAssessment) ??
           (allowedMergeMethods.length === 0
-            ? "No merge method is allowed for this repository"
+            ? m(msg("No merge method is allowed for this repository"))
             : null))
         : null;
   const mergeDetailStatus: "ready" | "loading" | "error" =
@@ -719,29 +729,29 @@ export function EnvironmentPullRequestSection({
   const mergeDisabled = actionPending || mergeBlocker !== null || mergeDetailStatus !== "ready";
   const mergeTrailing =
     mergeBlocker !== null
-      ? "Blocked"
+      ? m(msg("Blocked"))
       : mergeDetailStatus === "loading"
-        ? "Loading…"
+        ? m(msg("Loading…"))
         : mergeDetailStatus === "error"
-          ? "Unavailable"
+          ? m(msg("Unavailable"))
           : null;
   const canRunActions = actionInput !== null && settledState === null;
   const canReopen = actionInput !== null && settledState === "closed";
   const repairDisabled = loading || failed || !activeThreadId || repairs.total === 0;
   const stateLabel = settledState
     ? settledState === "merged"
-      ? "Merged"
+      ? m(msg("Merged"))
       : "Closed"
     : displayPr.isDraft
-      ? "Draft"
-      : "Ready for review";
+      ? m(msg("Draft"))
+      : m(msg("Ready for review"));
   // The git snapshot has no merged/closed timestamp; the lazily fetched detail does.
   const settledAt = settledState === "merged" ? detail?.mergedAt : detail?.closedAt;
   // formatRelativeTime is the compact list form ("12h"); a sentence needs "12h ago".
   const settledAgo = settledAt ? formatRelativeTime(settledAt) : null;
   const statusTrailing =
     settledState && settledAgo
-      ? `${stateLabel} ${settledAgo === "now" ? "just now" : `${settledAgo} ago`}`
+      ? `${stateLabel} ${settledAgo === "now" ? m(msg("just now")) : `${settledAgo} ago`}`
       : stateLabel;
 
   const rowTrailing = settledState ? (
@@ -758,15 +768,15 @@ export function EnvironmentPullRequestSection({
     : loading
       ? "Loading checks and comments…"
       : failed
-        ? "Couldn't load PR data"
+        ? m(msg("Couldn't load PR data"))
         : checksSummary.label;
 
   return (
     <EnvironmentLabeledSection
       label={
         stackRows.length > 0 || otherLinkedPullRequests.length > 0
-          ? "Pull requests"
-          : "Pull request"
+          ? gt("Pull requests")
+          : gt("Pull request")
       }
     >
       <Menu open={menuOpen} onOpenChange={setMenuOpen} keepOpenOnSubmenuInteraction>
@@ -810,20 +820,20 @@ export function EnvironmentPullRequestSection({
             <MenuItem className="min-w-0 flex-1" onClick={() => openPullRequest()}>
               <MenuRowLabel
                 icon={<PageTextIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                label="View PR"
+                label={gt("View PR")}
               />
             </MenuItem>
             <MenuItem
-              aria-label="Copy link"
-              title="Copy link"
+              aria-label={gt("Copy link")}
+              title={gt("Copy link")}
               className={MENU_INLINE_ACTION_CLASS_NAME}
               onClick={() => copyPullRequestLink(displayPr.url)}
             >
               <LinkIcon className={MENU_ICON_CLASS_NAME} aria-hidden />
             </MenuItem>
             <MenuItem
-              aria-label="Open in GitHub"
-              title="Open in GitHub"
+              aria-label={gt("Open in GitHub")}
+              title={gt("Open in GitHub")}
               className={MENU_INLINE_ACTION_CLASS_NAME}
               onClick={openInGitHub}
             >
@@ -833,7 +843,7 @@ export function EnvironmentPullRequestSection({
           <MenuItem onClick={() => openPullRequest("code")}>
             <MenuRowLabel
               icon={<DiffIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-              label="Code changes"
+              label={gt("Code changes")}
               trailing={
                 diffStat ? (
                   <PullRequestDiffStat
@@ -852,8 +862,14 @@ export function EnvironmentPullRequestSection({
                 <MenuSubTrigger disabled={loading}>
                   <MenuRowLabel
                     icon={checksToneIcon(checksSummary.tone)}
-                    label="Checks"
-                    trailing={loading ? "Loading…" : failed ? "Unavailable" : checksSummary.label}
+                    label={gt("Checks")}
+                    trailing={
+                      loading
+                        ? m(msg("Loading…"))
+                        : failed
+                          ? m(msg("Unavailable"))
+                          : checksSummary.label
+                    }
                   />
                 </MenuSubTrigger>
                 <ComposerPickerMenuSubPopup side={SUBMENU_SIDE} className="w-72 min-w-72">
@@ -861,11 +877,11 @@ export function EnvironmentPullRequestSection({
                     <MenuItem onClick={() => void snapshotQuery.refetch()}>
                       <MenuRowLabel
                         icon={<RefreshCwIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                        label="Retry loading checks"
+                        label={gt("Retry loading checks")}
                       />
                     </MenuItem>
                   ) : checks.length === 0 ? (
-                    <MenuPlaceholder text="No checks reported for this PR." />
+                    <MenuPlaceholder text={gt("No checks reported for this PR.")} />
                   ) : (
                     <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto [&>*]:shrink-0">
                       {withStableCheckKeys(checks).map(({ key, check }) => (
@@ -886,12 +902,12 @@ export function EnvironmentPullRequestSection({
                 <MenuSubTrigger disabled={loading}>
                   <MenuRowLabel
                     icon={<ChatBubbleIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                    label="Comments"
+                    label={gt("Comments")}
                     trailing={
                       loading
-                        ? "Loading…"
+                        ? m(msg("Loading…"))
                         : failed || commentsError
-                          ? "Unavailable"
+                          ? m(msg("Unavailable"))
                           : summarizePullRequestComments(comments.length, commentsTruncated)
                     }
                   />
@@ -901,17 +917,21 @@ export function EnvironmentPullRequestSection({
                     <MenuItem onClick={() => void snapshotQuery.refetch()}>
                       <MenuRowLabel
                         icon={<RefreshCwIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                        label="Retry loading comments"
+                        label={gt("Retry loading comments")}
                       />
                     </MenuItem>
                   ) : commentsError ? (
-                    <MenuPlaceholder text={`Couldn't load review comments: ${commentsError}`} />
+                    <MenuPlaceholder
+                      text={gt("Couldn't load review comments: {commentsError}", { commentsError })}
+                    />
                   ) : comments.length === 0 ? (
                     <MenuPlaceholder
                       text={
                         commentsTruncated
-                          ? "Review comments may be hidden by the bounded preview. Open the PR on GitHub."
-                          : "No unresolved review comments."
+                          ? gt(
+                              "Review comments may be hidden by the bounded preview. Open the PR on GitHub.",
+                            )
+                          : gt("No unresolved review comments.")
                       }
                     />
                   ) : (
@@ -930,7 +950,9 @@ export function EnvironmentPullRequestSection({
                         />
                       ))}
                       {commentsTruncated ? (
-                        <MenuPlaceholder text="More review comments may be available on GitHub." />
+                        <MenuPlaceholder
+                          text={gt("More review comments may be available on GitHub.")}
+                        />
                       ) : null}
                     </div>
                   )}
@@ -942,7 +964,7 @@ export function EnvironmentPullRequestSection({
                 <MenuSubTrigger disabled={repairDisabled} data-testid="pr-repair-trigger">
                   <MenuRowLabel
                     icon={<HammerIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                    label="Repair"
+                    label={gt("Repair")}
                     trailing={
                       repairs.total > 0 ? (
                         <span className={cn(!repairDisabled && "text-destructive")}>
@@ -959,7 +981,7 @@ export function EnvironmentPullRequestSection({
                   >
                     <MenuRowLabel
                       icon={<ChatBubbleIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                      label="Comments"
+                      label={gt("Comments")}
                       trailing={repairs.comments > 0 ? repairs.comments : null}
                     />
                   </MenuItem>
@@ -969,7 +991,7 @@ export function EnvironmentPullRequestSection({
                   >
                     <MenuRowLabel
                       icon={<CircleAlertIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                      label="Failing checks"
+                      label={gt("Failing checks")}
                       trailing={repairs.failingChecks > 0 ? repairs.failingChecks : null}
                     />
                   </MenuItem>
@@ -979,14 +1001,14 @@ export function EnvironmentPullRequestSection({
                   >
                     <MenuRowLabel
                       icon={<GitMergeConflictIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                      label="Merge conflicts"
+                      label={gt("Merge conflicts")}
                     />
                   </MenuItem>
                   <MenuSeparator />
                   <MenuItem onClick={() => attachContextCard("everything")}>
                     <MenuRowLabel
                       icon={<HammerIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                      label="Everything"
+                      label={gt("Everything")}
                     />
                   </MenuItem>
                 </ComposerPickerMenuSubPopup>
@@ -1016,8 +1038,8 @@ export function EnvironmentPullRequestSection({
                       icon={<GitMergeIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
                       label={
                         actionPending && actionMutation.variables?.action === "merge"
-                          ? "Merging…"
-                          : "Merge"
+                          ? gt("Merging…")
+                          : gt("Merge")
                       }
                       trailing={mergeTrailing}
                     />
@@ -1047,7 +1069,7 @@ export function EnvironmentPullRequestSection({
               <MenuSubTrigger disabled={actionPending}>
                 <MenuRowLabel
                   icon={<GitPullRequestIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                  label="Status"
+                  label={gt("Status")}
                   trailing={statusTrailing}
                 />
               </MenuSubTrigger>
@@ -1056,7 +1078,7 @@ export function EnvironmentPullRequestSection({
                   <MenuItem disabled={actionPending} onClick={() => runAction("reopen")}>
                     <MenuRowLabel
                       icon={<GitPullRequestIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                      label="Reopen"
+                      label={gt("Reopen")}
                     />
                   </MenuItem>
                 ) : (
@@ -1071,15 +1093,21 @@ export function EnvironmentPullRequestSection({
                   >
                     <MenuRadioItem value="draft" disabled={actionPending}>
                       <GitPullRequestDraftIcon className={MENU_ICON_CLASS_NAME} aria-hidden />
-                      <span>Draft</span>
+                      <span>
+                        <T>Draft</T>
+                      </span>
                     </MenuRadioItem>
                     <MenuRadioItem value="ready" disabled={actionPending}>
                       <GitPullRequestIcon className={MENU_ICON_CLASS_NAME} aria-hidden />
-                      <span>Ready for review</span>
+                      <span>
+                        <T>Ready for review</T>
+                      </span>
                     </MenuRadioItem>
                     <MenuRadioItem value="closed" disabled={actionPending}>
                       <GitPullRequestClosedIcon className={MENU_ICON_CLASS_NAME} aria-hidden />
-                      <span>Closed</span>
+                      <span>
+                        <T>Closed</T>
+                      </span>
                     </MenuRadioItem>
                   </MenuRadioGroup>
                 )}
@@ -1089,7 +1117,7 @@ export function EnvironmentPullRequestSection({
             <MenuItem disabled>
               <MenuRowLabel
                 icon={<GitPullRequestIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                label="Status"
+                label={gt("Status")}
                 trailing={statusTrailing}
               />
             </MenuItem>
@@ -1098,7 +1126,7 @@ export function EnvironmentPullRequestSection({
             <MenuItem onClick={() => attachContextCard("reference")}>
               <MenuRowLabel
                 icon={<ChatBubblePlusIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                label="Add to chat"
+                label={gt("Add to chat")}
               />
             </MenuItem>
           ) : null}
@@ -1114,7 +1142,7 @@ export function EnvironmentPullRequestSection({
                 >
                   <MenuRowLabel
                     icon={<XIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                    label="Unlink from this chat"
+                    label={gt("Unlink from this chat")}
                   />
                 </MenuItem>
               ) : null}
@@ -1126,7 +1154,7 @@ export function EnvironmentPullRequestSection({
               >
                 <MenuRowLabel
                   icon={<PlusIcon className={MENU_ICON_CLASS_NAME} aria-hidden />}
-                  label="Link pull request…"
+                  label={gt("Link pull request…")}
                 />
               </MenuItem>
             </>

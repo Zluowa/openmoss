@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: pullRequestContext.ts
 // Purpose: Shared helpers for GitHub item context cards — the composer attachment that
 //   "Repair" / "Add to chat" in the PR menu and the inbox's Send to agent / Ask create instead
@@ -142,7 +144,7 @@ export function pullRequestContextDedupKey(
 export function pullRequestContextItemLabel(
   context: Pick<PullRequestContextDraft, "itemKind" | "prNumber">,
 ): string {
-  return `${context.itemKind === "issue" ? "Issue" : "PR"} #${context.prNumber}`;
+  return `${context.itemKind === "issue" ? m(msg("Issue")) : "PR"} #${context.prNumber}`;
 }
 
 export function formatPullRequestContextTitleSeed(

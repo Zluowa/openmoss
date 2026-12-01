@@ -1,7 +1,7 @@
 import { applySheetEdits, readSheetWorkbook } from "@moss/shared/spaceItems/sheetEdits";
 import { evaluateSheetRules } from "@moss/shared/spaceItems/sheetRules";
 import { parseSheetWorkbook } from "@moss/shared/spaceItems/sheetWorkbook";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   HIGHLIGHT_PRESETS,
@@ -15,6 +15,11 @@ import {
   newHighlightRule,
   type PaneRule,
 } from "./sheetRulesPane.logic";
+import { setActiveLocale } from "~/i18n/catalog";
+
+// These cases read the Chinese copy.
+beforeEach(() => setActiveLocale("zh-CN"));
+afterEach(() => setActiveLocale("en"));
 
 const workbook = parseSheetWorkbook({
   version: 1,

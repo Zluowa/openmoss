@@ -6,6 +6,8 @@ import {
   type WorkbookChart,
   type WorkbookSheet,
 } from "./workbookModel";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const CHART_COLORS = ["#4472c4", "#ed7d31", "#a5a5a5", "#ffc000", "#5b9bd5", "#70ad47"];
 const nodes = (element: Document | Element, name: string): Element[] =>
@@ -34,7 +36,7 @@ async function relationships(zip: JSZip, part: string): Promise<Map<string, stri
   const result = new Map<string, string>();
   for (const relation of nodes(xml(await entry.async("text")), "Relationship")) {
     if (relation.getAttribute("TargetMode") === "External") continue;
-    const target = resolvePart(part, relation.getAttribute("Target") ?? "");
+    const target = resolvePart(part, relation.getAttribute(m(msg("Target"))) ?? "");
     if (target) result.set(relation.getAttribute("Id") ?? "", target);
   }
   return result;

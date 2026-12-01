@@ -16,6 +16,8 @@ import {
   rankProviderDiscoveryItems,
   type ProviderDiscoverySearchField,
 } from "./lib/providerDiscovery";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export { BUILT_IN_COMPOSER_SLASH_COMMANDS };
 
@@ -171,115 +173,115 @@ const COMPOSER_SLASH_COMMAND_DEFINITIONS: Record<
   clear: {
     command: "clear",
     label: "/clear",
-    description: "Start a fresh thread and clear the current conversation context",
+    description: m(msg("Start a fresh thread and clear the current conversation context")),
     source: "shared",
   },
   compact: {
     command: "compact",
     label: "/compact",
-    description: "Compact the current thread context to free space",
+    description: m(msg("Compact the current thread context to free space")),
     source: "app",
   },
   model: {
     command: "model",
     label: "/model",
-    description: "Switch response model for this thread",
+    description: m(msg("Switch response model for this thread")),
     source: "shared",
   },
   plan: {
     command: "plan",
     label: "/plan",
-    description: "Switch this thread into plan mode",
+    description: m(msg("Switch this thread into plan mode")),
     source: "app",
   },
   debug: {
     command: "debug",
     label: "/debug",
-    description: "Switch this thread into evidence-first debug mode",
+    description: m(msg("Switch this thread into evidence-first debug mode")),
     source: "app",
   },
   default: {
     command: "default",
     label: "/default",
-    description: "Switch this thread back to normal chat mode",
+    description: m(msg("Switch this thread back to normal chat mode")),
     source: "app",
   },
   review: {
     command: "review",
     label: "/review",
-    description: "Start a code review for current changes",
+    description: m(msg("Start a code review for current changes")),
     source: "app",
   },
   fork: {
     command: "fork",
     label: "/fork",
-    description: "Fork this thread into local or a new worktree",
+    description: m(msg("Fork this thread into local or a new worktree")),
     source: "app",
   },
   side: {
     command: "side",
     label: "/side",
-    description: "Open a guarded Side from this thread, optionally on another provider",
+    description: m(msg("Open a guarded Side from this thread, optionally on another provider")),
     source: "app",
   },
   status: {
     command: "status",
     label: "/status",
-    description: "Show context usage and rate-limit status",
+    description: m(msg("Show context usage and rate-limit status")),
     source: "app",
   },
   subagents: {
     command: "subagents",
     label: "/subagents",
-    description: "Insert a prompt that asks the assistant to delegate work",
+    description: m(msg("Insert a prompt that asks the assistant to delegate work")),
     source: "app",
   },
   "computer-use": {
     command: "computer-use",
     label: "/computer-use",
-    description: "Use Moss Computer for this request only",
+    description: m(msg("Use Moss Computer for this request only")),
     source: "app",
   },
   fast: {
     command: "fast",
     label: "/fast",
-    description: "Turn fast mode on or off for this thread",
+    description: m(msg("Turn fast mode on or off for this thread")),
     source: "app",
   },
   export: {
     command: "export",
     label: "/export",
-    description: "Download this thread as a ZIP archive (thread.json + transcript.md)",
+    description: m(msg("Download this thread as a ZIP archive (thread.json + transcript.md)")),
     source: "app",
   },
   goal: {
     command: "goal",
     label: "/goal",
-    description: "Set, edit, pause, resume, or clear this thread's persistent goal",
+    description: m(msg("Set, edit, pause, resume, or clear this thread's persistent goal")),
     source: "app",
   },
   rename: {
     command: "rename",
     label: "/rename",
-    description: "Regenerate this thread title, or set an exact title",
+    description: m(msg("Regenerate this thread title, or set an exact title")),
     source: "app",
   },
   feedback: {
     command: "feedback",
     label: "/feedback",
-    description: "Send feedback to the Moss team",
+    description: m(msg("Send feedback to the Moss team")),
     source: "app",
   },
   import: {
     command: "import",
     label: "/import",
-    description: "Import skills, settings, and recent chats from Claude Code or Cursor",
+    description: m(msg("Import skills, settings, and recent chats from Claude Code or Cursor")),
     source: "app",
   },
   automation: {
     command: "automation",
     label: "/automation",
-    description: "Create a scheduled automation from this prompt",
+    description: m(msg("Create a scheduled automation from this prompt")),
     source: "app",
   },
 };
@@ -432,8 +434,10 @@ export function buildReviewPrompt(input: { target: "changes" | "base-branch" }):
   const baseInstruction =
     "Review the local code changes for bugs, risks, behavioural regressions, and missing tests. Findings first, ordered by severity.";
   if (input.target === "base-branch") {
+    // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
     return `${baseInstruction}\nFocus on the current branch diff against its base branch.`;
   }
+  // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
   return `${baseInstruction}\nFocus on the current uncommitted changes.`;
 }
 
@@ -638,9 +642,11 @@ export function buildSlashReviewComposerPrompt(args: string): string {
   if (reviewTarget === "base-branch") {
     const baseBranchHint = trimmedArgs.replace(/^base\b/i, "").trim();
     return baseBranchHint.length > 0
-      ? `${basePrompt}\nUse ${baseBranchHint} as the base branch if needed.`
+      ? // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
+        `${basePrompt}\nUse ${baseBranchHint} as the base branch if needed.`
       : basePrompt;
   }
+  // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
   return `${basePrompt}\nFocus especially on: ${trimmedArgs}`;
 }
 

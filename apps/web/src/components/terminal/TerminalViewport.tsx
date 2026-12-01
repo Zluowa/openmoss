@@ -3,6 +3,7 @@
 // Layer: Chat terminal workspace UI
 // Depends on: xterm addons, native terminal APIs, and terminal workspace state from ChatView.
 
+import { T } from "gt-react";
 import "@xterm/xterm/css/xterm.css";
 import { SearchAddon } from "@xterm/addon-search";
 import { TriangleAlertIcon } from "~/lib/icons";
@@ -83,7 +84,9 @@ function TerminalRuntimeStatusOverlay({ status }: { status: TerminalRuntimeStatu
       )}
     >
       <TriangleAlertIcon className="size-3" />
-      <span className="truncate">Error</span>
+      <span className="truncate">
+        <T>Error</T>
+      </span>
     </div>
   );
 }

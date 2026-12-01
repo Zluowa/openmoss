@@ -43,6 +43,7 @@ import {
   type SubagentRunRow,
 } from "./SubagentRunCard.logic";
 import { useSubagentRunContext, type SubagentRunContextValue } from "./subagentRunContext";
+import { useGT, T } from "gt-react";
 
 const EMPTY_THREADS: SubagentRunContextValue["threads"] = [];
 const EMPTY_IDS: ReadonlySet<string> = new Set();
@@ -122,6 +123,8 @@ function SubagentRunRowView({
   depth: number;
   context: SubagentRunContextValue | null;
 }) {
+  const gt = useGT();
+
   const [nestedOpen, setNestedOpen] = useState(false);
   const { format, locale } = useTranslation();
   const description = describeSubagentRunRow(row, { nowMs, allStopped, locale });
@@ -176,7 +179,9 @@ function SubagentRunRowView({
               ) : null}
               {description.detail?.kind === "was-running" ? (
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="shrink-0">→ was running</span>
+                  <span className="shrink-0">
+                    <T>→ was running</T>
+                  </span>
                   <ActionText action={description.detail.action} />
                 </span>
               ) : null}
@@ -206,7 +211,7 @@ function SubagentRunRowView({
             onClick={openThread}
           >
             <ChatBubbleIcon className="size-3" />
-            Message
+            <T>Message</T>
           </Button>
         ) : null}
         {live && depth === 0 && !row.item.isBackground && onBackground ? (
@@ -216,8 +221,8 @@ function SubagentRunRowView({
             size="icon-xs"
             className="shrink-0 opacity-0 transition-opacity group-hover/subagent-row:opacity-100 group-focus-within/subagent-row:opacity-100 focus-visible:opacity-100"
             onClick={() => void onBackground(row.item)}
-            aria-label="Run in background (ctrl+b)"
-            title="Run in background (ctrl+b)"
+            aria-label={gt("Run in background (ctrl+b)")}
+            title={gt("Run in background (ctrl+b)")}
           >
             <BackgroundTrayIcon className="size-3" />
           </Button>
@@ -229,10 +234,10 @@ function SubagentRunRowView({
             size="xs"
             className="shrink-0"
             onClick={() => void onStop(row.item)}
-            aria-label={`Stop ${row.item.primaryLabel}`}
+            aria-label={gt("Stop {primaryLabel}", { primaryLabel: row.item.primaryLabel })}
           >
             <StopIcon className="size-2.5" />
-            Stop
+            <T>Stop</T>
           </Button>
         ) : null}
         <ChevronRightIcon
@@ -389,7 +394,7 @@ export function SubagentRunCard({ workEntry }: { workEntry: WorkLogEntry }) {
             onClick={() => void Promise.all(liveItems.map((item) => onStop(item)))}
           >
             <StopIcon className="size-2.5" />
-            Stop all
+            <T>Stop all</T>
           </Button>
         ) : null}
       </div>

@@ -1,7 +1,6 @@
 import { mossServiceSkillMarkdown } from "@moss/shared/mossServicePlugins";
 import { describe, expect, it } from "vitest";
 
-import { translateZhCnPresentationText } from "~/localization/zhCN";
 import {
   isMossServicePlugin,
   MOSS_SERVICE_PLUGINS_MARKETPLACE_NAME,
@@ -88,21 +87,6 @@ describe("mossServicePlugins", () => {
     expect(detail.skills.map((skill) => skill.name)).toEqual(["taobao-shopping"]);
     expect(detail.description).toContain("Taobao desktop app");
     expect(detail.description).not.toMatch(/mcporter/iu);
-  });
-
-  it("reads the plugin copy and the server's errors in Chinese", () => {
-    const taobao = mossServicePluginFromPluginId(mossServicePluginId("taobao"))!;
-    const descriptor = mossServicePluginDescriptor(taobao, false, translateZhCnPresentationText);
-    expect(descriptor.interface?.longDescription).toBe(
-      "在淘宝搜索商品、加入购物车、查订单、联系卖家。每次改动前都先问你，从不付款。\n\n" +
-        "需要这台电脑上已登录淘宝桌面客户端。第一次使用时，智能体会请你安装一个小的命令行工具。",
-    );
-    expect(translateZhCnPresentationText("This plugin is not available.")).toBe(
-      "这个插件暂不可用。",
-    );
-    expect(translateZhCnPresentationText("Moss could not update this plugin.")).toBe(
-      "Moss 无法更新这个插件。",
-    );
   });
 
   it("joins the Moss Apps section ahead of the hosted catalog, not the official one", () => {

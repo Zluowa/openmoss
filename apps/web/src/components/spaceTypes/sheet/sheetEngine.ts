@@ -24,6 +24,8 @@ import {
 import { formatSheetNumber, isDateFormat } from "@moss/shared/spaceItems/sheetValues";
 
 import { ENGINE_DEFAULT_INK, SHEET_INK } from "~/theme/sheetPalette";
+import { m as mt } from "~/i18n/catalog";
+import { msg } from "gt-react";
 
 type EngineCell = {
   v?: unknown;
@@ -447,7 +449,7 @@ export function fromEngineSheets(
       )
         .filter((m) => (m.rs ?? 1) > 1 || (m.cs ?? 1) > 1)
         .map((m) => ({ r0: m.r, c0: m.c, r1: m.r + (m.rs ?? 1) - 1, c1: m.c + (m.cs ?? 1) - 1 }));
-      let name = (sheet.name || `工作表${position + 1}`).slice(0, 100);
+      let name = (sheet.name || mt(msg("Sheet{n}", { n: position + 1 }))).slice(0, 100);
       while (used.has(name.toLowerCase())) name = `${name.slice(0, 96)}_${position}`;
       used.add(name.toLowerCase());
       const frozen = (

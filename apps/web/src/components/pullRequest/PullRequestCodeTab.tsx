@@ -25,6 +25,7 @@ import { PullRequestDiffStat } from "./PullRequestDiffStat";
 import { PullRequestMetaLine } from "./PullRequestMetaLine";
 import { PR_META_TEXT_CLASS_NAME } from "./pullRequestText";
 import { PullRequestWarningNote } from "./PullRequestWarningNote";
+import { T } from "gt-react";
 
 export function PullRequestCodeTab({
   input,
@@ -60,7 +61,7 @@ export function PullRequestCodeTab({
       <div className="flex h-full min-h-0 flex-col">
         {diffQuery.data?.truncated ? (
           <PullRequestWarningNote shape="banner">
-            Diff exceeded 8 MiB and was truncated.
+            <T>Diff exceeded 8 MiB and was truncated.</T>
           </PullRequestWarningNote>
         ) : null}
         {patchTotals ? (

@@ -35,6 +35,7 @@ import {
   type KanbanComposerDraftSnapshot,
   type KanbanDraftThreadSnapshot,
 } from "./kanban.logic";
+import { useGT } from "gt-react";
 
 // An optimistic dispatch that never produces a runtime signal (provider died
 // silently, server unreachable mid-flight) reverts to Draft after this window.
@@ -43,6 +44,8 @@ const OPTIMISTIC_DISPATCH_TIMEOUT_MS = 30_000;
 const OPTIMISTIC_DISPATCH_EXPIRY_CHECK_MS = 5_000;
 
 export function useKanbanBoard(): KanbanBoard {
+  const gt = useGT();
+
   const { settings } = useAppSettings();
   const { locale } = useTranslation();
   // Memoized so the selector's internal reference cache survives across
@@ -175,12 +178,14 @@ export function useKanbanBoard(): KanbanBoard {
       if (outcome === "failed") {
         toastManager.add({
           type: "error",
-          title: "Task didn't start",
-          description: thread.session?.lastError ?? `${entry.title} was moved back to Draft.`,
+          title: gt("Task didn't start"),
+          description:
+            thread.session?.lastError ??
+            gt("{title} was moved back to Draft.", { title: entry.title }),
         });
       }
     }
-  }, [optimisticDispatchByThreadId, threads]);
+  }, [optimisticDispatchByThreadId, threads, gt]);
 
   // Safety net: a dispatch whose runtime signal never arrives reverts to Draft
   // instead of leaving a ghost card In Progress forever. Keyed on a boolean so
@@ -213,13 +218,13 @@ export function useKanbanBoard(): KanbanBoard {
         }
         toastManager.add({
           type: "error",
-          title: "Task didn't start",
-          description: `${entry.title} was moved back to Draft.`,
+          title: gt("Task didn't start"),
+          description: gt("{title} was moved back to Draft.", { title: entry.title }),
         });
       }
     }, OPTIMISTIC_DISPATCH_EXPIRY_CHECK_MS);
     return () => window.clearInterval(intervalId);
-  }, [hasOptimisticDispatches]);
+  }, [hasOptimisticDispatches, gt]);
 
   // Project composer drafts down to the few fields the board needs. Empty drafts
   // are dropped so routine composer churn (focus, selections, modes) rarely

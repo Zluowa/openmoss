@@ -15,10 +15,13 @@ import { toastManager } from "../ui/toast";
 
 import { localSubagentThreadId } from "../ChatView.selectors";
 import type { ComposerSubagentStripItem } from "./ComposerSubagentStrip.logic";
+import { useGT } from "gt-react";
 
 type SubagentRunTarget = Pick<ComposerSubagentStripItem, "providerThreadId">;
 
 export function useSubagentRunControls(stripSourceThreadId: ThreadId | null) {
+  const gt = useGT();
+
   const backgroundSubagent = useCallback(
     async (item: SubagentRunTarget) => {
       const api = readNativeApi();
@@ -37,13 +40,13 @@ export function useSubagentRunControls(stripSourceThreadId: ThreadId | null) {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not update the subagent",
+          title: gt("Could not update the subagent"),
           description:
-            error instanceof Error ? error.message : "The subagent request failed. Try again.",
+            error instanceof Error ? error.message : gt("The subagent request failed. Try again."),
         });
       }
     },
-    [stripSourceThreadId],
+    [stripSourceThreadId, gt],
   );
 
   // Stop goes through the interrupt seam: on a subagent thread the reactor
@@ -69,13 +72,13 @@ export function useSubagentRunControls(stripSourceThreadId: ThreadId | null) {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not update the subagent",
+          title: gt("Could not update the subagent"),
           description:
-            error instanceof Error ? error.message : "The subagent request failed. Try again.",
+            error instanceof Error ? error.message : gt("The subagent request failed. Try again."),
         });
       }
     },
-    [stripSourceThreadId],
+    [stripSourceThreadId, gt],
   );
 
   return { backgroundSubagent, stopSubagent };

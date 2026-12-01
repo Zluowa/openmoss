@@ -18,6 +18,8 @@ import {
   resolveSubagentPresentation,
   type SubagentStatusKind,
 } from "../../lib/subagentPresentation";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ComposerSubagentStripItem {
   kind: "subagent";
@@ -88,9 +90,9 @@ function anonymousSubagentLabel(statusKind: SubagentStatusKind | null): string {
     case "failed":
     case "stopped":
     case "idle":
-      return "Subagent";
+      return m(msg("Subagent"));
     default:
-      return "Starting subagent…";
+      return m(msg("Starting subagent…"));
   }
 }
 
@@ -198,7 +200,7 @@ function withParentRow(
       kind: "parent",
       key: `parent:${parentRow.threadId}`,
       threadId: parentRow.threadId,
-      label: parentRow.label ?? "Main thread",
+      label: parentRow.label ?? m(msg("Main thread")),
     },
     ...items,
   ];

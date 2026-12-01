@@ -209,7 +209,7 @@ describe("original canvas and ordinary conversation composer", () => {
       accepted = await getConversationImageComposer(threadId)!.beforeSend();
     });
     expect(accepted).toBe(true);
-    expect(view.queryByText("图片数量超过当前会话可接收的上限。")).toBeNull();
+    expect(view.queryByText("There are more images than this chat can take.")).toBeNull();
     expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.images).toEqual([
       userImage,
     ]);
@@ -276,11 +276,11 @@ describe("original canvas and ordinary conversation composer", () => {
       accepted = await getConversationImageComposer(threadId)!.beforeSend();
     });
     expect(accepted).toBe(true);
-    expect(view.queryByText("图片数量超过当前会话可接收的上限。")).toBeNull();
+    expect(view.queryByText("There are more images than this chat can take.")).toBeNull();
     expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.images).toEqual(userImages);
 
     await act(async () => select(2, "ninth"));
-    await view.findByText("图片数量超过当前会话可接收的上限。");
+    await view.findByText("There are more images than this chat can take.");
     expect(await getConversationImageComposer(threadId)!.beforeSend()).toBe(false);
     expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.images).toEqual(userImages);
     expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.prompt).toBe(
@@ -319,7 +319,7 @@ describe("original canvas and ordinary conversation composer", () => {
     const otherFile = makeFile({ id: "last-slot", name: "keep.txt" });
     expect(useComposerDraftStore.getState().addFiles(threadId, [otherFile])).toBe(1);
     await act(async () => release());
-    await view.findByText("图片数量超过当前会话可接收的上限。");
+    await view.findByText("There are more images than this chat can take.");
     expect(await getConversationImageComposer(threadId)!.beforeSend()).toBe(false);
     expect(useComposerDraftStore.getState().draftsByThreadId[threadId]?.images).toEqual(
       previousImages,
@@ -369,7 +369,7 @@ describe("original canvas and ordinary conversation composer", () => {
     const previousDraft = useComposerDraftStore.getState().draftsByThreadId[threadId]!;
     const view = render(<ConversationImageWorkspace {...props} />);
     await act(async () => select(1, "ninth"));
-    await view.findByText("图片数量超过当前会话可接收的上限。");
+    await view.findByText("There are more images than this chat can take.");
     expect(await getConversationImageComposer(threadId)!.beforeSend()).toBe(false);
     const draft = useComposerDraftStore.getState().draftsByThreadId[threadId]!;
     expect(draft.images).toEqual(previousDraft.images);
@@ -520,7 +520,7 @@ describe("original canvas and ordinary conversation composer", () => {
     expect(accepted).toBe(true);
     const draft = useComposerDraftStore.getState().draftsByThreadId[threadId]!;
     expect(draft.prompt).toBe("按评论修改");
-    expect(draft.images.map((image) => image.name)).toEqual(["cat.png", "cat — 标注.png"]);
+    expect(draft.images.map((image) => image.name)).toEqual(["cat.png", "cat — annotations.png"]);
     expect(draft.pastedTexts).toHaveLength(1);
     expect(
       JSON.parse(draft.pastedTexts[0]!.text.split("\n").slice(1).join("\n"))[0].comments[0].text,

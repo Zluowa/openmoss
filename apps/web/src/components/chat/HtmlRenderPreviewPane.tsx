@@ -41,6 +41,7 @@ import { PageCommentsLayer } from "./pageComments/PageComments";
 import { ExpandedImageOverlay } from "./ExpandedImageOverlay";
 import { SandboxedHtmlDocument } from "./SandboxedHtmlDocument";
 import { useExpandedImagePreview } from "./useExpandedImagePreview";
+import { useGT } from "gt-react";
 
 function visualReplyDownloadName(document: RightDockHtmlDocument): string {
   return htmlRenderFileName(document.title);
@@ -67,6 +68,8 @@ export function HtmlRenderPreviewPane(props: {
    */
   readonly residency?: { readonly key: string; readonly visible: boolean };
 }) {
+  const gt = useGT();
+
   const { format, t } = useTranslation();
   const [src, setSrc] = useState<string | null | undefined>(undefined);
   const [source, setSource] = useState<string | null>(null);
@@ -165,11 +168,13 @@ export function HtmlRenderPreviewPane(props: {
       setSource(await response.text());
       setShowSource(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The visual reply could not be loaded.");
+      setError(
+        cause instanceof Error ? cause.message : gt("The visual reply could not be loaded."),
+      );
     } finally {
       setLoadingSource(false);
     }
-  }, [resolveSourceUrl]);
+  }, [resolveSourceUrl, gt]);
 
   const save = useCallback(async () => {
     setSaving(true);
@@ -190,11 +195,11 @@ export function HtmlRenderPreviewPane(props: {
         setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save the visual reply.");
+      setError(cause instanceof Error ? cause.message : gt("Could not save the visual reply."));
     } finally {
       setSaving(false);
     }
-  }, [props.document, resolveSourceUrl]);
+  }, [props.document, resolveSourceUrl, gt]);
 
   const title = props.document.title;
   const unavailable = src === null;
@@ -245,10 +250,10 @@ export function HtmlRenderPreviewPane(props: {
         {showsPage && commentsAvailable ? (
           <div className="flex shrink-0 items-center" data-page-comments-control="">
             <Button
-              aria-label={commentMode ? "Leave comment mode" : "Comment on the page"}
+              aria-label={commentMode ? gt("Leave comment mode") : gt("Comment on the page")}
               aria-pressed={commentMode}
               size="icon-xs"
-              title={commentMode ? "Leave comment mode (Esc)" : "Comment on the page"}
+              title={commentMode ? gt("Leave comment mode (Esc)") : gt("Comment on the page")}
               variant="ghost"
               className={cn(
                 "relative rounded-e-none",
@@ -273,8 +278,8 @@ export function HtmlRenderPreviewPane(props: {
               <MenuTrigger
                 render={
                   <Button
-                    aria-label="Comment options"
-                    title="Comment options"
+                    aria-label={gt("Comment options")}
+                    title={gt("Comment options")}
                     size="icon-xs"
                     variant="ghost"
                     className="w-3.5 rounded-s-none text-muted-foreground [&_[data-slot=central-icon]]:size-3"
@@ -288,13 +293,13 @@ export function HtmlRenderPreviewPane(props: {
                   data-page-comments-menu="all"
                   onClick={() => setCommentsPanelOpen((open) => !open)}
                 >
-                  {commentsPanelOpen ? "Hide all comments" : "All comments"}
+                  {commentsPanelOpen ? gt("Hide all comments") : gt("All comments")}
                 </MenuItem>
                 <MenuItem
                   data-page-comments-menu="markers"
                   onClick={() => setCommentMarkersVisible((visible) => !visible)}
                 >
-                  {commentMarkersVisible ? "Hide comment markers" : "Show comment markers"}
+                  {commentMarkersVisible ? gt("Hide comment markers") : gt("Show comment markers")}
                 </MenuItem>
               </ComposerPickerMenuPopup>
             </Menu>
@@ -424,6 +429,8 @@ function PromoteToPageAppButton(props: {
   readonly resolveSourceUrl: () => Promise<string | null>;
   readonly onError: (message: string | null) => void;
 }) {
+  const gt = useGT();
+
   const [promoting, setPromoting] = useState(false);
   const { resolveSourceUrl, onError, title, threadId } = props;
   const promote = useCallback(async () => {
@@ -441,17 +448,17 @@ function PromoteToPageAppButton(props: {
       });
       openPageAppInSidePanel(threadId, { appId: app.id, title: app.title });
     } catch (cause) {
-      onError(cause instanceof Error ? cause.message : "无法存为应用页。");
+      onError(cause instanceof Error ? cause.message : gt("Can't save as app page."));
     } finally {
       setPromoting(false);
     }
-  }, [onError, resolveSourceUrl, threadId, title]);
+  }, [onError, resolveSourceUrl, threadId, title, gt]);
   return (
     <Button
-      aria-label="存为应用页"
+      aria-label={gt("Save as app page")}
       disabled={promoting || props.disabled}
       size="icon-xs"
-      title="存为应用页"
+      title={gt("Save as app page")}
       variant="ghost"
       onClick={() => void promote()}
     >

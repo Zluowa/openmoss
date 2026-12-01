@@ -16,6 +16,8 @@ import {
 } from "@moss/shared/pageAppCapabilityPlugin";
 
 import { base64ToBytes, bytesToBase64 } from "./files";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -77,8 +79,10 @@ export const assetsShellPlugin: PageAppShellPlugin = {
   name: "assets",
   consent: "none",
   modes: ["full", "embed", "guest"],
-  label: "页面文件",
-  purpose: "让这个应用页保存和显示它自己的图片、视频、PDF、字体和数据文件。",
+  label: m(msg("Page files")),
+  purpose: m(
+    msg("Lets this app page save and show its own images, videos, PDFs, fonts, and data files."),
+  ),
   rateLimit: { burst: 60, perMinute: 240 },
   call: (ctx, method, args) => {
     switch (method) {

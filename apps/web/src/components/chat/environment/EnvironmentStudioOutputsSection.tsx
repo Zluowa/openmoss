@@ -21,6 +21,7 @@ import { readNativeApi } from "~/nativeApi";
 
 import { FileEntryIcon } from "../FileEntryIcon";
 import { EnvironmentLabeledSection, EnvironmentRow } from "./EnvironmentRow";
+import { useGT } from "gt-react";
 
 function revealEntryInFinder(entry: StudioOutputEntry) {
   const api = readNativeApi();
@@ -34,6 +35,8 @@ export function EnvironmentStudioOutputsSection({
   threadId: ThreadId;
   enabled: boolean;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const outputsQuery = useQuery(studioThreadOutputsQueryOptions({ threadId, enabled }));
   const fileOpener = useWorkspaceFileOpener();
@@ -52,7 +55,7 @@ export function EnvironmentStudioOutputsSection({
   }
 
   return (
-    <EnvironmentLabeledSection label="Output">
+    <EnvironmentLabeledSection label={gt("Output")}>
       {entries.map((entry) => (
         <EnvironmentRow
           key={entry.fullPath}

@@ -123,6 +123,7 @@ import {
   writePersistedSpaceDockPipSize,
   writeSkipSidechatCloseConfirmation,
 } from "./SpaceCanvasChatDock.logic";
+import { useGT, T, Var } from "gt-react";
 
 export interface SpaceCanvasActiveArtifact {
   readonly kind: SpaceArtifactKind;
@@ -239,6 +240,8 @@ function PipStarterSurface(props: {
   readonly submitting: boolean;
   readonly onSubmitPrompt: (prompt: string) => void;
 }) {
+  const gt = useGT();
+
   const [draft, setDraft] = useState(props.initialPrompt);
   useEffect(() => {
     if (props.initialPrompt) {
@@ -258,14 +261,20 @@ function PipStarterSurface(props: {
       <div className="flex flex-col gap-2 pt-4">
         <div className="flex items-center gap-2 text-ui font-medium text-foreground">
           <SparklesIcon className="size-4 text-primary" aria-hidden />
-          <span>关于「{props.artifact.title}」问 Moss</span>
+          <span>
+            <T>About “</T>
+            {props.artifact.title}
+            <T>” – ask Moss</T>
+          </span>
         </div>
         <p className="text-ui-sm text-muted-foreground">
-          {spaceArtifactKindLabel(props.artifact.kind)}上下文已就绪，对话不会离开当前画布。
+          {spaceArtifactKindLabel(props.artifact.kind)}
+          <T>Context is ready. The chat stays on the current canvas.</T>
         </p>
         {props.selectionSummary ? (
           <div className="rounded-control border border-border bg-muted/50 px-2.5 py-1.5 text-ui-xs text-muted-foreground">
-            已附带选区：{props.selectionSummary}
+            <T>Selection attached:</T>
+            {props.selectionSummary}
           </div>
         ) : null}
       </div>
@@ -281,8 +290,10 @@ function PipStarterSurface(props: {
             }
           }}
           rows={3}
-          placeholder={`就当前${spaceArtifactKindLabel(props.artifact.kind)}输入问题或修改要求…`}
-          aria-label="向 Moss 提问"
+          placeholder={gt("Ask a question or request changes about this {value}…", {
+            value: spaceArtifactKindLabel(props.artifact.kind),
+          })}
+          aria-label={gt("Ask Moss")}
           className="w-full resize-none bg-transparent text-ui text-foreground outline-none placeholder:text-muted-foreground"
         />
         <div className="flex items-center justify-end gap-2">
@@ -292,7 +303,7 @@ function PipStarterSurface(props: {
             disabled={!draft.trim() || props.submitting}
             onClick={handleSubmit}
           >
-            {props.submitting ? "发送中…" : "发送"}
+            {props.submitting ? gt("Sending…") : gt("Send")}
           </Button>
         </div>
       </div>
@@ -308,6 +319,8 @@ export function SpaceCanvasChatDockHost(props: {
   readonly floatingLauncher?: SpaceCanvasFloatingLauncherMode;
   readonly children: (dock: SpaceCanvasDockController) => ReactNode;
 }) {
+  const gt = useGT();
+
   const artifact = props.artifact;
   const artifactRef = useRef(artifact);
   artifactRef.current = artifact;
@@ -924,7 +937,7 @@ export function SpaceCanvasChatDockHost(props: {
           useComposerDraftStore.getState().setPrompt(preparedId, rawPrompt);
         }
         setFailureRecovery({
-          message: "当前未检测到可用智能体，已为你保留提示词到输入框。",
+          message: gt("No available agent detected. Your prompt is kept in the input box."),
           retryRequest: request,
           threadId: preparedId,
         });
@@ -953,7 +966,7 @@ export function SpaceCanvasChatDockHost(props: {
         const message =
           error instanceof Error && error.message.trim()
             ? error.message
-            : "未能确认请求已送达智能体";
+            : gt("Couldn't confirm the request reached the agent");
         const preparedId = await ensurePrimaryThread(artifact, artifactKey).catch(
           () => primaryThreadId,
         );
@@ -980,6 +993,7 @@ export function SpaceCanvasChatDockHost(props: {
       primaryThreadId,
       setSelection,
       setState,
+      gt,
     ],
   );
 
@@ -1000,14 +1014,14 @@ export function SpaceCanvasChatDockHost(props: {
           target,
           isCurrentArtifact,
           {
-            title: options?.title ?? `${artifact.title} · 临时对话`,
+            title: options?.title ?? gt("{title} · Temporary chat", { title: artifact.title }),
           },
         );
         if (!created || artifactKeyRef.current !== artifactKey) return;
         const nextTab: ExtraSidechatTab = {
           id: `sidechat-${created}`,
           threadId: created,
-          title: options?.title ?? `临时对话`,
+          title: options?.title ?? gt("Temporary chat"),
         };
         if (options?.prompt?.trim()) {
           const store = useComposerDraftStore.getState();
@@ -1027,7 +1041,7 @@ export function SpaceCanvasChatDockHost(props: {
         setActiveTabIdByKey((prev) => ({ ...prev, [artifactKey]: nextTab.id }));
       })();
     },
-    [artifact, artifactKey, isCurrentArtifact, setState],
+    [artifact, artifactKey, isCurrentArtifact, setState, gt],
   );
 
   const handleCreateFreshBoundThread = useCallback(async () => {
@@ -1277,13 +1291,15 @@ export function SpaceCanvasChatDockHost(props: {
 
   const paneLabelOverrides = useMemo(() => {
     const map: Record<string, string | undefined> = {
-      [PRIMARY_PANE_ID]: artifact ? `${artifact.title} · 对话` : "画布助手",
+      [PRIMARY_PANE_ID]: artifact
+        ? gt("{title} · Chat", { title: artifact.title })
+        : gt("Canvas assistant"),
     };
     for (const tab of extraTabs) {
       map[tab.id] = tab.title;
     }
     return map;
-  }, [artifact, extraTabs]);
+  }, [artifact, extraTabs, gt]);
 
   const primaryPipPane = useMemo(
     () => (primaryThreadId ? makeSidechatDockPane(PRIMARY_PANE_ID, primaryThreadId) : null),
@@ -1297,10 +1313,10 @@ export function SpaceCanvasChatDockHost(props: {
   const shouldAcceptRightDockWidth = useCallback(() => true, []);
   const rightDockAddAction = useMemo(
     () => ({
-      label: "新建临时对话",
+      label: gt("New temporary chat"),
       onClick: () => openSideChatTab(),
     }),
-    [openSideChatTab],
+    [openSideChatTab, gt],
   );
   const handleSelectRightDockPane = useCallback((paneId: string) => {
     const key = artifactKeyRef.current;
@@ -1340,11 +1356,14 @@ export function SpaceCanvasChatDockHost(props: {
           data-space-dock-selection-bar
           className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-ui-xs text-muted-foreground"
         >
-          <span className="min-w-0 truncate">上下文：{selectionSummary}</span>
+          <span className="min-w-0 truncate">
+            <T>Context:</T>
+            {selectionSummary}
+          </span>
           <IconButton
             size="icon-xs"
             variant="ghost"
-            label="清除上下文选区"
+            label={gt("Clear context selection")}
             onClick={() => setSelection(null)}
           >
             <XIcon className="size-3.5" />
@@ -1357,7 +1376,9 @@ export function SpaceCanvasChatDockHost(props: {
           data-space-dock-recovery-banner
           className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-destructive/10 px-3 py-2 text-ui-xs text-foreground"
         >
-          <span className="min-w-0 truncate">请求未确认 · {failureRecovery.message}</span>
+          <span className="min-w-0 truncate">
+            <T>Request not confirmed ·</T> {failureRecovery.message}
+          </span>
           <div className="flex shrink-0 items-center gap-1.5">
             {failureRecovery.retryRequest ? (
               <Button
@@ -1366,18 +1387,22 @@ export function SpaceCanvasChatDockHost(props: {
                 onClick={() => void ask(failureRecovery.retryRequest)}
               >
                 <RotateCcwIcon className="size-3.5" aria-hidden />
-                <span>重试</span>
+                <span>
+                  <T>Retry</T>
+                </span>
               </Button>
             ) : null}
             {failureRecovery.threadId ? (
               <Button size="xs" variant="ghost" onClick={handleOpenFullscreenThread}>
-                <span>查看对话</span>
+                <span>
+                  <T>View chat</T>
+                </span>
               </Button>
             ) : null}
             <IconButton
               size="icon-xs"
               variant="ghost"
-              label="关闭提示"
+              label={gt("Dismiss tip")}
               onClick={() => setFailureRecovery(null)}
             >
               <XIcon className="size-3.5" />
@@ -1414,7 +1439,7 @@ export function SpaceCanvasChatDockHost(props: {
             size="xs"
             variant="ghost"
             className="max-w-[220px] gap-1.5 px-2 font-medium text-foreground"
-            aria-label="切换画布关联对话"
+            aria-label={gt("Switch canvas chat")}
           />
         }
       >
@@ -1428,7 +1453,9 @@ export function SpaceCanvasChatDockHost(props: {
         <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </MenuTrigger>
       <ComposerPickerMenuPopup align="start" side="bottom" className="w-64 min-w-64">
-        <div className="px-2 py-1 text-ui-xs font-medium text-muted-foreground">关联此画布</div>
+        <div className="px-2 py-1 text-ui-xs font-medium text-muted-foreground">
+          <T>Link to this canvas</T>
+        </div>
         {primaryThreadId ? (
           <MenuItem
             onClick={() =>
@@ -1437,17 +1464,21 @@ export function SpaceCanvasChatDockHost(props: {
             }
           >
             <CheckIcon className="size-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{artifact.title} · 主对话</span>
+            <span className="min-w-0 flex-1 truncate">
+              {artifact.title} <T>· Main chat</T>
+            </span>
           </MenuItem>
         ) : null}
         <MenuItem onClick={() => void handleCreateFreshBoundThread()}>
           <PlusIcon className="size-3.5 shrink-0" aria-hidden />
-          <span>新建关联对话</span>
+          <span>
+            <T>New linked chat</T>
+          </span>
         </MenuItem>
         {recentThreads.length > 0 ? (
           <>
             <div className="mt-1 border-t border-border px-2 pt-1.5 pb-1 text-ui-xs font-medium text-muted-foreground">
-              近期
+              <T>Recent</T>
             </div>
             {recentThreads.map((entry) => (
               <MenuItem
@@ -1519,8 +1550,8 @@ export function SpaceCanvasChatDockHost(props: {
                 <IconButton
                   size="icon-xs"
                   variant="ghost"
-                  label="停止当前生成"
-                  tooltip="停止当前生成"
+                  label={gt("Stop generating")}
+                  tooltip={gt("Stop generating")}
                   onClick={() => void threads.releasePageAssistant(primaryThreadId)}
                 >
                   <StopFilledIcon className="size-3.5 text-destructive" />
@@ -1529,8 +1560,8 @@ export function SpaceCanvasChatDockHost(props: {
               <IconButton
                 size="icon-xs"
                 variant="ghost"
-                label="展开悬浮窗"
-                tooltip="展开悬浮窗"
+                label={gt("Expand floating window")}
+                tooltip={gt("Expand floating window")}
                 onClick={() => setState("pip")}
               >
                 <Maximize2 className="size-3.5" />
@@ -1538,8 +1569,8 @@ export function SpaceCanvasChatDockHost(props: {
               <IconButton
                 size="icon-xs"
                 variant="ghost"
-                label="停靠到右侧分栏"
-                tooltip="停靠到右侧分栏"
+                label={gt("Dock to right panel")}
+                tooltip={gt("Dock to right panel")}
                 onClick={() => setState("docked")}
               >
                 <LayoutRightIcon className="size-3.5" />
@@ -1559,7 +1590,7 @@ export function SpaceCanvasChatDockHost(props: {
                   <IconButton
                     size="icon-sm"
                     variant="outline"
-                    label="展开 Moss 对话"
+                    label={gt("Expand Moss chat")}
                     data-space-dock-expand-bubble
                     className="size-10 rounded-full border-[color:var(--color-border)] bg-popover text-foreground shadow-xl hover:bg-[var(--color-background-elevated-secondary)]"
                     onClick={() => {
@@ -1598,7 +1629,7 @@ export function SpaceCanvasChatDockHost(props: {
                     <IconButton
                       size="icon-xs"
                       variant="chrome"
-                      label="收起为气泡"
+                      label={gt("Collapse to bubble")}
                       data-space-dock-minimize
                       onClick={() => setLauncherMode("minimized")}
                     >
@@ -1612,7 +1643,7 @@ export function SpaceCanvasChatDockHost(props: {
                       onClick={() => setState("pip")}
                     >
                       <span className="truncate">
-                        {primaryThreadId ? artifact.title : "新聊天"}
+                        {primaryThreadId ? artifact.title : gt("New chat")}
                       </span>
                       {timerBadge ? (
                         <Badge
@@ -1629,7 +1660,7 @@ export function SpaceCanvasChatDockHost(props: {
                     <IconButton
                       size="icon-xs"
                       variant="chrome"
-                      label="展开对话窗口"
+                      label={gt("Expand chat window")}
                       onClick={() => setState("pip")}
                     >
                       <Maximize2 className="size-3.5" />
@@ -1637,7 +1668,7 @@ export function SpaceCanvasChatDockHost(props: {
                     <IconButton
                       size="icon-xs"
                       variant="chrome"
-                      label="停靠到右侧分栏"
+                      label={gt("Dock to right panel")}
                       onClick={() => setState("docked")}
                     >
                       <LayoutRightIcon className="size-3.5" />
@@ -1649,11 +1680,14 @@ export function SpaceCanvasChatDockHost(props: {
                     data-space-dock-compact-selection
                     className="flex items-center justify-between gap-2 border-b border-[color:var(--app-surface-divider)] bg-[color-mix(in_srgb,var(--foreground)_3.5%,transparent)] px-3 py-1 text-ui-xs text-muted-foreground dark:bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)]"
                   >
-                    <span className="min-w-0 truncate">已附带：{selectionSummary}</span>
+                    <span className="min-w-0 truncate">
+                      <T>Attached:</T>
+                      {selectionSummary}
+                    </span>
                     <IconButton
                       size="icon-xs"
                       variant="ghost"
-                      label="清除上下文选区"
+                      label={gt("Clear context selection")}
                       onClick={() => setSelection(null)}
                     >
                       <XIcon className="size-3" />
@@ -1664,7 +1698,7 @@ export function SpaceCanvasChatDockHost(props: {
                   <IconButton
                     size="icon-xs"
                     variant="ghost"
-                    label="新建对话"
+                    label={gt("New Chat")}
                     className="h-7 w-7 shrink-0 rounded-full"
                     onClick={() => {
                       setState("pip");
@@ -1692,8 +1726,8 @@ export function SpaceCanvasChatDockHost(props: {
                       }
                     }}
                     rows={1}
-                    placeholder="随心输入"
-                    aria-label="随心输入"
+                    placeholder={gt("Type anything")}
+                    aria-label={gt("Type anything")}
                     data-space-dock-compact-input
                     style={{ fontFamily: "var(--font-ui-family)" }}
                     className="max-h-24 min-h-7 min-w-0 flex-1 resize-none bg-transparent py-1 text-ui text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
@@ -1709,7 +1743,7 @@ export function SpaceCanvasChatDockHost(props: {
                     <IconButton
                       size="icon-xs"
                       variant="default"
-                      label="发送给 Moss"
+                      label={gt("Send to Moss")}
                       className="size-7 shrink-0 rounded-full"
                       disabled={!compactDraft.trim() || askSubmitting}
                       data-space-dock-compact-send
@@ -1736,7 +1770,7 @@ export function SpaceCanvasChatDockHost(props: {
           {/* State 2: Floating PiP (`560x640` default, 8-edge resize, header drag + right snap zone) */}
           {artifact && dockState === "pip" ? (
             <aside
-              aria-label="Moss 画布助手浮窗"
+              aria-label={gt("Moss canvas assistant window")}
               data-space-canvas-dock="pip"
               style={{
                 left: `${pipRect.left}px`,
@@ -1796,7 +1830,7 @@ export function SpaceCanvasChatDockHost(props: {
                     <IconButton
                       size="icon-xs"
                       variant="chrome"
-                      label="新建对话"
+                      label={gt("New Chat")}
                       onClick={() => void handleCreateFreshBoundThread()}
                     >
                       <RotateCcwIcon className="size-3.5" />
@@ -1805,34 +1839,40 @@ export function SpaceCanvasChatDockHost(props: {
                   <IconButton
                     size="icon-xs"
                     variant="chrome"
-                    label="停靠到右侧分栏"
-                    tooltip="停靠到右侧分栏"
+                    label={gt("Dock to right panel")}
+                    tooltip={gt("Dock to right panel")}
                     onClick={() => setState("docked")}
                   >
                     <LayoutRightIcon className="size-3.5" />
                   </IconButton>
                   <Menu modal={false}>
                     <MenuTrigger
-                      render={<Button size="icon-xs" variant="chrome" aria-label="更多操作" />}
+                      render={
+                        <Button size="icon-xs" variant="chrome" aria-label={gt("More actions")} />
+                      }
                     >
                       <MoreHorizontalIcon className="size-3.5" />
                     </MenuTrigger>
                     <ComposerPickerMenuPopup align="end" side="bottom" className="w-48 min-w-48">
                       <MenuItem disabled={!activeTabThreadId} onClick={handleOpenFullscreenThread}>
                         <ExternalLinkIcon className="size-3.5 shrink-0" aria-hidden />
-                        <span>在完整视图中打开</span>
+                        <span>
+                          <T>Open in full view</T>
+                        </span>
                       </MenuItem>
                       <MenuItem onClick={() => openSideChatTab()}>
                         <PlusIcon className="size-3.5 shrink-0" aria-hidden />
-                        <span>右侧新建临时对话</span>
+                        <span>
+                          <T>New temporary chat on the right</T>
+                        </span>
                       </MenuItem>
                     </ComposerPickerMenuPopup>
                   </Menu>
                   <IconButton
                     size="icon-xs"
                     variant="chrome"
-                    label={floatingLauncher !== "none" ? "收起对话" : "关闭"}
-                    tooltip={floatingLauncher === "none" ? "关闭" : undefined}
+                    label={floatingLauncher !== "none" ? gt("Collapse chat") : gt("Close")}
+                    tooltip={floatingLauncher === "none" ? gt("Close") : undefined}
                     data-space-dock-close
                     onClick={() => {
                       if (floatingLauncher !== "none") setLauncherMode("minimized");
@@ -1895,8 +1935,8 @@ export function SpaceCanvasChatDockHost(props: {
                   <IconButton
                     size="icon-xs"
                     variant="chrome"
-                    label="在完整视图中打开"
-                    tooltip="在完整视图中打开"
+                    label={gt("Open in full view")}
+                    tooltip={gt("Open in full view")}
                     tooltipSide="bottom"
                     onClick={handleOpenFullscreenThread}
                   >
@@ -1906,8 +1946,8 @@ export function SpaceCanvasChatDockHost(props: {
                 <IconButton
                   size="icon-xs"
                   variant="chrome"
-                  label="切换为悬浮小窗"
-                  tooltip="切换为悬浮小窗"
+                  label={gt("Switch to floating window")}
+                  tooltip={gt("Switch to floating window")}
                   tooltipSide="bottom"
                   onClick={() => setState("pip")}
                 >
@@ -1946,9 +1986,14 @@ export function SpaceCanvasChatDockHost(props: {
       >
         <DialogPopup className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>关闭临时对话标签页？</DialogTitle>
+            <DialogTitle>
+              <T>Close temporary chat tab?</T>
+            </DialogTitle>
             <DialogDescription>
-              「{closeConfirmState?.title}」仍会保留在对话历史中，可随时从对话列表中恢复。
+              <T>
+                “<Var>{closeConfirmState?.title ?? ""}</Var>” stays in your chat history, and you
+                can restore it from the chat list anytime.
+              </T>
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -1957,12 +2002,14 @@ export function SpaceCanvasChatDockHost(props: {
                 checked={closeConfirmDontAsk}
                 onCheckedChange={(checked) => setCloseConfirmDontAsk(Boolean(checked))}
               />
-              <span>不再询问</span>
+              <span>
+                <T>Don’t ask again</T>
+              </span>
             </label>
           </DialogPanel>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setCloseConfirmState(null)}>
-              取消
+              <T>Cancel</T>
             </Button>
             <Button
               variant="default"
@@ -1976,7 +2023,7 @@ export function SpaceCanvasChatDockHost(props: {
                 if (paneId) removeTemporaryTab(paneId);
               }}
             >
-              关闭标签页
+              <T>Close tab</T>
             </Button>
           </DialogFooter>
         </DialogPopup>

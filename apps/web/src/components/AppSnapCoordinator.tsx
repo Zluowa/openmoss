@@ -57,6 +57,7 @@ import { useStore } from "../store";
 import { useTerminalStateStore } from "../terminalStateStore";
 import { AppSnapFlightOverlay } from "./AppSnapFlightOverlay";
 import { toastManager } from "./ui/toast";
+import { useGT } from "gt-react";
 
 const MAX_REMEMBERED_CAPTURE_IDS = 100;
 
@@ -196,6 +197,8 @@ async function hydratePersistedAppSnaps(
 }
 
 export function AppSnapCoordinator() {
+  const gt = useGT();
+
   const navigate = useNavigate();
   const { settings, updateSettings } = useAppSettings();
   const { handleNewChat } = useHandleNewChat();
@@ -416,18 +419,24 @@ export function AppSnapCoordinator() {
         toastManager.add({
           type: persistenceResult === "unverified" ? "warning" : "success",
           title:
-            persistenceResult === "unverified" ? "AppSnap added with a warning" : "AppSnap added",
+            persistenceResult === "unverified"
+              ? gt("AppSnap added with a warning")
+              : gt("AppSnap added"),
           description:
             persistenceResult === "unverified"
-              ? "The capture is attached, but Moss could not verify its draft metadata. If it is missing after a reload, Moss will attach it again."
+              ? gt(
+                  "The capture is attached, but Moss could not verify its draft metadata. If it is missing after a reload, Moss will attach it again.",
+                )
               : capture.sourceAppName
-                ? `Captured ${capture.sourceAppName} and added it to the composer.`
-                : "The frontmost window was added to the composer.",
+                ? gt("Captured {sourceAppName} and added it to the composer.", {
+                    sourceAppName: capture.sourceAppName,
+                  })
+                : gt("The frontmost window was added to the composer."),
           data: { allowCrossThreadVisibility: true },
         });
       return persistenceResult;
     },
-    [activateExistingTarget, handleNewChat, openChatThreadPage],
+    [activateExistingTarget, handleNewChat, openChatThreadPage, gt],
   );
   // Keep the native subscription stable while navigation callbacks change.
   // Pending captures can then never cross a cleanup/re-subscribe dedupe gap.
@@ -466,8 +475,8 @@ export function AppSnapCoordinator() {
             if (!cancelled)
               toastManager.add({
                 type: "error",
-                title: "AppSnap could not capture the app",
-                description: error instanceof Error ? error.message : "Capture failed.",
+                title: gt("AppSnap could not capture the app"),
+                description: error instanceof Error ? error.message : gt("Capture failed."),
               });
           })
           .finally(() => {
@@ -476,10 +485,11 @@ export function AppSnapCoordinator() {
       }, 3_000);
       toastManager.add({
         type: "info",
-        title: "Switch to the app to share",
-        description:
+        title: gt("Switch to the app to share"),
+        description: gt(
           "A window from the active app will be captured in 3 seconds and attached to this task. Nothing is sent automatically.",
-        actionProps: { children: "Cancel", onClick: cancel },
+        ),
+        actionProps: { children: gt("Cancel"), onClick: cancel },
         data: { allowCrossThreadVisibility: true },
       });
     };
@@ -488,7 +498,7 @@ export function AppSnapCoordinator() {
       window.removeEventListener(REQUEST_CURRENT_APP_SNAP_EVENT, onRequest);
       cancelActive?.();
     };
-  }, []);
+  }, [gt]);
 
   useEffect(() => {
     const bridge = window.desktopBridge?.appSnap;
@@ -535,10 +545,10 @@ export function AppSnapCoordinator() {
           } catch (error) {
             toastManager.add({
               type: "error",
-              title: "AppSnap could not be added",
-              description: error instanceof Error ? error.message : "AppSnap capture failed.",
+              title: gt("AppSnap could not be added"),
+              description: error instanceof Error ? error.message : gt("AppSnap capture failed."),
               actionProps: {
-                children: "Retry",
+                children: gt("Retry"),
                 onClick: () => {
                   captureIdsRef.current.delete(capture.id);
                   enqueueCapture(capture);
@@ -568,12 +578,12 @@ export function AppSnapCoordinator() {
     const unsubscribeError = bridge.onError((error) => {
       toastManager.add({
         type: "error",
-        title: "AppSnap failed",
+        title: gt("AppSnap failed"),
         description: error.message,
         ...(error.code === "helper-stopped"
           ? {
               actionProps: {
-                children: "Restart",
+                children: gt("Restart"),
                 onClick: () => {
                   void bridge
                     .setEnabled(enableAppSnapRef.current)
@@ -600,7 +610,7 @@ export function AppSnapCoordinator() {
       unsubscribeCaptured();
       unsubscribeError();
     };
-  }, []);
+  }, [gt]);
 
   return <AppSnapFlightOverlay />;
 }

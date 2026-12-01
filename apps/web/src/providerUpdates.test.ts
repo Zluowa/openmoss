@@ -21,7 +21,6 @@ import {
   shouldPromptProviderUpdate,
   withProviderUpdateTimeout,
 } from "./providerUpdates";
-import { translateZhCnPresentationText } from "./localization/zhCN";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -44,17 +43,6 @@ it("shows the installed program's version when latest is unavailable, disabled o
   expect(installedProgramStatus("pi", unchecked, [row])).toBe(unchecked);
   const unavailable = installedVersionLabel(row, true)!;
   expect(unavailable).toBe("Installed v0.166.0 · Latest version unavailable");
-  expect(translateZhCnPresentationText(unavailable)).toBe("已安装 v0.166.0；暂时无法查询最新版本");
-  expect(translateZhCnPresentationText(installedVersionLabel(row, false)!)).toBe(
-    "已安装 v0.166.0；已关闭更新检查",
-  );
-  const unsupported = {
-    ...row,
-    versionAdvisory: { ...row.versionAdvisory!, latestVersionKnowable: false },
-  };
-  expect(translateZhCnPresentationText(installedVersionLabel(unsupported, true)!)).toBe(
-    "已安装 v0.166.0；不支持查询最新版本",
-  );
 });
 
 it("summarizes checked tools separately from unavailable, unsupported, hidden and disabled version checks", () => {
@@ -82,7 +70,6 @@ it("summarizes checked tools separately from unavailable, unsupported, hidden an
     });
   expect(summarize([current])).toBe("No provider updates detected");
   expect(summarize([current, unknown])).toBe("Latest version unavailable for some tools");
-  expect(translateZhCnPresentationText(summarize([unknown]))).toBe("部分工具暂时无法查询最新版本");
   expect(summarize([current, unknown], ["codex"])).toBe("No provider updates detected");
   expect(
     summarize([

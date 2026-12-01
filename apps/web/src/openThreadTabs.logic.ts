@@ -14,6 +14,8 @@ import { resolveSubagentPresentationForThread } from "./lib/subagentPresentation
 import { resolveTabAfterClose } from "./lib/tabStrip";
 import { isMossManagedSourceInstanceId } from "./components/chat/providerAccountSources";
 import type { SidebarThreadSummary, Thread } from "./types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface OpenThreadTab {
   threadId: ThreadId;
@@ -322,11 +324,11 @@ export function replaceLastTabWithFreshChat(
       const threadId = await openFreshChat();
       return threadId
         ? { ok: true, leavesRoute: true }
-        : { ok: false, error: "Unable to prepare a new chat." };
+        : { ok: false, error: m(msg("Unable to prepare a new chat.")) };
     } catch (error) {
       return {
         ok: false,
-        error: error instanceof Error ? error.message : "Unable to prepare a new chat.",
+        error: error instanceof Error ? error.message : m(msg("Unable to prepare a new chat.")),
       };
     }
   };

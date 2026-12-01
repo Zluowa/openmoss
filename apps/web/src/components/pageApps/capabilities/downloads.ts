@@ -8,6 +8,8 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const UNSAFE_NAME = /[\u0000-\u001f<>:"/\\|?*]/gu;
 const ALLOWED_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/iu;
@@ -56,17 +58,17 @@ export const downloadsShellPlugin: PageAppShellPlugin = {
   name: "downloads",
   consent: "per-use",
   modes: ["full", "embed", "guest"],
-  label: "保存文件",
-  purpose: "让这个应用页把文件交给你保存，每次都会先问你。",
+  label: m(msg("Save file")),
+  purpose: m(msg("Lets this app page hand you files to save. You’ll be asked every time.")),
   rateLimit: { burst: 3, perMinute: 10 },
   call: async (ctx, method, args) => {
     if (method !== "save")
       throw new PageAppCapabilityError("invalid_argument", `downloads has no "${method}".`);
     const { name, blob } = parseDownloadArgs(args);
     const ok = await ctx.confirm({
-      title: "保存文件？",
-      body: `「${ctx.title}」想让你保存一个文件。`,
-      confirmLabel: "保存",
+      title: m(msg("Save file?")),
+      body: m(msg("“{title}” wants you to save a file.", { title: ctx.title })),
+      confirmLabel: m(msg("Save")),
       details: [name, formatBytes(blob.size)],
     });
     if (!ok) return { saved: false, filename: name };

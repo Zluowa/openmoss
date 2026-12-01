@@ -25,13 +25,15 @@ import {
   type GalleryFilter,
   type TagCount,
 } from "./galleryModel";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const FILTERS: ReadonlyArray<{ id: GalleryFilter; label: string }> = [
-  { id: "all", label: "全部" },
-  { id: "image", label: "图片" },
-  { id: "note", label: "文档" },
-  { id: "other", label: "其他" },
-  { id: "folder", label: "文件夹" },
+  { id: "all", label: m(msg("All")) },
+  { id: "image", label: m(msg("Images")) },
+  { id: "note", label: m(msg("Documents")) },
+  { id: "other", label: m(msg("Other")) },
+  { id: "folder", label: m(msg("Folders")) },
 ];
 const CHIP_LIMIT = 8;
 const RESULT_LIMIT = 60;
@@ -64,7 +66,9 @@ export function GallerySearchDialog(
           viewportClassName="items-start pt-12"
           data-gallery-search
         >
-          <DialogTitle className="sr-only">搜索资料空间</DialogTitle>
+          <DialogTitle className="sr-only">
+            <T>Search Space</T>
+          </DialogTitle>
           <SearchBody
             {...props}
             initialTags={props.initialTags ?? []}
@@ -77,6 +81,8 @@ export function GallerySearchDialog(
 }
 
 function SearchBody(props: ResultActions & { initialTags: readonly string[]; onDone: () => void }) {
+  const gt = useGT();
+
   const gallery = useGallery();
   const saveCollection = useGalleryLocalStore((state) => state.saveCollection);
   const [query, setQuery] = useState("");
@@ -113,7 +119,7 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
     : tags.length
       ? result.relatedTags
       : allTags;
-  const chipLabel = query.trim() ? "标签" : tags.length ? "相关标签" : "标签";
+  const chipLabel = query.trim() ? gt("Tags") : tags.length ? gt("Related tags") : gt("Tags");
   const shown = filterSearchResult(result, filter);
   type Entry =
     | { readonly type: "folder"; readonly folder: (typeof shown.folders)[number] }
@@ -161,7 +167,7 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={`移除标签 ${tag}`}
+              aria-label={gt("Remove tag {tag}", { tag })}
               onClick={() => setTags((current) => current.filter((entry) => entry !== tag))}
             >
               <XIcon />
@@ -172,8 +178,10 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
           ref={inputRef}
           autoFocus
           value={query}
-          aria-label="搜索资料空间"
-          placeholder={tags.length ? "在这些标签里搜索" : "搜索文档、图片或标签"}
+          aria-label={gt("Search Space")}
+          placeholder={
+            tags.length ? gt("Search within these tags") : gt("Search documents, images, or tags")
+          }
           className="min-w-0 flex-1 bg-transparent text-ui-lg outline-none placeholder:text-muted-foreground"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -208,7 +216,7 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
               size="chip"
               variant="outline"
               className="rounded-full"
-              aria-label={`标签 ${entry.tag}，${entry.count} 项`}
+              aria-label={gt("Tag {tag}, {count} items", { tag: entry.tag, count: entry.count })}
               data-gallery-tag-chip={entry.tag}
               onClick={() => chooseTag(entry.tag)}
             >
@@ -220,7 +228,11 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
         </div>
         {/* The type filter is for narrowing a result, so it shows once there is one. */}
         {query.trim() || tags.length ? (
-          <div role="radiogroup" aria-label="类型" className="flex shrink-0 items-center gap-0.5">
+          <div
+            role="radiogroup"
+            aria-label={gt("Type")}
+            className="flex shrink-0 items-center gap-0.5"
+          >
             {FILTERS.filter((entry) => entry.id === "all" || result.counts[entry.id] > 0).map(
               (entry) => (
                 <Button
@@ -251,7 +263,7 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
               onClick={() => setNaming(tags.map((tag) => `#${tag}`).join(" "))}
             >
               <LayersIcon />
-              保存为合集…
+              <T>Save as collection…</T>
             </Button>
           ) : (
             <form
@@ -265,7 +277,7 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
               <LayersIcon aria-hidden className="size-4 text-muted-foreground" />
               <input
                 autoFocus
-                aria-label="合集名称"
+                aria-label={gt("Collection name")}
                 value={naming}
                 className="h-control-sm min-w-0 flex-1 rounded-control border border-border bg-transparent px-2 text-ui outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 onChange={(event) => setNaming(event.target.value)}
@@ -281,10 +293,10 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
                 }}
               />
               <Button size="sm" type="submit">
-                保存
+                <T>Save</T>
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setNaming(null)}>
-                取消
+                <T>Cancel</T>
               </Button>
             </form>
           )}
@@ -294,7 +306,9 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
           {entries.length === 0 ? (
             <p role="status" className="py-16 text-center text-ui text-muted-foreground">
-              没有找到与「{query.trim()}」匹配的内容
+              <T>
+                Nothing matches “<Var>{query.trim()}</Var>”
+              </T>
             </p>
           ) : (
             <SpaceMasonryGrid>

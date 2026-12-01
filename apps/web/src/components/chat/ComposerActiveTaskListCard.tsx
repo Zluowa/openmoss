@@ -10,6 +10,7 @@ import { LiveStatusSpinner } from "../ui/spinner";
 import { ActiveTaskListCard } from "./ActiveTaskListCard";
 import { ComposerCapsulePopover } from "./ComposerCapsule";
 import { COMPOSER_STACKED_PANEL_ICON_CLASS_NAME } from "./composerStackedPanelStyles";
+import { useGT } from "gt-react";
 
 interface ComposerActiveTaskListCardProps {
   activeTaskList: ActiveTaskListState;
@@ -22,6 +23,8 @@ export function ComposerActiveTaskListCard({
   backgroundTaskCount,
   onOpenSidebar,
 }: ComposerActiveTaskListCardProps) {
+  const gt = useGT();
+
   const totalCount = activeTaskList.tasks.length;
   const completedCount = activeTaskList.tasks.filter((task) => task.status === "completed").length;
   const hasInProgressTask = activeTaskList.tasks.some((task) => task.status === "inProgress");
@@ -39,7 +42,10 @@ export function ComposerActiveTaskListCard({
           {completedCount}/{totalCount} tasks
         </span>
       }
-      title={`${completedCount} out of ${totalCount} tasks completed`}
+      title={gt("{completedCount} out of {totalCount} tasks completed", {
+        completedCount,
+        totalCount,
+      })}
       testId="active-task-list-capsule"
       popupTestId="active-task-list-card"
     >

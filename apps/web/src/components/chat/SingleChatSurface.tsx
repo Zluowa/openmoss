@@ -165,6 +165,7 @@ import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import type { EditorLeaveGuard } from "../EditorWorkspaceView";
 import type { DiffEditBaseRev, DiffFileEditRequest } from "~/lib/diffEditBaseRev";
+import { useGT, T } from "gt-react";
 
 const PullRequestDockPane = lazy(() => import("../pullRequest/PullRequestDockPane"));
 const EMPTY_KEYBINDINGS: ResolvedKeybindingsConfig = [];
@@ -220,7 +221,11 @@ function shouldAcceptDockWidth({
 
 function RightDockPanePlaceholder(props: { kind: RightDockPaneKind }) {
   const { label } = getRightDockPaneMeta(props.kind);
-  return <PanelStateMessage>{label} panel is coming soon.</PanelStateMessage>;
+  return (
+    <PanelStateMessage>
+      {label} <T>panel is coming soon.</T>
+    </PanelStateMessage>
+  );
 }
 
 export function SingleChatSurface(props: {
@@ -229,6 +234,8 @@ export function SingleChatSurface(props: {
   search: DiffRouteSearch;
   projectId: ProjectId | null;
 }) {
+  const gt = useGT();
+
   const { format, t, locale } = useTranslation();
   const navigate = useNavigate();
   const createSplitView = useSplitViewStore((store) => store.createFromThread);
@@ -1087,8 +1094,9 @@ export function SingleChatSurface(props: {
     void openEditorProject(projectId).catch((error: unknown) => {
       toastManager.add({
         type: "error",
-        title: "Unable to open project",
-        description: error instanceof Error ? error.message : "The project could not be opened.",
+        title: gt("Unable to open project"),
+        description:
+          error instanceof Error ? error.message : gt("The project could not be opened."),
       });
     });
   };
@@ -1119,8 +1127,8 @@ export function SingleChatSurface(props: {
       if (!createSidechat) {
         toastManager.add({
           type: "warning",
-          title: "Side chat is unavailable",
-          description: "Open a server-backed main thread before starting a Side chat.",
+          title: gt("Side chat is unavailable"),
+          description: gt("Open a server-backed main thread before starting a Side chat."),
         });
         return;
       }
@@ -1128,9 +1136,11 @@ export function SingleChatSurface(props: {
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Could not start Side chat",
+        title: gt("Could not start Side chat"),
         description:
-          error instanceof Error ? error.message : "An error occurred while creating Side chat.",
+          error instanceof Error
+            ? error.message
+            : gt("An error occurred while creating Side chat."),
       });
     }
   };
@@ -1163,7 +1173,13 @@ export function SingleChatSurface(props: {
     switch (pane.kind) {
       case "browser":
         return (
-          <Suspense fallback={<PanelStateMessage>Loading browser...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading browser...</T>
+              </PanelStateMessage>
+            }
+          >
             <LazyBrowserPanel
               mode="sidebar"
               chrome="dock"
@@ -1184,7 +1200,13 @@ export function SingleChatSurface(props: {
         );
       case "device":
         return (
-          <Suspense fallback={<PanelStateMessage>Loading simulator...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading simulator...</T>
+              </PanelStateMessage>
+            }
+          >
             <LazyDevicePanel
               mode="sidebar"
               threadId={props.threadId}
@@ -1196,7 +1218,13 @@ export function SingleChatSurface(props: {
         );
       case "pullRequest":
         return (
-          <Suspense fallback={<PanelStateMessage>Loading pull request...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading pull request...</T>
+              </PanelStateMessage>
+            }
+          >
             <PullRequestDockPane
               pane={pane}
               pollingEnabled={context.isVisible}
@@ -1232,7 +1260,11 @@ export function SingleChatSurface(props: {
         );
       case "terminal":
         if (context.runtimeMode === "preview") {
-          return <PanelStateMessage>Terminal is sleeping. Restoring shortly.</PanelStateMessage>;
+          return (
+            <PanelStateMessage>
+              <T>Terminal is sleeping. Restoring shortly.</T>
+            </PanelStateMessage>
+          );
         }
         // Kept mounted across tab switches; visibility toggles the xterm runtime
         // instead of detaching/reattaching it (avoids the open-lag + fit flicker).
@@ -1240,7 +1272,13 @@ export function SingleChatSurface(props: {
         // mounted (offcanvas is CSS-only), so without this the off-screen terminal
         // would keep WebGL + resize observers alive for nothing.
         return (
-          <Suspense fallback={<PanelStateMessage>Loading terminal...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading terminal...</T>
+              </PanelStateMessage>
+            }
+          >
             <DockTerminalPane
               paneId={pane.id}
               hostThreadId={props.threadId}
@@ -1252,7 +1290,13 @@ export function SingleChatSurface(props: {
         );
       case "git":
         return (
-          <Suspense fallback={<PanelStateMessage>Loading Git...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading Git...</T>
+              </PanelStateMessage>
+            }
+          >
             <GitPanel
               hostThreadId={props.threadId}
               projectId={props.projectId}
@@ -1262,7 +1306,13 @@ export function SingleChatSurface(props: {
         );
       case "explorer":
         return (
-          <Suspense fallback={<PanelStateMessage>Loading explorer...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading explorer...</T>
+              </PanelStateMessage>
+            }
+          >
             <DockExplorerPane
               threadId={props.threadId}
               workspaceRoot={workspaceRoot}
@@ -1275,7 +1325,13 @@ export function SingleChatSurface(props: {
         );
       case "file":
         return (
-          <Suspense fallback={<PanelStateMessage>Loading file...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading file...</T>
+              </PanelStateMessage>
+            }
+          >
             <DockFilePane
               workspaceRoot={workspaceRoot}
               filePath={pane.filePath}
@@ -1582,7 +1638,7 @@ export function SingleChatSurface(props: {
                 onOpenHtmlDocument={handleOpenHtmlDocument}
                 onSplitSurface={handleSplitSurface}
                 viewModeAction={{
-                  label: "Editor view",
+                  label: gt("Editor view"),
                   active: false,
                   onClick: handleOpenEditorView,
                 }}
@@ -1655,8 +1711,8 @@ export function SingleChatSurface(props: {
                 .catch((error: unknown) => {
                   toastManager.add({
                     type: "error",
-                    title: "Unable to close terminal",
-                    description: error instanceof Error ? error.message : "Please try again.",
+                    title: gt("Unable to close terminal"),
+                    description: error instanceof Error ? error.message : gt("Please try again."),
                   });
                 });
               return;

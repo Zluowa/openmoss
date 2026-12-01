@@ -9,6 +9,7 @@ import { type ButtonHTMLAttributes, type ReactNode, useState } from "react";
 import { ChevronRightIcon, FileIcon } from "~/lib/icons";
 import { formatPastedTextCountLabel, pastedTextTitle } from "~/lib/composerPastedText";
 import { AttachmentCard } from "./AttachmentCard";
+import { useGT, T } from "gt-react";
 
 interface PastedTextCardMetrics {
   lineCount: number;
@@ -42,6 +43,8 @@ function PastedTextCardShell({
   onRemove?: () => void;
   className?: string;
 }) {
+  const gt = useGT();
+
   return (
     <AttachmentCard
       size="sm"
@@ -50,7 +53,9 @@ function PastedTextCardShell({
       title={pastedTextTitle(text)}
       subtitle={action}
       onRemove={onRemove}
-      removeLabel={`Remove pasted text (${formatPastedTextCountLabel(metrics)})`}
+      removeLabel={gt("Remove pasted text ({pastedTextCountLabel})", {
+        pastedTextCountLabel: formatPastedTextCountLabel(metrics),
+      })}
     />
   );
 }
@@ -80,7 +85,7 @@ export function ComposerPastedTextCard({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onShowInTextField}
         >
-          Show in text field
+          <T>Show in text field</T>
           <ChevronRightIcon className="size-2.5" />
         </PastedTextCardAction>
       }
@@ -96,6 +101,8 @@ interface UserMessagePastedTextCardProps {
 // Transcript echo: the same card, but the action expands the full pasted content
 // in place (read-only) instead of editing.
 export function UserMessagePastedTextCard({ text, metrics }: UserMessagePastedTextCardProps) {
+  const gt = useGT();
+
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -108,7 +115,7 @@ export function UserMessagePastedTextCard({ text, metrics }: UserMessagePastedTe
             aria-expanded={expanded}
             onClick={() => setExpanded((value) => !value)}
           >
-            {expanded ? "Hide text" : "Show text"}
+            {expanded ? gt("Hide text") : gt("Show text")}
             <span className="opacity-65">· {formatPastedTextCountLabel(metrics)}</span>
           </PastedTextCardAction>
         }

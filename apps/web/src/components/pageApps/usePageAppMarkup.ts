@@ -28,6 +28,7 @@ import { prepareComposerImageAttachmentsFromFiles } from "~/lib/composerSend";
 
 import type { PageAppBroker, PageAppPickedElement } from "./broker";
 import { loadPageAppThumbnailRenderer } from "./pageAppThumbnailCapture";
+import { useGT } from "gt-react";
 
 interface PageStill {
   readonly bytes: Uint8Array;
@@ -176,6 +177,8 @@ async function captureIframeStill(options: {
 }
 
 export function usePageAppMarkup(input: UsePageAppMarkupInput): PageAppMarkupController {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   const [tool, setToolState] = useState<MarkupTool>("select");
   const [history, setHistory] = useState<MarkupHistory>(EMPTY_MARKUP_HISTORY);
@@ -344,7 +347,9 @@ export function usePageAppMarkup(input: UsePageAppMarkupInput): PageAppMarkupCon
           else setError(null);
         } else {
           inputRef.current.onFallbackRoute?.({
-            quote: `已批注应用截图 (${marks.length} 处标注)`,
+            quote: gt("Annotated app screenshot ({count, plural, one {# mark} other {# marks}})", {
+              count: marks.length,
+            }),
             label: inputRef.current.appTitle,
           });
         }
@@ -353,12 +358,14 @@ export function usePageAppMarkup(input: UsePageAppMarkupInput): PageAppMarkupCon
         setToolState("select");
         inputRef.current.brokerRef.current?.setPickMode(true, readPickTheme());
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "标注截图发送失败。");
+        setError(
+          cause instanceof Error ? cause.message : gt("Failed to send annotated screenshot."),
+        );
       } finally {
         setAdding(false);
       }
     })();
-  }, [adding, dropStill, history.marks, still]);
+  }, [adding, dropStill, history.marks, still, gt]);
 
   const handleElementPicked = useCallback((element: PageAppPickedElement) => {
     const current = inputRef.current;

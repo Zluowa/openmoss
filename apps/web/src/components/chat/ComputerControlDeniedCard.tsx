@@ -5,6 +5,7 @@
 // Layer: Chat transcript UI
 
 import { ComputerActionCard } from "./ComputerActionCard";
+import { useGT } from "gt-react";
 
 export function ComputerControlDeniedCard({
   computerControlEnabled,
@@ -19,19 +20,21 @@ export function ComputerControlDeniedCard({
   readonly metaFontSizePx?: number;
   readonly onEnable?: () => void;
 }) {
+  const gt = useGT();
+
   const enabled = computerControlEnabled === true;
   return (
     <ComputerActionCard
       tone={enabled ? "success" : "warning"}
-      title={enabled ? "Computer control is on for this chat" : "Computer control is off"}
+      title={enabled ? gt("Computer control is on for this chat") : gt("Computer control is off")}
       textFontSizePx={textFontSizePx}
       metaFontSizePx={metaFontSizePx}
-      action={onEnable && !enabled ? { label: "Enable", onClick: onEnable } : undefined}
+      action={onEnable && !enabled ? { label: gt("Enable"), onClick: onEnable } : undefined}
     >
       <p>
         {enabled
-          ? "Queued desktop turns stay cancelled — send a fresh message to continue."
-          : "Turn it on in Settings to let the agent use the desktop."}
+          ? gt("Queued desktop turns stay cancelled — send a fresh message to continue.")
+          : gt("Turn it on in Settings to let the agent use the desktop.")}
       </p>
     </ComputerActionCard>
   );

@@ -17,6 +17,7 @@ import {
   type TableSort,
 } from "./inlineVisualBlocks.logic";
 import { InlineVisualSurface } from "./InlineVisualSurface";
+import { useGT } from "gt-react";
 
 type TableBlock = Extract<InlineVisualBlock, { type: "table" }>;
 type ColumnFormat = TableBlock["columns"][number]["format"];
@@ -30,6 +31,8 @@ export function InlineVisualTable({
   readonly block: TableBlock;
   readonly stateKey: string;
 }) {
+  const gt = useGT();
+
   const [sort, setSort] = useInlineVisualState<TableSort>(`${stateKey}:sort`, null);
   const [expanded, setExpanded] = useInlineVisualState(`${stateKey}:expanded`, false);
   const rows = sortTableRows(block.rows, sort);
@@ -129,7 +132,9 @@ export function InlineVisualTable({
             onClick={() => setExpanded((value) => !value)}
             className="rounded text-chat-sm text-muted-foreground hover:text-foreground"
           >
-            {expanded ? "Show fewer rows" : `Show all ${rows.length} rows`}
+            {expanded
+              ? gt("Show fewer rows")
+              : gt("Show all {rowsCount} rows", { rowsCount: rows.length })}
           </button>
         </div>
       ) : null}

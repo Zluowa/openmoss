@@ -16,6 +16,8 @@ import type {
 import { designSystemCss } from "@moss/shared/spaceItems/designSystems";
 
 import { bundledFontFaces, bundledFontOrigins } from "./designFontFaces";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type DesignFrameMode = "edit" | "play" | "export";
 
@@ -84,7 +86,10 @@ export function tweakAttributes(board: DesignBoard): string {
     .join("");
 }
 
-const PLAY_BRIDGE = `<script>(function(){document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href')||'';if(h.indexOf('board:')===0){e.preventDefault();parent.postMessage({type:'${DESIGN_NAV_MESSAGE}',board:h.slice(6)},'*');}else if(/^https?:/i.test(h)){e.preventDefault();parent.postMessage({type:'${DESIGN_NAV_MESSAGE}',url:h},'*');}},true);document.addEventListener('submit',function(e){e.preventDefault();},true);var sent=0;function report(m){if(sent++<5)parent.postMessage({type:'${DESIGN_ERROR_MESSAGE}',message:String(m).slice(0,400)},'*');}window.addEventListener('error',function(e){report(e.message||'脚本出错');});window.addEventListener('unhandledrejection',function(e){report(e.reason&&e.reason.message||e.reason||'脚本出错');});})();</script>`;
+function playBridge(): string {
+  const fallback = JSON.stringify(m(msg("Script error"))).replace(/</gu, "\\u003c");
+  return `<script>(function(){document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href')||'';if(h.indexOf('board:')===0){e.preventDefault();parent.postMessage({type:'${DESIGN_NAV_MESSAGE}',board:h.slice(6)},'*');}else if(/^https?:/i.test(h)){e.preventDefault();parent.postMessage({type:'${DESIGN_NAV_MESSAGE}',url:h},'*');}},true);document.addEventListener('submit',function(e){e.preventDefault();},true);var sent=0;function report(m){if(sent++<5)parent.postMessage({type:'${DESIGN_ERROR_MESSAGE}',message:String(m).slice(0,400)},'*');}window.addEventListener('error',function(e){report(e.message||${fallback});});window.addEventListener('unhandledrejection',function(e){report(e.reason&&e.reason.message||e.reason||${fallback});});})();</script>`;
+}
 
 /** The whole document a frame shows for this artboard. */
 export function boardSrcdoc(
@@ -102,7 +107,7 @@ export function boardSrcdoc(
   )}"><style data-moss-design="base">${bundledFontFaces()}${system}${tweakCss(board)}${base}</style></head><body>${sanitizeFragment(
     boardFragment(board.html),
     mode,
-  )}${mode === "play" ? PLAY_BRIDGE : ""}</body></html>`;
+  )}${mode === "play" ? playBridge() : ""}</body></html>`;
 }
 
 // ─── Element paths ──────────────────────────────────────────────────────────────────────
@@ -145,43 +150,43 @@ export function isSelectable(element: Element): boolean {
 }
 
 const TAG_NAMES: Record<string, string> = {
-  H1: "标题 1",
-  H2: "标题 2",
-  H3: "标题 3",
-  H4: "标题 4",
-  H5: "标题 5",
-  H6: "标题 6",
-  P: "段落",
-  SPAN: "文字",
-  STRONG: "粗体",
-  EM: "斜体",
-  A: "链接",
-  BUTTON: "按钮",
-  IMG: "图片",
-  VIDEO: "视频",
-  SVG: "图形",
-  svg: "图形",
-  UL: "列表",
-  OL: "编号列表",
-  LI: "列表项",
-  INPUT: "输入框",
-  TEXTAREA: "文本框",
-  SELECT: "下拉选择",
-  LABEL: "标签",
-  FORM: "表单",
-  TABLE: "表格",
-  TR: "表格行",
-  TD: "单元格",
-  TH: "表头",
-  NAV: "导航",
-  HEADER: "页头",
-  FOOTER: "页脚",
-  MAIN: "主体",
-  SECTION: "区块",
-  ARTICLE: "文章",
-  ASIDE: "侧栏",
-  FIGURE: "插图",
-  HR: "分隔线",
+  H1: msg("Heading 1"),
+  H2: msg("Heading 2"),
+  H3: msg("Heading 3"),
+  H4: msg("Heading 4"),
+  H5: msg("Heading 5"),
+  H6: msg("Heading 6"),
+  P: msg("Paragraph"),
+  SPAN: msg("Text"),
+  STRONG: msg("Bold"),
+  EM: msg("Italic"),
+  A: msg("Link"),
+  BUTTON: msg("Button"),
+  IMG: msg("Image"),
+  VIDEO: msg("Video"),
+  SVG: msg("Graphic"),
+  svg: msg("Graphic"),
+  UL: msg("List"),
+  OL: msg("Numbered list"),
+  LI: msg("List item"),
+  INPUT: msg("Input"),
+  TEXTAREA: msg("Text area"),
+  SELECT: msg("Dropdown"),
+  LABEL: msg("Label"),
+  FORM: msg("Form"),
+  TABLE: msg("Table"),
+  TR: msg("Table row"),
+  TD: msg("Cell"),
+  TH: msg("Table header"),
+  NAV: msg("Navigation"),
+  HEADER: msg("Header"),
+  FOOTER: msg("Footer"),
+  MAIN: msg("Main"),
+  SECTION: msg("Section"),
+  ARTICLE: msg("Article"),
+  ASIDE: msg("Sidebar"),
+  FIGURE: msg("Figure"),
+  HR: msg("Divider"),
 };
 
 export type DesignLayerKind = "text" | "image" | "shape" | "frame" | "other";
@@ -204,7 +209,8 @@ export function layerKind(element: Element): DesignLayerKind {
 export function layerLabel(element: Element): string {
   const named = element.getAttribute("data-name") ?? element.getAttribute("aria-label");
   if (named) return named.slice(0, 60);
-  if (element.tagName === "IMG") return (element.getAttribute("alt") || "图片").slice(0, 60);
+  if (element.tagName === "IMG")
+    return (element.getAttribute("alt") || m(msg("Image"))).slice(0, 60);
   const kind = layerKind(element);
   const words = (element.textContent ?? "").replace(/\s+/gu, " ").trim();
   if (kind === "text" && words) return words.slice(0, 60);
@@ -213,10 +219,12 @@ export function layerLabel(element: Element): string {
     return element.ownerDocument.defaultView
       ?.getComputedStyle(element)
       .flexDirection.startsWith("column")
-      ? "纵向排列"
-      : "横向排列";
-  if (kind === "frame" && display.includes("grid")) return "网格";
-  return TAG_NAMES[element.tagName] ?? (kind === "shape" ? "形状" : "容器");
+      ? m(msg("Vertical layout"))
+      : m(msg("Horizontal layout"));
+  if (kind === "frame" && display.includes("grid")) return m(msg("Grid"));
+  const tag = TAG_NAMES[element.tagName];
+  if (tag) return m(tag);
+  return kind === "shape" ? m(msg("Shapes")) : m(msg("Container"));
 }
 
 export interface DesignLayerNode {

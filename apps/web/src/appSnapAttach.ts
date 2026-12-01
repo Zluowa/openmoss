@@ -7,6 +7,8 @@ import type { DesktopAppSnapCapture, ThreadId } from "@moss/contracts";
 
 import { insertAppSnapCaptureIntoDraft } from "~/appSnapIntake";
 import { toastManager } from "~/components/ui/toast";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export async function attachAppSnapCapture(
   threadId: ThreadId,
@@ -23,7 +25,10 @@ export async function attachAppSnapCapture(
 
   toastManager.add({
     type: persistenceResult === "unverified" ? "warning" : "success",
-    title: persistenceResult === "unverified" ? "AppSnap added with a warning" : "AppSnap added",
+    title:
+      persistenceResult === "unverified"
+        ? m(msg("AppSnap added with a warning"))
+        : m(msg("AppSnap added")),
     description: persistenceResult === "unverified" ? unverifiedDescription : successDescription,
     data: { allowCrossThreadVisibility: true },
   });

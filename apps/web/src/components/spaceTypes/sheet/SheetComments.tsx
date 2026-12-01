@@ -33,6 +33,7 @@ import {
   sheetCommentLabel,
   type SheetCommentCell,
 } from "./sheetComments.logic";
+import { useGT, T } from "gt-react";
 
 /** What is open: a new comment on a cell, or one thread. */
 export type SheetCommentOpen =
@@ -60,14 +61,16 @@ export function SheetCommentsLayer(props: {
   /** Starts Moss's turn for a comment; resolves to the conversation that answers. */
   readonly ask: ((body: string, cell: SheetCommentCell) => Promise<string | null>) | null;
 }) {
+  const gt = useGT();
+
   const { pageKey, comments, open, onOpenChange, onCommentingChange } = props;
   const identity = useCurrentAccountIdentity();
   const me: PageCommentAuthor = useMemo(
     () =>
       identity.kind === "authenticated" || identity.kind === "saved"
         ? { name: identity.label, initials: identity.initials }
-        : { name: "我", initials: pageCommentInitials("我") },
-    [identity],
+        : { name: gt("Me"), initials: pageCommentInitials(gt("Me")) },
+    [identity, gt],
   );
   const threads = useMemo(() => openSheetComments(comments), [comments]);
   const onSheet = useMemo(
@@ -114,9 +117,11 @@ export function SheetCommentsLayer(props: {
     <div className="pointer-events-none absolute inset-0 z-20" data-sheet-comments>
       {props.commenting ? (
         <div className="pointer-events-auto absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-card border border-border bg-popover py-1 pr-1 pl-3 text-ui-sm text-muted-foreground shadow-md">
-          <span data-sheet-comment-hint>点按一个单元格来评论。按 Esc 退出。</span>
+          <span data-sheet-comment-hint>
+            <T>Click a cell to comment. Press Esc to exit.</T>
+          </span>
           <Button size="xs" variant="ghost" onClick={() => onCommentingChange(false)}>
-            退出
+            <T>Exit</T>
           </Button>
         </div>
       ) : null}
@@ -201,7 +206,7 @@ export function SheetCommentsLayer(props: {
             if (sendToAgent && ask === null)
               toastManager.add({
                 type: "info",
-                title: "评论已保存；这个资料空间还没有可用的 Moss 智能体",
+                title: gt("Comment saved. This Space has no Moss agent available yet."),
               });
             onOpenChange(null);
           }}

@@ -3,6 +3,8 @@ import { EventId, TurnId, OrchestrationThreadActivity } from "@moss/contracts";
 import { normalizeSubagentToolData } from "@moss/shared/subagentTool";
 import { Schema } from "effect";
 import { deriveWorkLogEntries } from "../../workLog";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const PARITY9_TURN_ID = TurnId.makeUnsafe("parity9-turn");
 export const PARITY9_STARTED_AT = "2026-09-05T12:00:00.000Z";
@@ -54,14 +56,14 @@ export function parity9SubagentActivity(
             nickname: "Cedar",
             agentType: "reviewer",
             prompt,
-            input: { description: "Cedar", prompt, subagent_type: "reviewer" },
+            input: { description: m(msg("Cedar")), prompt, subagent_type: "reviewer" },
             agentsStates: { [childId]: { status: state } },
           })
         : normalizeSubagentToolData(provider, {
             toolCallId: callId,
             tool: "task",
             toolName: "task",
-            input: { description: "Cedar", prompt, subagent_type: "reviewer" },
+            input: { description: m(msg("Cedar")), prompt, subagent_type: "reviewer" },
             state: {
               status:
                 status === "inProgress" ? "running" : status === "failed" ? "error" : "completed",

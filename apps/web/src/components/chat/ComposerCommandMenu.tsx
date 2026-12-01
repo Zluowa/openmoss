@@ -41,6 +41,8 @@ import {
   type ComposerMenuPanelKeyHint,
 } from "./ComposerMenuPanel";
 import { groupCommandItems } from "./composerCommandGroups";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function humanizeProviderCommandName(command: string): string {
   return command
@@ -55,31 +57,31 @@ function commandMenuTitle(
 ): string {
   switch (item.command) {
     case "clear":
-      return "Clear";
+      return m(msg("Clear"));
     case "compact":
-      return "Compact Context";
+      return m(msg("Compact Context"));
     case "model":
-      return "Model";
+      return m(msg("Model"));
     case "fast":
-      return "Fast Mode";
+      return m(msg("Fast Mode"));
     case "plan":
-      return "Plan Mode";
+      return m(msg("Plan Mode"));
     case "debug":
-      return "Debug Mode";
+      return m(msg("Debug Mode"));
     case "default":
-      return "Default Mode";
+      return m(msg("Default Mode"));
     case "review":
-      return "Code Review";
+      return m(msg("Code Review"));
     case "fork":
-      return "Fork";
+      return m(msg("Fork"));
     case "side":
-      return "Sidechat";
+      return m(msg("Sidechat"));
     case "status":
-      return "Status";
+      return m(msg("Status"));
     case "subagents":
-      return "Subagents";
+      return m(msg("Subagents"));
     case "feedback":
-      return "Feedback Moss";
+      return m(msg("Feedback Moss"));
     default:
       return humanizeProviderCommandName(item.command);
   }
@@ -91,11 +93,11 @@ function commandMenuTrailingMeta(item: ComposerCommandItem): string | null {
   }
 
   if (item.type === "plugin") {
-    return "Plugin";
+    return m(msg("Plugin"));
   }
 
   if (item.type === "connector") {
-    return "Connector";
+    return m(msg("Connector"));
   }
 
   if (item.type === "thread") {
@@ -103,7 +105,7 @@ function commandMenuTrailingMeta(item: ComposerCommandItem): string | null {
   }
 
   if (item.type === "local-root") {
-    return "Local";
+    return m(msg("Local"));
   }
 
   if (item.type === "skill") {
@@ -111,7 +113,7 @@ function commandMenuTrailingMeta(item: ComposerCommandItem): string | null {
   }
 
   if (item.type === "model") {
-    return "Model";
+    return m(msg("Model"));
   }
 
   if (item.type === "slash-command" || item.type === "provider-native-command") {
@@ -265,11 +267,11 @@ export type ComposerCommandItem =
 function composerCommandMenuEnterLabel(triggerKind: ComposerTriggerKind | null): string {
   switch (triggerKind) {
     case "slash-command":
-      return "Run";
+      return m(msg("Run"));
     case "slash-model":
-      return "Select";
+      return m(msg("Select"));
     default:
-      return "Insert";
+      return m(msg("Insert"));
   }
 }
 
@@ -280,12 +282,12 @@ export function composerCommandMenuKeyHints(input: {
 }): ComposerMenuPanelKeyHint[] {
   const hints: ComposerMenuPanelKeyHint[] = input.hasItems
     ? [
-        { keys: ["↑", "↓"], label: "Navigate" },
+        { keys: ["↑", "↓"], label: m(msg("Navigate")) },
         { keys: ["↵"], label: composerCommandMenuEnterLabel(input.triggerKind) },
       ]
     : [];
   if (input.escapeClosesMenu) {
-    hints.push({ keys: ["esc"], label: "Close" });
+    hints.push({ keys: ["esc"], label: m(msg("Close")) });
   }
   return hints;
 }
@@ -322,6 +324,8 @@ export function ComposerCommandMenu(props: {
   onHighlightedItemChange: (itemId: string | null) => void;
   onSelect: (item: ComposerCommandItem) => void;
 }) {
+  const gt = useGT();
+
   const keyHints = composerCommandMenuKeyHints({
     triggerKind: props.triggerKind,
     hasItems: props.items.length > 0,
@@ -376,10 +380,10 @@ export function ComposerCommandMenu(props: {
                 "px-2 py-0 font-medium text-muted-foreground text-ui leading-snug",
               )}
             >
-              Files
+              <T>Files</T>
             </p>
             <p className="px-2 pt-0.5 text-ui-sm text-muted-foreground/55">
-              Type to search for files
+              <T>Type to search for files</T>
             </p>
           </div>
         ) : null
@@ -396,16 +400,16 @@ export function ComposerCommandMenu(props: {
           >
             {props.isLoading
               ? props.triggerKind === "mention"
-                ? "Searching mentions..."
+                ? gt("Searching mentions...")
                 : props.triggerKind === "skill"
-                  ? "Loading skills..."
-                  : "Loading commands..."
+                  ? gt("Loading skills...")
+                  : gt("Loading commands...")
               : (props.emptyStateText ??
                 (props.triggerKind === "mention"
-                  ? "No matching plugin, chat, or file."
+                  ? gt("No matching plugin, chat, or file.")
                   : props.triggerKind === "skill"
-                    ? "No matching skill."
-                    : "No matching command."))}
+                    ? gt("No matching skill.")
+                    : gt("No matching command.")))}
           </p>
         ) : null
       }

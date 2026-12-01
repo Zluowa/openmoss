@@ -4,6 +4,8 @@
 //          AUMID binding, and stale-install pruning with `.lnk` argument verification.
 // Layer: Desktop pageApps
 
+import { desktopText } from "../nativeMenuLocalization";
+import { PAGE_APP_TEXT } from "./pageAppText";
 import * as FS from "node:fs";
 import * as OS from "node:os";
 import * as Path from "node:path";
@@ -299,7 +301,7 @@ export function collectExistingProgramNames(directories: readonly string[]): Set
  * Sanitizes an app title into a safe OS shortcut name:
  * - Blocks Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1..9`, `LPT1..9`)
  * - Uses NFKD + Cyrillic/Greek/Leet homoglyph skeleton matching against protected brands and
- *   existing Start Menu/Desktop programs, plus mixed-script spoofing detection -> appends ` (应用页)`.
+ *   existing Start Menu/Desktop programs, plus mixed-script spoofing detection -> appends a localized ` (Page app)`.
  */
 export function sanitizePageAppInstallName(
   rawTitle: string,
@@ -313,9 +315,9 @@ export function sanitizePageAppInstallName(
     .slice(0, 64)
     .trim();
   const base = !cleanedRaw
-    ? "未命名应用"
+    ? desktopText(PAGE_APP_TEXT.untitledApp)
     : WINDOWS_RESERVED_DEVICE_NAME_RE.test(cleanedRaw)
-      ? `应用 ${cleanedRaw}`.slice(0, 64).trim()
+      ? desktopText(PAGE_APP_TEXT.reservedName, { name: cleanedRaw }).slice(0, 64).trim()
       : cleanedRaw;
   const ownLower = ownExistingName?.trim().toLowerCase() ?? null;
 
@@ -346,13 +348,17 @@ export function sanitizePageAppInstallName(
     return base;
   }
 
-  const disambiguated = `${base} (应用页)`.slice(0, 64).trim();
+  const disambiguated = desktopText(PAGE_APP_TEXT.disambiguated, { name: base })
+    .slice(0, 64)
+    .trim();
   if (!isDirectCollision(disambiguated)) {
     return disambiguated;
   }
 
   for (let index = 2; index <= 99; index += 1) {
-    const candidate = `${base} (应用页 ${index})`.slice(0, 64).trim();
+    const candidate = desktopText(PAGE_APP_TEXT.disambiguatedIndexed, { name: base, index })
+      .slice(0, 64)
+      .trim();
     if (!isDirectCollision(candidate)) {
       return candidate;
     }

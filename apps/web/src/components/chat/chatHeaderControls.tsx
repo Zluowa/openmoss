@@ -35,6 +35,7 @@ import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Toggle } from "../ui/toggle";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { useGT } from "gt-react";
 
 /**
  * Fixed height of the top chrome bar shared by the chat header, the diff panel
@@ -686,6 +687,8 @@ export function SurfacePanelToggle({
   ariaLabel: string;
   tooltip: ReactNode;
 }) {
+  const gt = useGT();
+
   return (
     <Tooltip>
       <TooltipTrigger
@@ -694,7 +697,9 @@ export function SurfacePanelToggle({
             className={SURFACE_PANEL_TOGGLE_CLASS_NAME}
             pressed={state.open}
             onPressedChange={state.onOpenChange}
-            aria-label={state.attention ? `${ariaLabel}, needs attention` : ariaLabel}
+            aria-label={
+              state.attention ? gt("{ariaLabel}, needs attention", { ariaLabel }) : ariaLabel
+            }
             variant="default"
             size="xs"
           >

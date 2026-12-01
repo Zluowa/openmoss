@@ -41,6 +41,7 @@ import { DEFAULT_INTERACTION_MODE, type SidebarThreadSummary } from "../../types
 import { useWorkspacePathsStore } from "../../workspacePathsStore";
 import { beginTaskDelegation, finishTaskDelegation } from "./taskDelegationState";
 import type { DelegateTarget } from "./useTaskDelegateTarget";
+import { useGT } from "gt-react";
 
 export function useTaskDelegation(options: {
   readonly todo: Todo;
@@ -56,6 +57,8 @@ export function useTaskDelegation(options: {
   /** The chosen existing chat; null starts a new chat in `target`. */
   readonly existingChat: SidebarThreadSummary | null;
 }) {
+  const gt = useGT();
+
   const {
     todo,
     onLinkChat,
@@ -94,23 +97,23 @@ export function useTaskDelegation(options: {
       // orphan live work. If nothing arrives, the task's menu can unlink it.
       toastManager.add({
         type: "warning",
-        title: "Couldn't confirm the agent started",
-        description: "The connection dropped while sending. Check the chat.",
+        title: gt("Couldn't confirm the agent started"),
+        description: gt("The connection dropped while sending. Check the chat."),
       });
       return true;
     }
     if (result.kind === "dispatched" && result.deferred) {
       toastManager.add({
         type: "info",
-        title: "Chat send in progress",
-        description: "Wait for the current send to finish, then delegate this task again.",
+        title: gt("Chat send in progress"),
+        description: gt("Wait for the current send to finish, then delegate this task again."),
       });
       return false;
     }
     if (result.kind === "dispatched") {
       toastManager.add({
         type: "success",
-        title: `Delegated to ${agentLabel}`,
+        title: gt("Delegated to {agentLabel}", { agentLabel }),
         description: todo.title,
       });
       return true;
@@ -118,15 +121,15 @@ export function useTaskDelegation(options: {
     if (result.kind === "open-thread") {
       toastManager.add({
         type: "info",
-        title: "Finish delegating in the chat",
+        title: gt("Finish delegating in the chat"),
       });
       void navigate({ to: "/$threadId", params: { threadId } });
       return true;
     }
     toastManager.add({
       type: "error",
-      title: "Couldn't start the agent",
-      description: result.kind === "error" ? result.message : "The server is not reachable.",
+      title: gt("Couldn't start the agent"),
+      description: result.kind === "error" ? result.message : gt("The server is not reachable."),
     });
     return false;
   };
@@ -149,9 +152,10 @@ export function useTaskDelegation(options: {
           // identify the winner, and must not dispatch twice or bypass its settle grace.
           toastManager.add({
             type: "warning",
-            title: "Couldn't confirm the task's chat link",
-            description:
+            title: gt("Couldn't confirm the task's chat link"),
+            description: gt(
               "No prompt was sent. Another window may have delegated this task. Check the chat before trying again.",
+            ),
           });
           return false;
         }
@@ -164,12 +168,14 @@ export function useTaskDelegation(options: {
               type: "warning",
               title:
                 input.threadId === null
-                  ? "Couldn't unlink the task"
-                  : "The task's chat link changed",
+                  ? gt("Couldn't unlink the task")
+                  : gt("The task's chat link changed"),
               description:
                 input.threadId === null
-                  ? "The task is still linked. Check its chat before using Unlink in the task menu."
-                  : "Delegation was not started. Check the task and try again.",
+                  ? gt(
+                      "The task is still linked. Check its chat before using Unlink in the task menu.",
+                    )
+                  : gt("Delegation was not started. Check the task and try again."),
             });
           }
           return linked;
@@ -202,8 +208,8 @@ export function useTaskDelegation(options: {
       if (!chatDraft || !composerDraftHasUnsentContent(chatDraft)) return true;
       toastManager.add({
         type: "error",
-        title: "That chat has an unsent message",
-        description: "Send or clear it first, then delegate again.",
+        title: gt("That chat has an unsent message"),
+        description: gt("Send or clear it first, then delegate again."),
       });
       return false;
     };
@@ -276,7 +282,7 @@ export function useTaskDelegation(options: {
             chatWorkspaceRoot: workspacePaths.chatWorkspaceRoot,
           });
     if (!projectId) {
-      toastManager.add({ type: "error", title: "Couldn't prepare a chat for that folder" });
+      toastManager.add({ type: "error", title: gt("Couldn't prepare a chat for that folder") });
       return false;
     }
     const scratch = useComposerDraftStore.getState().draftsByThreadId[scratchThreadId];
@@ -368,15 +374,17 @@ export function useTaskDelegation(options: {
       if (uncertainThreadRef.current !== null && isRequestOutcomeUnknown(error)) {
         toastManager.add({
           type: "warning",
-          title: "Couldn't confirm the task's chat link",
-          description: "The agent was not started. Check the chat or unlink the task to try again.",
+          title: gt("Couldn't confirm the task's chat link"),
+          description: gt(
+            "The agent was not started. Check the chat or unlink the task to try again.",
+          ),
         });
         return;
       }
       toastManager.add({
         type: "error",
-        title: "Couldn't delegate the task",
-        description: error instanceof Error ? error.message : "Unexpected error.",
+        title: gt("Couldn't delegate the task"),
+        description: error instanceof Error ? error.message : gt("Unexpected error."),
       });
     } finally {
       finishTaskDelegation(todo.id, uncertainThreadRef.current);

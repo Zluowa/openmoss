@@ -18,6 +18,7 @@ import { Button } from "../../ui/button";
 import { toastManager } from "../../ui/toast";
 import { ComposerPendingApprovalPanel } from "../ComposerPendingApprovalPanel";
 import { respondToThreadApproval } from "../respondToThreadApproval";
+import { useGT, T } from "gt-react";
 
 export function HubPendingApprovals({
   threadIds,
@@ -30,6 +31,8 @@ export function HubPendingApprovals({
   coordinatorThreadId?: ThreadId;
   onOpenThread: (threadId: ThreadId) => void;
 }) {
+  const gt = useGT();
+
   // Shell attention arrives even for workers never opened in this client. Only
   // retain pending workers, keeping idle Hub members out of the stream budget.
   const pendingThreadIds = useStore(
@@ -54,7 +57,10 @@ export function HubPendingApprovals({
   );
   if (pendingThreadIds.length === 0) return null;
   return (
-    <section aria-label="Thread approvals" className="mb-2 max-h-[45vh] space-y-3 overflow-y-auto">
+    <section
+      aria-label={gt("Thread approvals")}
+      className="mb-2 max-h-[45vh] space-y-3 overflow-y-auto"
+    >
       {pendingThreadIds.map((id) => (
         <HubThreadApprovals key={id} threadId={id} onOpenThread={onOpenThread} />
       ))}
@@ -87,7 +93,9 @@ function HubThreadApprovals({
         {thread.title}
       </Button>
       {approvals.length === 0 ? (
-        <p className="text-ui-sm text-muted-foreground">Loading approval…</p>
+        <p className="text-ui-sm text-muted-foreground">
+          <T>Loading approval…</T>
+        </p>
       ) : (
         approvals.map((approval) => (
           <HubApprovalCard
@@ -102,6 +110,8 @@ function HubThreadApprovals({
 }
 
 function HubApprovalCard({ thread, approval }: { thread: Thread; approval: PendingApproval }) {
+  const gt = useGT();
+
   const [responding, setResponding] = useState(false);
   return (
     <ComposerPendingApprovalPanel
@@ -124,8 +134,8 @@ function HubApprovalCard({ thread, approval }: { thread: Thread; approval: Pendi
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: "Couldn't send your answer",
-            description: error instanceof Error ? error.message : "Try again from the thread.",
+            title: gt("Couldn't send your answer"),
+            description: error instanceof Error ? error.message : gt("Try again from the thread."),
           });
           throw error;
         } finally {

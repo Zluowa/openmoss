@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: threadSummaryPanelModel.ts
 // Purpose: Derives stable rows for the Codex-style thread summary card.
 // Layer: Pure chat presentation model
@@ -208,7 +210,9 @@ export function collectThreadSummarySources(input: {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   for (const message of messages) {
     for (const attachment of message.attachments ?? []) {
-      const label = attachment.name?.trim() || (attachment.type === "image" ? "图片" : "对话选段");
+      const label =
+        attachment.name?.trim() ||
+        (attachment.type === "image" ? m(msg("Image")) : m(msg("Chat excerpt")));
       append(fileSources, {
         id: `attachment:${attachment.id}`,
         label,
@@ -248,7 +252,7 @@ export function collectThreadSummarySources(input: {
   }
 
   const webSources: ThreadSummarySource[] = hasWebSearch
-    ? [{ id: "web-search", label: "网页搜索", kind: "web" }]
+    ? [{ id: "web-search", label: m(msg("Web search")), kind: "web" }]
     : [];
   return [...fileSources, ...externalSources, ...toolSources, ...webSources];
 }
@@ -306,9 +310,9 @@ export function collectThreadSummarySubagents(
       const active = subagent.isActive !== false;
       byId.set(id, {
         id,
-        label: subagent.nickname ?? subagent.role ?? subagent.title ?? "Agent",
+        label: subagent.nickname ?? subagent.role ?? subagent.title ?? m(msg("Agent")),
         active,
-        statusLabel: subagent.statusLabel ?? (active ? "Working" : "Done"),
+        statusLabel: subagent.statusLabel ?? (active ? m(msg("Working")) : m(msg("Done"))),
       });
     }
   }
@@ -342,7 +346,7 @@ export function collectThreadSummaryProcesses(input: {
     .filter((terminalId) => running.has(terminalId))
     .map((terminalId) => ({
       id: terminalId,
-      label: input.terminalLabelsById[terminalId] || "Terminal",
+      label: input.terminalLabelsById[terminalId] || m(msg("Terminal")),
       active: true,
     }));
 }

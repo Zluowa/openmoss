@@ -39,22 +39,21 @@ import {
   type UnifiedProviderPresetCategory,
 } from "~/lib/unifiedProviderPresets";
 import { cn } from "~/lib/utils";
-import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
 import { SettingsSelectControl } from "../SettingControls";
 import { UNIFIED_PROTOCOL_LABEL, createUnifiedProviderId } from "./providerWorkbenchTypes";
+import { msg, useGT, useMessages } from "gt-react";
 
 type CategoryFilter = "all" | UnifiedProviderPresetCategory;
 
 const PRESET_CATEGORIES: ReadonlyArray<{
   readonly id: CategoryFilter;
-  readonly en: string;
-  readonly zh: string;
+  readonly label: string;
 }> = [
-  { id: "all", en: "All", zh: "全部" },
-  { id: "direct", en: "Direct", zh: "常用直连" },
-  { id: "relay", en: "Gateways", zh: "聚合中转" },
-  { id: "self-hosted", en: "Local & Custom", zh: "本地与自建" },
+  { id: "all", label: msg("All") },
+  { id: "direct", label: msg("Direct") },
+  { id: "relay", label: msg("Gateways") },
+  { id: "self-hosted", label: msg("Local & Custom") },
 ];
 
 const CATEGORY_PILL_EASE = [0.32, 0.72, 0, 1] as const;
@@ -65,8 +64,8 @@ export function AddUnifiedProviderDialog(props: {
   readonly existingProviders: ReadonlyArray<UnifiedModelProviderConfig>;
   readonly onSaved: (provider: UnifiedModelProviderConfig) => Promise<void> | void;
 }) {
-  const { locale } = useTranslation();
-  const isZh = locale === "zh-CN";
+  const gt = useGT();
+  const m = useMessages();
   const reducedMotion = useReducedMotion();
   const [step, setStep] = useState<"presets" | "configure">("presets");
   const [category, setCategory] = useState<CategoryFilter>("all");
@@ -107,7 +106,6 @@ export function AddUnifiedProviderDialog(props: {
       if (!query) return true;
       return (
         preset.name.toLowerCase().includes(query) ||
-        preset.nameZh.toLowerCase().includes(query) ||
         preset.baseUrl.toLowerCase().includes(query) ||
         preset.presetId.toLowerCase().includes(query)
       );
@@ -116,7 +114,7 @@ export function AddUnifiedProviderDialog(props: {
 
   const applyPreset = (preset: UnifiedProviderPreset) => {
     setPresetId(preset.presetId);
-    setName(isZh ? preset.nameZh : preset.name);
+    setName(preset.name);
     setIconId(preset.iconId);
     setProtocol(preset.protocol);
     setBaseUrl(preset.baseUrl);
@@ -163,8 +161,8 @@ export function AddUnifiedProviderDialog(props: {
     if (!saveFn) {
       toastManager.add({
         type: "error",
-        title: isZh ? "无法保存服务商" : "Unable to save provider",
-        description: isZh ? "桌面后端接口未连接。" : "Server RPC is unavailable.",
+        title: gt("Unable to save provider"),
+        description: gt("Server RPC is unavailable."),
       });
       return;
     }
@@ -190,7 +188,7 @@ export function AddUnifiedProviderDialog(props: {
     } catch {
       toastManager.add({
         type: "error",
-        title: isZh ? "保存服务商失败" : "Failed to save provider",
+        title: gt("Failed to save provider"),
       });
     } finally {
       setSaving(false);
@@ -201,13 +199,9 @@ export function AddUnifiedProviderDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-sans font-medium">
-            {isZh ? "添加模型服务商" : "Add model provider"}
-          </DialogTitle>
+          <DialogTitle className="font-sans font-medium">{gt("Add model provider")}</DialogTitle>
           <DialogDescription className="sr-only">
-            {isZh
-              ? "选择预设服务商或自定义端点，密钥将加密保存在系统钥匙串中。"
-              : "Choose a preset or custom endpoint. API keys are encrypted in the OS keychain."}
+            {gt("Choose a preset or custom endpoint. API keys are encrypted in the OS keychain.")}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -220,8 +214,8 @@ export function AddUnifiedProviderDialog(props: {
                       shape="capsule"
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
-                      placeholder={isZh ? "搜索服务商…" : "Search providers…"}
-                      aria-label={isZh ? "搜索模型服务商预设" : "Search provider presets"}
+                      placeholder={gt("Search providers…")}
+                      aria-label={gt("Search provider presets")}
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
@@ -254,7 +248,7 @@ export function AddUnifiedProviderDialog(props: {
                               className="pointer-events-none absolute inset-0 rounded-full bg-foreground/[0.06]"
                             />
                           ) : null}
-                          <span className="relative z-10">{isZh ? item.zh : item.en}</span>
+                          <span className="relative z-10">{m(item.label)}</span>
                         </Button>
                       );
                     })}
@@ -276,9 +270,7 @@ export function AddUnifiedProviderDialog(props: {
                         size="md"
                         className="transition-transform duration-150 group-hover:scale-110 motion-reduce:transition-none"
                       />
-                      <span className="min-w-0 flex-1 truncate text-ui">
-                        {isZh ? preset.nameZh : preset.name}
-                      </span>
+                      <span className="min-w-0 flex-1 truncate text-ui">{preset.name}</span>
                     </Button>
                   ))}
                 </div>
@@ -293,7 +285,7 @@ export function AddUnifiedProviderDialog(props: {
                           <Button
                             type="button"
                             variant="ghost"
-                            aria-label={isZh ? "更换图标" : "Change icon"}
+                            aria-label={gt("Change icon")}
                             onClick={() => setIconPickerOpen((open) => !open)}
                             className="group relative size-10 shrink-0 rounded-card p-0 transition-transform duration-150 hover:bg-transparent active:scale-95 motion-reduce:transition-none"
                           >
@@ -307,16 +299,14 @@ export function AddUnifiedProviderDialog(props: {
                           </Button>
                         }
                       />
-                      <TooltipPopup side="top">{isZh ? "更换图标" : "Change icon"}</TooltipPopup>
+                      <TooltipPopup side="top">{gt("Change icon")}</TooltipPopup>
                     </Tooltip>
                     <div>
                       <div className="text-ui-lg font-medium text-foreground">
                         {name || presetId}
                       </div>
                       <div className="text-ui-sm text-muted-foreground">
-                        {isZh
-                          ? UNIFIED_PROTOCOL_LABEL[protocol].zh
-                          : UNIFIED_PROTOCOL_LABEL[protocol].en}
+                        {m(UNIFIED_PROTOCOL_LABEL[protocol].label)}
                       </div>
                     </div>
                   </div>
@@ -329,7 +319,7 @@ export function AddUnifiedProviderDialog(props: {
                     onClick={() => setStep("presets")}
                   >
                     <ChevronLeftIcon className="size-3.5" />
-                    <span>{isZh ? "返回" : "Presets"}</span>
+                    <span>{gt("Presets")}</span>
                   </Button>
                 </div>
 
@@ -365,7 +355,7 @@ export function AddUnifiedProviderDialog(props: {
                       htmlFor="add-unified-name"
                       className={cn("mb-1 block", dialogFieldLabelClassName)}
                     >
-                      {isZh ? "服务商名称" : "Display name"}
+                      {gt("Display name")}
                     </label>
                     <Input
                       id="add-unified-name"
@@ -378,27 +368,21 @@ export function AddUnifiedProviderDialog(props: {
                   </div>
                   <div>
                     <span className={cn("mb-1 block", dialogFieldLabelClassName)}>
-                      {isZh ? "接口协议" : "API protocol"}
+                      {gt("API protocol")}
                     </span>
                     <SettingsSelectControl
                       value={protocol}
                       onValueChange={(value) => {
                         if (value) setProtocol(value as UnifiedModelProviderProtocol);
                       }}
-                      ariaLabel={isZh ? "接口协议" : "API protocol"}
+                      ariaLabel={gt("API protocol")}
                       triggerClassName="w-full"
-                      valueContent={
-                        <span>
-                          {isZh
-                            ? UNIFIED_PROTOCOL_LABEL[protocol].zh
-                            : UNIFIED_PROTOCOL_LABEL[protocol].en}
-                        </span>
-                      }
+                      valueContent={<span>{m(UNIFIED_PROTOCOL_LABEL[protocol].label)}</span>}
                     >
                       {(Object.keys(UNIFIED_PROTOCOL_LABEL) as UnifiedModelProviderProtocol[]).map(
                         (key) => (
                           <SelectItem hideIndicator key={key} value={key}>
-                            {isZh ? UNIFIED_PROTOCOL_LABEL[key].zh : UNIFIED_PROTOCOL_LABEL[key].en}
+                            {m(UNIFIED_PROTOCOL_LABEL[key].label)}
                           </SelectItem>
                         ),
                       )}
@@ -411,7 +395,7 @@ export function AddUnifiedProviderDialog(props: {
                     htmlFor="add-unified-url"
                     className={cn("mb-1 block", dialogFieldLabelClassName)}
                   >
-                    {isZh ? "服务地址" : "Endpoint URL"}
+                    {gt("Endpoint URL")}
                   </label>
                   <Input
                     id="add-unified-url"
@@ -427,24 +411,20 @@ export function AddUnifiedProviderDialog(props: {
                 <div>
                   <div className="mb-1 flex items-center gap-1.5">
                     <label htmlFor="add-unified-key" className={dialogFieldLabelClassName}>
-                      {isZh ? "API 密钥" : "API Key"}
+                      {gt("API Key")}
                     </label>
                     <Tooltip>
                       <TooltipTrigger
                         render={
                           <span
                             className="inline-flex cursor-help items-center text-muted-foreground/70 transition-colors hover:text-foreground"
-                            aria-label={
-                              isZh ? "已加密保存在系统钥匙串中" : "Encrypted in OS keychain"
-                            }
+                            aria-label={gt("Encrypted in OS keychain")}
                           >
                             <LockIcon className="size-3.5" />
                           </span>
                         }
                       />
-                      <TooltipPopup side="top">
-                        {isZh ? "已加密保存在系统钥匙串中" : "Encrypted in the OS keychain"}
-                      </TooltipPopup>
+                      <TooltipPopup side="top">{gt("Encrypted in the OS keychain")}</TooltipPopup>
                     </Tooltip>
                   </div>
                   <Input
@@ -455,18 +435,12 @@ export function AddUnifiedProviderDialog(props: {
                     autoComplete="new-password"
                     value={apiKey}
                     onChange={(event) => setApiKey(event.target.value)}
-                    placeholder={
-                      isZh
-                        ? "粘贴 API 密钥（本地服务可留空）"
-                        : "Paste API key (optional for local)"
-                    }
+                    placeholder={gt("Paste API key (optional for local)")}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <span className={cn("block", dialogFieldLabelClassName)}>
-                    {isZh ? "可用模型列表" : "Models"}
-                  </span>
+                  <span className={cn("block", dialogFieldLabelClassName)}>{gt("Models")}</span>
                   {models.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {models.map((model) => (
@@ -480,7 +454,7 @@ export function AddUnifiedProviderDialog(props: {
                             size="xs"
                             variant="ghost"
                             className="size-4 p-0 text-muted-foreground hover:text-foreground"
-                            aria-label={`Remove ${model}`}
+                            aria-label={gt("Remove {model}", { model })}
                             onClick={() =>
                               setModels((current) => current.filter((item) => item !== model))
                             }
@@ -504,12 +478,12 @@ export function AddUnifiedProviderDialog(props: {
                           addModelFromDraft();
                         }
                       }}
-                      placeholder={isZh ? "输入模型名称后按回车…" : "Add model id and press Enter"}
+                      placeholder={gt("Add model id and press Enter")}
                       className="flex-1"
                     />
                     <Button type="button" size="sm" variant="outline" onClick={addModelFromDraft}>
                       <PlusIcon className="size-3.5" />
-                      {isZh ? "添加" : "Add"}
+                      {gt("Add")}
                     </Button>
                   </div>
                 </div>
@@ -531,7 +505,7 @@ export function AddUnifiedProviderDialog(props: {
                     ) : (
                       <ZapIcon className="size-3.5" />
                     )}
-                    {isZh ? "测试连接" : "Test connection"}
+                    {gt("Test connection")}
                   </Button>
                   {testResult ? (
                     <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
@@ -542,12 +516,16 @@ export function AddUnifiedProviderDialog(props: {
                         )}
                       >
                         {testResult.ok
-                          ? isZh
-                            ? `可用 · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · 发现 ${testResult.discoveredModels.length} 个模型` : ""}`
-                            : `Connected · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · ${testResult.discoveredModels.length} models` : ""}`
-                          : isZh
-                            ? "连接失败，请检查地址和密钥"
-                            : "Couldn't connect. Check the address and key."}
+                          ? testResult.discoveredModels?.length
+                            ? gt(
+                                "Connected · {latency}ms · {count, plural, one {# model} other {# models}}",
+                                {
+                                  latency: testResult.latencyMs ?? 0,
+                                  count: testResult.discoveredModels.length,
+                                },
+                              )
+                            : gt("Connected · {latency}ms", { latency: testResult.latencyMs ?? 0 })
+                          : gt("Couldn't connect. Check the address and key.")}
                       </span>
                       {testResult.ok && (testResult.discoveredModels?.length ?? 0) > 0 ? (
                         <Button
@@ -563,7 +541,7 @@ export function AddUnifiedProviderDialog(props: {
                           }}
                         >
                           <PlusIcon className="size-3" />
-                          {isZh ? "导入模型" : "Import"}
+                          {gt("Import")}
                         </Button>
                       ) : null}
                     </div>
@@ -580,7 +558,7 @@ export function AddUnifiedProviderDialog(props: {
             shape="capsule"
             onClick={() => props.onOpenChange(false)}
           >
-            {isZh ? "取消" : "Cancel"}
+            {gt("Cancel")}
           </Button>
           {step === "configure" ? (
             <Button
@@ -591,7 +569,7 @@ export function AddUnifiedProviderDialog(props: {
               onClick={() => void handleSave()}
             >
               {saving ? <Spinner aria-label="" className="size-3.5" /> : null}
-              {isZh ? "保存" : "Save provider"}
+              {gt("Save provider")}
             </Button>
           ) : null}
         </DialogFooter>

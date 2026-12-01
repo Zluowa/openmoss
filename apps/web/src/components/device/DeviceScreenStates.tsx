@@ -7,6 +7,7 @@
 // screen rather than the app surface: fixed light-on-dark values, not theme
 // tokens, because a phone screen does not change with the app's theme.
 
+import { useGT } from "gt-react";
 import type { DeviceSetupStep } from "@moss/contracts";
 
 import { CheckIcon } from "~/lib/icons";
@@ -40,6 +41,7 @@ export function DeviceSetupScreen(props: {
   // The first unfinished step is the only actionable one; everything after it is
   // blocked on it, which is what the dimming communicates.
   const activeIndex = props.steps.findIndex((step) => !step.done);
+  const gt = useGT();
 
   return (
     <div className="flex h-full flex-col overflow-hidden px-[9%] pt-[16%] pb-[9%]">
@@ -53,7 +55,7 @@ export function DeviceSetupScreen(props: {
       </div>
 
       {props.steps.length > 0 ? (
-        <ol className="mt-5 space-y-3.5" aria-label="Setup steps">
+        <ol className="mt-5 space-y-3.5" aria-label={gt("Setup steps")}>
           {props.steps.map((step, index) => {
             const blocked = activeIndex !== -1 && index > activeIndex;
             return (

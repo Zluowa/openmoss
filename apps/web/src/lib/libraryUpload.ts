@@ -10,6 +10,9 @@
 import { LIBRARY_IMPORT_FILE_MAX_BYTES, LibraryImportResult } from "@moss/contracts";
 import { LIBRARY_IMPORT_ROUTE_PATH } from "@moss/shared/binaryTransfer";
 import { Schema } from "effect";
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
 
 import { resolveWsHttpUrl } from "./wsHttpUrl";
 
@@ -43,7 +46,15 @@ export async function uploadLibraryFiles(
         typeof (answer as { error?: unknown }).error === "string"
           ? (answer as { error: string }).error
           : null;
-      throw new Error(reason ?? `“${file.name}”没有放进资料库（${response.status}）。`);
+      throw new Error(
+        reason ??
+          m(
+            msg("“{name}” wasn't added to the Library ({status}).", {
+              name: file.name,
+              status: response.status,
+            }),
+          ),
+      );
     }
     const result = decodeResult(answer);
     items.push(...result.items);
@@ -62,7 +73,14 @@ export async function uploadPickedLibraryFiles(
 ): Promise<LibraryImportResult> {
   const tooLarge = picked.find((file) => file.size > LIBRARY_IMPORT_FILE_MAX_BYTES);
   if (tooLarge)
-    throw new Error(`“${tooLarge.name}”超过 ${LIBRARY_IMPORT_FILE_MAX_BYTES / 1024 / 1024} MB。`);
+    throw new Error(
+      m(
+        msg("“{name}” is larger than {size} MB.", {
+          name: tooLarge.name,
+          size: LIBRARY_IMPORT_FILE_MAX_BYTES / 1024 / 1024,
+        }),
+      ),
+    );
   return uploadLibraryFiles(
     picked.map((file) => ({
       name: file.name,

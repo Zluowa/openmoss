@@ -1,6 +1,6 @@
 // FILE: mossGuidePluginPresentation.ts
 // Purpose: Marketplace & detail presentation for the plug-and-play official
-//          "Moss 使用手册" (`moss-guide@moss-official`) and fallback entries
+//          Moss Guide (`moss-guide@moss-official`) and fallback entries
 //          for bundled official plugins (`moss-developer`, `moss-imagegen`,
 //          `moss-videogen`, `moss-canvas`) without requiring Codex or an external CLI.
 // Layer: Web model (pure)
@@ -26,10 +26,14 @@ import {
   MOSS_GUIDE_SKILLS,
   MOSS_OFFICIAL_MARKETPLACE_NAME,
   mossGuideSkillMarkdown,
+  type MossGuidePluginCopy,
 } from "@moss/shared/mossGuidePlugin";
 import { MOSS_MEDIA_PLUGINS } from "@moss/shared/mossMediaPlugins";
 
+import { msg } from "gt-react";
+
 import type { MossLocaleCode } from "../appSettings";
+import { m } from "~/i18n/catalog";
 import type { ProviderPluginDirectoryEntry } from "./pluginLibraryModel";
 
 export const MOSS_OFFICIAL_SKILL_URI_PREFIX = `moss-official-plugin://${MOSS_GUIDE_PLUGIN_NAME}/`;
@@ -64,12 +68,116 @@ export function isMossOfficialManagedPlugin(
   );
 }
 
+/** The official plugins' English copy from `@moss/shared`, listed so the catalogs carry it. */
+const OFFICIAL_PLUGIN_TEXT: ReadonlySet<string> = new Set([
+  msg("Moss Guide"),
+  msg("Helps every agent use Moss well and suggest the right plugins"),
+  msg(
+    "A non-intrusive, uninstallable official guide plugin. It helps any AI CLI inside Moss understand Moss's full capabilities and boundaries, prefer clear visuals and delightful interactive results over walls of text, and proactively search and recommend installable plugins with one-click OAuth/key setup.",
+  ),
+  msg("Moss capability & boundary map"),
+  msg("Visual-first & delight guidance"),
+  msg("Proactive plugin discovery & 1-click install cards"),
+  msg("Show me what you can do inside Moss with a few practical examples"),
+  msg("Find plugins I can connect for email and calendar workflows"),
+  msg("Create a visual summary of my priorities for this week"),
+  msg("Moss Developer"),
+  msg("Build Moss page apps and small tools from one sentence"),
+  msg(
+    "An official uninstallable Moss app-builder plugin combining product-grade UI craft, zero-friction one-sentence creation, and Moss's built-in runtime. Empower anyone—even with zero coding background—to ship runnable Page Apps and AI tools with zero external API keys by composing Moss UI Kit primitives & widgets (moss-ui-kit) and native capabilities (db, ai, media, voice, chat, mossbot, desktop, files, downloads), plus Personal Moss Developer API Keys when deploying outside the sandbox.",
+  ),
+  msg("One-sentence full-stack Moss Page Apps & AI mini-apps"),
+  msg(
+    "Zero-key native capabilities (db, ai, media, voice, chat, mossbot, desktop, files, downloads)",
+  ),
+  msg(
+    "Default-composed Moss UI Kit primitives & widgets (moss-ui-kit) + Developer API Key handbook",
+  ),
+  msg(
+    "Build a pure immersive reader Page App with chapter navigation, voice read-aloud, and zero external keys (keeping AI Q&A inside Moss's universal floating bubble & selection comment card)",
+  ),
+  msg(
+    "Build a smart meeting room Page App with live agenda notes, native voice transcription, and a Mossbot meeting bar",
+  ),
+  msg(
+    "Build a zero-key AI creative studio Page App using moss-ui-kit, Moss db, ai, media, and downloads",
+  ),
+  msg("Moss Capability Guide"),
+  msg("What Moss can do and how to use it well"),
+  msg("Proactive Plugin Discovery"),
+  msg("Suggests a plugin when a task needs another app"),
+  msg("Image Generation"),
+  msg("Create and edit images with every Moss image model"),
+  msg(
+    "Create and edit images on your Moss account. Uses GPT Image 2.5 unless you name another model; covers every image model in Moss Canvas, with each model's cost in Moss credits.",
+  ),
+  msg("Generate an illustration of a quiet seaside town at sunset"),
+  msg("Video Generation"),
+  msg("Create videos with every Moss video model"),
+  msg(
+    "Create videos on your Moss account. Uses Seedance 2.0 Fast unless you name another model; covers every video model in Moss Canvas, with each model's cost in Moss credits.",
+  ),
+  msg("Generate a short video of waves rolling onto a beach at dawn"),
+  msg("Moss Canvas"),
+  msg("Lay out and edit this conversation's images on a canvas"),
+  msg(
+    "Open Moss Canvas, the board where this conversation's generated images and videos are placed, to lay out, compare and edit them.",
+  ),
+  msg("Open Moss Canvas"),
+  msg(
+    "Create and edit images with GPT Image models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create and edit images with Seedream models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create and edit images with Nano Banana models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create and edit images with Grok Imagine models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create and edit images with Wan Image models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create videos with Seedance models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create videos with Wan models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create videos with HappyHorse models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create videos with Kling models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+  msg(
+    "Create videos with MiniMax models on your Moss account. Each model's cost in Moss credits is listed in the skill.",
+  ),
+]);
+
+/** Official copy in `locale`; text the list does not know yet stays in English. */
+function localizedText(text: string, locale: MossLocaleCode): string {
+  return OFFICIAL_PLUGIN_TEXT.has(text) ? m(text, { $locale: locale }) : text;
+}
+
+function localizedPluginCopy(copy: MossGuidePluginCopy, locale: MossLocaleCode) {
+  return {
+    ...copy,
+    displayName: localizedText(copy.displayName, locale),
+    shortDescription: localizedText(copy.shortDescription, locale),
+    longDescription: localizedText(copy.longDescription, locale),
+    capabilities: copy.capabilities.map((text) => localizedText(text, locale)),
+    defaultPrompt: copy.defaultPrompt.map((text) => localizedText(text, locale)),
+  };
+}
+
 function localizedCopy(locale: MossLocaleCode) {
-  return locale === "zh-CN" ? MOSS_GUIDE_PLUGIN_COPY.zhCN : MOSS_GUIDE_PLUGIN_COPY.en;
+  return localizedPluginCopy(MOSS_GUIDE_PLUGIN_COPY.en, locale);
 }
 
 function localizedDeveloperCopy(locale: MossLocaleCode) {
-  return locale === "zh-CN" ? MOSS_DEVELOPER_PLUGIN_COPY.zhCN : MOSS_DEVELOPER_PLUGIN_COPY.en;
+  return localizedPluginCopy(MOSS_DEVELOPER_PLUGIN_COPY.en, locale);
 }
 
 export function mossGuideOfficialSkillPath(skillName: string): string {
@@ -151,7 +259,6 @@ export function mossGuidePluginDetail(
 ): ProviderPluginDetail {
   const summary = mossGuidePluginDescriptor(installed, locale);
   const copy = localizedCopy(locale);
-  const isZh = locale === "zh-CN";
   return {
     marketplaceName: MOSS_OFFICIAL_MARKETPLACE_NAME,
     marketplacePath: null,
@@ -161,12 +268,12 @@ export function mossGuidePluginDetail(
     skills: MOSS_GUIDE_SKILLS.map((spec) => ({
       name: spec.name,
       path: mossGuideOfficialSkillPath(spec.name),
-      description: isZh ? spec.shortDescription.zhCN : spec.shortDescription.en,
+      description: localizedText(spec.shortDescription.en, locale),
       enabled: installed,
       scope: "moss",
       interface: {
-        displayName: isZh ? spec.displayName.zhCN : spec.displayName.en,
-        shortDescription: isZh ? spec.shortDescription.zhCN : spec.shortDescription.en,
+        displayName: localizedText(spec.displayName.en, locale),
+        shortDescription: localizedText(spec.shortDescription.en, locale),
         defaultPrompt: copy.defaultPrompt[0],
       },
     })),
@@ -258,7 +365,6 @@ export function mossDeveloperPluginDetail(
 ): ProviderPluginDetail {
   const summary = mossDeveloperPluginDescriptor(installed, locale);
   const copy = localizedDeveloperCopy(locale);
-  const isZh = locale === "zh-CN";
   return {
     marketplaceName: MOSS_BUNDLED_MARKETPLACE_NAME,
     marketplacePath: null,
@@ -268,12 +374,12 @@ export function mossDeveloperPluginDetail(
     skills: MOSS_DEVELOPER_SKILLS.map((spec) => ({
       name: spec.name,
       path: mossDeveloperOfficialSkillPath(spec.name),
-      description: isZh ? spec.shortDescription.zhCN : spec.shortDescription.en,
+      description: localizedText(spec.shortDescription.en, locale),
       enabled: installed,
       scope: "moss",
       interface: {
-        displayName: isZh ? spec.displayName.zhCN : spec.displayName.en,
-        shortDescription: isZh ? spec.shortDescription.zhCN : spec.shortDescription.en,
+        displayName: localizedText(spec.displayName.en, locale),
+        shortDescription: localizedText(spec.shortDescription.en, locale),
         defaultPrompt: copy.defaultPrompt[0],
       },
     })),
@@ -307,7 +413,6 @@ export function mossOfficialDefaultPluginFallbackEntries(
   existingIds: ReadonlySet<string>,
   options?: { readonly mossDeveloperInstalled?: boolean },
 ): ProviderPluginDirectoryEntry[] {
-  const isZh = locale === "zh-CN";
   const entries: ProviderPluginDirectoryEntry[] = [];
 
   if (!existingIds.has(MOSS_DEVELOPER_PLUGIN_ID)) {
@@ -320,7 +425,12 @@ export function mossOfficialDefaultPluginFallbackEntries(
     if (!media.defaultInstalled) continue;
     const id = `${media.name}@${MOSS_BUNDLED_MARKETPLACE_NAME}`;
     if (existingIds.has(id)) continue;
-    const copy = isZh ? media.zhCN : media.en;
+    const copy = {
+      displayName: localizedText(media.en.displayName, locale),
+      shortDescription: localizedText(media.en.shortDescription, locale),
+      longDescription: localizedText(media.en.longDescription, locale),
+      defaultPrompt: localizedText(media.en.defaultPrompt, locale),
+    };
     entries.push({
       marketplaceName: MOSS_BUNDLED_MARKETPLACE_NAME,
       marketplaceDisplayName: "Moss",
@@ -383,13 +493,14 @@ export function mossOfficialFallbackPluginDetail(
     return mossDeveloperPluginDetail(plugin.installed, locale);
   }
   const media = MOSS_MEDIA_PLUGINS.find((candidate) => candidate.name === plugin.name);
-  const copy = media ? (locale === "zh-CN" ? media.zhCN : media.en) : null;
   return {
     marketplaceName: MOSS_BUNDLED_MARKETPLACE_NAME,
     marketplacePath: null,
     summary: plugin,
     shareUrl: null,
-    description: copy?.longDescription ?? plugin.interface?.longDescription ?? null,
+    description: media
+      ? localizedText(media.en.longDescription, locale)
+      : (plugin.interface?.longDescription ?? null),
     skills: [],
     hooks: [],
     apps: [],

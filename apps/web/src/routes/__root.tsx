@@ -226,6 +226,8 @@ import {
 } from "./-rootEventInvalidation";
 import { createDesktopProjectRecoveryAttemptGate } from "./-desktopProjectRecoveryAttempt";
 import { isSidechatThread } from "@moss/shared/sidechatThread";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SHELL_SNAPSHOT_BOOTSTRAP_FALLBACK_DELAY_MS = 1_500;
 const THREAD_DETAIL_CATCHUP_INTERVAL_MS = 1_500;
@@ -344,7 +346,9 @@ function RootRouteView() {
         <div className="flex h-screen flex-col bg-background text-foreground">
           <div className="flex flex-1 items-center justify-center">
             <p className="text-ui leading-snug text-muted-foreground">
-              Connecting to {APP_DISPLAY_NAME} server...
+              <T>
+                Connecting to <Var>{APP_DISPLAY_NAME}</Var> server...
+              </T>
             </p>
           </div>
         </div>
@@ -425,7 +429,10 @@ function TransportCompatibilityView({ issue }: { issue: WsCompatibilityError }) 
         <p className="mt-2 text-ui leading-relaxed text-muted-foreground">{issue.message}</p>
         <p className="mt-2 text-ui leading-relaxed text-muted-foreground">{guidance}</p>
         <p className="mt-4 text-ui leading-snug text-muted-foreground/80">
-          Client {APP_VERSION} · Server {issue.serverBuild}
+          <T>
+            Client <Var>{APP_VERSION}</Var> · Server
+          </T>{" "}
+          {issue.serverBuild}
         </p>
         <div className="mt-5">
           <Button
@@ -433,7 +440,7 @@ function TransportCompatibilityView({ issue }: { issue: WsCompatibilityError }) 
             className={dialogActionButtonClassName}
             onClick={() => window.location.reload()}
           >
-            Reload app
+            <T>Reload app</T>
           </Button>
         </div>
       </section>
@@ -696,12 +703,14 @@ function RootRouteErrorView({ error, reset }: ErrorComponentProps) {
 
       <section className="relative w-full max-w-xl rounded-dialog border border-border/80 bg-card/90 p-6 shadow-2xl shadow-black/20 backdrop-blur-md sm:p-8">
         <p className="text-ui-sm font-medium text-muted-foreground">{APP_DISPLAY_NAME}</p>
-        <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">Something went wrong.</h1>
+        <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">
+          <T>Something went wrong.</T>
+        </h1>
         <p className="mt-2 text-ui leading-relaxed text-muted-foreground">{message}</p>
 
         <div className="mt-5 flex flex-wrap gap-2">
           <Button size="sm" className={dialogActionButtonClassName} onClick={() => reset()}>
-            Try again
+            <T>Try again</T>
           </Button>
           <Button
             size="sm"
@@ -709,14 +718,18 @@ function RootRouteErrorView({ error, reset }: ErrorComponentProps) {
             className={dialogActionButtonClassName}
             onClick={() => window.location.reload()}
           >
-            Reload app
+            <T>Reload app</T>
           </Button>
         </div>
 
         <details className="group mt-5 overflow-hidden rounded-card border border-border/70 bg-background/55">
           <summary className="cursor-interaction list-none px-3 py-2 text-ui leading-snug font-medium text-muted-foreground">
-            <span className="group-open:hidden">Show error details</span>
-            <span className="hidden group-open:inline">Hide error details</span>
+            <span className="group-open:hidden">
+              <T>Show error details</T>
+            </span>
+            <span className="hidden group-open:inline">
+              <T>Hide error details</T>
+            </span>
           </summary>
           <pre className="max-h-56 overflow-auto border-t border-border/70 bg-background/80 px-3 py-2 text-ui-sm text-foreground/85">
             {details}
@@ -736,7 +749,7 @@ function errorMessage(error: unknown): string {
     return error;
   }
 
-  return "An unexpected router error occurred.";
+  return m(msg("An unexpected router error occurred."));
 }
 
 function errorDetails(error: unknown): string {
@@ -751,7 +764,7 @@ function errorDetails(error: unknown): string {
   try {
     return JSON.stringify(error, null, 2);
   } catch {
-    return "No additional error details are available.";
+    return m(msg("No additional error details are available."));
   }
 }
 
@@ -939,6 +952,8 @@ function releaseOrphanedThreadDetail(input: {
 }
 
 function EventRouter() {
+  const gt = useGT();
+
   useDeviceEventBridge();
   useComputerEventBridge();
   useGuestShareEventBridge();
@@ -1433,8 +1448,8 @@ function EventRouter() {
           toastManager.add({
             id: `stream-overflow:retry-failed:${threadId}`,
             type: "error",
-            title: "Unable to resume thread updates",
-            description: "Try again when the server responds.",
+            title: gt("Unable to resume thread updates"),
+            description: gt("Try again when the server responds."),
             data: { threadId },
           });
         }
@@ -2307,12 +2322,13 @@ function EventRouter() {
       toastManager.add({
         id: toastId,
         type: "error",
-        title: "Workspace updates paused",
-        description:
+        title: gt("Workspace updates paused"),
+        description: gt(
           "The update stream could not keep up after repeated retries. Retry to resume workspace updates.",
+        ),
         timeout: 0,
         actionProps: {
-          children: "Retry updates",
+          children: gt("Retry updates"),
           onClick: () => {
             toastManager.close(toastId);
             if (disposed) return;
@@ -2326,8 +2342,8 @@ function EventRouter() {
               toastManager.add({
                 id: "stream-overflow:shell:retry-failed",
                 type: "error",
-                title: "Unable to resume workspace updates",
-                description: "Try again when the server responds.",
+                title: gt("Unable to resume workspace updates"),
+                description: gt("Try again when the server responds."),
               });
             });
           },
@@ -2355,12 +2371,15 @@ function EventRouter() {
         toastManager.add({
           id: toastId,
           type: "error",
-          title: "Thread updates paused",
-          description: `The update stream for ${threadLabel} could not keep up after repeated retries. Retry to resume updates.`,
+          title: gt("Thread updates paused"),
+          description: gt(
+            "The update stream for {threadLabel} could not keep up after repeated retries. Retry to resume updates.",
+            { threadLabel },
+          ),
           timeout: 0,
           data: { threadId },
           actionProps: {
-            children: "Retry updates",
+            children: gt("Retry updates"),
             onClick: () => {
               toastManager.close(toastId);
               if (disposed || !subscribedThreadIds.has(threadId)) return;
@@ -2403,7 +2422,7 @@ function EventRouter() {
         if (event.cliKind || currentCliKind !== null) {
           terminalStore.setTerminalMetadata(terminalThreadId, event.terminalId, {
             cliKind: event.cliKind,
-            label: event.cliKind ? defaultTerminalTitleForCliKind(event.cliKind) : "Terminal",
+            label: event.cliKind ? defaultTerminalTitleForCliKind(event.cliKind) : gt("Terminal"),
           });
         }
       }
@@ -2511,10 +2530,10 @@ function EventRouter() {
 
       toastManager.add({
         type: "warning",
-        title: "Invalid keybindings configuration",
+        title: gt("Invalid keybindings configuration"),
         description: issue.message,
         actionProps: {
-          children: "Open keybindings.json",
+          children: gt("Open keybindings.json"),
           onClick: () => {
             void queryClient
               .ensureQueryData(serverConfigQueryOptions())
@@ -2528,9 +2547,9 @@ function EventRouter() {
               .catch((error) => {
                 toastManager.add({
                   type: "error",
-                  title: "Unable to open keybindings file",
+                  title: gt("Unable to open keybindings file"),
                   description:
-                    error instanceof Error ? error.message : "Unknown error opening file.",
+                    error instanceof Error ? error.message : gt("Unknown error opening file."),
                 });
               });
           },
@@ -2753,6 +2772,7 @@ function EventRouter() {
     setServerWorkspacePaths,
     syncServerShellSnapshot,
     syncServerThreadDetailHotPath,
+    gt,
   ]);
 
   useLayoutEffect(() => {

@@ -37,6 +37,8 @@ import {
 import { svgComponents } from "./openui/oiuSvg";
 import { Table as OpenUITable } from "./openui/oiuTable";
 import { functions as openUIFunctions } from "./openui/functions/index";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // OpenUI 1.0 ships a larger built-in function set. Keep the useful OIU
 // extensions while avoiding duplicate names rejected by createLibrary.
@@ -122,8 +124,11 @@ const CalendarHeatmap = defineComponent({
     dates: z.array(z.string()),
     values: z.array(z.number()),
   }),
-  description:
-    'GitHub-style calendar heatmap of daily activity over a year. Pass parallel arrays: dates ("2026-01-05") and values; missing days render as zero.',
+  description: m(
+    msg(
+      'GitHub-style calendar heatmap of daily activity over a year. Pass parallel arrays: dates ("2026-01-05") and values; missing days render as zero.',
+    ),
+  ),
   component: ({ props }) => (
     <OpenUICalendarHeatmap
       data={props.dates.map((date, index) => ({ date, value: props.values[index] ?? 0 }))}
@@ -139,8 +144,11 @@ const FunnelChart = defineComponent({
     orientation: z.enum(["horizontal", "vertical"]).optional(),
     edges: z.enum(["curved", "straight"]).optional(),
   }),
-  description:
-    "Conversion funnel; stages in order from widest (first) to narrowest. Shows each stage's retention relative to the first stage. Use plucked arrays: FunnelChart(data.stages, data.counts)",
+  description: m(
+    msg(
+      "Conversion funnel; stages in order from widest (first) to narrowest. Shows each stage's retention relative to the first stage. Use plucked arrays: FunnelChart(data.stages, data.counts)",
+    ),
+  ),
   component: ({ props }) => (
     <OpenUIFunnelChart
       data={props.labels.map((category, index) => ({
@@ -163,8 +171,11 @@ const HeatmapChart = defineComponent({
     values: z.array(z.array(z.number())),
     diverging: z.boolean().optional(),
   }),
-  description:
-    "Matrix heatmap: columns are x-axis labels, rows are y-axis labels, values[rowIndex][columnIndex] is the cell. Use diverging: true for signed values around zero (profit/loss, deltas, correlation).",
+  description: m(
+    msg(
+      "Matrix heatmap: columns are x-axis labels, rows are y-axis labels, values[rowIndex][columnIndex] is the cell. Use diverging: true for signed values around zero (profit/loss, deltas, correlation).",
+    ),
+  ),
   component: ({ props }) => (
     <OpenUIHeatmapChart
       data={props.columns.map((column, columnIndex) =>
@@ -189,8 +200,11 @@ const SegmentedBar = defineComponent({
     values: z.array(z.number()),
     legendVariant: z.enum(["default", "stacked"]).optional(),
   }),
-  description:
-    "Single horizontal bar split into segments sized by share of the total; use for part-to-whole composition. Use plucked arrays: SegmentedBar(data.categories, data.values)",
+  description: m(
+    msg(
+      "Single horizontal bar split into segments sized by share of the total; use for part-to-whole composition. Use plucked arrays: SegmentedBar(data.categories, data.values)",
+    ),
+  ),
   component: ({ props }) => (
     <OpenUISegmentedBar
       data={props.labels.map((category, index) => ({
@@ -209,8 +223,11 @@ const miniVariant = z.enum(["linear", "natural", "step"]).optional();
 const MiniLineChart = defineComponent({
   name: "MiniLineChart",
   props: z.object({ values: z.array(z.number()), variant: miniVariant }),
-  description:
-    "Sparkline line chart for a compact trend inside KPI cards or dense layouts; takes a bare values array.",
+  description: m(
+    msg(
+      "Sparkline line chart for a compact trend inside KPI cards or dense layouts; takes a bare values array.",
+    ),
+  ),
   component: ({ props }) => (
     <OpenUIMiniLineChart
       data={props.values}
@@ -222,8 +239,11 @@ const MiniLineChart = defineComponent({
 const MiniAreaChart = defineComponent({
   name: "MiniAreaChart",
   props: z.object({ values: z.array(z.number()), variant: miniVariant }),
-  description:
-    "Sparkline area chart (filled) for a compact trend inside KPI cards or dense layouts; takes a bare values array.",
+  description: m(
+    msg(
+      "Sparkline area chart (filled) for a compact trend inside KPI cards or dense layouts; takes a bare values array.",
+    ),
+  ),
   component: ({ props }) => (
     <OpenUIMiniAreaChart
       data={props.values}
@@ -235,8 +255,11 @@ const MiniAreaChart = defineComponent({
 const MiniBarChart = defineComponent({
   name: "MiniBarChart",
   props: z.object({ values: z.array(z.number()) }),
-  description:
-    "Sparkline bar chart for compact per-period magnitudes inside KPI cards or dense layouts; takes a bare values array.",
+  description: m(
+    msg(
+      "Sparkline bar chart for compact per-period magnitudes inside KPI cards or dense layouts; takes a bare values array.",
+    ),
+  ),
   component: ({ props }) => <OpenUIMiniBarChart data={props.values} />,
 });
 

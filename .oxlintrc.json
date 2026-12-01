@@ -14,6 +14,7 @@
     "third_party/ui-sdk-webmcp-fixture/**"
   ],
   "plugins": ["eslint", "oxc", "react", "unicorn", "typescript"],
+  "jsPlugins": ["./tools/oxlint-plugin-moss/index.js"],
   "categories": {
     "correctness": "warn",
     "suspicious": "warn",
@@ -23,5 +24,26 @@
     "react-in-jsx-scope": "off",
     "eslint/no-shadow": "off",
     "eslint/no-await-in-loop": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["apps/web/src/**"],
+      "rules": {
+        "moss/no-untranslated-copy": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/bootstrapLocalization.ts",
+        "apps/web/src/lib/openui/**",
+        "apps/web/src/lib/pageAi/pageAiPrompts.ts",
+        "apps/web/src/lib/mossImagesConversation.ts",
+        "apps/web/src/components/spaceTypes/*/*AiPrompt.ts",
+        "apps/web/src/lib/mossCanvasSelection.ts"
+      ],
+      "rules": {
+        "moss/no-untranslated-copy": "off"
+      }
+    }
+  ]
 }

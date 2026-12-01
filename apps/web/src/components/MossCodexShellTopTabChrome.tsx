@@ -50,6 +50,7 @@ import {
 } from "./ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { TAB_IDLE_SURFACE_CLASS_NAME, TAB_SELECTED_SURFACE_CLASS_NAME } from "~/surfaceStyles";
+import { useGT, T } from "gt-react";
 
 export interface MossShellTab {
   readonly id: string;
@@ -76,7 +77,7 @@ export interface MossCodexShellTopTabChromeProps {
   readonly onToggleRightSidebar?: () => void;
   /** Keeps the official trailing split-panel slot visible while unavailable. */
   readonly showRightSidebarControl?: boolean;
-  /** Installed editors for the 打开方式 submenu (id + display label). */
+  /** Installed editors for the Open with submenu (id + display label). */
   readonly editorOptions?: ReadonlyArray<{ readonly id: string; readonly label: string }>;
   /** Active-tab split affordance (Codex ≡ on the active chat tab → right pane). */
   readonly onSplitRight?: () => void;
@@ -171,11 +172,13 @@ export function MossCodexShellTopTabChrome({
   trafficLightGutter = true,
   continuousShell = false,
 }: MossCodexShellTopTabChromeProps) {
+  const gt = useGT();
+
   const { resolvedTheme } = useTheme();
   const [rightSidebarActive, setRightSidebarActive] = useState(false);
   const activeTitle = useMemo(
-    () => tabs.find((tab) => tab.active)?.title ?? tabs[0]?.title ?? "图像",
-    [tabs],
+    () => tabs.find((tab) => tab.active)?.title ?? tabs[0]?.title ?? gt("Image"),
+    [tabs, gt],
   );
   const activeTabId = tabs.find((tab) => tab.active)?.id ?? tabs[0]?.id;
   const conversationTab = tabs.find((tab) => (tab.kind ?? "chat") === "chat");
@@ -201,7 +204,7 @@ export function MossCodexShellTopTabChrome({
                 variant="ghost"
                 size="icon-sm"
                 className={cn("size-7 shrink-0 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                aria-label={`More actions for ${activeTitle}`}
+                aria-label={gt("More actions for {activeTitle}", { activeTitle })}
                 data-moss-tab-action="more"
               />
             }
@@ -216,55 +219,73 @@ export function MossCodexShellTopTabChrome({
           >
             <MenuItem onClick={() => onTabMenuAction("rename")}>
               <PencilIcon className="size-4" />
-              <span>重命名</span>
+              <span>
+                <T>Rename</T>
+              </span>
               <MenuShortcut>⌥⌘R</MenuShortcut>
             </MenuItem>
             <MenuItem onClick={() => onTabMenuAction("pin")}>
               <PinIcon className="size-4" />
-              <span>{activeTabPinned ? "取消置顶" : "置顶"}</span>
+              <span>{activeTabPinned ? gt("Unpin") : gt("Pin")}</span>
               <MenuShortcut>⌥⌘P</MenuShortcut>
             </MenuItem>
             <MenuSeparator />
             <MenuItem onClick={() => onTabMenuAction("new-child")}>
               <CirclePlusIcon className="size-4" />
-              <span>新建侧边聊天</span>
+              <span>
+                <T>New side chat</T>
+              </span>
               <MenuShortcut>⌥⌘S</MenuShortcut>
             </MenuItem>
             <MenuSub>
               <MenuSubTrigger>
                 <GitBranchIcon className="size-4" />
-                <span>分叉</span>
+                <span>
+                  <T>Fork</T>
+                </span>
               </MenuSubTrigger>
               <MenuSubPopup className="w-56 min-w-56">
-                <MenuItem onClick={() => onTabMenuAction("branch-local")}>创建聊天分支</MenuItem>
+                <MenuItem onClick={() => onTabMenuAction("branch-local")}>
+                  <T>Branch chat</T>
+                </MenuItem>
                 <MenuItem onClick={() => onTabMenuAction("branch-worktree")}>
-                  在新工作树中创建聊天分支
+                  <T>Branch chat in new worktree</T>
                 </MenuItem>
               </MenuSubPopup>
             </MenuSub>
             <MenuItem onClick={() => onTabMenuAction("schedule")}>
               <ClockIcon className="size-4" />
-              <span>添加计划任务…</span>
+              <span>
+                <T>Add automation…</T>
+              </span>
             </MenuItem>
             <MenuSeparator />
             <MenuSub>
               <MenuSubTrigger>
                 <CopyIcon className="size-4" />
-                <span>复制</span>
+                <span>
+                  <T>Copy</T>
+                </span>
               </MenuSubTrigger>
               <MenuSubPopup className="w-52 min-w-52">
                 <MenuItem onClick={() => onTabMenuAction("copy-link")}>
                   <CopyIcon className="size-4" />
-                  <span>复制深度链接</span>
+                  <span>
+                    <T>Copy deep link</T>
+                  </span>
                   <MenuShortcut>⌥⌘L</MenuShortcut>
                 </MenuItem>
                 <MenuItem onClick={() => onTabMenuAction("copy-markdown")}>
                   <CopyIcon className="size-4" />
-                  <span>复制为 Markdown</span>
+                  <span>
+                    <T>Copy as markdown</T>
+                  </span>
                 </MenuItem>
                 <MenuItem onClick={() => onTabMenuAction("copy-cwd")}>
                   <CopyIcon className="size-4" />
-                  <span>复制工作目录</span>
+                  <span>
+                    <T>Copy working directory</T>
+                  </span>
                   <MenuShortcut>⌥⇧C</MenuShortcut>
                 </MenuItem>
               </MenuSubPopup>
@@ -272,16 +293,22 @@ export function MossCodexShellTopTabChrome({
             <MenuSeparator />
             <MenuItem onClick={() => onTabMenuAction("move-right-panel")}>
               <ArrowRightIcon className="size-4" />
-              <span>移至右侧面板</span>
+              <span>
+                <T>Move to right panel</T>
+              </span>
             </MenuItem>
             <MenuItem onClick={() => onTabMenuAction("open-new-window")}>
               <ExternalLinkIcon className="size-4" />
-              <span>在新窗口中打开</span>
+              <span>
+                <T>Open in new window</T>
+              </span>
             </MenuItem>
             <MenuSub>
               <MenuSubTrigger>
                 <ArrowUpRightLineIcon className="size-4" />
-                <span>打开方式</span>
+                <span>
+                  <T>Open with</T>
+                </span>
               </MenuSubTrigger>
               <MenuSubPopup className="w-48 min-w-48">
                 {(editorOptions ?? []).length > 0 ? (
@@ -294,14 +321,18 @@ export function MossCodexShellTopTabChrome({
                     </MenuItem>
                   ))
                 ) : (
-                  <MenuItem disabled>未检测到可用编辑器</MenuItem>
+                  <MenuItem disabled>
+                    <T>No available editor detected</T>
+                  </MenuItem>
                 )}
               </MenuSubPopup>
             </MenuSub>
             <MenuSeparator />
             <MenuItem onClick={() => onTabMenuAction("archive")}>
               <ArchiveTrayIcon className="size-4" />
-              <span>归档</span>
+              <span>
+                <T>Archived</T>
+              </span>
               <MenuShortcut>⌥⇧⌘A</MenuShortcut>
             </MenuItem>
           </MenuPopupBase>
@@ -316,7 +347,7 @@ export function MossCodexShellTopTabChrome({
                 variant="ghost"
                 size="icon-sm"
                 className={cn("size-7 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                aria-label="切换对话侧边栏"
+                aria-label={gt("Toggle thread sidebar")}
                 data-moss-tab-action="toggle-thread-list"
                 onClick={() => onToggleSidebar()}
               />
@@ -324,7 +355,9 @@ export function MossCodexShellTopTabChrome({
           >
             <ListBulletsIcon className="size-4" />
           </TooltipTrigger>
-          <TooltipPopup side="bottom">切换对话侧边栏</TooltipPopup>
+          <TooltipPopup side="bottom">
+            <T>Toggle thread sidebar</T>
+          </TooltipPopup>
         </Tooltip>
       ) : null}
     </>
@@ -344,7 +377,7 @@ export function MossCodexShellTopTabChrome({
         trafficLightGutter && "ps-[max(0.5rem,var(--desktop-top-bar-traffic-light-gutter,5.5rem))]",
         className,
       )}
-      aria-label="Moss window tabs"
+      aria-label={gt("Moss window tabs")}
     >
       {/* The shell's one sidebar toggle and Back/Forward stay in the title bar (R-9): the
           header only keeps clear of them. */}
@@ -353,7 +386,7 @@ export function MossCodexShellTopTabChrome({
       {!bare && !stripCollapsed ? (
         <div
           role="tablist"
-          aria-label="聊天标签"
+          aria-label={gt("Chat tabs")}
           className={cn(
             "flex min-w-0 flex-1 items-center gap-px overflow-x-auto [scrollbar-width:none] [-webkit-app-region:no-drag] [&::-webkit-scrollbar]:hidden",
             // The official controller gives a populated tab strip one `ps-1.5`
@@ -399,7 +432,7 @@ export function MossCodexShellTopTabChrome({
                           ? "opacity-100 hover:bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)]"
                           : "opacity-0 group-hover/moss-tab:opacity-100",
                       )}
-                      aria-label={`Close ${tab.title}`}
+                      aria-label={gt("Close {title}", { title: tab.title })}
                       onClick={(event) => {
                         event.stopPropagation();
                         onCloseTab(tab.id);
@@ -434,7 +467,7 @@ export function MossCodexShellTopTabChrome({
                       "ms-1 size-7 shrink-0 rounded-control",
                       SHELL_ICON_BUTTON_TONE_CLASS,
                     )}
-                    aria-label="New tab"
+                    aria-label={gt("New tab")}
                     data-moss-top-action="new-tab"
                     onClick={() => onNewTab?.()}
                   />
@@ -442,7 +475,9 @@ export function MossCodexShellTopTabChrome({
               >
                 <PlusIcon className="size-4" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">New tab</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>New tab</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
         </div>
@@ -461,7 +496,7 @@ export function MossCodexShellTopTabChrome({
                     variant="ghost"
                     size="icon-sm"
                     className={cn("size-7 shrink-0 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                    aria-label="New tab"
+                    aria-label={gt("New tab")}
                     data-moss-top-action="new-tab"
                     onClick={() => onNewTab?.()}
                   />
@@ -469,7 +504,9 @@ export function MossCodexShellTopTabChrome({
               >
                 <PlusIcon className="size-4" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">New tab</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>New tab</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
         </div>
@@ -486,7 +523,7 @@ export function MossCodexShellTopTabChrome({
                     variant="ghost"
                     size="icon-sm"
                     className={cn("size-7 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                    aria-label="在新窗口中打开标签页"
+                    aria-label={gt("Open tab in new window")}
                     data-moss-tab-action="pop-out-tab"
                     onClick={() => onPopOutTab()}
                   />
@@ -494,7 +531,9 @@ export function MossCodexShellTopTabChrome({
               >
                 <ExpandArrowsIcon className="size-4" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">在新窗口中打开标签页</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>Open tab in new window</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
           {onToggleStripCollapsed ? (
@@ -506,7 +545,7 @@ export function MossCodexShellTopTabChrome({
                     variant="ghost"
                     size="icon-sm"
                     className={cn("size-7 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                    aria-label="隐藏标签页"
+                    aria-label={gt("Hide tabs")}
                     data-moss-tab-action="collapse-strip"
                     onClick={() => onToggleStripCollapsed()}
                   />
@@ -514,7 +553,9 @@ export function MossCodexShellTopTabChrome({
               >
                 <LayoutWindowIcon className="size-4" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">隐藏标签页</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>Hide tabs</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
         </div>
@@ -531,7 +572,7 @@ export function MossCodexShellTopTabChrome({
                     variant="ghost"
                     size="icon-sm"
                     className={cn("size-7 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                    aria-label="显示标签页"
+                    aria-label={gt("Show tabs")}
                     data-moss-tab-action="expand-strip"
                     onClick={() => onToggleStripCollapsed()}
                   />
@@ -539,7 +580,9 @@ export function MossCodexShellTopTabChrome({
               >
                 <LayoutWindowIcon className="size-4" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">显示标签页</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>Show tabs</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
         </div>
@@ -559,16 +602,20 @@ export function MossCodexShellTopTabChrome({
                       "h-7 gap-1 rounded-control px-2 text-ui-sm",
                       SHELL_ICON_BUTTON_TONE_CLASS,
                     )}
-                    aria-label="分享"
+                    aria-label={gt("Share")}
                     data-moss-top-action="share"
                     onClick={() => onShare()}
                   />
                 }
               >
                 <ShareIcon className="size-4" />
-                <span>分享</span>
+                <span>
+                  <T>Share</T>
+                </span>
               </TooltipTrigger>
-              <TooltipPopup side="bottom">分享</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>Share</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
           {onMore ? (
@@ -580,7 +627,7 @@ export function MossCodexShellTopTabChrome({
                     variant="ghost"
                     size="icon-sm"
                     className={cn("size-7 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                    aria-label="More"
+                    aria-label={gt("More")}
                     data-moss-top-action="more"
                     onClick={() => onMore()}
                   />
@@ -588,7 +635,9 @@ export function MossCodexShellTopTabChrome({
               >
                 <EllipsisIcon className="size-4" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">More</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>More</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
           {onFeatures ? (
@@ -600,7 +649,7 @@ export function MossCodexShellTopTabChrome({
                     variant="ghost"
                     size="icon-sm"
                     className={cn("size-7 rounded-control", SHELL_ICON_BUTTON_TONE_CLASS)}
-                    aria-label="Moss features"
+                    aria-label={gt("Moss features")}
                     data-moss-top-action="features"
                     onClick={() => onFeatures?.()}
                   />
@@ -608,7 +657,9 @@ export function MossCodexShellTopTabChrome({
               >
                 <SparklesIcon className="size-4" />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">Features</TooltipPopup>
+              <TooltipPopup side="bottom">
+                <T>Features</T>
+              </TooltipPopup>
             </Tooltip>
           ) : null}
           {onToggleRightSidebar || showRightSidebarControl ? (
@@ -625,7 +676,9 @@ export function MossCodexShellTopTabChrome({
                       rightSidebarActive && TAB_SELECTED_SURFACE_CLASS_NAME,
                     )}
                     aria-label={
-                      onToggleRightSidebar ? "Toggle right sidebar" : "Right sidebar unavailable"
+                      onToggleRightSidebar
+                        ? gt("Toggle right sidebar")
+                        : gt("Right sidebar unavailable")
                     }
                     aria-pressed={rightSidebarActive}
                     data-moss-top-action="toggle-right-sidebar"
@@ -640,7 +693,7 @@ export function MossCodexShellTopTabChrome({
                 <PanelRightCloseIcon className="size-4" />
               </TooltipTrigger>
               <TooltipPopup side="bottom">
-                {onToggleRightSidebar ? "Right sidebar" : "Right sidebar unavailable"}
+                {onToggleRightSidebar ? gt("Right sidebar") : gt("Right sidebar unavailable")}
               </TooltipPopup>
             </Tooltip>
           ) : null}

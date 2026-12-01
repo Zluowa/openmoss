@@ -17,6 +17,8 @@ import {
 } from "~/lib/mossCanvasLiveEditors";
 import { ensureNativeApi } from "~/nativeApi";
 import { useRightDockStore } from "~/rightDockStore";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const CANVAS_OPS_REQUESTED_KIND = "canvas.ops.requested";
 export const CANVAS_OPS_REPLY_KIND = "canvas.ops.reply";
@@ -70,7 +72,7 @@ function reply(threadId: string, requestId: string, payload: Record<string, unkn
         id: EventId.makeUnsafe(id),
         tone: "info",
         kind: CANVAS_OPS_REPLY_KIND,
-        summary: "Canvas edit",
+        summary: m(msg("Canvas edit")),
         payload: { source: "moss-canvas-window", requestId, ...payload },
         turnId: null,
         createdAt,

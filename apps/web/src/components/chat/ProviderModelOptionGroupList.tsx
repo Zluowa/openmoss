@@ -23,6 +23,7 @@ import {
   COMPOSER_PICKER_MODEL_ROW_LABEL_INDENT_CLASS_NAME,
 } from "./composerPickerStyles";
 import { ModelStarButton } from "./ModelStarButton";
+import { useGT } from "gt-react";
 
 type FavoriteModelProvider = ProviderKind;
 
@@ -58,6 +59,8 @@ function ProviderModelRadioItem(
     onAfterSelection?: () => void;
   }>,
 ) {
+  const gt = useGT();
+
   const {
     provider,
     modelOption,
@@ -92,8 +95,8 @@ function ProviderModelRadioItem(
             starred={isFavorite}
             label={
               isFavorite
-                ? `Remove ${accessibleModelName} from favourites`
-                : `Add ${accessibleModelName} to favourites`
+                ? gt("Remove {accessibleModelName} from favourites", { accessibleModelName })
+                : gt("Add {accessibleModelName} to favourites", { accessibleModelName })
             }
             onToggle={() => onToggleFavorite(favoriteProvider, instanceId, modelOption.slug)}
           />

@@ -30,6 +30,7 @@ import { localizeProviderSendBlockedReason } from "~/lib/providerUnavailablePres
 import { useTranslation } from "~/localization";
 import { buildModelSelection } from "~/providerModelOptions";
 import { truncateKanbanTaskPreview } from "./KanbanNewTaskDialog.logic";
+import { useGT } from "gt-react";
 
 interface UseKanbanTaskSubmitInput {
   readonly selectedProjectId: ProjectId | null;
@@ -60,6 +61,8 @@ interface UseKanbanTaskSubmitInput {
 }
 
 export function useKanbanTaskSubmit(input: UseKanbanTaskSubmitInput) {
+  const gt = useGT();
+
   const {
     selectedProjectId,
     hasSendableContent,
@@ -183,7 +186,7 @@ export function useKanbanTaskSubmit(input: UseKanbanTaskSubmitInput) {
         if (result.deferred) {
           toastManager.add({
             type: "info",
-            title: "Chat send in progress",
+            title: gt("Chat send in progress"),
           });
           closeDialog = true;
           return;
@@ -257,6 +260,7 @@ export function useKanbanTaskSubmit(input: UseKanbanTaskSubmitInput) {
     t,
     trimmedPrompt,
     waitForPendingImages,
+    gt,
   ]);
 
   return {

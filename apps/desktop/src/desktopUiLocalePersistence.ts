@@ -3,12 +3,12 @@
 // Layer: Desktop main-process helper
 // Exports: DesktopUiLocalePersistenceCoordinator
 
-import type { DesktopUiLocale } from "@moss/contracts";
+import type { NativeMenuLocale } from "./nativeMenuLocalization";
 
 interface DesktopUiLocalePersistenceOptions {
-  initialLocale: DesktopUiLocale;
-  onDisplayLocaleChange: (locale: DesktopUiLocale) => void;
-  persistLocale: (locale: DesktopUiLocale) => Promise<void>;
+  initialLocale: NativeMenuLocale;
+  onDisplayLocaleChange: (locale: NativeMenuLocale) => void;
+  persistLocale: (locale: NativeMenuLocale) => Promise<void>;
 }
 
 /**
@@ -19,9 +19,9 @@ interface DesktopUiLocalePersistenceOptions {
  * rebuilding the application menu when the visible locale did not change.
  */
 export class DesktopUiLocalePersistenceCoordinator {
-  readonly #onDisplayLocaleChange: (locale: DesktopUiLocale) => void;
-  readonly #persistLocale: (locale: DesktopUiLocale) => Promise<void>;
-  #displayLocale: DesktopUiLocale;
+  readonly #onDisplayLocaleChange: (locale: NativeMenuLocale) => void;
+  readonly #persistLocale: (locale: NativeMenuLocale) => Promise<void>;
+  #displayLocale: NativeMenuLocale;
   #persistenceTail: Promise<void> = Promise.resolve();
 
   constructor(options: DesktopUiLocalePersistenceOptions) {
@@ -30,7 +30,7 @@ export class DesktopUiLocalePersistenceCoordinator {
     this.#persistLocale = options.persistLocale;
   }
 
-  update(locale: DesktopUiLocale): Promise<void> {
+  update(locale: NativeMenuLocale): Promise<void> {
     if (this.#displayLocale !== locale) {
       this.#displayLocale = locale;
       this.#onDisplayLocaleChange(locale);

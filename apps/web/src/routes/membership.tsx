@@ -9,6 +9,8 @@ import {
 
 import { MossMembershipPage, type MossMembershipFocus } from "~/components/auth/MossMembershipPage";
 import { shouldGuardMossCloudAccountRoute } from "~/components/auth/mossCloudAuthRoutes.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface MembershipSearch {
   readonly focus: MossMembershipFocus;
@@ -38,5 +40,5 @@ export const Route = createFileRoute("/membership")({
     }
   },
   component: MembershipRouteView,
-  head: () => ({ meta: [{ title: "Membership · Moss" }] }),
+  head: () => ({ meta: [{ title: m(msg("Membership · Moss")) }] }),
 });

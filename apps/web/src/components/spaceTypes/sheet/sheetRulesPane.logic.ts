@@ -16,6 +16,8 @@ import {
 } from "@moss/shared/spaceItems/sheetWorkbook";
 
 import { SHEET_WHITE } from "~/theme/sheetPalette";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type PaneColor =
   | { readonly kind: "none" }
@@ -119,22 +121,22 @@ const standard = (hue: SheetHue, shade: SheetShade): PaneColor => ({
 export const HIGHLIGHT_PRESETS: readonly { readonly label: string; readonly format: PaneFormat }[] =
   [
     {
-      label: "浅红底，深红字",
+      label: m(msg("Light red fill, dark red text")),
       format: { fillColor: standard("red", 100), font: { color: standard("red", 800) } },
     },
     {
-      label: "浅黄底，深黄字",
+      label: m(msg("Light yellow fill, dark yellow text")),
       format: { fillColor: standard("yellow", 100), font: { color: standard("yellow", 800) } },
     },
     {
-      label: "浅绿底，深绿字",
+      label: m(msg("Light green fill, dark green text")),
       format: { fillColor: standard("green", 100), font: { color: standard("green", 800) } },
     },
-    { label: "浅蓝底", format: { fillColor: standard("blue", 100) } },
-    { label: "红字", format: { font: { color: standard("red", 600) } } },
-    { label: "加粗", format: { font: { bold: true } } },
+    { label: m(msg("Light blue fill")), format: { fillColor: standard("blue", 100) } },
+    { label: m(msg("Red text")), format: { font: { color: standard("red", 600) } } },
+    { label: m(msg("Bold")), format: { font: { bold: true } } },
     {
-      label: "灰字加删除线",
+      label: m(msg("Gray text with strikethrough")),
       format: { font: { color: standard("gray", 600), strikethrough: true } },
     },
   ];
@@ -154,26 +156,31 @@ export const SCALE_PRESETS: readonly {
   readonly highest: Stop;
 }[] = [
   {
-    label: "白 → 绿",
+    label: m(msg("White → green")),
     lowest: lowest(WHITE),
     middle: null,
     highest: highest(standard("green", 400)),
   },
-  { label: "白 → 红", lowest: lowest(WHITE), middle: null, highest: highest(standard("red", 400)) },
   {
-    label: "红 → 黄 → 绿",
+    label: m(msg("White → red")),
+    lowest: lowest(WHITE),
+    middle: null,
+    highest: highest(standard("red", 400)),
+  },
+  {
+    label: m(msg("Red → yellow → green")),
     lowest: lowest(standard("red", 300)),
     middle: middle(standard("yellow", 200)),
     highest: highest(standard("green", 300)),
   },
   {
-    label: "绿 → 黄 → 红",
+    label: m(msg("Green → yellow → red")),
     lowest: lowest(standard("green", 300)),
     middle: middle(standard("yellow", 200)),
     highest: highest(standard("red", 300)),
   },
   {
-    label: "蓝 → 白 → 红",
+    label: m(msg("Blue → white → red")),
     lowest: lowest(standard("blue", 300)),
     middle: middle(WHITE),
     highest: highest(standard("red", 300)),
@@ -182,26 +189,26 @@ export const SCALE_PRESETS: readonly {
 
 /** The conditions the pane offers, in the order a person looks for them. */
 export const CONDITION_CHOICES: readonly { readonly value: string; readonly label: string }[] = [
-  { value: "numberIs:greaterThan", label: "大于" },
-  { value: "numberIs:greaterThanOrEqualTo", label: "大于或等于" },
-  { value: "numberIs:lessThan", label: "小于" },
-  { value: "numberIs:lessThanOrEqualTo", label: "小于或等于" },
-  { value: "numberIs:equalTo", label: "等于" },
-  { value: "numberIs:notEqualTo", label: "不等于" },
-  { value: "numberIsBetween", label: "介于" },
-  { value: "numberIsNotBetween", label: "不介于" },
-  { value: "textContains", label: "文字包含" },
-  { value: "textDoesNotContain", label: "文字不包含" },
-  { value: "textIs", label: "文字是" },
-  { value: "textIsNot", label: "文字不是" },
-  { value: "textStartsWith", label: "文字开头是" },
-  { value: "textEndsWith", label: "文字结尾是" },
-  { value: "isBlank", label: "为空" },
-  { value: "isNotBlank", label: "不为空" },
-  { value: "appearsMoreThanOnce", label: "出现不止一次" },
-  { value: "isAnError", label: "是错误" },
-  { value: "booleanIs:true", label: "已勾选" },
-  { value: "booleanIs:false", label: "未勾选" },
+  { value: "numberIs:greaterThan", label: m(msg("Greater than")) },
+  { value: "numberIs:greaterThanOrEqualTo", label: m(msg("Greater than or equal to")) },
+  { value: "numberIs:lessThan", label: m(msg("Less than")) },
+  { value: "numberIs:lessThanOrEqualTo", label: m(msg("Less than or equal to")) },
+  { value: "numberIs:equalTo", label: m(msg("Equal to")) },
+  { value: "numberIs:notEqualTo", label: m(msg("Not equal to")) },
+  { value: "numberIsBetween", label: m(msg("Between")) },
+  { value: "numberIsNotBetween", label: m(msg("Not between")) },
+  { value: "textContains", label: m(msg("Text contains")) },
+  { value: "textDoesNotContain", label: m(msg("Text doesn’t contain")) },
+  { value: "textIs", label: m(msg("Text is")) },
+  { value: "textIsNot", label: m(msg("Text isn’t")) },
+  { value: "textStartsWith", label: m(msg("Text starts with")) },
+  { value: "textEndsWith", label: m(msg("Text ends with")) },
+  { value: "isBlank", label: m(msg("Is empty")) },
+  { value: "isNotBlank", label: m(msg("Is not empty")) },
+  { value: "appearsMoreThanOnce", label: m(msg("Appears more than once")) },
+  { value: "isAnError", label: m(msg("Is an error")) },
+  { value: "booleanIs:true", label: m(msg("Checked")) },
+  { value: "booleanIs:false", label: m(msg("Unchecked")) },
 ];
 
 export function conditionChoice(condition: PaneCondition): string {
@@ -243,62 +250,94 @@ export function conditionFor(choice: string, previous: PaneCondition): PaneCondi
   return { kind: choice as never };
 }
 
-const COMPARISON_WORDS: Record<string, string> = {
-  equalTo: "等于",
-  notEqualTo: "不等于",
-  greaterThan: "大于",
-  greaterThanOrEqualTo: "至少为",
-  lessThan: "小于",
-  lessThanOrEqualTo: "至多为",
-};
-
 function operandText(operand: PaneOperand): string {
   if (operand.kind === "number") return String(operand.number);
-  if (operand.kind === "sameRowInColumn") return `${operand.c} 列`;
-  if (operand.days === 0) return "今天";
-  return operand.days > 0 ? `${operand.days} 天后` : `${-operand.days} 天前`;
+  if (operand.kind === "sameRowInColumn") return m(msg("Column {c}", { c: operand.c }));
+  if (operand.days === 0) return m(msg("Today"));
+  return operand.days > 0
+    ? m(msg("In {days} days", { days: operand.days }))
+    : m(msg("{value}d ago", { value: -operand.days }));
 }
 
 function testText(test: PaneTest): string {
-  const who = test.tested.kind === "sameRowInColumn" ? `${test.tested.c} 列` : "单元格";
+  const who =
+    test.tested.kind === "sameRowInColumn"
+      ? m(msg("Column {c}", { c: test.tested.c }))
+      : m(msg("Cell"));
   const c = test.condition;
   switch (c.kind) {
     case "isBlank":
-      return `${who}为空`;
+      return m(msg("{who} is empty", { who }));
     case "isNotBlank":
-      return `${who}不为空`;
+      return m(msg("{who} is not empty", { who }));
     case "isAnError":
-      return `${who}是错误`;
+      return m(msg("{who} is an error", { who }));
     case "appearsMoreThanOnce":
-      return `${who}出现不止一次`;
+      return m(msg("{who} appears more than once", { who }));
     case "booleanIs":
-      return `${who}${c.value ? "已勾选" : "未勾选"}`;
+      return c.value ? m(msg("{who} is checked", { who })) : m(msg("{who} is unchecked", { who }));
     case "textIs":
-      return `${who}是“${c.text}”`;
+      return m(msg("{who} is “{text}”", { who, text: c.text }));
     case "textIsNot":
-      return `${who}不是“${c.text}”`;
+      return m(msg("{who} is not “{text}”", { who, text: c.text }));
     case "textContains":
-      return `${who}包含“${c.text}”`;
+      return m(msg("{who} contains “{text}”", { who, text: c.text }));
     case "textDoesNotContain":
-      return `${who}不包含“${c.text}”`;
+      return m(msg("{who} doesn’t contain “{text}”", { who, text: c.text }));
     case "textStartsWith":
-      return `${who}以“${c.text}”开头`;
+      return m(msg("{who} starts with “{text}”", { who, text: c.text }));
     case "textEndsWith":
-      return `${who}以“${c.text}”结尾`;
-    case "numberIs":
-      return `${who}${COMPARISON_WORDS[c.comparison] ?? c.comparison} ${operandText(c.operand)}`;
+      return m(msg("{who} ends with “{text}”", { who, text: c.text }));
+    case "numberIs": {
+      const value = operandText(c.operand);
+      switch (c.comparison) {
+        case "equalTo":
+          return m(msg("{who} equals {value}", { who, value }));
+        case "notEqualTo":
+          return m(msg("{who} doesn’t equal {value}", { who, value }));
+        case "greaterThan":
+          return m(msg("{who} is greater than {value}", { who, value }));
+        case "greaterThanOrEqualTo":
+          return m(msg("{who} is at least {value}", { who, value }));
+        case "lessThan":
+          return m(msg("{who} is less than {value}", { who, value }));
+        case "lessThanOrEqualTo":
+          return m(msg("{who} is at most {value}", { who, value }));
+      }
+    }
     case "numberIsBetween":
-      return `${who}介于 ${operandText(c.oneEnd)} 和 ${operandText(c.otherEnd)} 之间`;
+      return m(
+        msg("{who} is between {value} and {value2}", {
+          who,
+          value: operandText(c.oneEnd),
+          value2: operandText(c.otherEnd),
+        }),
+      );
     case "numberIsNotBetween":
-      return `${who}不在 ${operandText(c.oneEnd)} 和 ${operandText(c.otherEnd)} 之间`;
+      return m(
+        msg("{who} is not between {value} and {value2}", {
+          who,
+          value: operandText(c.oneEnd),
+          value2: operandText(c.otherEnd),
+        }),
+      );
   }
 }
 
-/** "C2:C7 · 单元格大于 1000", "色阶 · B2:B20". */
+/** "C2:C7 · Cell is greater than 1000", "Color scale · B2:B20". */
 export function describeRule(rule: PaneRule): string {
-  const cells = rule.cells.join("、");
-  if (rule.effect.kind === "colorScale") return `色阶 · ${cells}`;
-  return `${rule.effect.allOf.map(testText).join("，且")} · ${cells}`;
+  const cells = rule.cells.reduce(
+    (list, item) => (list ? m(msg("{list}, {item}", { list, item })) : item),
+    "",
+  );
+  if (rule.effect.kind === "colorScale") return m(msg("Color scale · {cells}", { cells }));
+  const conditions = rule.effect.allOf
+    .map(testText)
+    .reduce(
+      (first, second) => (first ? m(msg("{first}, and {second}", { first, second })) : second),
+      "",
+    );
+  return `${conditions} · ${cells}`;
 }
 
 /** The look a rule gives, for its swatch in the list. */

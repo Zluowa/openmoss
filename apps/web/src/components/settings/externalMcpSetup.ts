@@ -4,26 +4,28 @@ import type {
   ExternalMcpProjectScope,
   ExternalMcpStdioConfiguration,
 } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const EXTERNAL_MCP_CLIENTS = {
   codex: {
     label: "Codex",
-    description: "Add Moss to Codex with one terminal command.",
+    description: m(msg("Add Moss to Codex with one terminal command.")),
     suggestedName: "Codex",
   },
   claudeCode: {
     label: "Claude Code",
-    description: "Add Moss to Claude Code for your user account.",
+    description: m(msg("Add Moss to Claude Code for your user account.")),
     suggestedName: "Claude Code",
   },
   claudeDesktop: {
-    label: "Claude Desktop",
-    description: "Copy a ready-to-paste local MCP configuration.",
+    label: m(msg("Claude Desktop")),
+    description: m(msg("Copy a ready-to-paste local MCP configuration.")),
     suggestedName: "Claude Desktop",
   },
   other: {
-    label: "Other MCP app",
-    description: "Use the standard stdio MCP configuration.",
+    label: m(msg("Other MCP app")),
+    description: m(msg("Use the standard stdio MCP configuration.")),
     suggestedName: "MCP app",
   },
 } as const;
@@ -107,7 +109,7 @@ export function buildExternalMcpClientConfiguration(
         ],
         platform,
       ),
-      copyLabel: "Copy Codex command",
+      copyLabel: m(msg("Copy Codex command")),
       instruction: /win/i.test(platform)
         ? "Run this command in PowerShell. Codex will save Moss as a local MCP server; then open a new Codex task."
         : "Run this command in Terminal. Codex will save Moss as a local MCP server; then open a new Codex task.",
@@ -136,7 +138,7 @@ export function buildExternalMcpClientConfiguration(
         ],
         platform,
       ),
-      copyLabel: "Copy Claude command",
+      copyLabel: m(msg("Copy Claude command")),
       instruction: /win/i.test(platform)
         ? "Run this command in PowerShell. Claude Code will make Moss available in all your projects."
         : "Run this command in Terminal. Claude Code will make Moss available in all your projects.",
@@ -146,7 +148,7 @@ export function buildExternalMcpClientConfiguration(
   return {
     format: "json",
     value: jsonConfiguration(stdio),
-    copyLabel: "Copy configuration",
+    copyLabel: m(msg("Copy configuration")),
     instruction:
       client === "claudeDesktop"
         ? "In Claude Desktop, open Settings → Developer → Edit Config. Add the Moss entry without removing existing servers, save, and restart Claude Desktop."
@@ -208,36 +210,36 @@ export function buildExternalMcpSetupPrompt(input: {
 
 // The name is stored as typed, so the default is chosen per locale instead of translated on screen.
 export function defaultExternalMcpConnectionName(locale: string): string {
-  return locale.toLowerCase().startsWith("zh") ? "编程智能体" : "Coding agent";
+  return m(msg("Coding agent", { $locale: locale }));
 }
 
 export function describeExternalMcpProjects(input: {
   readonly projectScope?: ExternalMcpProjectScope | undefined;
   readonly allowedProjects: ReadonlyArray<{ readonly title: string }>;
 }): string {
-  if (input.projectScope === "all") return "All projects, including future ones";
+  if (input.projectScope === "all") return m(msg("All projects, including future ones"));
   const titles = input.allowedProjects.map((project) => project.title);
-  return titles.length > 0 ? titles.join(", ") : "No projects";
+  return titles.length > 0 ? titles.join(", ") : m(msg("No projects"));
 }
 
 export function describeExternalMcpPermissions(
   capabilities: ReadonlyArray<ExternalMcpCapability>,
 ): string {
-  const descriptions = ["Create and follow its own tasks"];
+  const descriptions = [m(msg("Create and follow its own tasks"))];
   if (capabilities.includes("tasks:read-project")) {
-    descriptions.push("Read other tasks in selected projects");
+    descriptions.push(m(msg("Read other tasks in selected projects")));
   }
   if (capabilities.includes("diagnostics:read")) {
-    descriptions.push("Read redacted desktop diagnostics");
+    descriptions.push(m(msg("Read redacted desktop diagnostics")));
   }
   if (capabilities.includes("runtime:local")) {
-    descriptions.push("Use the shared local checkout");
+    descriptions.push(m(msg("Use the shared local checkout")));
   }
   if (capabilities.includes("runtime:full-access")) {
-    descriptions.push("Run without approval prompts");
+    descriptions.push(m(msg("Run without approval prompts")));
   }
   if (capabilities.includes("computer:control")) {
-    descriptions.push("Control this computer (per-action approval still applies)");
+    descriptions.push(m(msg("Control this computer (per-action approval still applies)")));
   }
   return descriptions.join(" · ");
 }

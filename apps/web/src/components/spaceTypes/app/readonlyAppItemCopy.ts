@@ -3,44 +3,45 @@
 // Layer: Web copy; mirrors the guest-page locale dictionary pattern
 
 import type { MossLocaleCode } from "~/uiLocale";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
-const zh = {
-  title: "应用页",
-  invalid: "这个预览的内容或版本无效。",
-  loading: "正在打开只读预览…",
-  timeout: "预览未能打开，请重新打开。",
-  expired: "预览授权已过期，请重新打开。",
-  accessUnavailable: "目前无法确认访问权限，预览已关闭。",
-  unavailable: "预览不可用",
-  limit: "只读预览：不保存数据，不连接账号或其他能力",
-  capability: {
-    db: "数据（保存并共享）",
-    ai: "AI 生成",
-    downloads: "下载文件",
-    user: "查看者身份",
-    permissions: "权限",
-  },
+function buildCopy(locale: MossLocaleCode) {
+  return {
+    title: m(msg("App page", { $locale: locale })),
+    invalid: m(
+      msg("This preview has invalid content or version information.", { $locale: locale }),
+    ),
+    loading: m(msg("Opening read-only preview…", { $locale: locale })),
+    timeout: m(msg("The preview could not open. Please reopen it.", { $locale: locale })),
+    expired: m(msg("Preview access expired. Please reopen it.", { $locale: locale })),
+    accessUnavailable: m(
+      msg("Access could not be confirmed. The preview has been closed.", { $locale: locale }),
+    ),
+    unavailable: m(msg("Unavailable in preview", { $locale: locale })),
+    limit: m(
+      msg("Read-only preview: no saved data, accounts or other capabilities", {
+        $locale: locale,
+      }),
+    ),
+    capability: {
+      db: m(msg("Saved and shared data", { $locale: locale })),
+      ai: m(msg("AI generation", { $locale: locale })),
+      downloads: m(msg("File downloads", { $locale: locale })),
+      user: m(msg("Viewer identity", { $locale: locale })),
+      permissions: m(msg("Permissions", { $locale: locale })),
+    },
+  };
+}
+type Copy = ReturnType<typeof buildCopy>;
+
+const copies = new Map<MossLocaleCode, Copy>();
+
+export const readonlyAppItemCopy = (locale: MossLocaleCode): Copy => {
+  let copy = copies.get(locale);
+  if (!copy) {
+    copy = buildCopy(locale);
+    copies.set(locale, copy);
+  }
+  return copy;
 };
-type Copy = {
-  readonly [K in keyof typeof zh]: K extends "capability"
-    ? Record<keyof typeof zh.capability, string>
-    : string;
-};
-const en: Copy = {
-  title: "App page",
-  invalid: "This preview has invalid content or version information.",
-  loading: "Opening read-only preview…",
-  timeout: "The preview could not open. Please reopen it.",
-  expired: "Preview access expired. Please reopen it.",
-  accessUnavailable: "Access could not be confirmed. The preview has been closed.",
-  unavailable: "Unavailable in preview",
-  limit: "Read-only preview: no saved data, accounts or other capabilities",
-  capability: {
-    db: "Saved and shared data",
-    ai: "AI generation",
-    downloads: "File downloads",
-    user: "Viewer identity",
-    permissions: "Permissions",
-  },
-};
-export const readonlyAppItemCopy = (locale: MossLocaleCode): Copy => (locale === "zh-CN" ? zh : en);

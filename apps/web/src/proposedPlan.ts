@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 export function proposedPlanTitle(planMarkdown: string): string | null {
   const heading = planMarkdown.match(/^\s{0,3}#{1,6}\s+(.+)$/m)?.[1]?.trim();
   return heading && heading.length > 0 ? heading : null;
@@ -51,7 +53,7 @@ export function buildCollapsedProposedPlanPreviewMarkdown(
   }
 
   if (previewLines.length === 0) {
-    return proposedPlanTitle(planMarkdown) ?? "Plan preview unavailable.";
+    return proposedPlanTitle(planMarkdown) ?? m(msg("Plan preview unavailable."));
   }
 
   if (hasMoreContent) {
@@ -95,9 +97,9 @@ export function resolvePlanFollowUpSubmission(input: { draftText: string; planMa
 export function buildPlanImplementationThreadTitle(planMarkdown: string): string {
   const title = proposedPlanTitle(planMarkdown);
   if (!title) {
-    return "Implement plan";
+    return m(msg("Implement plan"));
   }
-  return `Implement ${title}`;
+  return m(msg("Implement {title}", { title }));
 }
 
 export function buildProposedPlanMarkdownFilename(planMarkdown: string): string {

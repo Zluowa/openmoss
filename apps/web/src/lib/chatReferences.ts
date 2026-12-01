@@ -89,6 +89,7 @@ export function formatChatFileReference(reference: ChatFileReference): string {
 }
 
 export function buildWhyChangedPrompt(path: string): string {
+  // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
   return `Why did we implement the changes in ${formatComposerMentionToken(path)}?`;
 }
 
@@ -97,9 +98,11 @@ export function buildWhyChangedPrompt(path: string): string {
 export function buildWhyLinesPrompt(reference: ChatFileReference): string {
   const token = formatComposerMentionToken(reference.path);
   if (typeof reference.startLine !== "number") {
+    // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
     return `Why did we implement ${token} this way? Check the git history if needed and explain the reasoning.`;
   }
   const endLine = reference.endLine ?? reference.startLine;
+  // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
   return `Why were ${formatLineRangeLabel(reference.startLine, endLine)} in ${token} implemented this way? Check git blame/history for the relevant commits and explain the reasoning.`;
 }
 

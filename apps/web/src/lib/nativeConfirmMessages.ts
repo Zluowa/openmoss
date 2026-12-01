@@ -3,84 +3,75 @@
 // Layer: Web UI presentation
 
 import type { MossLocaleCode } from "../appSettings";
-
-function englishPlural(count: number, singular: string, plural = `${singular}s`): string {
-  return count === 1 ? singular : plural;
-}
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function automationDeleteConfirmation(
   locale: MossLocaleCode,
   automationName: string,
 ): string {
-  return locale === "zh-CN" ? `删除“${automationName}”？` : `Delete "${automationName}"?`;
+  return m(msg('Delete "{automationName}"?', { $locale: locale, automationName }));
 }
 
 export function orphanedWorktreeDeleteConfirmation(
   locale: MossLocaleCode,
   worktreePath: string,
 ): string {
-  return locale === "zh-CN"
-    ? ["此对话是唯一关联到该工作树的对话：", worktreePath, "", "是否也删除该工作树？"].join("\n")
-    : [
-        "This thread is the only one linked to this worktree:",
-        worktreePath,
-        "",
-        "Delete the worktree too?",
-      ].join("\n");
+  return [
+    m(msg("This thread is the only one linked to this worktree:", { $locale: locale })),
+    worktreePath,
+    "",
+    m(msg("Delete the worktree too?", { $locale: locale })),
+  ].join("\n");
+}
+
+function archivedThreadsNote(locale: MossLocaleCode): string {
+  return m(
+    msg("Archived threads are hidden from the sidebar but can be restored later.", {
+      $locale: locale,
+    }),
+  );
+}
+
+function threadsHistoryClearedNote(locale: MossLocaleCode): string {
+  return m(
+    msg("This permanently clears conversation history for these threads.", { $locale: locale }),
+  );
 }
 
 export function threadArchiveConfirmation(locale: MossLocaleCode, threadTitle: string): string {
-  return locale === "zh-CN"
-    ? [`归档对话“${threadTitle}”？`, "归档的对话会从侧边栏隐藏，但之后仍可恢复。"].join("\n")
-    : [
-        `Archive thread "${threadTitle}"?`,
-        "Archived threads are hidden from the sidebar but can be restored later.",
-      ].join("\n");
+  return [
+    m(msg('Archive thread "{threadTitle}"?', { $locale: locale, threadTitle })),
+    archivedThreadsNote(locale),
+  ].join("\n");
 }
 
 export function threadDeleteConfirmation(locale: MossLocaleCode, threadTitle: string): string {
-  return locale === "zh-CN"
-    ? [`删除对话“${threadTitle}”？`, "这会永久清除此对话的对话记录。"].join("\n")
-    : [
-        `Delete thread "${threadTitle}"?`,
-        "This permanently clears conversation history for this thread.",
-      ].join("\n");
+  return [
+    m(msg('Delete thread "{threadTitle}"?', { $locale: locale, threadTitle })),
+    m(msg("This permanently clears conversation history for this thread.", { $locale: locale })),
+  ].join("\n");
 }
 
 export function draftDeleteConfirmation(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "删除此草稿？未发送的提示词也会被移除。"
-    : "Delete this draft? This removes its unsent prompt.";
+  return m(msg("Delete this draft? This removes its unsent prompt.", { $locale: locale }));
 }
 
 export function checkpointRevertConfirmation(locale: MossLocaleCode, turnCount: number): string {
-  return locale === "zh-CN"
-    ? [
-        `将此对话还原到检查点 ${turnCount}？`,
-        "这将丢弃此对话中之后的消息和轮次差异。",
-        "此操作无法撤销。",
-      ].join("\n")
-    : [
-        `Revert this thread to checkpoint ${turnCount}?`,
-        "This will discard newer messages and turn diffs in this thread.",
-        "This action cannot be undone.",
-      ].join("\n");
+  return [
+    m(msg("Revert this thread to checkpoint {turnCount}?", { $locale: locale, turnCount })),
+    m(msg("This will discard newer messages and turn diffs in this thread.", { $locale: locale })),
+    m(msg("This action cannot be undone.", { $locale: locale })),
+  ].join("\n");
 }
 
 export function latestFileChangesUndoConfirmation(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? [
-        "撤销此卡片中显示的最新文件更改？",
-        "更早的文件更改仍可继续撤销。",
-        "消息和服务商会话历史将会保留。",
-        "此操作无法撤销。",
-      ].join("\n")
-    : [
-        "Undo the latest file changes shown in this card?",
-        "Earlier file changes will remain available to undo.",
-        "Messages and provider conversation history will be kept.",
-        "This action cannot be undone.",
-      ].join("\n");
+  return [
+    m(msg("Undo the latest file changes shown in this card?", { $locale: locale })),
+    m(msg("Earlier file changes will remain available to undo.", { $locale: locale })),
+    m(msg("Messages and provider conversation history will be kept.", { $locale: locale })),
+    m(msg("This action cannot be undone.", { $locale: locale })),
+  ].join("\n");
 }
 
 export function projectThreadsArchiveConfirmation(
@@ -91,25 +82,25 @@ export function projectThreadsArchiveConfirmation(
     readonly runningCount: number;
   },
 ): string {
-  if (locale === "zh-CN") {
-    const lines = [
-      `归档“${input.projectName}”中的 ${input.count} 个对话？`,
-      "归档的对话会从侧边栏隐藏，但之后仍可恢复。",
-    ];
-    if (input.runningCount > 0) {
-      lines.push("", `${input.runningCount} 个对话正在运行，将被跳过。`);
-    }
-    return lines.join("\n");
-  }
-
   const lines = [
-    `Archive ${input.count} ${englishPlural(input.count, "thread")} in "${input.projectName}"?`,
-    "Archived threads are hidden from the sidebar but can be restored later.",
+    m(
+      msg('Archive {count, plural, one {# thread} other {# threads}} in "{projectName}"?', {
+        $locale: locale,
+        count: input.count,
+        projectName: input.projectName,
+      }),
+    ),
+    archivedThreadsNote(locale),
   ];
   if (input.runningCount > 0) {
     lines.push(
       "",
-      `${input.runningCount} running ${englishPlural(input.runningCount, "thread is", "threads are")} currently active and will be skipped.`,
+      m(
+        msg(
+          "{runningCount, plural, one {# running thread is currently active and will be skipped.} other {# running threads are currently active and will be skipped.}}",
+          { $locale: locale, runningCount: input.runningCount },
+        ),
+      ),
     );
   }
   return lines.join("\n");
@@ -124,34 +115,40 @@ export function sidebarSectionArchiveConfirmation(
     readonly externalCount: number;
   },
 ): string {
-  if (locale === "zh-CN") {
-    const lines = [
-      `归档“${input.sectionName}”中的 ${input.count} 个对话？`,
-      "归档的对话会从侧边栏隐藏，但之后仍可恢复。",
-    ];
-    if (input.runningCount > 0) {
-      lines.push("", `${input.runningCount} 个对话正在运行，将被跳过。`);
-    }
-    if (input.externalCount > 0) {
-      lines.push("", `${input.externalCount} 个关联对话位于本分区外，将被跳过。`);
-    }
-    return lines.join("\n");
-  }
-
   const lines = [
-    `Archive ${input.count} ${englishPlural(input.count, "chat")} in "${input.sectionName}"?`,
-    "Archived chats are hidden from the sidebar but can be restored later.",
+    m(
+      msg('Archive {count, plural, one {# chat} other {# chats}} in "{sectionName}"?', {
+        $locale: locale,
+        count: input.count,
+        sectionName: input.sectionName,
+      }),
+    ),
+    m(
+      msg("Archived chats are hidden from the sidebar but can be restored later.", {
+        $locale: locale,
+      }),
+    ),
   ];
   if (input.runningCount > 0) {
     lines.push(
       "",
-      `${input.runningCount} running ${englishPlural(input.runningCount, "chat", "chats")} will be skipped.`,
+      m(
+        msg(
+          "{runningCount, plural, one {# running chat will be skipped.} other {# running chats will be skipped.}}",
+          { $locale: locale, runningCount: input.runningCount },
+        ),
+      ),
     );
   }
   if (input.externalCount > 0) {
     lines.push(
       "",
-      `${input.externalCount} linked ${englishPlural(input.externalCount, "chat", "chats")} outside this section will be skipped.`,
+      m(
+        msg(
+          "{externalCount, plural, one {# linked chat outside this section will be skipped.} other {# linked chats outside this section will be skipped.}}",
+          { $locale: locale, externalCount: input.externalCount },
+        ),
+      ),
     );
   }
   return lines.join("\n");
@@ -162,30 +159,40 @@ export function projectThreadsDeleteConfirmation(
   count: number,
   projectName: string,
 ): string {
-  return locale === "zh-CN"
-    ? [`删除“${projectName}”中的 ${count} 个对话？`, "这会永久清除这些对话的对话记录。"].join("\n")
-    : [
-        `Delete ${count} ${englishPlural(count, "thread")} in "${projectName}"?`,
-        "This permanently clears conversation history for these threads.",
-      ].join("\n");
+  return [
+    m(
+      msg('Delete {count, plural, one {# thread} other {# threads}} in "{projectName}"?', {
+        $locale: locale,
+        count,
+        projectName,
+      }),
+    ),
+    threadsHistoryClearedNote(locale),
+  ].join("\n");
 }
 
 export function selectedThreadsArchiveConfirmation(locale: MossLocaleCode, count: number): string {
-  return locale === "zh-CN"
-    ? [`归档 ${count} 个对话？`, "归档的对话会从侧边栏隐藏，但之后仍可恢复。"].join("\n")
-    : [
-        `Archive ${count} ${englishPlural(count, "thread")}?`,
-        "Archived threads are hidden from the sidebar but can be restored later.",
-      ].join("\n");
+  return [
+    m(
+      msg("Archive {count, plural, one {# thread} other {# threads}}?", {
+        $locale: locale,
+        count,
+      }),
+    ),
+    archivedThreadsNote(locale),
+  ].join("\n");
 }
 
 export function selectedThreadsDeleteConfirmation(locale: MossLocaleCode, count: number): string {
-  return locale === "zh-CN"
-    ? [`删除 ${count} 个对话？`, "这会永久清除这些对话的对话记录。"].join("\n")
-    : [
-        `Delete ${count} ${englishPlural(count, "thread")}?`,
-        "This permanently clears conversation history for these threads.",
-      ].join("\n");
+  return [
+    m(
+      msg("Delete {count, plural, one {# thread} other {# threads}}?", {
+        $locale: locale,
+        count,
+      }),
+    ),
+    threadsHistoryClearedNote(locale),
+  ].join("\n");
 }
 
 export function projectRemoveConfirmation(
@@ -193,18 +200,15 @@ export function projectRemoveConfirmation(
   projectName: string,
   threadCount: number,
 ): string {
-  if (locale === "zh-CN") {
-    return threadCount > 0
-      ? [
-          `移除项目“${projectName}”？`,
-          `这会删除此文件夹中的 ${threadCount} 个对话并移除项目。`,
-        ].join("\n")
-      : `移除项目“${projectName}”？`;
-  }
-  return threadCount > 0
-    ? [
-        `Remove project "${projectName}"?`,
-        `This will delete ${threadCount} ${englishPlural(threadCount, "thread")} in this folder and remove the project.`,
-      ].join("\n")
-    : `Remove project "${projectName}"?`;
+  const title = m(msg('Remove project "{projectName}"?', { $locale: locale, projectName }));
+  if (threadCount === 0) return title;
+  return [
+    title,
+    m(
+      msg(
+        "This will delete {threadCount, plural, one {# thread} other {# threads}} in this folder and remove the project.",
+        { $locale: locale, threadCount },
+      ),
+    ),
+  ].join("\n");
 }

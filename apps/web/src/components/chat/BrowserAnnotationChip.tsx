@@ -9,6 +9,7 @@ import { cn } from "~/lib/utils";
 import { COMPOSER_ATTACHMENT_CHIP_CLASS_NAME } from "../composerInlineChip";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { AttachmentRemoveButton } from "./AttachmentRemoveButton";
+import { useGT } from "gt-react";
 
 interface BrowserAnnotationChipProps extends Omit<
   ComponentPropsWithoutRef<"span">,
@@ -26,6 +27,8 @@ export function BrowserAnnotationChip({
   className,
   ...rest
 }: BrowserAnnotationChipProps) {
+  const gt = useGT();
+
   const label = formatBrowserAnnotationLabel(annotation);
   const pageLabel = annotation.source.pageTitle || annotation.source.url;
   const removeLabel = `Remove browser annotation ${annotation.ordinal}`;
@@ -37,7 +40,11 @@ export function BrowserAnnotationChip({
           onRemove && "pr-8",
           className,
         )}
-        aria-label={`Browser annotation ${annotation.ordinal}: ${label}, ${pageLabel}`}
+        aria-label={gt("Browser annotation {ordinal}: {label}, {pageLabel}", {
+          ordinal: annotation.ordinal,
+          label,
+          pageLabel,
+        })}
         data-testid="browser-annotation-chip"
         {...rest}
       >
@@ -66,7 +73,11 @@ export function BrowserAnnotationChip({
           onRemove && "pr-5",
           className,
         )}
-        aria-label={`Browser annotation ${annotation.ordinal}: ${label}, ${pageLabel}`}
+        aria-label={gt("Browser annotation {ordinal}: {label}, {pageLabel}", {
+          ordinal: annotation.ordinal,
+          label,
+          pageLabel,
+        })}
         data-testid="browser-annotation-chip"
         {...rest}
       >

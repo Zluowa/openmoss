@@ -6,6 +6,8 @@
 import { normalizeCompactToolLabel } from "../../lib/toolCallLabel";
 import type { WorkLogEntry } from "../../session-logic";
 import { isReasoningUpdateWorkEntry, isWorkRunNarrationEntry } from "@moss/shared/toolCallGroup";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Shared with the phone (packages/shared/src/toolCallGroup.ts).
 export { isReasoningUpdateWorkEntry, isWorkRunNarrationEntry };
@@ -35,7 +37,7 @@ export function isSubagentProgressWorkEntry(
 }
 
 function subagentProgressTitle(entry: Pick<WorkLogEntry, "subagentProgress">): string {
-  return entry.subagentProgress?.title ?? "Subagent";
+  return entry.subagentProgress?.title ?? m(msg("Subagent"));
 }
 
 // Shared with the phone (packages/shared/src/turnWork.ts).
@@ -84,13 +86,13 @@ export function formatAgentActivityEntryTitle(entry: WorkLogEntry): string {
     return subagentProgressTitle(entry);
   }
   if (isReasoningUpdateWorkEntry(entry)) {
-    return "Reasoning";
+    return m(msg("Reasoning"));
   }
   const heading = normalizeCompactToolLabel(entry.toolTitle ?? entry.label).trim();
   if (heading) {
     return capitalizePhrase(heading);
   }
-  return entry.itemType === "collab_agent_tool_call" ? "Agent task" : "Activity";
+  return entry.itemType === "collab_agent_tool_call" ? m(msg("Agent task")) : m(msg("Activity"));
 }
 
 export function formatAgentActivityEntryPreview(entry: WorkLogEntry): string | null {
@@ -164,8 +166,8 @@ export function deriveAgentActivityTimelineState(
       ...(first.sequence !== undefined ? { sequence: first.sequence } : {}),
       id: groupId,
       createdAt: first.createdAt,
-      label: "Reasoning trace",
-      toolTitle: "Reasoning trace",
+      label: m(msg("Reasoning trace")),
+      toolTitle: m(msg("Reasoning trace")),
       tone: "tool",
       ...(displayPreview ? { preview: displayPreview, detail: displayPreview } : {}),
     };
@@ -188,7 +190,7 @@ export function deriveAgentActivityTimelineState(
     // A subagent that was stopped or failed says so; its last step is not done.
     const outcome = entry.subagentProgress?.outcome;
     const outcomeLabel =
-      outcome === "stopped" ? "Stopped" : outcome === "failed" ? "Failed" : undefined;
+      outcome === "stopped" ? "Stopped" : outcome === "failed" ? m(msg("Failed")) : undefined;
     const latestPreview =
       outcomeLabel !== undefined
         ? latestStep
@@ -260,8 +262,8 @@ export function deriveAgentActivityTimelineState(
     const displayEntry = reasoningPreview
       ? {
           ...entry,
-          label: "Reasoning trace",
-          toolTitle: "Reasoning trace",
+          label: m(msg("Reasoning trace")),
+          toolTitle: m(msg("Reasoning trace")),
           preview: reasoningPreview,
           tone: "tool" as const,
         }

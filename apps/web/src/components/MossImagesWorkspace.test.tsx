@@ -260,7 +260,7 @@ afterEach(() => {
 
 async function ready() {
   const view = render(<MossImagesWorkspace onClose={vi.fn()} />);
-  await waitFor(() => expect(screen.getByRole("button", { name: "刷新" })).toBeTruthy());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy());
   return view;
 }
 
@@ -276,11 +276,11 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     const view = render(
       <MossImagesWorkspace onClose={vi.fn()} onStartConversation={startConversation} />,
     );
-    await waitFor(() => expect(screen.getByRole("button", { name: "上传照片" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Upload photo" })).toBeTruthy());
     const file = new File(["reference-bytes"], "reference.png", { type: "image/png" });
-    fireEvent.change(screen.getByLabelText("参考图文件"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText("Reference image files"), { target: { files: [file] } });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "移除 reference.png" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Remove reference.png" })).toBeTruthy(),
     );
     fireEvent.change(screen.getByLabelText("描述要创建的图像"), {
       target: { value: "无人机视角" },
@@ -309,9 +309,11 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       <MossImagesWorkspace onClose={vi.fn()} onStartConversation={startConversation} />,
     );
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("生成记录暂时无法读取"),
+      expect(screen.getByRole("alert").textContent).toContain(
+        "Generation history on this device can’t be read",
+      ),
     );
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "上传照片" }).disabled).toBe(
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Upload photo" }).disabled).toBe(
       false,
     );
     fireEvent.change(screen.getByLabelText("描述要创建的图像"), {
@@ -330,20 +332,22 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     calls.home.mockResolvedValue({ ...initial, models: [], jobs: [complete], nextCursor: "older" });
     calls.history.mockResolvedValue({ account: initial.account, jobs: [older], nextCursor: null });
     render(<MossImagesWorkspace onClose={vi.fn()} onStartConversation={vi.fn()} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "加载更多图像" })).toBeTruthy());
-    expect(calls.history).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "加载更多图像" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "打开图像：Older kitten" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Load more images" })).toBeTruthy(),
+    );
+    expect(calls.history).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Load more images" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Open image: Older kitten" })).toBeTruthy(),
     );
     expect(calls.history).toHaveBeenCalledWith(
       { expectedAccount: initial.account, cursor: "older" },
       expect.any(AbortSignal),
     );
-    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(calls.home).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("button", { name: "打开图像：Older kitten" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "加载更多图像" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Open image: Older kitten" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more images" })).toBeNull();
     expect(calls.history).toHaveBeenCalledTimes(1);
     expect(calls.generate).not.toHaveBeenCalled();
   });
@@ -367,18 +371,18 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       target: { value: "保留这段描述" },
     });
     const file = new File(["image"], "before-history.png", { type: "image/png" });
-    fireEvent.change(screen.getByLabelText("参考图文件"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText("Reference image files"), { target: { files: [file] } });
     await waitFor(() => expect(resumeReference).toBeTypeOf("function"));
     fileRead.mockRestore();
     await act(async () => finishHistory({ ...initial, models: [], nextCursor: null }));
     act(() => resumeReference());
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "移除 before-history.png" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Remove before-history.png" })).toBeTruthy(),
     );
     expect(
       screen.getByRole<HTMLTextAreaElement>("textbox", { name: "描述要创建的图像" }).value,
     ).toBe("保留这段描述");
-    expect(screen.getByRole("button", { name: "移除 before-history.png" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove before-history.png" })).toBeTruthy();
   });
   it("opens native Canvas tools without querying or choosing a hidden image model", async () => {
     calls.home.mockResolvedValue({ ...initial, models: [], jobs: [complete], nextCursor: null });
@@ -387,14 +391,14 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       <MossImagesWorkspace onClose={vi.fn()} onStartConversation={vi.fn()} onEditInCanvas={edit} />,
     );
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "打开图像：A kitten" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Open image: A kitten" })).toBeTruthy(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "打开图像：A kitten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open image: A kitten" }));
     for (const [name, action] of [
-      ["标注", "annotate"],
-      ["擦除", "erase"],
-      ["移除背景", "remove-background"],
-      ["调整大小", "resize"],
+      ["Annotate", "annotate"],
+      ["Erase", "erase"],
+      ["Remove background", "remove-background"],
+      ["Resize", "resize"],
     ] as const) {
       fireEvent.click(screen.getByRole("button", { name }));
       expect(edit).toHaveBeenLastCalledWith(
@@ -426,7 +430,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     expect(
       screen.getByRole<HTMLTextAreaElement>("textbox", { name: "描述要创建的图像" }).value,
     ).toBe("");
-    expect(screen.queryByRole("button", { name: "打开图像：A kitten" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open image: A kitten" })).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "生成图像" }).disabled).toBe(true);
     expect(calls.generate).not.toHaveBeenCalled();
   });
@@ -443,7 +447,13 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       },
     });
     await ready();
-    await waitFor(() => expect(screen.getByText("历史付款记录待核实，暂不能生成。")).toBeTruthy());
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "A past payment record needs verification, so generation is unavailable for now.",
+        ),
+      ).toBeTruthy(),
+    );
     fireEvent.change(screen.getByLabelText("描述要创建的图像"), {
       target: { value: "A landscape" },
     });
@@ -460,14 +470,14 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       dataTransfer: { types: ["Files"], files: [dropped] },
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "移除 dropped.png" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Remove dropped.png" })).toBeTruthy(),
     );
     const pasted = new File(["jpeg"], "pasted.jpg", { type: "image/jpeg" });
     fireEvent.paste(screen.getByLabelText("描述要创建的图像"), {
       clipboardData: { items: [{ kind: "file", getAsFile: () => pasted }] },
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "移除 pasted.jpg" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Remove pasted.jpg" })).toBeTruthy(),
     );
     fireEvent.drop(screen.getByRole("region", { name: "Moss Images" }), {
       dataTransfer: {
@@ -475,7 +485,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
         files: [new File(["svg"], "unsafe.svg", { type: "image/svg+xml" })],
       },
     });
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("仅支持 PNG"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("must be PNG"));
     expect(calls.generate).not.toHaveBeenCalled();
   });
 
@@ -491,8 +501,8 @@ describe("MossImagesWorkspace account media lifecycle", () => {
         files: [new File(["png"], "dropped.png", { type: "image/png" })],
       },
     });
-    expect(screen.getByRole("alert").textContent).toContain("不支持参考图");
-    expect(screen.queryByRole("button", { name: "移除 dropped.png" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("support reference images");
+    expect(screen.queryByRole("button", { name: "Remove dropped.png" })).toBeNull();
   });
 
   it("does not advertise an independent media balance or recharge even for historical wallet data", async () => {
@@ -512,18 +522,18 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       },
     });
     await ready();
-    expect(screen.queryByText(/媒体积分/)).toBeNull();
+    expect(screen.queryByText(/media credits/i)).toBeNull();
     closeSettings();
-    fireEvent.click(screen.getByRole("button", { name: "套餐用量" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plan usage" }));
     expect(settingsDialogStore.getState()).toMatchObject({
       isOpen: true,
       request: { section: "usage" },
     });
     closeSettings();
-    expect(screen.queryByText("充值")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^打开图像：A kitten/ }));
-    expect(screen.getByText("已计入用量")).toBeTruthy();
-    expect(screen.queryByText(/扣除 0/)).toBeNull();
+    expect(screen.queryByText("Top up")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Open image: A kitten/ }));
+    expect(screen.getByText("Counted toward usage")).toBeTruthy();
+    expect(screen.queryByText(/Deducted 0/)).toBeNull();
   });
 
   it("generates with the selected installed model and edits the selected original image", async () => {
@@ -563,7 +573,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
   it("preserves the original image and edit draft when the model Skill is unavailable", async () => {
     calls.load.mockResolvedValue({ ...initial, jobs: [complete] });
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: /^打开图像：A kitten/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open image: A kitten/ }));
     calls.generate.mockRejectedValueOnce(
       new MossImagesError("Skill unavailable", "media_skill_not_installed", 403),
     );
@@ -625,13 +635,13 @@ describe("MossImagesWorkspace account media lifecycle", () => {
   it("clears old account image history and result tabs when the active account changes", async () => {
     calls.load.mockResolvedValueOnce({ ...initial, jobs: [complete] });
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: /^打开图像：A kitten/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open image: A kitten/ }));
     expect(screen.getByAltText("Preview")).toBeTruthy();
     calls.load.mockResolvedValueOnce({
       ...initial,
       account: { id: "account-b", realm: "supabase-google" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(screen.queryByTestId("shared-gallery")).toBeNull());
     expect(screen.queryByText("A kitten")).toBeNull();
   });
@@ -645,7 +655,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     };
     calls.load.mockResolvedValue({ ...initial, jobs: [uncertain] });
     await ready();
-    fireEvent.click(await screen.findByRole("button", { name: /^打开图像：A kitten/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Open image: A kitten/ }));
     expect(calls.loadJob).not.toHaveBeenCalled();
     const recovered = {
       ...complete,
@@ -660,10 +670,10 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       },
     );
     calls.load.mockResolvedValue({ ...initial, jobs: [recovered] });
-    fireEvent.click(screen.getByRole("button", { name: "检查任务与费用" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check task and charge" }));
     await waitFor(() => expect(screen.getByAltText("Preview")).toBeTruthy());
     expect(calls.loadJob).toHaveBeenCalledWith(uncertain.jobId, expect.any(AbortSignal));
-    expect(screen.getByText("已计入用量")).toBeTruthy();
+    expect(screen.getByText("Counted toward usage")).toBeTruthy();
     expect(calls.generate).not.toHaveBeenCalled();
     expect(calls.wait).toHaveBeenCalledWith(expect.objectContaining({ job: resumed }));
   });
@@ -678,30 +688,30 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     calls.load.mockResolvedValue({ ...initial, jobs: [uncertain] });
     calls.loadJob.mockResolvedValue(uncertain);
     await ready();
-    fireEvent.click(await screen.findByRole("button", { name: /^打开图像：A kitten/ }));
-    fireEvent.click(screen.getByRole("button", { name: "检查任务与费用" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Open image: A kitten/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check task and charge" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "检查任务与费用" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Check task and charge" })).toBeTruthy(),
     );
     expect(calls.loadJob).toHaveBeenCalledTimes(1);
     expect(calls.generate).not.toHaveBeenCalled();
     expect(screen.queryByAltText("Preview")).toBeNull();
-    expect(screen.queryByText(/扣除/)).toBeNull();
+    expect(screen.queryByText(/Deducted/)).toBeNull();
   });
 
   it("checks a completed image's late bill while retaining its preview", async () => {
     const unsettled: MossImageJob = { ...complete, billingStatus: "unknown" };
     calls.load.mockResolvedValue({ ...initial, jobs: [unsettled] });
     await ready();
-    fireEvent.click(await screen.findByRole("button", { name: /^打开图像：A kitten/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Open image: A kitten/ }));
     expect(screen.getByAltText("Preview")).toBeTruthy();
     const billed = { ...complete, billing: { creditsCharged: 3, creditsReserved: 4 } };
     calls.loadJob.mockResolvedValueOnce(billed);
     calls.load.mockResolvedValue({ ...initial, jobs: [billed] });
-    fireEvent.click(screen.getByRole("button", { name: "检查任务与费用" }));
-    await waitFor(() => expect(screen.getByText("已计入用量")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Check task and charge" }));
+    await waitFor(() => expect(screen.getByText("Counted toward usage")).toBeTruthy());
     expect(screen.getByAltText("Preview")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "检查任务与费用" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check task and charge" })).toBeNull();
     expect(calls.loadJob).toHaveBeenCalledWith(complete.jobId, expect.any(AbortSignal));
     expect(calls.generate).not.toHaveBeenCalled();
   });
@@ -722,8 +732,8 @@ describe("MossImagesWorkspace account media lifecycle", () => {
         }),
     );
     const view = await ready();
-    fireEvent.click(await screen.findByRole("button", { name: /^打开图像：A kitten/ }));
-    fireEvent.click(screen.getByRole("button", { name: "检查任务与费用" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Open image: A kitten/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check task and charge" }));
     const signal = calls.loadJob.mock.calls[0]?.[1] as AbortSignal;
     accountSource.key = "pending:switch";
     accountSource.transitioning = true;
@@ -758,14 +768,16 @@ describe("MossImagesWorkspace account media lifecycle", () => {
       errorCode: "media_catalog_unavailable",
     });
     await ready();
-    expect(screen.getByRole("alert").textContent).toContain("模型目录暂时无法读取");
-    expect(screen.queryByText(/尚未安装图像模型/)).toBeNull();
-    expect(screen.getByRole("button", { name: /^打开图像：A kitten/ })).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "The model catalog can't be read right now",
+    );
+    expect(screen.queryByText(/No image model installed/)).toBeNull();
+    expect(screen.getByRole("button", { name: /^Open image: A kitten/ })).toBeTruthy();
   });
   it("clears history immediately when an account mutation starts and rejects late generation", async () => {
     calls.load.mockResolvedValueOnce({ ...initial, jobs: [complete] });
     const view = await ready();
-    fireEvent.click(screen.getByRole("button", { name: /^打开图像：A kitten/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open image: A kitten/ }));
     let finish!: (job: MossImageJob) => void;
     calls.generate.mockImplementationOnce(
       () =>
@@ -810,7 +822,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
           resolveOld = resolve;
         }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     const signal = calls.load.mock.calls.at(-1)?.[0] as AbortSignal;
     accountSource.key = "pending:logout";
     accountSource.transitioning = true;
@@ -825,7 +837,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
   it("binds submission to the displayed account and clears stale history after a server account mismatch", async () => {
     calls.load.mockResolvedValueOnce({ ...initial, jobs: [complete] });
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: /^打开图像：A kitten/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open image: A kitten/ }));
     calls.load.mockResolvedValue({
       ...initial,
       account: { id: "account-b", realm: "supabase-google" },
@@ -857,9 +869,9 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     const cached = { ...complete, assets: [asset], persistenceStatus: "ready" as const };
     calls.load.mockResolvedValue({ ...initial, jobs: [cached] });
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: /^打开图像：A kitten/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open image: A kitten/ }));
     expect(screen.getByAltText("Preview").getAttribute("src")).toContain(asset.downloadPath);
-    expect(screen.getByText("已保存到此设备")).toBeTruthy();
+    expect(screen.getByText("Saved to this device")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("描述要如何修改当前图像"), {
       target: { value: "Purple background" },
     });

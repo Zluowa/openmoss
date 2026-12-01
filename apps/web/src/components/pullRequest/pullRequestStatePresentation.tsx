@@ -5,7 +5,7 @@
 //          from the three-node Central "reversed" family (pull-request / draft /
 //          request-closed / merge-conflict / merged-simple).
 // Layer: Pull request presentation
-// Exports: PrStatePresentation, resolvePrStatePresentation, PR_STATE_PRESENTATION_ICONS,
+// Exports: PrStatePresentation, resolvePrStatePresentation, prStateLabelText, PR_STATE_PRESENTATION_ICONS,
 //          IssueStatePresentation, resolveIssueStatePresentation, ISSUE_STATE_PRESENTATION_ICONS,
 //          PullRequestConflictIcon
 
@@ -24,6 +24,8 @@ import {
 } from "~/lib/icons";
 
 import { cn } from "~/lib/utils";
+import { m } from "~/i18n/catalog";
+import { msg } from "gt-react";
 
 /**
  * Shared PR-state presentation so every PR surface labels, colors, and glyphs PRs identically.
@@ -35,6 +37,18 @@ export interface PrStatePresentation {
   label: "PR open" | "PR closed" | "PR merged" | "PR draft" | "PR has conflicts";
   colorClass: string;
   iconKind: "pull-request" | "draft" | "pull-request-closed" | "merged-simple" | "merge-conflict";
+}
+
+const PR_STATE_LABEL_TEXT: Record<PrStatePresentation["label"], string> = {
+  "PR open": msg("PR open"),
+  "PR closed": msg("PR closed"),
+  "PR merged": msg("PR merged"),
+  "PR draft": msg("PR draft"),
+  "PR has conflicts": msg("PR has conflicts"),
+};
+
+export function prStateLabelText(label: PrStatePresentation["label"]): string {
+  return m(PR_STATE_LABEL_TEXT[label]);
 }
 
 export const PR_STATE_PRESENTATION_ICONS: Record<PrStatePresentation["iconKind"], LucideIcon> = {
@@ -60,6 +74,7 @@ export function resolvePrStatePresentation(pr: {
     // "draft" (git semantics). Conflicts surface once the PR is actually mergeable work.
     if (pr.isDraft === true) {
       return {
+        // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
         label: "PR draft",
         // GitHub renders drafts gray; reuse the closed treatment so draft reads as "not live yet".
         colorClass: "text-muted-foreground",
@@ -68,6 +83,7 @@ export function resolvePrStatePresentation(pr: {
     }
     if (pr.mergeability === "conflicting") {
       return {
+        // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
         label: "PR has conflicts",
         // The same red as a failed check, so one red means "something is wrong" everywhere.
         colorClass: "text-warning",
@@ -75,6 +91,7 @@ export function resolvePrStatePresentation(pr: {
       };
     }
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "PR open",
       // Match the diff "+" green so an opened PR reads as the same positive signal.
       colorClass: "text-foreground",
@@ -83,12 +100,14 @@ export function resolvePrStatePresentation(pr: {
   }
   if (pr.state === "closed") {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "PR closed",
       colorClass: "text-muted-foreground",
       iconKind: "pull-request-closed",
     };
   }
   return {
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     label: "PR merged",
     colorClass: "text-status-success",
     iconKind: "merged-simple",
@@ -124,7 +143,9 @@ export function resolveIssueStatePresentation(issue: {
 }): IssueStatePresentation {
   if (issue.state === "open") {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Issue open",
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       shortLabel: "Open",
       colorClass: "text-foreground",
       iconKind: "issue-opened",
@@ -132,14 +153,18 @@ export function resolveIssueStatePresentation(issue: {
   }
   if (issue.stateReason === "not-planned" || issue.stateReason === "duplicate") {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Issue not planned",
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       shortLabel: "Not planned",
       colorClass: "text-muted-foreground",
       iconKind: "issue-not-planned",
     };
   }
   return {
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     label: "Issue closed",
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     shortLabel: "Closed",
     colorClass: "text-status-success",
     iconKind: "issue-closed",

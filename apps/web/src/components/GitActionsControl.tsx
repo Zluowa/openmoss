@@ -114,6 +114,8 @@ import { resolvePathLinkTarget } from "~/terminal-links";
 import { readNativeApi } from "~/nativeApi";
 import { createThreadGitActionsMetadataSelector } from "~/storeSelectors";
 import { useStore } from "~/store";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface GitActionsControlProps {
   gitCwd: string | null;
@@ -202,7 +204,11 @@ function formatElapsedDescription(startedAtMs: number | null): string | undefine
   if (startedAtMs === null) {
     return undefined;
   }
-  return `Running for ${formatClockDuration(Date.now() - startedAtMs)}`;
+  return m(
+    msg("Running for {clockDuration}", {
+      clockDuration: formatClockDuration(Date.now() - startedAtMs),
+    }),
+  );
 }
 
 function resolveProgressDescription(progress: ActiveGitActionProgress): string | undefined {
@@ -261,6 +267,8 @@ export default function GitActionsControl({
   visibleWhen: visibleWhenProp,
   onRegisterCommitAndPushTrigger,
 }: GitActionsControlProps) {
+  const gt = useGT();
+
   const hideQuickActionLabel = hideQuickActionLabelProp ?? false;
   const variant = variantProp ?? "header";
   const visibleWhen = visibleWhenProp ?? "always";
@@ -545,7 +553,7 @@ export default function GitActionsControl({
     if (!api) {
       toastManager.add({
         type: "error",
-        title: "Link opening is unavailable.",
+        title: gt("Link opening is unavailable."),
         data: threadToastData,
       });
       return;
@@ -554,7 +562,7 @@ export default function GitActionsControl({
     if (!prUrl) {
       toastManager.add({
         type: "error",
-        title: "No open PR found.",
+        title: gt("No open PR found."),
         data: threadToastData,
       });
       return;
@@ -562,12 +570,12 @@ export default function GitActionsControl({
     void api.shell.openExternal(prUrl).catch((err) => {
       toastManager.add({
         type: "error",
-        title: "Unable to open PR link",
-        description: err instanceof Error ? err.message : "An error occurred.",
+        title: gt("Unable to open PR link"),
+        description: err instanceof Error ? err.message : gt("An error occurred."),
         data: threadToastData,
       });
     });
-  }, [gitStatusForActions, threadToastData]);
+  }, [gitStatusForActions, threadToastData, gt]);
 
   // Single entry point for every "Create PR" surface: opens the PR dialog when a
   // PR can be created, opens the existing PR when one is already open, and
@@ -592,7 +600,7 @@ export default function GitActionsControl({
       if (execution.kind === "unavailable") {
         toastManager.add({
           type: "info",
-          title: "Create PR unavailable",
+          title: gt("Create PR unavailable"),
           description: execution.hint,
           data: threadToastData,
         });
@@ -612,6 +620,7 @@ export default function GitActionsControl({
       isGitActionRunning,
       openExistingPr,
       threadToastData,
+      gt,
     ],
   );
 
@@ -621,7 +630,7 @@ export default function GitActionsControl({
       if (!api || !gitCwd || !headBranch) {
         toastManager.add({
           type: "error",
-          title: "Unable to open compare page.",
+          title: gt("Unable to open compare page."),
           data: threadToastData,
         });
         return;
@@ -632,8 +641,8 @@ export default function GitActionsControl({
         if (!repoUrl) {
           toastManager.add({
             type: "error",
-            title: "Unable to open compare page",
-            description: "No GitHub repository detected for this project.",
+            title: gt("Unable to open compare page"),
+            description: gt("No GitHub repository detected for this project."),
             data: threadToastData,
           });
           return;
@@ -644,35 +653,40 @@ export default function GitActionsControl({
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Unable to open compare page",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: gt("Unable to open compare page"),
+          description: error instanceof Error ? error.message : gt("An error occurred."),
           data: threadToastData,
         });
       }
     },
-    [gitCwd, threadToastData],
+    [gitCwd, threadToastData, gt],
   );
 
   const runSyncWithRemote = useCallback(() => {
     const promise = pullMutation.mutateAsync();
     toastManager.promise(promise, {
-      loading: { title: "Syncing with remote...", data: threadToastData },
+      loading: { title: gt("Syncing with remote..."), data: threadToastData },
       success: (result) => ({
-        title: result.status === "pulled" ? "Remote synced" : "Already up to date",
+        title: result.status === "pulled" ? gt("Remote synced") : gt("Already up to date"),
         description:
           result.status === "pulled"
-            ? `Updated ${result.branch} from ${result.upstreamBranch ?? "upstream"}`
-            : `${result.branch} is already synchronized.`,
+            ? result.upstreamBranch
+              ? gt("Updated {branch} from {value}", {
+                  branch: result.branch,
+                  value: result.upstreamBranch,
+                })
+              : gt("Updated {branch} from upstream", { branch: result.branch })
+            : gt("{branch} is already synchronized.", { branch: result.branch }),
         data: threadToastData,
       }),
       error: (err) => ({
-        title: "Sync failed",
-        description: err instanceof Error ? err.message : "An error occurred.",
+        title: gt("Sync failed"),
+        description: err instanceof Error ? err.message : gt("An error occurred."),
         data: threadToastData,
       }),
     });
     void promise.catch(() => undefined);
-  }, [pullMutation, threadToastData]);
+  }, [pullMutation, threadToastData, gt]);
 
   const runGitActionWithToast = useCallback(
     async function runGitActionWithToast({
@@ -733,8 +747,8 @@ export default function GitActionsControl({
         if (!createPrAvailability.canRun) {
           toastManager.add({
             type: "info",
-            title: "Create PR unavailable",
-            description: createPrAvailability.hint ?? "No branch changes to include in a PR.",
+            title: gt("Create PR unavailable"),
+            description: createPrAvailability.hint ?? gt("No branch changes to include in a PR."),
             data: threadToastData,
           });
           return;
@@ -756,8 +770,8 @@ export default function GitActionsControl({
         progressToastId ??
         toastManager.add({
           type: "loading",
-          title: progressStages[0] ?? "Running git action...",
-          description: "Waiting for Git...",
+          title: progressStages[0] ?? gt("Running git action..."),
+          description: gt("Waiting for Git..."),
           timeout: 0,
           data: threadToastData,
         });
@@ -765,12 +779,12 @@ export default function GitActionsControl({
       const actionProgress: ActiveGitActionProgress = {
         toastId: resolvedProgressToastId,
         actionId,
-        title: progressStages[0] ?? "Running git action...",
+        title: progressStages[0] ?? gt("Running git action..."),
         phaseStartedAtMs: null,
         hookStartedAtMs: null,
         hookName: null,
         lastOutputLine: null,
-        currentPhaseLabel: progressStages[0] ?? "Running git action...",
+        currentPhaseLabel: progressStages[0] ?? gt("Running git action..."),
         phase: null,
       };
       activeGitActionProgressRef.current = actionProgress;
@@ -778,8 +792,8 @@ export default function GitActionsControl({
       if (progressToastId) {
         toastManager.update(progressToastId, {
           type: "loading",
-          title: progressStages[0] ?? "Running git action...",
-          description: "Waiting for Git...",
+          title: progressStages[0] ?? gt("Running git action..."),
+          description: gt("Waiting for Git..."),
           timeout: 0,
           data: threadToastData,
         });
@@ -855,7 +869,7 @@ export default function GitActionsControl({
           ...(shouldOfferPushCta
             ? {
                 actionProps: {
-                  children: "Push",
+                  children: gt("Push"),
                   onClick: () => {
                     void runGitActionWithToast({
                       action: "push",
@@ -869,7 +883,7 @@ export default function GitActionsControl({
             : shouldOfferOpenPrCta
               ? {
                   actionProps: {
-                    children: "View PR",
+                    children: gt("View PR"),
                     onClick: () => {
                       const api = readNativeApi();
                       if (!api) return;
@@ -881,7 +895,7 @@ export default function GitActionsControl({
               : shouldOfferCreatePrCta
                 ? {
                     actionProps: {
-                      children: "Create PR",
+                      children: gt("Create PR"),
                       onClick: () => {
                         closeResultToast();
                         openCreatePrDialog({
@@ -902,7 +916,7 @@ export default function GitActionsControl({
         const failureToast = buildGitActionFailureToast({
           message:
             actionProgress.failure?.message ??
-            (err instanceof Error ? err.message : "An error occurred."),
+            (err instanceof Error ? err.message : gt("An error occurred.")),
           phase: actionProgress.failure?.phase ?? actionProgress.phase,
           threadId: activeThreadId,
         });
@@ -927,6 +941,7 @@ export default function GitActionsControl({
       openCreatePrDialog,
       runImmediateGitActionMutation,
       threadToastData,
+      gt,
     ],
   );
 
@@ -979,7 +994,7 @@ export default function GitActionsControl({
       if (preparation.kind === "unavailable") {
         toastManager.add({
           type: "info",
-          title: "Create PR unavailable",
+          title: gt("Create PR unavailable"),
           description: preparation.hint,
           data: threadToastData,
         });
@@ -1018,6 +1033,7 @@ export default function GitActionsControl({
       openExistingPr,
       runGitActionWithToast,
       threadToastData,
+      gt,
     ],
   );
 
@@ -1184,8 +1200,8 @@ export default function GitActionsControl({
         }
         toastManager.add({
           type: "success",
-          title: `Keeping ${trimmedName}`,
-          description: "Branch name confirmed.",
+          title: gt("Keeping {trimmedName}", { trimmedName }),
+          description: gt("Branch name confirmed."),
           data: threadToastData,
         });
         return;
@@ -1193,7 +1209,7 @@ export default function GitActionsControl({
 
       const toastId = toastManager.add({
         type: "loading",
-        title: "Creating branch...",
+        title: gt("Creating branch..."),
         timeout: 0,
         data: threadToastData,
       });
@@ -1229,15 +1245,15 @@ export default function GitActionsControl({
 
         toastManager.update(toastId, {
           type: "success",
-          title: `Switched to ${trimmedName}`,
-          description: "Branch created and checked out.",
+          title: gt("Switched to {trimmedName}", { trimmedName }),
+          description: gt("Branch created and checked out."),
           data: threadToastData,
         });
       } catch (error) {
         toastManager.update(toastId, {
           type: "error",
-          title: "Failed to create branch",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: gt("Failed to create branch"),
+          description: error instanceof Error ? error.message : gt("An error occurred."),
           data: threadToastData,
         });
       }
@@ -1251,6 +1267,7 @@ export default function GitActionsControl({
       queryClient,
       setThreadWorkspaceAction,
       threadToastData,
+      gt,
     ],
   );
 
@@ -1342,7 +1359,7 @@ export default function GitActionsControl({
 
     items.push({
       id: "sync",
-      label: "Pull",
+      label: gt("Pull"),
       disabled: !pullAvailability.canRun,
       disabledReason: pullAvailability.hint,
       icon: "sync",
@@ -1387,12 +1404,12 @@ export default function GitActionsControl({
 
     items.push({
       id: "create_branch",
-      label: "Create Branch",
+      label: gt("Create Branch"),
       disabled: createBranchDisabled,
       disabledReason: createBranchDisabled
         ? isGitActionRunning
-          ? "Git action in progress."
-          : "Git status is unavailable."
+          ? gt("Git action in progress.")
+          : gt("Git status is unavailable.")
         : null,
       icon: "branch",
       onSelect: openCreateBranchDialog,
@@ -1409,6 +1426,7 @@ export default function GitActionsControl({
     openCreateBranchDialog,
     openDialogForMenuItem,
     runSyncWithRemote,
+    gt,
   ]);
 
   const openChangedFileInEditor = useCallback(
@@ -1417,7 +1435,7 @@ export default function GitActionsControl({
       if (!api || !gitCwd) {
         toastManager.add({
           type: "error",
-          title: "Editor opening is unavailable.",
+          title: gt("Editor opening is unavailable."),
           data: threadToastData,
         });
         return;
@@ -1426,13 +1444,13 @@ export default function GitActionsControl({
       void openInPreferredEditor(api, target).catch((error) => {
         toastManager.add({
           type: "error",
-          title: "Unable to open file",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: gt("Unable to open file"),
+          description: error instanceof Error ? error.message : gt("An error occurred."),
           data: threadToastData,
         });
       });
     },
-    [gitCwd, threadToastData],
+    [gitCwd, threadToastData, gt],
   );
 
   if (!gitCwd) return null;
@@ -1485,7 +1503,9 @@ export default function GitActionsControl({
   const gitMenuContent = (
     <>
       <MenuGroup>
-        <MenuGroupLabel>Git actions</MenuGroupLabel>
+        <MenuGroupLabel>
+          <T>Git actions</T>
+        </MenuGroupLabel>
         {gitPickerMenuItems.map((item) => {
           const menuRow = <GitPickerMenuRow item={item} />;
           if (item.disabled && item.disabledReason) {
@@ -1517,7 +1537,7 @@ export default function GitActionsControl({
         gitStatusError) && <MenuSeparator className="mx-3 mt-2" />}
       {gitStatusForActions?.branch === null && (
         <p className="px-3 py-1.5 text-ui leading-snug text-warning">
-          Detached HEAD: create and checkout a branch to enable push and PR actions.
+          <T>Detached HEAD: create and checkout a branch to enable push and PR actions.</T>
         </p>
       )}
       {gitStatusForActions &&
@@ -1526,22 +1546,24 @@ export default function GitActionsControl({
         gitStatusForActions.behindCount > 0 &&
         gitStatusForActions.aheadCount === 0 && (
           <p className="px-3 py-1.5 text-ui leading-snug text-warning">
-            Behind upstream. Pull/rebase first.
+            <T>Behind upstream. Pull/rebase first.</T>
           </p>
         )}
       {isGitStatusOutOfSync && (
         <p className="px-3 py-1.5 text-ui leading-snug text-muted-foreground">
-          Refreshing git status...
+          <T>Refreshing git status...</T>
         </p>
       )}
       {isGitStatusRefreshDelayed && !isGitStatusOutOfSync && (
         <p className="px-3 py-1.5 text-ui leading-snug text-muted-foreground">
-          {isGitStatusFetching ? "Refreshing git status..." : "Git status refresh delayed."}
+          {isGitStatusFetching ? gt("Refreshing git status...") : gt("Git status refresh delayed.")}
         </p>
       )}
       {gitStatusError && !isGitStatusRefreshDelayed && (
         <p className="px-3 py-1.5 text-ui leading-snug text-destructive">
-          {gitStatusError instanceof Error ? gitStatusError.message : "Git status refresh failed."}
+          {gitStatusError instanceof Error
+            ? gitStatusError.message
+            : gt("Git status refresh failed.")}
         </p>
       )}
     </>
@@ -1581,7 +1603,7 @@ export default function GitActionsControl({
         <DialogPopup className="max-w-xl">
           <DialogHeader>
             <DialogTitle>
-              {pendingDefaultBranchActionCopy?.title ?? "Run action on default branch?"}
+              {pendingDefaultBranchActionCopy?.title ?? gt("Run action on default branch?")}
             </DialogTitle>
             <DialogDescription>{pendingDefaultBranchActionCopy?.description}</DialogDescription>
           </DialogHeader>
@@ -1592,7 +1614,7 @@ export default function GitActionsControl({
               shape="capsule"
               onClick={() => setPendingDefaultBranchAction(null)}
             >
-              Abort
+              <T>Abort</T>
             </Button>
             <Button
               variant="outline"
@@ -1602,8 +1624,8 @@ export default function GitActionsControl({
             >
               {pendingDefaultBranchAction &&
               requiresFeatureBranchForDefaultBranchAction(pendingDefaultBranchAction.action)
-                ? "Create feature branch & continue"
-                : (pendingDefaultBranchActionCopy?.continueLabel ?? "Continue")}
+                ? gt("Create feature branch & continue")
+                : (pendingDefaultBranchActionCopy?.continueLabel ?? gt("Continue"))}
             </Button>
             {pendingDefaultBranchAction &&
             !requiresFeatureBranchForDefaultBranchAction(pendingDefaultBranchAction.action) ? (
@@ -1612,7 +1634,7 @@ export default function GitActionsControl({
                 shape="capsule"
                 onClick={checkoutFeatureBranchAndContinuePendingAction}
               >
-                Checkout feature branch & continue
+                <T>Checkout feature branch & continue</T>
               </Button>
             ) : null}
           </DialogFooter>
@@ -1630,7 +1652,9 @@ export default function GitActionsControl({
       >
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Create Branch</DialogTitle>
+            <DialogTitle>
+              <T>Create Branch</T>
+            </DialogTitle>
           </DialogHeader>
           <DialogPanel className="space-y-3">
             <form
@@ -1649,7 +1673,7 @@ export default function GitActionsControl({
                   className="block font-medium text-ui leading-snug"
                   htmlFor={createBranchNameFieldId}
                 >
-                  Branch name
+                  <T>Branch name</T>
                 </label>
                 <Input
                   autoFocus
@@ -1661,7 +1685,7 @@ export default function GitActionsControl({
               </div>
               {createBranchNameConflicts ? (
                 <p className="text-destructive text-ui leading-snug">
-                  A branch with this name already exists.
+                  <T>A branch with this name already exists.</T>
                 </p>
               ) : null}
               <DialogFooter variant="bare">
@@ -1674,14 +1698,14 @@ export default function GitActionsControl({
                     setCreateBranchName("");
                   }}
                 >
-                  Cancel
+                  <T>Cancel</T>
                 </Button>
                 <Button
                   type="submit"
                   size="sm"
                   disabled={createBranchName.trim().length === 0 || createBranchNameConflicts}
                 >
-                  Create Branch
+                  <T>Create Branch</T>
                 </Button>
               </DialogFooter>
             </form>
@@ -1694,8 +1718,8 @@ export default function GitActionsControl({
   if (isPanel) {
     const showPanelPullRow = showPromotedPullAction;
     const panelPrimaryLabel = showPanelPullRow
-      ? (promotedPull?.label ?? "Pull")
-      : (runnableCommitPushMenuItem?.label ?? "Commit and Push");
+      ? (promotedPull?.label ?? m(msg("Pull")))
+      : (runnableCommitPushMenuItem?.label ?? m(msg("Commit and Push")));
     const panelGitActionsMenu = (
       <Menu
         onOpenChange={(open) => {
@@ -1711,7 +1735,7 @@ export default function GitActionsControl({
                     <button
                       type="button"
                       className={cn(ENVIRONMENT_ROW_CLASS_NAME, "w-auto shrink-0 px-1.5")}
-                      aria-label="Git action options"
+                      aria-label={gt("Git action options")}
                     />
                   }
                 />
@@ -1719,7 +1743,9 @@ export default function GitActionsControl({
             >
               <EnvironmentRowChevron />
             </TooltipTrigger>
-            <TooltipPopup side="top">Git actions</TooltipPopup>
+            <TooltipPopup side="top">
+              <T>Git actions</T>
+            </TooltipPopup>
           </Tooltip>
         ) : (
           <MenuTrigger
@@ -1749,7 +1775,7 @@ export default function GitActionsControl({
         {!isRepo ? (
           <EnvironmentRow
             icon={<GitActionGlyph name="branch" className={ENVIRONMENT_ROW_ICON_CLASS_NAME} />}
-            label={initMutation.isPending ? "Initializing..." : "Initialize Git"}
+            label={initMutation.isPending ? gt("Initializing...") : gt("Initialize Git")}
             disabled={initMutation.isPending}
             onClick={() => initMutation.mutate()}
           />
@@ -1798,10 +1824,10 @@ export default function GitActionsControl({
           disabled={initMutation.isPending}
           onClick={() => initMutation.mutate()}
         >
-          {initMutation.isPending ? "Initializing..." : "Initialize Git"}
+          {initMutation.isPending ? gt("Initializing...") : gt("Initialize Git")}
         </Button>
       ) : (
-        <GitSplitGroup label="Git actions">
+        <GitSplitGroup label={gt("Git actions")}>
           {promotedPull ? (
             <Button
               variant={splitVariant}
@@ -1879,7 +1905,7 @@ export default function GitActionsControl({
             <MenuTrigger
               render={
                 <Button
-                  aria-label="Git action options"
+                  aria-label={gt("Git action options")}
                   size="icon-xs"
                   variant={splitVariant}
                   className={cn(

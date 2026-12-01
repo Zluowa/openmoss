@@ -12,6 +12,7 @@ import {
   loadMossImagesCanvasOrigin,
   MossImagesError,
 } from "~/lib/mossImagesClient";
+import { useGT } from "gt-react";
 
 export interface MossImagesCanvasRequest {
   readonly id: string;
@@ -49,6 +50,8 @@ export function MossImagesDestination({
     beginNavigation: () => void,
   ) => Promise<void>;
 }) {
+  const gt = useGT();
+
   const boundary = useMossImagesAccountBoundary();
   const mounted = useRef(true);
   const editRequest = useRef<AbortController | null>(null);
@@ -115,7 +118,8 @@ export function MossImagesDestination({
         targetThread = origin.threadId;
         if (origin.threadId) {
           if (openCanvasInConversation) {
-            if (!onOpenOriginCanvas) throw new Error("原会话导航尚未就绪，请重新打开图像页。");
+            if (!onOpenOriginCanvas)
+              throw new Error(gt("Can't go to the original chat yet. Reopen the Images page."));
             // The route grants this narrow handoff only after leave/flush passes.
             // It separately retires the navigation on an explicit close/switch.
             await onOpenOriginCanvas(origin.threadId, image, isCurrent, () => {
@@ -129,7 +133,7 @@ export function MossImagesDestination({
           const id = threadId ?? (await prepareThread());
           targetThread = id;
           if (!isCurrent()) return;
-          if (!id) throw new Error("请先选择此会话的工作文件夹。");
+          if (!id) throw new Error(gt("Choose a working folder for this chat first."));
           openMossCanvas({ surface: "canvas", threadId: id, image });
         } else setCanvas({ threadId, image });
       })().catch((cause) => {
@@ -139,11 +143,11 @@ export function MossImagesDestination({
               ? describeMossImagesError(cause)
               : cause instanceof Error
                 ? cause.message
-                : "画布尚未就绪。",
+                : gt("The canvas isn't ready yet."),
           );
       });
     },
-    [threadId, prepareThread, openCanvasInConversation, onOpenOriginCanvas, boundary],
+    [threadId, prepareThread, openCanvasInConversation, onOpenOriginCanvas, boundary, gt],
   );
   return (
     <div data-moss-images-destination className="relative flex h-full min-h-0 min-w-0 flex-1">

@@ -2,6 +2,8 @@
 import { resolveWsHttpUrl } from "./wsHttpUrl";
 import { LocalizedError } from "./localizedError";
 import { isMediaNanoAmount } from "./mossMediaMoney";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface MossImageModel {
   readonly id: string;
@@ -110,7 +112,10 @@ export async function loadMossImagesCanvasOrigin(
   fetchImpl: ImagesFetch = globalThis.fetch,
 ): Promise<{ account: { id: string; realm: string }; threadId: string | null }> {
   if (!/^moss_[A-Za-z0-9_-]{1,128}$/u.test(jobId))
-    throw new MossImagesError("图像记录无效，请重新打开。", "invalid_canvas_origin_request");
+    throw new MossImagesError(
+      m(msg("This image record is invalid. Reopen it.")),
+      "invalid_canvas_origin_request",
+    );
   const value = await readJson(
     `/api/moss/media/jobs/${encodeURIComponent(jobId)}/canvas-origin`,
     { method: "GET", ...(signal ? { signal } : {}) },
@@ -132,7 +137,7 @@ export async function loadMossImagesCanvasOrigin(
     )
   )
     throw new MossImagesError(
-      "无法确认图像原会话，请刷新后重试。",
+      m(msg("Couldn't confirm the image's original chat. Refresh and try again.")),
       "invalid_canvas_origin_response",
     );
   return {
@@ -149,7 +154,10 @@ export async function loadMossImagesWorkspaceBinding(
   fetchImpl: ImagesFetch = globalThis.fetch,
 ): Promise<MossImagesWorkspaceBinding> {
   if (!/^[A-Za-z0-9_-]{1,128}$/u.test(threadId))
-    throw new MossImagesError("会话的工作文件夹尚未就绪。", "invalid_canvas_thread");
+    throw new MossImagesError(
+      m(msg("The chat's working folder isn't ready yet.")),
+      "invalid_canvas_thread",
+    );
   const body = await readJson(
     `/api/moss/media/canvas/account?canvasThread=${encodeURIComponent(threadId)}`,
     { method: "GET", ...(signal ? { signal } : {}) },
@@ -162,7 +170,10 @@ export async function loadMossImagesWorkspaceBinding(
     body.user.id !== expectedAccount.id ||
     body.realm !== expectedAccount.realm
   )
-    throw new MossImagesError("账号已变化，请刷新图像页面。", "media_account_changed");
+    throw new MossImagesError(
+      m(msg("The account changed. Refresh the Images page.")),
+      "media_account_changed",
+    );
   const workspace = body.workspace;
   if (
     !isRecord(workspace) ||
@@ -170,8 +181,16 @@ export async function loadMossImagesWorkspaceBinding(
     typeof workspace.fingerprint !== "string" ||
     !/^[a-f0-9]{64}$/u.test(workspace.fingerprint)
   )
-    throw new MossImagesError("会话的工作文件夹尚未就绪。", "canvas_workspace_unavailable");
+    throw new MossImagesError(
+      m(msg("The chat's working folder isn't ready yet.")),
+      "canvas_workspace_unavailable",
+    );
   return { threadId, fingerprint: workspace.fingerprint };
+}
+
+/** A failure whose message is already written for the person, in the language on screen. */
+export class MossImagesNotice extends Error {
+  override name = "MossImagesNotice";
 }
 
 export class MossImagesError extends Error {
@@ -315,7 +334,10 @@ export function isMossImageJob(value: unknown): value is MossImageJob {
 
 function parseJob(value: unknown): MossImageJob {
   if (!isMossImageJob(value)) {
-    throw new MossImagesError("服务返回的图像任务无效，请刷新后重试。", "invalid_job_response");
+    throw new MossImagesError(
+      m(msg("The service returned an invalid image task. Refresh and try again.")),
+      "invalid_job_response",
+    );
   }
   return value;
 }
@@ -357,7 +379,7 @@ function parseMossImagesHistory(
         value.account.realm !== input.expectedAccount.realm))
   ) {
     throw new MossImagesError(
-      "账号已切换，请刷新生成记录。",
+      m(msg("The account was switched. Refresh the generation history.")),
       input.expectedAccount ? "media_account_changed" : "invalid_history_response",
     );
   }
@@ -378,7 +400,10 @@ function parseMossImagesHistory(
     (input.conversationId !== undefined &&
       (value.conversationId !== input.conversationId || value.kind !== "image"))
   ) {
-    throw new MossImagesError("无法读取完整生成记录，请重试。", "invalid_history_response");
+    throw new MossImagesError(
+      m(msg("Couldn't read the full generation history. Try again.")),
+      "invalid_history_response",
+    );
   }
   return value as unknown as MossImagesHistoryPage;
 }
@@ -473,7 +498,10 @@ export async function loadMossImagesHistory(
     (input.cursor !== undefined &&
       (typeof input.cursor !== "string" || !isHistoryCursor(input.cursor)))
   ) {
-    throw new MossImagesError("生成记录的地址无效，请重新打开。", "invalid_history_request");
+    throw new MossImagesError(
+      m(msg("The generation history address is invalid. Reopen it.")),
+      "invalid_history_request",
+    );
   }
   const query = new URLSearchParams({ limit: input.conversationId ? "50" : "24" });
   if (!input.conversationId) query.set("kind", "image");
@@ -509,7 +537,8 @@ function isImageModel(value: unknown): value is MossImageModel {
  * as what it is rather than as a broken image service.
  */
 export function describeMossImagesReadError(error: unknown): string {
-  if (isMossImagesTransportError(error)) return "图像记录暂时没有加载出来，请稍后再打开这一页。";
+  if (isMossImagesTransportError(error))
+    return m(msg("Image records haven’t loaded yet. Try opening this page again later."));
   return describeMossImagesError(error);
 }
 
@@ -519,33 +548,66 @@ export function describeMossImagesError(error: unknown): string {
       error.code === "canvas_origin_unavailable" ||
       error.code === "canvas_workspace_binding_invalid"
     )
-      return "图像原会话或工作文件夹已不可用，请恢复后重新打开。";
+      return m(
+        msg(
+          "The original chat or working folder for this image is no longer available. Restore it and reopen.",
+        ),
+      );
     if (error.status === 401 || error.code === "authentication_required")
-      return "请先登录 Moss 账号，再生成图像。";
+      return m(msg("Sign in to your Moss account before generating images."));
     if (error.code === "media_account_changed")
-      return "账号已切换，已刷新图像工作区。请确认账号后重新提交。";
+      return m(
+        msg(
+          "The account has changed and the image workspace was refreshed. Confirm the account and submit again.",
+        ),
+      );
     if (error.code === "media_skill_not_installed")
-      return "请在插件市场安装并启用所选模型的官方 Skill。";
+      return m(
+        msg(
+          "Install and enable the official Skill for the selected model in the plugin marketplace.",
+        ),
+      );
     if (["MEDIA_ADMISSION_MAINTENANCE", "PROXY_CAPACITY_EXCEEDED"].includes(error.code))
-      return "图像生成暂时不可用。本次尚未提交生成，也未产生费用。";
+      return m(
+        msg(
+          "Image generation is temporarily unavailable. Nothing was submitted and no charge was made.",
+        ),
+      );
     if (error.code === "reference_images_not_supported")
-      return "所选模型不支持参考图，请更换模型。";
+      return m(
+        msg("The selected model doesn’t support reference images. Choose a different model."),
+      );
     if (
       error.code === "mask_edits_not_supported" ||
       error.code === "transparent_background_not_supported"
     )
-      return "所选模型不支持这项编辑，请选择支持该功能的模型。";
+      return m(msg("The selected model doesn’t support this edit. Choose a model that does."));
     if (error.code === "invalid_mask_image")
-      return "擦除蒙版必须是与原图同尺寸、含透明通道且小于 4 MB 的 PNG。";
+      return m(
+        msg(
+          "The erase mask must be a PNG with an alpha channel, the same size as the original image, and under 4 MB.",
+        ),
+      );
     if (error.code === "provider_reference_upload_failed")
-      return "参考图上传未完成，尚未提交生成任务。请检查图像后重试。";
-    if (error.code === "request_too_large") return "参考图文件过大，请缩小图片后重试。";
-    if (error.code === "invalid_history_cursor") return "生成记录的分页已失效，请刷新后重新打开。";
-    if (error.code === "conversation_not_found") return "未找到此账号的图像会话，请刷新生成记录。";
+      return m(
+        msg(
+          "Reference image upload didn’t finish and no generation task was submitted. Check the image and try again.",
+        ),
+      );
+    if (error.code === "request_too_large")
+      return m(msg("The reference image file is too large. Reduce the image size and try again."));
+    if (error.code === "invalid_history_cursor")
+      return m(msg("The generation history page has expired. Refresh and reopen it."));
+    if (error.code === "conversation_not_found")
+      return m(msg("No image chat was found for this account. Refresh the generation history."));
     if (error.code === "media_history_unavailable")
-      return "此设备的生成记录暂时无法读取，请稍后重试。";
+      return m(msg("Generation history on this device can’t be read right now. Try again later."));
     if (error.code === "invalid_conversation")
-      return "原图与当前会话不匹配，请重新打开原图再编辑。";
+      return m(
+        msg(
+          "The original image doesn’t match the current chat. Reopen the original image to edit it.",
+        ),
+      );
     if (
       [
         "insufficient_credits",
@@ -553,34 +615,35 @@ export function describeMossImagesError(error: unknown): string {
         "service_cost_budget_exhausted",
       ].includes(error.code)
     )
-      return "套餐额度已用完。";
-    if (error.code === "entitlement_required") return "请先开通 Moss 套餐。";
+      return m(msg("Your plan quota is used up."));
+    if (error.code === "entitlement_required") return m(msg("Subscribe to a Moss plan first."));
     if (
       ["cost_budget_not_configured", "package_fx_unavailable", "media_fx_unavailable"].includes(
         error.code,
       )
     )
-      return "套餐用量暂时无法核对，请稍后再试。";
+      return m(msg("Plan usage can’t be verified right now. Try again later."));
     if (error.code === "media_generation_not_configured" || error.code === "paid_media_unavailable")
-      return "当前账号的图像计费服务尚未开通。";
+      return m(msg("Image billing isn’t enabled for this account yet."));
     return error.message;
   }
   if (error instanceof Error && error.name === "AbortError")
-    return "已停止等待。后台任务可能继续运行，可刷新查看结果。";
+    return m(
+      msg("Stopped waiting. The background task may still be running. Refresh to see the result."),
+    );
   // Only a request that never got an answer is a connection problem. Starting
   // an Images conversation fails earlier for local reasons (the CLI's image
   // Skill, an account change, a slow agent reply); reporting those as an
   // unreachable image service sent people looking in the wrong place.
   if (isMossImagesTransportError(error))
-    return "暂时无法连接图像服务，请刷新任务状态。请勿重复提交尚未确认的任务。";
+    return m(
+      msg(
+        "Can’t connect to the image service right now. Refresh task status, and don’t resubmit tasks that haven’t been confirmed.",
+      ),
+    );
   if (error instanceof LocalizedError) return error.message;
-  if (error instanceof Error && isPersonFacingMessage(error.message)) return error.message;
-  return "这次没能发出，请稍后再试。";
-}
-
-/** Moss's own failures are written in Chinese for people; library errors are not. */
-function isPersonFacingMessage(message: string): boolean {
-  return message.length > 0 && message.length <= 200 && /[一-鿿]/u.test(message);
+  if (error instanceof MossImagesNotice) return error.message;
+  return m(msg("This couldn’t be sent. Try again later."));
 }
 
 export async function readMossImagesJson(
@@ -601,7 +664,7 @@ export async function readMossImagesJson(
     body = await response.json();
   } catch {
     throw new MossImagesError(
-      "图像服务暂时不可用，请稍后刷新。",
+      m(msg("The image service is temporarily unavailable. Refresh later.")),
       "invalid_response",
       response.status,
     );
@@ -614,7 +677,9 @@ export async function readMossImagesJson(
     // Only a server-authored bounded string is surfaced; never render response HTML.
     const message = typeof nested.message === "string" ? nested.message : nested.errorMessage;
     throw new MossImagesError(
-      typeof message === "string" ? message.slice(0, 500) : "图像请求未完成，请刷新任务状态。",
+      typeof message === "string"
+        ? message.slice(0, 500)
+        : m(msg("The image request didn't finish. Refresh the task status.")),
       code,
       response.status,
     );
@@ -654,7 +719,10 @@ export async function loadMossImagesCatalog(
         typeof body.account.realm === "string")
     )
   ) {
-    throw new MossImagesError("无法读取当前账号的图像工作区，请刷新。", "invalid_catalog_response");
+    throw new MossImagesError(
+      m(msg("Couldn't read this account's image workspace. Refresh.")),
+      "invalid_catalog_response",
+    );
   }
   const catalog = body as unknown as MossImagesCatalog;
   return { ...catalog, jobs: catalog.jobs.filter((job) => job.operation !== "video") };
@@ -667,14 +735,20 @@ export async function requestMossImagesGenerate(
 ): Promise<MossImageJob> {
   const prompt = input.prompt.trim();
   if (!prompt || prompt.length > 8_000 || !input.modelId || !input.idempotencyKey) {
-    throw new MossImagesError("请输入不超过 8,000 字符的图像描述并选择模型。", "invalid_request");
+    throw new MossImagesError(
+      m(msg("Enter an image description of up to 8,000 characters and choose a model.")),
+      "invalid_request",
+    );
   }
   if (
     (input.conversationId === undefined) !== (input.parentJobId === undefined) ||
     (input.conversationId !== undefined && !isConversationId(input.conversationId)) ||
     (input.parentJobId !== undefined && !/^moss_[A-Za-z0-9_-]{1,160}$/.test(input.parentJobId))
   ) {
-    throw new MossImagesError("图像会话已变化，请重新打开原图。", "invalid_conversation_request");
+    throw new MossImagesError(
+      m(msg("The image chat changed. Reopen the original image.")),
+      "invalid_conversation_request",
+    );
   }
   // Deliberately no automatic POST retry: an interrupted submission may already be billed.
   const { workspace, ...payload } = input;
@@ -683,7 +757,10 @@ export async function requestMossImagesGenerate(
     (!/^[A-Za-z0-9_-]{1,128}$/u.test(workspace.threadId) ||
       !/^[a-f0-9]{64}$/u.test(workspace.fingerprint))
   )
-    throw new MossImagesError("会话的工作文件夹已变化，请重新打开。", "canvas_workspace_changed");
+    throw new MossImagesError(
+      m(msg("The chat's working folder changed. Reopen it.")),
+      "canvas_workspace_changed",
+    );
   return parseJob(
     await readJson(
       workspace ? `${JOBS_PATH}?canvasThread=${encodeURIComponent(workspace.threadId)}` : JOBS_PATH,
@@ -725,7 +802,10 @@ export async function requestMossMediaJob(
     (typeof body.projectId === "string" && body.projectId.startsWith("thread:")) ||
     body.expectedWorkspace !== undefined
   ) {
-    throw new MossImagesError("请输入不超过 8,000 字符的描述并选择模型。", "invalid_request");
+    throw new MossImagesError(
+      m(msg("Enter a description of up to 8,000 characters and choose a model.")),
+      "invalid_request",
+    );
   }
   return parseJob(
     await readJson(
@@ -752,7 +832,10 @@ export async function loadMossImageJob(
   );
   signal.throwIfAborted();
   if (job.jobId !== jobId)
-    throw new MossImagesError("图像任务身份发生变化，请刷新。", "job_identity_mismatch");
+    throw new MossImagesError(
+      m(msg("The image task's identity changed. Refresh.")),
+      "job_identity_mismatch",
+    );
   return job;
 }
 
@@ -788,7 +871,11 @@ export async function waitForMossImageJob(input: {
     input.signal.throwIfAborted();
     if (Date.now() - startedAt >= (input.timeoutMs ?? MAX_WAIT_MS)) {
       throw new MossImagesError(
-        "等待时间较长。任务可能仍在后台运行，请刷新查看，不要重复生成。",
+        m(
+          msg(
+            "This is taking a while. The task may still be running in the background. Refresh to check, and don't generate it again.",
+          ),
+        ),
         "observation_timeout",
       );
     }
@@ -812,10 +899,16 @@ export async function waitForMossImageJob(input: {
 
 export async function readMossImageReference(file: File): Promise<string> {
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-    throw new MossImagesError("参考图仅支持 PNG、JPEG 和 WebP。", "invalid_reference_type");
+    throw new MossImagesError(
+      m(msg("Reference images must be PNG, JPEG or WebP.")),
+      "invalid_reference_type",
+    );
   }
   if (!file.size || file.size > MAX_IMAGE_REFERENCE_BYTES) {
-    throw new MossImagesError("单张参考图不能超过 4 MB。", "reference_too_large");
+    throw new MossImagesError(
+      m(msg("Each reference image must be 4 MB or smaller.")),
+      "reference_too_large",
+    );
   }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -823,13 +916,19 @@ export async function readMossImageReference(file: File): Promise<string> {
       "load",
       () => {
         if (typeof reader.result === "string") resolve(reader.result);
-        else reject(new MossImagesError("无法读取参考图。", "invalid_reference"));
+        else
+          reject(
+            new MossImagesError(m(msg("Couldn't read the reference image.")), "invalid_reference"),
+          );
       },
       { once: true },
     );
     reader.addEventListener(
       "error",
-      () => reject(new MossImagesError("无法读取参考图。", "invalid_reference")),
+      () =>
+        reject(
+          new MossImagesError(m(msg("Couldn't read the reference image.")), "invalid_reference"),
+        ),
       { once: true },
     );
     reader.readAsDataURL(file);
@@ -848,12 +947,19 @@ export async function readMossImageAssetReference(
     !["image/png", "image/jpeg", "image/webp"].includes(asset.contentType)
   ) {
     throw new MossImagesError(
-      "当前图像格式暂不支持继续编辑，请上传 PNG、JPEG 或 WebP。",
+      m(msg("This image format can't be edited further. Upload a PNG, JPEG or WebP.")),
       "invalid_reference_type",
     );
   }
   if (asset.byteLength > MAX_IMAGE_REFERENCE_BYTES) {
-    throw new MossImagesError("当前原图超过 4 MB，请缩小后作为参考图上传。", "reference_too_large");
+    throw new MossImagesError(
+      m(
+        msg(
+          "The original image is larger than 4 MB. Make it smaller and upload it as a reference image.",
+        ),
+      ),
+      "reference_too_large",
+    );
   }
   const response = await fetchImpl(resolveWsHttpUrl(asset.downloadPath), {
     method: "GET",
@@ -862,14 +968,17 @@ export async function readMossImageAssetReference(
   });
   if (!response.ok)
     throw new MossImagesError(
-      "无法读取已保存的原图，请刷新后重试。",
+      m(msg("Couldn't read the saved original image. Refresh and try again.")),
       "asset_unavailable",
       response.status,
     );
   const contentType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   const length = Number(response.headers.get("content-length") ?? "0");
   if (contentType !== asset.contentType || length > MAX_IMAGE_REFERENCE_BYTES) {
-    throw new MossImagesError("保存的图像格式或大小不符合参考图要求。", "invalid_reference");
+    throw new MossImagesError(
+      m(msg("The saved image's format or size doesn't meet the reference image requirements.")),
+      "invalid_reference",
+    );
   }
   const blob = await response.blob();
   signal.throwIfAborted();

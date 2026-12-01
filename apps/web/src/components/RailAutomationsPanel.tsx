@@ -27,6 +27,8 @@ import { useStore } from "~/store";
 import { SidebarPanelTitle } from "./SidebarPanelTitle";
 import { SidebarPrimaryAction } from "./SidebarPrimaryAction";
 import { SidebarGroup, SidebarMenu } from "./ui/sidebar";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function RailAutomationsPanel({
   createOpen,
@@ -35,6 +37,8 @@ export function RailAutomationsPanel({
   createOpen: boolean;
   onCreateOpenChange: (open: boolean) => void;
 }) {
+  const gt = useGT();
+
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
   const openAutomationId = useParams({
@@ -70,7 +74,10 @@ export function RailAutomationsPanel({
         detail={automationRowSubtitle(definition, latestRun, now, t)}
         meta={
           hasUnreadResult(latestRun) ? (
-            <StatusDot aria-label="New result" className="block bg-[var(--color-text-accent)]" />
+            <StatusDot
+              aria-label={gt("New result")}
+              className="block bg-[var(--color-text-accent)]"
+            />
           ) : undefined
         }
       />
@@ -89,12 +96,12 @@ export function RailAutomationsPanel({
 
   return (
     <>
-      <SidebarPanelTitle title="Automations" />
+      <SidebarPanelTitle title={gt("Automations")} />
       <SidebarGroup className="px-1.5 pt-1 pb-1.5">
         <SidebarMenu className="gap-0.5">
           <SidebarPrimaryAction
             icon={AddPlusIcon}
-            label="New automation"
+            label={gt("New automation")}
             disabled={projects.length === 0}
             onClick={() => onCreateOpenChange(true)}
           />
@@ -103,22 +110,24 @@ export function RailAutomationsPanel({
       <SidebarGroup className="gap-2 px-1.5 py-1.5">
         {isLoading ? (
           <div className="px-2 pt-4 text-center text-ui text-muted-foreground/58">
-            Loading automations...
+            <T>Loading automations...</T>
           </div>
         ) : error && data.definitions.length === 0 ? (
           <div role="alert" className="px-2 pt-4 text-center text-ui text-muted-foreground">
-            <p>Could not load automations.</p>
+            <p>
+              <T>Could not load automations.</T>
+            </p>
             <Button variant="ghost" size="sm" onClick={() => void refetch()}>
-              Retry
+              <T>Retry</T>
             </Button>
           </div>
         ) : data.definitions.length === 0 ? (
           <div className="px-2 pt-4 text-center text-ui text-muted-foreground/58">
-            No automations yet
+            <T>No automations yet</T>
           </div>
         ) : (
           <>
-            {renderSection("Active", active)}
+            {renderSection(m(msg("Active")), active)}
             {renderSection("Paused", paused)}
           </>
         )}

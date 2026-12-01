@@ -17,13 +17,15 @@ import { getThreadsFromState } from "./threadDerivation";
 import type { AppState } from "./storeState";
 import { DEFAULT_INTERACTION_MODE, type Thread } from "./types";
 import { vi, type Mock } from "vitest";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function makeThread(overrides: Partial<Thread> = {}): Thread {
   return {
     id: ThreadId.makeUnsafe("thread-1"),
     codexThreadId: null,
     projectId: ProjectId.makeUnsafe("project-1"),
-    title: "Thread",
+    title: m(msg("Thread")),
     modelSelection: {
       provider: "codex",
       instanceId: "codex",
@@ -101,7 +103,7 @@ export function makeActivity(overrides: {
     id: EventId.makeUnsafe(overrides.id ?? crypto.randomUUID()),
     createdAt: overrides.createdAt ?? "2026-02-23T00:00:00.000Z",
     kind: overrides.kind ?? "tool.started",
-    summary: overrides.summary ?? "Tool call",
+    summary: overrides.summary ?? m(msg("Tool call")),
     tone: overrides.tone ?? "tool",
     payload: overrides.payload ?? {},
     turnId: overrides.turnId ? TurnId.makeUnsafe(overrides.turnId) : null,
@@ -178,7 +180,7 @@ export function makeReadModelThread(overrides: Partial<OrchestrationReadModel["t
   return {
     id: ThreadId.makeUnsafe("thread-1"),
     projectId: ProjectId.makeUnsafe("project-1"),
-    title: "Thread",
+    title: m(msg("Thread")),
     modelSelection: {
       provider: "codex",
       instanceId: "codex",
@@ -218,7 +220,7 @@ export function makeReadModel(
       {
         id: ProjectId.makeUnsafe("project-1"),
         kind: "project",
-        title: "Project",
+        title: m(msg("Project")),
         workspaceRoot: "/tmp/project",
         defaultModelSelection: {
           provider: "codex",
@@ -243,7 +245,7 @@ export function makeShellSnapshot(thread: OrchestrationShellSnapshot["threads"][
     projects: [
       {
         id: ProjectId.makeUnsafe("project-1"),
-        title: "Project",
+        title: m(msg("Project")),
         workspaceRoot: "/tmp/project",
         defaultModelSelection: {
           provider: "codex",
@@ -266,7 +268,7 @@ export function makeReadModelProject(
   return {
     id: ProjectId.makeUnsafe("project-1"),
     kind: "project",
-    title: "Project",
+    title: m(msg("Project")),
     workspaceRoot: "/tmp/project",
     defaultModelSelection: {
       provider: "codex",

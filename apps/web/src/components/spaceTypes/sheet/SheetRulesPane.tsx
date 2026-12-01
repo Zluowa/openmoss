@@ -47,6 +47,7 @@ import {
   type PaneRule,
   type PaneTest,
 } from "./sheetRulesPane.logic";
+import { useGT, T } from "gt-react";
 
 const MAX_TESTS = 5;
 const FILL_SHADES = [100, 200] as const;
@@ -99,15 +100,17 @@ function OperandField(props: {
   readonly operand: PaneOperand;
   readonly onChange: (operand: PaneOperand) => void;
 }) {
+  const gt = useGT();
+
   const o = props.operand;
   return (
     <div className="flex items-center gap-1">
       <Choice
-        label={`${props.label}的类型`}
+        label={gt("Type of {label}", { label: props.label })}
         value={o.kind === "sameRowInColumn" ? "column" : "number"}
         options={[
-          { value: "number", label: "数字" },
-          { value: "column", label: "同一行的列" },
+          { value: "number", label: gt("Number") },
+          { value: "column", label: gt("Columns in the same row") },
         ]}
         onChange={(kind) =>
           props.onChange(
@@ -119,7 +122,7 @@ function OperandField(props: {
       {o.kind === "sameRowInColumn" ? (
         <Input
           size="sm"
-          aria-label={`${props.label}：列`}
+          aria-label={gt("{label}: column", { label: props.label })}
           value={o.c}
           className="w-14 uppercase"
           onChange={(event) =>
@@ -150,6 +153,8 @@ function TestEditor(props: {
   readonly onChange: (test: PaneTest) => void;
   readonly onRemove: (() => void) | null;
 }) {
+  const gt = useGT();
+
   const { test } = props;
   const choice = conditionChoice(test.condition);
   const needs = conditionNeeds(choice);
@@ -159,14 +164,14 @@ function TestEditor(props: {
     <div className="flex flex-col gap-1.5 rounded-control border border-border p-2" data-rule-test>
       <div className="flex items-center gap-1.5">
         <span className="w-6 shrink-0 text-ui-sm text-muted-foreground">
-          {props.index === 0 ? "当" : "且"}
+          {props.index === 0 ? gt("When") : gt("and")}
         </span>
         <Choice
-          label="检查"
+          label={gt("Check")}
           value={test.tested.kind === "sameRowInColumn" ? "column" : "cell"}
           options={[
-            { value: "cell", label: "单元格本身" },
-            { value: "column", label: "同一行的列" },
+            { value: "cell", label: gt("The cell itself") },
+            { value: "column", label: gt("Columns in the same row") },
           ]}
           onChange={(kind) =>
             props.onChange({
@@ -180,7 +185,7 @@ function TestEditor(props: {
         {test.tested.kind === "sameRowInColumn" ? (
           <Input
             size="sm"
-            aria-label="检查的列"
+            aria-label={gt("Column to check")}
             value={test.tested.c}
             className="w-14 uppercase"
             onChange={(event) =>
@@ -199,14 +204,19 @@ function TestEditor(props: {
           />
         ) : null}
         {props.onRemove ? (
-          <IconButton size="icon-xs" variant="ghost" label="去掉这个条件" onClick={props.onRemove}>
+          <IconButton
+            size="icon-xs"
+            variant="ghost"
+            label={gt("Remove this condition")}
+            onClick={props.onRemove}
+          >
             <TrashCanIcon aria-hidden />
           </IconButton>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 pl-7">
         <Choice
-          label="条件"
+          label={gt("Condition")}
           value={choice}
           options={CONDITION_CHOICES}
           onChange={(next) => setCondition(conditionFor(next, c))}
@@ -215,7 +225,7 @@ function TestEditor(props: {
         {needs === "text" && "text" in c ? (
           <Input
             size="sm"
-            aria-label="文字"
+            aria-label={gt("Text")}
             value={c.text}
             className="min-w-0 flex-1"
             onChange={(event) => setCondition({ ...c, text: event.target.value } as PaneCondition)}
@@ -223,7 +233,7 @@ function TestEditor(props: {
         ) : null}
         {needs === "operand" && c.kind === "numberIs" ? (
           <OperandField
-            label="值"
+            label={gt("Value")}
             operand={c.operand}
             onChange={(operand) => setCondition({ ...c, operand })}
           />
@@ -232,13 +242,15 @@ function TestEditor(props: {
         (c.kind === "numberIsBetween" || c.kind === "numberIsNotBetween") ? (
           <>
             <OperandField
-              label="从"
+              label={gt("From")}
               operand={c.oneEnd}
               onChange={(oneEnd) => setCondition({ ...c, oneEnd })}
             />
-            <span className="text-ui-sm text-muted-foreground">到</span>
+            <span className="text-ui-sm text-muted-foreground">
+              <T>To</T>
+            </span>
             <OperandField
-              label="到"
+              label={gt("To")}
               operand={c.otherEnd}
               onChange={(otherEnd) => setCondition({ ...c, otherEnd })}
             />
@@ -268,7 +280,7 @@ function ColorRow(props: {
           className={cn("h-6 px-1.5 text-ui-sm", !current && "ring-1 ring-border")}
           onClick={() => props.onChange({ kind: "none" })}
         >
-          无
+          <T>Unassigned</T>
         </Button>
         {props.shades.flatMap((shade) =>
           SHEET_HUES.map((hue: SheetHue) => {
@@ -302,13 +314,15 @@ function FormatEditor(props: {
   readonly format: PaneFormat;
   readonly onChange: (format: PaneFormat) => void;
 }) {
+  const gt = useGT();
+
   const f = props.format;
   const font = f.font ?? {};
   const setFont = (patch: NonNullable<PaneFormat["font"]>) =>
     props.onChange({ ...f, font: { ...font, ...patch } });
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1" role="group" aria-label="现成的样式">
+      <div className="flex flex-wrap gap-1" role="group" aria-label={gt("Presets")}>
         {HIGHLIGHT_PRESETS.map((preset) => {
           const look = rulePreview({
             cells: [],
@@ -343,12 +357,12 @@ function FormatEditor(props: {
           );
         })}
       </div>
-      <div className="flex items-center gap-1" role="group" aria-label="字形">
+      <div className="flex items-center gap-1" role="group" aria-label={gt("Font style")}>
         {(
           [
-            ["bold", "加粗", TextBoldIcon],
-            ["italic", "斜体", TextItalicIcon],
-            ["strikethrough", "删除线", TextStrikeIcon],
+            ["bold", gt("Bold"), TextBoldIcon],
+            ["italic", gt("Italic"), TextItalicIcon],
+            ["strikethrough", gt("Strikethrough"), TextStrikeIcon],
           ] as const
         ).map(([key, label, Mark]) => (
           <Button
@@ -374,13 +388,13 @@ function FormatEditor(props: {
         ))}
       </div>
       <ColorRow
-        label="填充颜色"
+        label={gt("Fill color")}
         shades={FILL_SHADES}
         value={f.fillColor}
         onChange={(fillColor) => props.onChange({ ...f, fillColor })}
       />
       <ColorRow
-        label="文字颜色"
+        label={gt("Text color")}
         shades={TEXT_SHADES}
         value={font.color}
         onChange={(color) => setFont({ color })}
@@ -397,6 +411,8 @@ function RuleEditor(props: {
   readonly onRemove: () => void;
   readonly onBack: () => void;
 }) {
+  const gt = useGT();
+
   const [rule, setRule] = useState<PaneRule>(props.rule);
   const [cellsText, setCellsText] = useState(props.rule.cells.join(", "));
   const cells = cellsText
@@ -413,17 +429,17 @@ function RuleEditor(props: {
   return (
     <div className="flex flex-col gap-4 p-3" data-sheet-rule-editor>
       <Button type="button" size="xs" variant="ghost" className="self-start" onClick={props.onBack}>
-        ← 返回所有规则
+        <T>← Back to all rules</T>
       </Button>
       <div
         role="radiogroup"
-        aria-label="规则类型"
+        aria-label={gt("Rule type")}
         className="flex h-7 items-center gap-px self-start rounded-control border border-border p-px"
       >
         {(
           [
-            ["formatWhere", "突出显示"],
-            ["colorScale", "色阶"],
+            ["formatWhere", gt("Highlight")],
+            ["colorScale", gt("Color scale")],
           ] as const
         ).map(([value, label]) => (
           <Button
@@ -448,14 +464,16 @@ function RuleEditor(props: {
         ))}
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-ui-sm text-muted-foreground">应用于</span>
+        <span className="text-ui-sm text-muted-foreground">
+          <T>Apply to</T>
+        </span>
         <div className="flex items-center gap-1">
           <Input
             size="sm"
-            aria-label="应用于"
+            aria-label={gt("Apply to")}
             aria-invalid={!cellsOk}
             value={cellsText}
-            placeholder="例如 D2:D15"
+            placeholder={gt("For example D2:D15")}
             className="min-w-0 flex-1"
             onChange={(event) => setCellsText(event.target.value)}
           />
@@ -466,17 +484,21 @@ function RuleEditor(props: {
             disabled={!props.selection}
             onClick={() => props.selection && setCellsText(props.selection)}
           >
-            使用选区
+            <T>Use selection</T>
           </Button>
         </div>
         {cellsOk ? null : (
-          <span className="text-ui-sm text-destructive">请输入单元格，例如 D2:D15。</span>
+          <span className="text-ui-sm text-destructive">
+            <T>Enter cells, for example D2:D15.</T>
+          </span>
         )}
       </div>
       {highlight ? (
         <>
           <div className="flex flex-col gap-1.5">
-            <span className="text-ui-sm text-muted-foreground">条件</span>
+            <span className="text-ui-sm text-muted-foreground">
+              <T>Condition</T>
+            </span>
             {highlight.allOf.map((test, i) => (
               <TestEditor
                 key={i}
@@ -503,12 +525,14 @@ function RuleEditor(props: {
                   ])
                 }
               >
-                <PlusIcon aria-hidden /> 添加条件
+                <PlusIcon aria-hidden /> <T>Add condition</T>
               </Button>
             ) : null}
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-ui-sm text-muted-foreground">样式</span>
+            <span className="text-ui-sm text-muted-foreground">
+              <T>Style</T>
+            </span>
             <FormatEditor
               format={highlight.format}
               onChange={(format) => setRule({ ...rule, effect: { ...highlight, format } })}
@@ -516,8 +540,10 @@ function RuleEditor(props: {
           </div>
         </>
       ) : (
-        <div className="flex flex-col gap-1.5" role="group" aria-label="色阶">
-          <span className="text-ui-sm text-muted-foreground">色阶</span>
+        <div className="flex flex-col gap-1.5" role="group" aria-label={gt("Color scale")}>
+          <span className="text-ui-sm text-muted-foreground">
+            <T>Color scale</T>
+          </span>
           {SCALE_PRESETS.map((preset) => {
             const look = rulePreview({ cells: [], effect: { kind: "colorScale", ...preset } });
             const on =
@@ -554,7 +580,7 @@ function RuleEditor(props: {
             );
           })}
           <span className="text-ui-sm text-muted-foreground">
-            最小的数取第一种颜色，最大的数取最后一种。
+            <T>The smallest number gets the first color and the largest gets the last.</T>
           </span>
         </div>
       )}
@@ -565,10 +591,10 @@ function RuleEditor(props: {
           disabled={!cellsOk}
           onClick={() => props.onSave({ ...rule, cells } as PaneRule)}
         >
-          {props.isNew ? "添加规则" : "保存规则"}
+          {props.isNew ? gt("Add rule") : gt("Save rule")}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={props.onBack}>
-          取消
+          <T>Cancel</T>
         </Button>
         {props.isNew ? null : (
           <Button
@@ -578,7 +604,7 @@ function RuleEditor(props: {
             className="ml-auto text-destructive"
             onClick={props.onRemove}
           >
-            删除规则
+            <T>Delete rule</T>
           </Button>
         )}
       </div>
@@ -598,6 +624,8 @@ export function SheetRulesPane(props: {
   readonly onAskMoss: ((text: string) => void) | null;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+
   const [editing, setEditing] = useState<{ index: number | null; rule: PaneRule } | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const save = (rules: readonly PaneRule[]) => {
@@ -605,8 +633,8 @@ export function SheetRulesPane(props: {
   };
   return (
     <SpaceSidePanel
-      title="条件格式"
-      closeLabel="关闭条件格式"
+      title={gt("Conditional formatting")}
+      closeLabel={gt("Close conditional formatting")}
       onClose={props.onClose}
       testId="sheet-rules-pane"
     >
@@ -641,7 +669,7 @@ export function SheetRulesPane(props: {
                   setEditing({ index: null, rule: newHighlightRule(props.selection ?? "A1") })
                 }
               >
-                <PlusIcon aria-hidden /> 新建规则
+                <PlusIcon aria-hidden /> <T>New rule</T>
               </Button>
               {props.onAskMoss ? (
                 <Button
@@ -651,7 +679,7 @@ export function SheetRulesPane(props: {
                   aria-pressed={asking !== null}
                   onClick={() => setAsking((now) => (now === null ? "" : null))}
                 >
-                  <SparklesIcon aria-hidden /> 让 Moss 写规则
+                  <SparklesIcon aria-hidden /> <T>Ask Moss to write a rule</T>
                 </Button>
               ) : null}
             </div>
@@ -669,21 +697,22 @@ export function SheetRulesPane(props: {
               <Input
                 size="sm"
                 autoFocus
-                aria-label="想要什么样的规则"
-                placeholder="例如：实际超过预算时标红"
+                aria-label={gt("What kind of rule do you want")}
+                placeholder={gt("For example: turn red when actual exceeds budget")}
                 value={asking}
                 className="min-w-0 flex-1"
                 onChange={(event) => setAsking(event.target.value)}
               />
               <Button type="submit" size="xs" disabled={!asking.trim()}>
-                发送
+                <T>Send</T>
               </Button>
             </form>
           ) : null}
           {props.rules.length ? (
             <>
               <span className="text-ui-sm text-muted-foreground">
-                “{props.sheetName}”有 {props.rules.length} 条规则。排在上面的规则优先。
+                “{props.sheetName}
+                <T>” has</T> {props.rules.length} <T>rules. Rules higher up take priority.</T>
               </span>
               <ol className="flex flex-col gap-1" data-sheet-rules>
                 {props.rules.map((rule, i) => (
@@ -707,7 +736,7 @@ export function SheetRulesPane(props: {
                         <IconButton
                           size="icon-xs"
                           variant="ghost"
-                          label="上移"
+                          label={gt("Move up")}
                           disabled={i === 0}
                           onClick={() => save(moveRule(props.rules, i, -1))}
                         >
@@ -716,7 +745,7 @@ export function SheetRulesPane(props: {
                         <IconButton
                           size="icon-xs"
                           variant="ghost"
-                          label="下移"
+                          label={gt("Move down")}
                           disabled={i === props.rules.length - 1}
                           onClick={() => save(moveRule(props.rules, i, 1))}
                         >
@@ -725,7 +754,7 @@ export function SheetRulesPane(props: {
                         <IconButton
                           size="icon-xs"
                           variant="ghost"
-                          label="删除规则"
+                          label={gt("Delete rule")}
                           onClick={() => save(props.rules.filter((_, j) => j !== i))}
                         >
                           <TrashCanIcon aria-hidden />
@@ -738,7 +767,10 @@ export function SheetRulesPane(props: {
             </>
           ) : (
             <span className="text-ui-sm text-muted-foreground">
-              这张工作表还没有条件格式。规则会按单元格的值改变它的样子，比如把超过预算的数标红。
+              <T>
+                This sheet has no conditional formatting yet. Rules change how a cell looks based on
+                its value, such as turning numbers over budget red.
+              </T>
             </span>
           )}
         </div>

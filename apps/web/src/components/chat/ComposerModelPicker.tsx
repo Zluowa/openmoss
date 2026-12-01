@@ -101,6 +101,7 @@ import {
   resolveVisibleProviderOptions,
 } from "./ProviderModelPicker";
 import { resolveRuntimeModelDescriptor } from "./runtimeModelCapabilities";
+import { useGT } from "gt-react";
 
 /** Marks the right column: the open agent's providers, search, models and traits. */
 const MODEL_PICKER_MODELS_ATTRIBUTE = "data-model-picker-models";
@@ -216,6 +217,8 @@ function groupRowElements(
 }
 
 export function ComposerModelPicker(props: ComposerModelPickerProps) {
+  const gt = useGT();
+
   const { onOpenChange, open, lockedProvider, threadId } = props;
   const { t } = useTranslation();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -853,8 +856,8 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
                 ref={searchInputRef}
                 size="sm"
                 type="search"
-                aria-label="Search models"
-                placeholder={tab === STARRED_TAB ? "Search starred…" : "Search models…"}
+                aria-label={gt("Search models")}
+                placeholder={tab === STARRED_TAB ? gt("Search starred…") : gt("Search models…")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDownCapture={(event) => {
@@ -906,7 +909,7 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
                 </div>
               ) : null}
               {noticeSource !== null ? null : isTabLoading ? (
-                <div className="space-y-2 px-2 py-2" aria-label="Loading models">
+                <div className="space-y-2 px-2 py-2" aria-label={gt("Loading models")}>
                   {Array.from({ length: 5 }, (_, index) => (
                     <Skeleton
                       key={index}
@@ -951,8 +954,10 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
               ) : (
                 <div className="px-2 py-3 text-muted-foreground text-ui leading-relaxed">
                   {normalizedQuery.length > 0
-                    ? "No matches"
-                    : "Star a model to pin it here together with its effort and speed, then pick it in one click."}
+                    ? gt("No matches")
+                    : gt(
+                        "Star a model to pin it here together with its effort and speed, then pick it in one click.",
+                      )}
                 </div>
               )}
             </div>

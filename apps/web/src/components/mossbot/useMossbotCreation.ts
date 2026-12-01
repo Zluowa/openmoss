@@ -8,9 +8,11 @@ import { useRef, useState } from "react";
 import type { ModelSelection, ProjectAgentOverview, ProjectId } from "@moss/contracts";
 import { createGroupProject } from "~/lib/groupProjects";
 import { readNativeApi } from "~/nativeApi";
+import { bilingualLocale } from "~/uiLocale";
 import { useProjectAgentSummariesStore } from "~/components/chat/project/useProjectAgentSummaries";
 import { buildMossbotConfigureInput } from "./mossbot.logic";
 import { useMossbotCopy } from "./mossbot.copy";
+import { useGT } from "gt-react";
 
 export interface MossbotCreationDraft {
   name: string;
@@ -21,6 +23,8 @@ export interface MossbotCreationDraft {
 }
 
 export function useMossbotCreation(onCreated: (overview: ProjectAgentOverview) => void) {
+  const gt = useGT();
+
   const { locale, errorText } = useMossbotCopy();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +39,7 @@ export function useMossbotCreation(onCreated: (overview: ProjectAgentOverview) =
     if (saving.current) return false;
     const api = readNativeApi();
     if (!api) {
-      setError("Moss is reconnecting. Try again once connected.");
+      setError(gt("Moss is reconnecting. Try again once connected."));
       return false;
     }
     saving.current = true;
@@ -65,7 +69,7 @@ export function useMossbotCreation(onCreated: (overview: ProjectAgentOverview) =
           name: draft.name,
           instructions: draft.instructions,
           modelSelection: draft.model,
-          userLocale: locale,
+          userLocale: bilingualLocale(locale),
           avatar: draft.avatar,
           ...(draft.color ? { color: draft.color } : {}),
         }),
@@ -93,7 +97,7 @@ export function useMossbotCreation(onCreated: (overview: ProjectAgentOverview) =
     if (!project.current) return "closed";
     const api = readNativeApi();
     if (!api) {
-      setError("Moss is reconnecting. Please retry before closing setup.");
+      setError(gt("Moss is reconnecting. Please retry before closing setup."));
       return "failed";
     }
     saving.current = true;
@@ -117,7 +121,7 @@ export function useMossbotCreation(onCreated: (overview: ProjectAgentOverview) =
       attempt.current = null;
       return "closed";
     } catch {
-      setError("Could not confirm setup state. Retry to recover this assistant safely.");
+      setError(gt("Could not confirm setup state. Retry to recover this assistant safely."));
       return "failed";
     } finally {
       saving.current = false;

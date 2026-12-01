@@ -30,6 +30,7 @@ import { useTranslation } from "~/localization";
 import { TAB_IDLE_SURFACE_CLASS_NAME, TAB_SELECTED_SURFACE_CLASS_NAME } from "~/surfaceStyles";
 import { useHorizontalWheelScroll } from "../chat/chatHeaderControls";
 import { Button } from "./button";
+import { useGT } from "gt-react";
 
 export interface TabItem<TId extends string> {
   readonly id: TId;
@@ -76,6 +77,8 @@ export function Tabs<TId extends string>({
   readonly testId?: string;
   readonly className?: string;
 }) {
+  const gt = useGT();
+
   const refs = useRef(new Map<TId, HTMLElement>());
   const stripRef = useRef<HTMLDivElement | null>(null);
   const { locale } = useTranslation();
@@ -247,7 +250,7 @@ export function Tabs<TId extends string>({
           shape="capsule"
           tabIndex={-1}
           data-testid={testId ? `${testId}-scroll-left` : undefined}
-          aria-label={locale === "zh-CN" ? "向左滚动标签" : "Scroll tabs left"}
+          aria-label={gt("Scroll tabs left")}
           onClick={() => scrollStripBy(-1)}
           className="shrink-0 text-muted-foreground hover:text-foreground"
         >
@@ -276,7 +279,7 @@ export function Tabs<TId extends string>({
           shape="capsule"
           tabIndex={-1}
           data-testid={testId ? `${testId}-scroll-right` : undefined}
-          aria-label={locale === "zh-CN" ? "向右滚动标签" : "Scroll tabs right"}
+          aria-label={gt("Scroll tabs right")}
           onClick={() => scrollStripBy(1)}
           className="shrink-0 text-muted-foreground hover:text-foreground"
         >

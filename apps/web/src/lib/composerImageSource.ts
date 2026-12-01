@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: composerImageSource.ts
 // Purpose: Describes provenance shown on composer image attachments.
 // Layer: Web composer domain
@@ -78,7 +80,14 @@ export function appSnapUploadName(source: ComposerAppSnapSource, fileName: strin
   const timestamp = Date.parse(source.capturedAt);
   const capturedAt = Number.isFinite(timestamp)
     ? new Date(timestamp).toISOString()
-    : "unknown time";
+    : m(msg("unknown time"));
   const extension = fileName.endsWith(".webp") ? "webp" : fileName.endsWith(".jpg") ? "jpg" : "png";
-  return `AppSnap - ${compactCaptureLabel(source.appName, 40) || "app"} - ${compactCaptureLabel(source.windowTitle, 80) || "window"} - ${capturedAt}.${extension}`;
+  return m(
+    msg("AppSnap - {value} - {value2} - {capturedAt}.{extension}", {
+      value: compactCaptureLabel(source.appName, 40) || m(msg("app")),
+      value2: compactCaptureLabel(source.windowTitle, 80) || m(msg("window")),
+      capturedAt,
+      extension,
+    }),
+  );
 }

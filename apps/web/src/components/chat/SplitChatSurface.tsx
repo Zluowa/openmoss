@@ -91,6 +91,8 @@ import { routeSplitBrowserPanelOpenRequest } from "./browserPanelOpenRequest";
 import { cn } from "~/lib/utils";
 import { CHAT_SURFACE_HEADER_HEIGHT_PX } from "@moss/shared/desktopChrome";
 import { isSidechatThread } from "@moss/shared/sidechatThread";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SPLIT_PANE_PANEL_DEFAULT_WIDTH_PX = 22 * 16;
 const BROWSER_SPLIT_PANE_PANEL_DEFAULT_WIDTH_PX = 30 * 16;
@@ -119,6 +121,8 @@ function SplitPaneEmbeddedPanel(props: {
     patch: Partial<Pick<SplitViewPanePanelState, "panel" | "diffTurnId" | "diffFilePath">>,
   ) => void;
 }) {
+  const gt = useGT();
+
   const dockState = useRightDockStore(selectRightDockState(props.threadId));
   // The browser lists the project's servers on a new tab; it needs the project's folder.
   const projectCwd =
@@ -263,8 +267,8 @@ function SplitPaneEmbeddedPanel(props: {
       {subagentsPane ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <DockPaneHeader
-            title="Subagents"
-            closeLabel="Hide subagents"
+            title={gt("Subagents")}
+            closeLabel={gt("Hide subagents")}
             onClose={props.onClosePanel}
           />
           <SubagentsDockPane hostThreadId={props.threadId} onOpenThread={props.onOpenThread} />
@@ -272,11 +276,17 @@ function SplitPaneEmbeddedPanel(props: {
       ) : terminalPane ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <DockPaneHeader
-            title="Terminal"
-            closeLabel="Hide terminal"
+            title={gt("Terminal")}
+            closeLabel={gt("Hide terminal")}
             onClose={props.onClosePanel}
           />
-          <Suspense fallback={<PanelStateMessage>Loading terminal...</PanelStateMessage>}>
+          <Suspense
+            fallback={
+              <PanelStateMessage>
+                <T>Loading terminal...</T>
+              </PanelStateMessage>
+            }
+          >
             <DockTerminalPane
               hostThreadId={props.threadId}
               paneId={terminalPane.id}
@@ -287,7 +297,13 @@ function SplitPaneEmbeddedPanel(props: {
           </Suspense>
         </div>
       ) : panel === "browser" ? (
-        <Suspense fallback={<PanelStateMessage>Loading browser...</PanelStateMessage>}>
+        <Suspense
+          fallback={
+            <PanelStateMessage>
+              <T>Loading browser...</T>
+            </PanelStateMessage>
+          }
+        >
           <LazyBrowserPanel
             mode="sidebar"
             threadId={props.threadId}
@@ -331,12 +347,14 @@ function SplitPaneEmptyState(props: {
       onMouseDown={props.onFocus}
     >
       <div className="w-full max-w-sm space-y-4">
-        <p className="text-center text-ui-lg font-medium text-foreground/70">Select a chat</p>
+        <p className="text-center text-ui-lg font-medium text-foreground/70">
+          <T>Select a chat</T>
+        </p>
         <div className="max-h-[60vh] space-y-1 overflow-y-auto">
           {props.threads.map((thread) => {
             const isUsed = props.excludedThreadIds.has(thread.id);
             const projectName =
-              props.projects.find((p) => p.id === thread.projectId)?.name ?? "Project";
+              props.projects.find((p) => p.id === thread.projectId)?.name ?? m(msg("Project"));
             return (
               <button
                 key={thread.id}
@@ -1027,16 +1045,19 @@ export function SplitChatSurface(props: { splitViewId: SplitViewId; routeThreadI
       >
         <DialogPopup className="max-w-lg">
           <DialogHeader className="items-center text-center">
-            <DialogTitle>Choose Chat</DialogTitle>
+            <DialogTitle>
+              <T>Choose Chat</T>
+            </DialogTitle>
             <DialogDescription className="max-w-sm text-center">
-              Pick which chat should appear in the focused split pane.
+              <T>Pick which chat should appear in the focused split pane.</T>
             </DialogDescription>
           </DialogHeader>
           <DialogPanel className="space-y-3">
             <div className="max-h-[56vh] space-y-1 overflow-y-auto">
               {selectableThreads.map((thread) => {
                 const projectName =
-                  projects.find((project) => project.id === thread.projectId)?.name ?? "Project";
+                  projects.find((project) => project.id === thread.projectId)?.name ??
+                  m(msg("Project"));
                 const isSelected = pickerLeaf?.threadId === thread.id;
                 return (
                   <button
@@ -1068,7 +1089,7 @@ export function SplitChatSurface(props: { splitViewId: SplitViewId; routeThreadI
             </div>
             <DialogFooter variant="bare">
               <Button type="button" variant="outline" onClick={() => setThreadPickerPaneId(null)}>
-                Cancel
+                <T>Cancel</T>
               </Button>
             </DialogFooter>
           </DialogPanel>

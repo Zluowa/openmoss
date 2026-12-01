@@ -1,4 +1,6 @@
 import type { ProviderArtifactsState, ProviderKind } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Claude commands that publish a claude.ai Artifact. Claude Code keeps the
 // Artifact tool off for embedded (Agent SDK) sessions unless the host opts in.
@@ -24,13 +26,17 @@ export function getClaudeArtifactCommandNotice(input: {
   switch (input.artifacts) {
     case "disabled":
       return {
-        summary: "Artifacts are off. Turn them on in Settings → Providers → Claude.",
+        summary: m(msg("Artifacts are off. Turn them on in Settings → Providers → Claude.")),
         detail: `/${input.command} needs Claude Artifacts, which are off in Moss sessions by default. Turn on "Artifacts, /design and /slides" in Settings → Providers → Claude, then start a new session.`,
       };
     case "unavailable":
       return {
-        summary: "Artifacts are unavailable for this Claude account or version.",
-        detail: `Artifacts are on but Claude did not enable them for this session. They need a claude.ai login on a Pro, Max, Team or Enterprise plan and Claude Code 2.1.234 or later.`,
+        summary: m(msg("Artifacts are unavailable for this Claude account or version.")),
+        detail: m(
+          msg(
+            "Artifacts are on but Claude did not enable them for this session. They need a claude.ai login on a Pro, Max, Team or Enterprise plan and Claude Code 2.1.234 or later.",
+          ),
+        ),
       };
     default:
       return null;

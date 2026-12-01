@@ -1,4 +1,6 @@
 import type { TranslationKey } from "~/localization";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function normalizeMainlandPhoneInput(value: string): string {
   const compact = value.trim().replace(/[\s().-]/gu, "");
@@ -10,11 +12,11 @@ export function normalizeMainlandPhoneInput(value: string): string {
 export function validateMainlandPhone(value: string): string | null {
   return /^1[3-9]\d{9}$/u.test(normalizeMainlandPhoneInput(value))
     ? null
-    : "请输入有效的中国大陆手机号";
+    : m(msg("Enter a valid mainland China phone number"));
 }
 
 export function validatePhoneCode(value: string): string | null {
-  return /^\d{6}$/u.test(value.trim()) ? null : "请输入 6 位短信验证码";
+  return /^\d{6}$/u.test(value.trim()) ? null : m(msg("Enter the 6-digit SMS code"));
 }
 
 const PHONE_AUTH_MESSAGE_KEYS_BY_CODE = {
@@ -122,19 +124,19 @@ export function mossAccountSettingsErrorMessage(
     message === "Moss account login is required." ||
     message === "This Moss account has been revoked."
   ) {
-    return "Your Moss session has expired. Sign in again.";
+    return m(msg("Your Moss session has expired. Sign in again."));
   }
   if (
     code === "api_user_not_found" ||
     message === "API user was not found." ||
     message === "Active API user was not found."
   ) {
-    return "The selected API user is no longer available. Refresh and try again.";
+    return m(msg("The selected API user is no longer available. Refresh and try again."));
   }
   if (code === "api_key_not_found" || message === "API key was not found.") {
-    return "The selected API key is no longer available. Refresh and try again.";
+    return m(msg("The selected API key is no longer available. Refresh and try again."));
   }
   return context === "apiUser"
-    ? "Could not update API users. Try again."
-    : "Could not update API keys. Try again.";
+    ? m(msg("Could not update API users. Try again."))
+    : m(msg("Could not update API keys. Try again."));
 }

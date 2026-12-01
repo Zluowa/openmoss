@@ -23,6 +23,7 @@ import {
   serverMossEnterpriseKeySignOutMutationOptions,
   serverMossEnterpriseKeyStateQueryOptions,
 } from "./mossServerReactQuery";
+import { useGT, T } from "gt-react";
 
 const ENTERPRISE_CODEX_MODEL = mossLaneEngineDefaultModel("enterprise", "codex");
 if (!ENTERPRISE_CODEX_MODEL) {
@@ -49,6 +50,8 @@ function EnterpriseKeyForm({
   readonly serverError: string | null;
   readonly onSubmit: (apiKey: string) => Promise<void>;
 }) {
+  const gt = useGT();
+
   const [apiKey, setApiKey] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const keyRef = useRef<HTMLInputElement>(null);
@@ -80,7 +83,9 @@ function EnterpriseKeyForm({
       onSubmit={handleSubmit}
     >
       <div className="flex min-w-0 flex-col gap-2">
-        <Label htmlFor="moss-enterprise-api-key">企业密钥</Label>
+        <Label htmlFor="moss-enterprise-api-key">
+          <T>Enterprise key</T>
+        </Label>
         <Input
           ref={keyRef}
           aria-describedby={shownError ? "moss-enterprise-api-key-error" : undefined}
@@ -101,13 +106,15 @@ function EnterpriseKeyForm({
         <MossAuthFieldMessage error={shownError} id="moss-enterprise-api-key-error" />
       </div>
       <Button className="w-full" disabled={pending} size="lg" type="submit">
-        {pending ? "正在验证…" : "登录"}
+        {pending ? gt("Verifying...") : gt("Sign in")}
       </Button>
     </form>
   );
 }
 
 export function MossEnterpriseKeyPage() {
+  const gt = useGT();
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const stateQuery = useQuery(serverMossEnterpriseKeyStateQueryOptions());
@@ -126,32 +133,37 @@ export function MossEnterpriseKeyPage() {
   return (
     <MossAuthShell
       backToApp
-      title="使用企业密钥登录"
+      title={gt("Sign in with an enterprise key")}
       footer={
         <span>
           <Link className={linkClassName} to="/login" replace>
-            使用其他方式登录
+            <T>Sign in another way</T>
           </Link>
         </span>
       }
     >
       {stateQuery.isPending ? (
-        <MossAuthLoading label="正在检查企业密钥…" />
+        <MossAuthLoading label={gt("Checking enterprise key…")} />
       ) : stateQuery.isError ? (
         <Alert variant="error">
-          <AlertDescription>无法连接 Moss，请重启后重试。</AlertDescription>
+          <AlertDescription>
+            <T>Can't connect to Moss. Restart and try again.</T>
+          </AlertDescription>
         </Alert>
       ) : state?.configured === false ? (
         <Alert variant="error">
-          <AlertDescription>这个版本的 Moss 没有配置企业模型服务，请更新 Moss。</AlertDescription>
+          <AlertDescription>
+            <T>This version of Moss has no enterprise model service configured. Update Moss.</T>
+          </AlertDescription>
         </Alert>
       ) : (
         <div className="flex min-w-0 flex-col gap-6">
           {state?.authenticated ? (
             <section className="flex min-w-0 flex-col gap-3 rounded-card border border-border/70 p-4">
               <p className="text-ui-lg text-muted-foreground" role="status">
-                本机已保存 <span className="font-mono text-foreground">{state.keyPrefix}…</span>
-                {state.active ? "，正在使用。" : "。"}
+                <T>Saved on this device</T>{" "}
+                <span className="font-mono text-foreground">{state.keyPrefix}…</span>
+                {state.active ? gt(", in use.") : "。"}
               </p>
               {statusNotice ? (
                 <p className="text-ui-sm leading-5 text-destructive" role="alert">
@@ -168,7 +180,7 @@ export function MossEnterpriseKeyPage() {
                   }
                   size="sm"
                 >
-                  {state.active ? "进入 Moss" : "使用已保存的密钥"}
+                  {state.active ? gt("Enter Moss") : gt("Use saved key")}
                 </Button>
                 <Button
                   disabled={pending}
@@ -176,7 +188,7 @@ export function MossEnterpriseKeyPage() {
                   size="sm"
                   variant="ghost"
                 >
-                  移除密钥
+                  <T>Remove key</T>
                 </Button>
               </div>
             </section>

@@ -16,6 +16,7 @@ import { buildLocalImageUrl, localImageFileName } from "~/lib/localImageUrls";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import { toastManager } from "./ui/toast";
+import { useGT, T } from "gt-react";
 
 export type LocalImagePreviewStatus = "loading" | "ready" | "error";
 
@@ -122,6 +123,8 @@ export function useLocalImageDownloadClick(input: {
   errorTitle?: string | undefined;
   resolveDownloadUrl?: (() => Promise<string>) | undefined;
 }) {
+  const gt = useGT();
+
   return (event: MouseEvent<HTMLElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -133,9 +136,11 @@ export function useLocalImageDownloadClick(input: {
       .catch((error: unknown) => {
         toastManager.add({
           type: "error",
-          title: input.errorTitle ?? "Could not download image",
+          title: input.errorTitle ?? gt("Could not download image"),
           description:
-            error instanceof Error ? error.message : "The file may have moved or be unavailable.",
+            error instanceof Error
+              ? error.message
+              : gt("The file may have moved or be unavailable."),
         });
       });
   };
@@ -187,6 +192,8 @@ export function LocalImagePreview(props: {
   onPreviewReady?: (() => void) | undefined;
   onPreviewError?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   const { status, imgProps } = useLocalImagePreview({
     src: props.src,
     cwd: props.cwd,
@@ -211,13 +218,15 @@ export function LocalImagePreview(props: {
         <span
           className="absolute inset-0 flex items-center justify-center"
           role="status"
-          aria-label="Loading image"
+          aria-label={gt("Loading image")}
         >
           <Spinner decorative className="size-4 opacity-60" />
         </span>
       ) : null}
       {status === "error" ? (
-        <span className="text-ui-lg text-muted-foreground">No image</span>
+        <span className="text-ui-lg text-muted-foreground">
+          <T>No image</T>
+        </span>
       ) : (
         <img
           {...imgProps}

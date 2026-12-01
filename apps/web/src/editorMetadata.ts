@@ -34,6 +34,8 @@ import {
 import { AppsIcon, FolderIcon } from "./lib/icons";
 import { isMacPlatform, isWindowsPlatform } from "./lib/utils";
 import { resolveWsHttpUrl } from "./lib/wsHttpUrl";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface EditorOption {
   readonly value: EditorId;
@@ -119,13 +121,17 @@ function resolveNativeEditorIcon(editorId: EditorId): Icon {
 // duplicating the editor list across multiple UI components.
 export function resolveEditorLabel(editorId: EditorId, platform: string): string {
   if (editorId === "file-manager") {
-    return isMacPlatform(platform) ? "Finder" : isWindowsPlatform(platform) ? "Explorer" : "Files";
+    return isMacPlatform(platform)
+      ? "Finder"
+      : isWindowsPlatform(platform)
+        ? m(msg("Explorer"))
+        : m(msg("Files"));
   }
 
   if (editorId === "system-default") {
     // macOS PDFs open in Preview by default; Windows/Linux use whatever viewer is
     // registered as the system handler, so keep the label generic off-Mac.
-    return isMacPlatform(platform) ? "Preview" : "Default app";
+    return isMacPlatform(platform) ? m(msg("Preview")) : m(msg("Default app"));
   }
 
   return EDITORS.find((editor) => editor.id === editorId)?.label ?? editorId;

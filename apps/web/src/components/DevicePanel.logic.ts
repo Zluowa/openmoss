@@ -21,6 +21,8 @@ import type {
 } from "@moss/contracts";
 
 import { DEVICE_CAPABILITY_LABELS } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // ── Frame gating ─────────────────────────────────────────────────────
 //
@@ -542,8 +544,13 @@ export function resolveDeviceAvailabilityView(
     case "unsupported-platform":
       return {
         kind: "blocked",
-        title: "iOS Simulator needs macOS",
-        description: `This Moss server runs on ${availability.platform}. Simulators are only available when the server runs on a Mac with Xcode installed.`,
+        title: m(msg("iOS Simulator needs macOS")),
+        description: m(
+          msg(
+            "This Moss server runs on {platform}. Simulators are only available when the server runs on a Mac with Xcode installed.",
+            { platform: availability.platform },
+          ),
+        ),
         steps: [],
         retryable: false,
       };
@@ -556,8 +563,8 @@ export function resolveDeviceAvailabilityView(
       if (onlyHelperBuildRemains(availability.steps)) return { kind: "ready" };
       return {
         kind: "blocked",
-        title: "Set up the iOS Simulator",
-        description: "Progress updates automatically as each step finishes.",
+        title: m(msg("Set up the iOS Simulator")),
+        description: m(msg("Progress updates automatically as each step finishes.")),
         steps: availability.steps,
         retryable: true,
       };
@@ -572,7 +579,7 @@ export function resolveDeviceAvailabilityView(
     case "helper-unavailable":
       return {
         kind: "blocked",
-        title: "Simulator helper could not start",
+        title: m(msg("Simulator helper could not start")),
         description: availability.message,
         steps: [],
         retryable: true,
@@ -725,7 +732,7 @@ const DEVICE_SETUP_ACTIONS: Partial<Record<DeviceSetupStepId, DeviceSetupAction>
   // The https form rather than macappstore://: the shell bridge only forwards
   // http(s), and macOS hands this link to the App Store app regardless.
   "install-xcode": {
-    label: "Open Mac App Store",
+    label: m(msg("Open Mac App Store")),
     url: "https://apps.apple.com/app/xcode/id497799835",
   },
 };
@@ -745,7 +752,9 @@ export function resolveDeviceSetupAction(
 export function deviceSetupCheckingLabel(steps: readonly DeviceSetupStep[]): string | null {
   const next = steps.find((step) => !step.done);
   if (!next) return null;
-  return next.id === "install-xcode" ? "Checking for Xcode…" : "Checking your setup…";
+  return next.id === "install-xcode"
+    ? m(msg("Checking for Xcode…"))
+    : m(msg("Checking your setup…"));
 }
 
 // ── Thread state helpers ─────────────────────────────────────────────
@@ -817,17 +826,18 @@ export function deviceAttachStatusLabel(input: {
 }): string | null {
   switch (input.phase) {
     case "booting":
-      return "Starting up…";
+      return m(msg("Starting up…"));
     case "waiting-for-display":
-      return "Waiting for the screen…";
+      return m(msg("Waiting for the screen…"));
     case "connecting":
-      return "Connecting…";
+      return m(msg("Connecting…"));
     default:
       break;
   }
-  if (input.deviceState === "booting") return "Starting up…";
-  if (input.deviceState === "shutdown") return input.pendingSelection ? "Starting up…" : null;
-  return input.pendingSelection ? "Connecting…" : null;
+  if (input.deviceState === "booting") return m(msg("Starting up…"));
+  if (input.deviceState === "shutdown")
+    return input.pendingSelection ? m(msg("Starting up…")) : null;
+  return input.pendingSelection ? m(msg("Connecting…")) : null;
 }
 
 /**

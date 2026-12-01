@@ -43,6 +43,8 @@ import {
   calculateBreadcrumbLayout,
   type CollapsedBreadcrumbLayout,
 } from "./workspaceFilePreviewBreadcrumb";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface WorkspaceFilePreviewHeaderProps {
   workspaceRoot: string | null;
@@ -89,18 +91,18 @@ interface WorkspaceFilePreviewHeaderProps {
 const MARKDOWN_VIEW_SEGMENTS = [
   {
     rendered: false,
-    label: "Source",
-    title: "Source view — select text to reference exact lines in chat",
-    htmlLabel: "HTML source",
-    htmlTitle: "View HTML source",
+    label: m(msg("Source")),
+    title: m(msg("Source view — select text to reference exact lines in chat")),
+    htmlLabel: m(msg("HTML source")),
+    htmlTitle: m(msg("View HTML source")),
     Icon: CodeIcon,
   },
   {
     rendered: true,
-    label: "Preview",
-    title: "Rendered preview — browse and toggle task lists",
-    htmlLabel: "HTML preview",
-    htmlTitle: "Render HTML document",
+    label: m(msg("Preview")),
+    title: m(msg("Rendered preview — browse and toggle task lists")),
+    htmlLabel: m(msg("HTML preview")),
+    htmlTitle: m(msg("Render HTML document")),
     Icon: EyeOpenIcon,
   },
 ] as const;
@@ -131,6 +133,8 @@ function CollapsingPathBreadcrumb(props: {
   filePath: string;
   dirty: boolean;
 }) {
+  const gt = useGT();
+
   const { prefixSegments, fileSegment, filePath, dirty } = props;
   const navRef = useRef<HTMLElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -201,7 +205,7 @@ function CollapsingPathBreadcrumb(props: {
   return (
     <nav
       ref={navRef}
-      aria-label="File path"
+      aria-label={gt("File path")}
       className="relative flex min-w-0 flex-1 items-center overflow-hidden text-ui leading-none"
     >
       {/* Hidden mirror of the full breadcrumb at natural width, measured to
@@ -249,8 +253,8 @@ function CollapsingPathBreadcrumb(props: {
         <StatusDot
           className="ml-1.5 bg-foreground/75"
           role="status"
-          aria-label="Unsaved changes"
-          title="Unsaved changes"
+          aria-label={gt("Unsaved changes")}
+          title={gt("Unsaved changes")}
         />
       ) : null}
     </nav>
@@ -260,6 +264,8 @@ function CollapsingPathBreadcrumb(props: {
 export const WorkspaceFilePreviewHeader = function WorkspaceFilePreviewHeader(
   props: WorkspaceFilePreviewHeaderProps,
 ) {
+  const gt = useGT();
+
   const { filePath, workspaceRoot } = props;
   const { t } = useTranslation();
 
@@ -318,14 +324,14 @@ export const WorkspaceFilePreviewHeader = function WorkspaceFilePreviewHeader(
 
       {props.truncated ? (
         <span className="hidden shrink-0 text-ui-xs text-muted-foreground/70 @sm/header-actions:inline">
-          Shown partially
+          <T>Shown partially</T>
         </span>
       ) : props.readOnlyReason ? (
         <span
           className="hidden max-w-32 shrink-0 truncate text-ui-xs text-muted-foreground/70 @sm/header-actions:inline"
           title={props.readOnlyReason}
         >
-          Read-only
+          <T>Read-only</T>
         </span>
       ) : null}
 
@@ -347,7 +353,7 @@ export const WorkspaceFilePreviewHeader = function WorkspaceFilePreviewHeader(
             onClick={props.onSave}
             disabled={!props.dirty || props.saveState === "Saving..."}
           >
-            Save
+            <T>Save</T>
           </Button>
         ) : null}
         <OpenInPicker openInTarget={openInTarget} labelMode="icon" />
@@ -364,7 +370,7 @@ export const WorkspaceFilePreviewHeader = function WorkspaceFilePreviewHeader(
         {props.isMarkdown || (props.isHtml && !props.onOpenInBrowser) ? (
           <div
             role="radiogroup"
-            aria-label={props.isHtml ? "HTML view" : "Markdown view"}
+            aria-label={props.isHtml ? gt("HTML view") : gt("Markdown view")}
             className="flex h-7 shrink-0 items-center rounded-control bg-[var(--color-background-elevated-secondary)] p-0.5"
           >
             {MARKDOWN_VIEW_SEGMENTS.map((segment) => {
@@ -398,7 +404,7 @@ export const WorkspaceFilePreviewHeader = function WorkspaceFilePreviewHeader(
           <MenuTrigger
             render={
               <ChatHeaderIconButton
-                label="More actions"
+                label={gt("More actions")}
                 tone="plain"
                 className={props.reloading ? "[&_svg]:animate-pulse" : undefined}
               />
@@ -410,18 +416,24 @@ export const WorkspaceFilePreviewHeader = function WorkspaceFilePreviewHeader(
             {props.onEditFile ? (
               <MenuItem onClick={props.onEditFile}>
                 <PencilIcon className={MENU_ICON_CLASS_NAME} />
-                <span>Edit file</span>
+                <span>
+                  <T>Edit file</T>
+                </span>
               </MenuItem>
             ) : null}
             {props.onReload ? (
               <MenuItem onClick={props.onReload}>
                 <RefreshCwIcon className={MENU_ICON_CLASS_NAME} />
-                <span>Reload file from disk</span>
+                <span>
+                  <T>Reload file from disk</T>
+                </span>
               </MenuItem>
             ) : null}
             <MenuItem onClick={() => copyPathToClipboard(openInTarget)}>
               <CopyIcon className={MENU_ICON_CLASS_NAME} />
-              <span>Copy path</span>
+              <span>
+                <T>Copy path</T>
+              </span>
             </MenuItem>
             {canCopyContents ? (
               <MenuItem
@@ -432,19 +444,25 @@ export const WorkspaceFilePreviewHeader = function WorkspaceFilePreviewHeader(
                 }
               >
                 <PageTextIcon className={MENU_ICON_CLASS_NAME} />
-                <span>Copy contents</span>
+                <span>
+                  <T>Copy contents</T>
+                </span>
               </MenuItem>
             ) : null}
             {onReferenceInChat ? (
               <MenuItem onClick={referenceWholeFile}>
                 <MessageCircleIcon className={MENU_ICON_CLASS_NAME} />
-                <span>Reference in chat</span>
+                <span>
+                  <T>Reference in chat</T>
+                </span>
               </MenuItem>
             ) : null}
             {onAskWhyInChat ? (
               <MenuItem onClick={askWhyWholeFile}>
                 <CircleQuestionIcon className={MENU_ICON_CLASS_NAME} />
-                <span>Ask why this changed</span>
+                <span>
+                  <T>Ask why this changed</T>
+                </span>
               </MenuItem>
             ) : null}
           </ComposerPickerMenuPopup>

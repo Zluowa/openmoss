@@ -21,6 +21,8 @@ import {
   resolveActivityDayStartMs,
 } from "../SidebarActivityView.logic";
 import { buildTaskSections, toLocalDueDate, type TaskRowModel } from "../tasks/tasks.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type InboxSlotId = "morning" | "afternoon" | "evening";
 
@@ -28,9 +30,9 @@ const HOUR_MS = 3_600_000;
 
 /** Slot start hours in local time; the working day itself starts with the morning. */
 const INBOX_SLOT_START_HOURS: ReadonlyArray<{ id: InboxSlotId; label: string; hour: number }> = [
-  { id: "morning", label: "Morning", hour: 4 },
-  { id: "afternoon", label: "Afternoon", hour: 12 },
-  { id: "evening", label: "Evening", hour: 18 },
+  { id: "morning", label: m(msg("Morning")), hour: 4 },
+  { id: "afternoon", label: m(msg("Afternoon")), hour: 12 },
+  { id: "evening", label: m(msg("Evening")), hour: 18 },
 ];
 
 export interface InboxTimeRange {
@@ -232,7 +234,7 @@ export function compareWithYesterday(
 ): { readonly label: string; readonly trend: "up" | "down" | "flat" } | null {
   if (yesterday === null || yesterday === undefined || yesterday < 1) return null;
   const change = Math.round(((today - yesterday) / yesterday) * 100);
-  if (change === 0) return { label: "same as yesterday", trend: "flat" };
+  if (change === 0) return { label: m(msg("same as yesterday")), trend: "flat" };
   return { label: `${change > 0 ? "+" : ""}${change}%`, trend: change > 0 ? "up" : "down" };
 }
 

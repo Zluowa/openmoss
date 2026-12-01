@@ -5,6 +5,8 @@
 // Layer: Group panel shared descriptor (non-component module)
 
 import { ClockIcon, GitPullRequestIcon, PageTextIcon, type LucideIcon } from "~/lib/icons";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type GroupPanelSectionId = "pull-requests" | "automations" | "context";
 
@@ -15,7 +17,7 @@ export interface GroupPanelSectionDescriptor {
 }
 
 export const GROUP_PANEL_SECTIONS: readonly GroupPanelSectionDescriptor[] = [
-  { id: "pull-requests", label: "Pull requests", icon: GitPullRequestIcon },
-  { id: "automations", label: "Automations", icon: ClockIcon },
-  { id: "context", label: "Context", icon: PageTextIcon },
+  { id: "pull-requests", label: m(msg("Pull requests")), icon: GitPullRequestIcon },
+  { id: "automations", label: m(msg("Automations")), icon: ClockIcon },
+  { id: "context", label: m(msg("Context")), icon: PageTextIcon },
 ];

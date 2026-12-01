@@ -47,6 +47,8 @@ import {
   isLatestTurnSettled,
 } from "../session-logic";
 import { formatWorktreePathForDisplay } from "../worktreeCleanup";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export {
   extractDuplicateProjectCreateProjectId,
@@ -79,22 +81,30 @@ export function resolvePullRequestReviewBadge(
     return result.count > 0
       ? {
           text: `${result.count}+`,
-          accessibleLabel: `At least ${result.count} ${pluralize(
-            result.count,
-            "pull request is",
-            "pull requests are",
-          )} waiting for your review`,
+          accessibleLabel: m(
+            msg(
+              "At least {count} {value, plural, one {pull request is} other {pull requests are}} waiting for your review",
+              {
+                count: result.count,
+                value: result.count,
+              },
+            ),
+          ),
         }
       : null;
   }
   return result.count > 0
     ? {
         text: String(result.count),
-        accessibleLabel: `${result.count} ${pluralize(
-          result.count,
-          "pull request is",
-          "pull requests are",
-        )} waiting for your review`,
+        accessibleLabel: m(
+          msg(
+            "{count} {value, plural, one {pull request is} other {pull requests are}} waiting for your review",
+            {
+              count: result.count,
+              value: result.count,
+            },
+          ),
+        ),
       }
     : null;
 }
@@ -394,6 +404,22 @@ export interface ThreadStatusPill {
   backgroundTaskCount?: number;
 }
 
+const THREAD_STATUS_LABEL_TEXT: Record<ThreadStatusPill["label"], string> = {
+  Working: msg("Working"),
+  Connecting: msg("Connecting"),
+  "Preparing worktree": msg("Preparing worktree"),
+  Completed: msg("Completed"),
+  "Pending Approval": msg("Pending Approval"),
+  "Awaiting Input": msg("Awaiting Input"),
+  "Plan Ready": msg("Plan Ready"),
+  "In Background": msg("In Background"),
+  Reminder: msg("Reminder"),
+};
+
+export function threadStatusLabelText(label: ThreadStatusPill["label"]): string {
+  return m(THREAD_STATUS_LABEL_TEXT[label]);
+}
+
 /**
  * Which status — if any — a sidebar row shows in its trailing glyph slot.
  * Single owner of the visibility rule so the classic thread rows, the collapsed
@@ -616,6 +642,7 @@ export function resolveCompanionAugmentedThreadStatus(input: {
   if (input.dockBusy) {
     if (input.baseStatus && input.baseStatus.pulse) return input.baseStatus;
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Working",
       colorClass: "text-foreground/70",
       dotClass: "bg-foreground/70",
@@ -626,6 +653,7 @@ export function resolveCompanionAugmentedThreadStatus(input: {
   if (input.baseStatus) return input.baseStatus;
   if (input.dockHasUnread) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Completed",
       colorClass: "text-[var(--color-text-accent)]",
       dotClass: "bg-[var(--color-text-accent)]",
@@ -715,6 +743,7 @@ export function resolveThreadStatusPill(input: {
       return null;
     }
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Pending Approval",
       // The sidebar chip is the green capsule (SidebarThreadRowContent). The
       // trailing slot is the gray working spinner, not this dot — see
@@ -733,6 +762,7 @@ export function resolveThreadStatusPill(input: {
       return null;
     }
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Awaiting Input",
       colorClass: "text-indigo-600 dark:text-indigo-300/90",
       dotClass: "bg-indigo-500 dark:bg-indigo-300/90",
@@ -744,6 +774,7 @@ export function resolveThreadStatusPill(input: {
 
   if (isThreadActivelyWorking(thread)) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Working",
       colorClass: "text-sky-600 dark:text-sky-300/80",
       dotClass: "bg-sky-500 dark:bg-sky-300/80",
@@ -754,6 +785,7 @@ export function resolveThreadStatusPill(input: {
 
   if (thread.session?.status === "connecting") {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Connecting",
       colorClass: "text-sky-600 dark:text-sky-300/80",
       dotClass: "bg-sky-500 dark:bg-sky-300/80",
@@ -764,6 +796,7 @@ export function resolveThreadStatusPill(input: {
 
   if (input.isPreparingWorktree) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Preparing worktree",
       colorClass: "text-sky-600 dark:text-sky-300/80",
       dotClass: "bg-sky-500 dark:bg-sky-300/80",
@@ -774,6 +807,7 @@ export function resolveThreadStatusPill(input: {
 
   if (!isThreadActivelyWorking(thread) && (thread.pendingBackgroundWorkCount ?? 0) > 0) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "In Background",
       colorClass: "text-sky-600 dark:text-sky-300/80",
       dotClass: "bg-sky-500 dark:bg-sky-300/80",
@@ -798,6 +832,7 @@ export function resolveThreadStatusPill(input: {
       return null;
     }
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Plan Ready",
       colorClass: "text-violet-600 dark:text-violet-300/90",
       dotClass: "bg-violet-500 dark:bg-violet-300/90",
@@ -811,6 +846,7 @@ export function resolveThreadStatusPill(input: {
     const dismissalKey = ["Reminder", thread.snoozeReminderAt].join(":");
     if (thread.dismissedStatusKey !== dismissalKey) {
       return {
+        // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
         label: "Reminder",
         colorClass: "text-info",
         dotClass: "bg-info",
@@ -827,6 +863,7 @@ export function resolveThreadStatusPill(input: {
       return null;
     }
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Completed",
       colorClass: "text-emerald-600 dark:text-emerald-300/90",
       dotClass: "bg-emerald-500 dark:bg-emerald-300/90",
@@ -948,14 +985,23 @@ export async function recoverExistingAddProjectTarget(input: {
 // hiding the original error text that developers may need for diagnosis.
 export function describeAddProjectError(message: string): string | null {
   if (isDuplicateProjectCreateError(message)) {
-    return "This usually means the folder is already linked to an existing project. On Windows, the same folder can arrive with a different path format, so it looks new even when it is not.";
+    return m(
+      msg(
+        "This usually means the folder is already linked to an existing project. On Windows, the same folder can arrive with a different path format, so it looks new even when it is not.",
+      ),
+    );
   }
 
   if (
     message.startsWith("Failed to create project directory: /") ||
     message.startsWith("Project directory does not exist: /")
   ) {
-    return "This is an absolute path from the filesystem root. If the folder is in your home directory, use ~/Developer/... or the full /Users/<name>/Developer/... path.";
+    return m(
+      msg(
+        "This is an absolute path from the filesystem root. If the folder is in your home directory, use ~/Developer/... or the full {homePath} path.",
+        { homePath: "/Users/<name>/Developer/..." },
+      ),
+    );
   }
 
   return null;

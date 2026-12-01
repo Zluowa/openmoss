@@ -17,7 +17,8 @@ import type {
 } from "@moss/contracts";
 
 import type { ResourceDetail } from "~/components/PluginResourceDetailDialog";
-import { localizeMossMediaPluginPrompt } from "~/localization/zhCNMossMediaPluginsCopy";
+import { localizeServerText } from "~/lib/serverText";
+import { sharedCopy } from "~/lib/sharedCopy";
 import { documentMossLocale, type MossLocaleCode } from "~/uiLocale";
 import {
   MOSS_GUIDE_PLUGIN_COPY,
@@ -121,13 +122,14 @@ export function buildTryInChatSeed(
       };
     case "plugin": {
       if (resource.marketplaceName === MOSS_OFFICIAL_MARKETPLACE_NAME) {
-        const locale = options.locale ?? documentMossLocale();
-        const copy = locale === "zh-CN" ? MOSS_GUIDE_PLUGIN_COPY.zhCN : MOSS_GUIDE_PLUGIN_COPY.en;
         const text =
           promptOverride?.trim() ||
           resource.plugin.interface?.defaultPrompt?.[0] ||
-          copy.defaultPrompt[0] ||
-          "";
+          sharedCopy(
+            MOSS_GUIDE_PLUGIN_COPY.en.defaultPrompt[0] ?? "",
+            MOSS_GUIDE_PLUGIN_COPY.zhCN.defaultPrompt[0] ?? "",
+            options.locale ?? documentMossLocale(),
+          );
         const skill = options.serviceSkill;
         return skill
           ? {
@@ -165,11 +167,11 @@ export function buildTryInChatSeed(
       // plugin's defaultPrompt trails the chip (`[@name](uri) ${defaultPrompt}`).
       const mentionToken = formatComposerMentionToken(resource.plugin.name);
       // A Moss media/developer plugin's example prompt follows the UI language, so the
-      // agent answers a Chinese person in Chinese.
-      const locale = options.locale ?? documentMossLocale();
-      const defaultPrompt = resource.plugin.interface?.defaultPrompt?.map((prompt) =>
-        localizeMossMediaPluginPrompt(prompt, locale),
-      );
+      // agent answers in the person's language.
+      const defaultPrompt = resource.plugin.interface?.defaultPrompt?.map((prompt) => {
+        const localized = localizeServerText(prompt.trim(), options.locale ?? documentMossLocale());
+        return localized === prompt.trim() ? prompt : localized;
+      });
       const trailing =
         promptOverride ??
         (defaultPrompt && defaultPrompt.length > 0 ? defaultPrompt.join("\n") : "");

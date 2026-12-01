@@ -186,6 +186,8 @@ import {
   suppressGeneratedImageCompatibilityMarkdown,
   hasGeneratedImageGalleryContent,
 } from "./generatedImageGallery.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 export {
   type GeneratedImageGallery,
   type GeneratedImageGalleryImage,
@@ -887,12 +889,53 @@ function applyAwaitingUserPauses(
 export function formatTurnResumedBy(resumedBy: ReadonlyArray<TurnResumedBy>): string {
   if (resumedBy.length === 1) {
     const [only] = resumedBy;
-    return `“${only!.description ?? "Background task"}” ${only!.outcome}`;
+    const description = only!.description ?? m(msg("Background task"));
+    switch (only!.outcome) {
+      case "finished":
+        return m(msg("“{description}” finished", { description }));
+      case "failed":
+        return m(msg("“{description}” failed", { description }));
+      case "stopped":
+        return m(msg("“{description}” stopped", { description }));
+      case "updated":
+        return m(msg("“{description}” updated", { description }));
+    }
   }
   const outcomes = new Set(resumedBy.map((item) => item.outcome));
-  return outcomes.size === 1
-    ? `${resumedBy.length} background tasks ${resumedBy[0]!.outcome}`
-    : `${resumedBy.length} background tasks ended`;
+  const count = resumedBy.length;
+  if (outcomes.size !== 1)
+    return m(
+      msg("{count, plural, one {# background task ended} other {# background tasks ended}}", {
+        count,
+      }),
+    );
+  switch (resumedBy[0]!.outcome) {
+    case "finished":
+      return m(
+        msg(
+          "{count, plural, one {# background task finished} other {# background tasks finished}}",
+          { count },
+        ),
+      );
+    case "failed":
+      return m(
+        msg("{count, plural, one {# background task failed} other {# background tasks failed}}", {
+          count,
+        }),
+      );
+    case "stopped":
+      return m(
+        msg("{count, plural, one {# background task stopped} other {# background tasks stopped}}", {
+          count,
+        }),
+      );
+    case "updated":
+      return m(
+        msg("{count, plural, one {# background task updated} other {# background tasks updated}}", {
+          count,
+        }),
+      );
+  }
 }
 
 // The text of a settled turn header, without the clock time, model or icon:
@@ -1011,17 +1054,23 @@ export function formatTurnHeaderLabel(
 ): string {
   switch (header.outcome) {
     case "stopped":
-      return header.elapsed ? `Stopped by you after ${header.elapsed}` : "Stopped by you";
+      return header.elapsed
+        ? m(msg("Stopped by you after {elapsed}", { elapsed: header.elapsed }))
+        : m(msg("Stopped by you"));
     case "interrupted": {
-      const base = header.elapsed ? `Interrupted after ${header.elapsed}` : "Interrupted";
+      const base = header.elapsed
+        ? m(msg("Interrupted after {elapsed}", { elapsed: header.elapsed }))
+        : m(msg("Interrupted"));
       return header.reason ? `${base} · ${header.reason}` : base;
     }
     case "completed":
       if (header.resumedBy && header.resumedBy.length > 0) {
-        const resumed = `Resumed: ${formatTurnResumedBy(header.resumedBy)}`;
+        const resumed = m(msg("Resumed: {what}", { what: formatTurnResumedBy(header.resumedBy) }));
         return header.elapsed ? `${resumed} · ${header.elapsed}` : resumed;
       }
-      return header.elapsed ? `Worked for ${header.elapsed}` : "Details";
+      return header.elapsed
+        ? m(msg("Worked for {elapsed}", { elapsed: header.elapsed }))
+        : m(msg("Details"));
   }
 }
 
@@ -1476,14 +1525,16 @@ export function contextCompactionDisplayLabel(input: {
     return null;
   }
   if (input.mode === "work") {
-    return input.state === "active" ? "Optimizing the conversation" : "Optimized the conversation";
+    return input.state === "active"
+      ? m(msg("Optimizing the conversation"))
+      : m(msg("Optimized the conversation"));
   }
   if (input.mode === "manual") {
-    return input.state === "active" ? "Compacting context" : "Context compacted";
+    return input.state === "active" ? m(msg("Compacting context")) : m(msg("Context compacted"));
   }
   return input.state === "active"
-    ? "Context automatically compacting"
-    : "Context automatically compacted";
+    ? m(msg("Context automatically compacting"))
+    : m(msg("Context automatically compacted"));
 }
 
 /** Known provider labels are persisted with the local anchor; all unseen slugs

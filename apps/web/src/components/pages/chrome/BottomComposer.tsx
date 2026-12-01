@@ -41,10 +41,11 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../../ui/menu";
-import { pageAiLocale, pageAiText } from "../ai/pageAiText";
+import { pageAiText } from "../ai/pageAiText";
 import { pageDocStyleOf } from "../comments/pageDocComments";
 import { PageDictationButton } from "./PageDictationButton";
 import type { PageChromeSlotProps } from "./pageChromeContext";
+import { useGT, T } from "gt-react";
 
 export interface PageBottomComposerProps extends PageChromeSlotProps {
   readonly docStyle?: PageEditorDocStyle | undefined;
@@ -56,6 +57,8 @@ export function BottomComposer({
   docStyle: docStyleProp,
   onDocStyle,
 }: PageBottomComposerProps) {
+  const gt = useGT();
+
   const session = usePageAiSession(
     pageAiKey(context.account, context.scopeSpaceId, context.page.id),
   );
@@ -66,7 +69,7 @@ export function BottomComposer({
   const docStyle = docStyleProp ?? pageDocStyleOf(context.page);
   const isWide = docStyle.width === "wide";
   const commentsOpen = context.activePanel === "comments";
-  const text = pageAiText(pageAiLocale());
+  const text = pageAiText();
   const directInsertValues = new Set([
     "page_subpage",
     "h1",
@@ -109,7 +112,7 @@ export function BottomComposer({
     >
       <div
         role="toolbar"
-        aria-label="文档底部工具栏"
+        aria-label={gt("Document bottom toolbar")}
         className="pointer-events-auto inline-flex h-10 max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-popover/95 px-2 shadow-xl backdrop-blur-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {/* Fonts & headings */}
@@ -119,33 +122,45 @@ export function BottomComposer({
               <Button
                 size="xs"
                 variant="ghost"
-                aria-label="字体与标题"
+                aria-label={gt("Fonts and headings")}
                 className="h-7 shrink-0 gap-1 rounded-full px-2.5 text-ui-sm text-foreground"
               />
             }
           >
             <TextSizeIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            <span>字体</span>
+            <span>
+              <T>Font</T>
+            </span>
             <ChevronDownIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
           </MenuTrigger>
           <ComposerPickerMenuPopup align="start" side="top" className="w-52 min-w-52">
             <MenuGroup>
-              <MenuGroupLabel>段落层级</MenuGroupLabel>
+              <MenuGroupLabel>
+                <T>Paragraph level</T>
+              </MenuGroupLabel>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("h1")}>
-                <span>一级标题</span>
+                <span>
+                  <T>Heading 1</T>
+                </span>
               </MenuItem>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("h2")}>
-                <span>二级标题</span>
+                <span>
+                  <T>Heading 2</T>
+                </span>
               </MenuItem>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("h3")}>
-                <span>三级标题</span>
+                <span>
+                  <T>Heading 3</T>
+                </span>
               </MenuItem>
             </MenuGroup>
             {onDocStyle ? (
               <>
                 <MenuSeparator />
                 <MenuGroup>
-                  <MenuGroupLabel>标题字体</MenuGroupLabel>
+                  <MenuGroupLabel>
+                    <T>Heading font</T>
+                  </MenuGroupLabel>
                   <MenuRadioGroup
                     value={docStyle.headingFont}
                     onValueChange={(value) =>
@@ -153,16 +168,18 @@ export function BottomComposer({
                     }
                   >
                     <MenuRadioItem closeOnClick value="sans">
-                      无衬线
+                      <T>Sans serif</T>
                     </MenuRadioItem>
                     <MenuRadioItem closeOnClick value="serif" className="font-serif">
-                      衬线
+                      <T>Serif</T>
                     </MenuRadioItem>
                   </MenuRadioGroup>
                 </MenuGroup>
                 <MenuSeparator />
                 <MenuGroup>
-                  <MenuGroupLabel>正文字体</MenuGroupLabel>
+                  <MenuGroupLabel>
+                    <T>Body font</T>
+                  </MenuGroupLabel>
                   <MenuRadioGroup
                     value={docStyle.textFont}
                     onValueChange={(value) =>
@@ -170,10 +187,10 @@ export function BottomComposer({
                     }
                   >
                     <MenuRadioItem closeOnClick value="sans">
-                      无衬线
+                      <T>Sans serif</T>
                     </MenuRadioItem>
                     <MenuRadioItem closeOnClick value="serif" className="font-serif">
-                      衬线
+                      <T>Serif</T>
                     </MenuRadioItem>
                   </MenuRadioGroup>
                 </MenuGroup>
@@ -186,8 +203,8 @@ export function BottomComposer({
         <IconButton
           size="icon-xs"
           variant="ghost"
-          label="插入表格"
-          tooltip="插入表格"
+          label={gt("Insert table")}
+          tooltip={gt("Insert table")}
           tooltipSide="top"
           disabled={!editor}
           className="h-7 w-7 shrink-0 rounded-full"
@@ -198,8 +215,8 @@ export function BottomComposer({
         <IconButton
           size="icon-xs"
           variant="ghost"
-          label="插入图像"
-          tooltip="插入图像"
+          label={gt("Insert image")}
+          tooltip={gt("Insert image")}
           tooltipSide="top"
           disabled={!editor}
           className="h-7 w-7 shrink-0 rounded-full"
@@ -210,8 +227,8 @@ export function BottomComposer({
         <IconButton
           size="icon-xs"
           variant="ghost"
-          label="插入待办清单"
-          tooltip="待办清单"
+          label={gt("Insert to-do list")}
+          tooltip={gt("To-do list")}
           tooltipSide="top"
           disabled={!editor}
           className="h-7 w-7 shrink-0 rounded-full"
@@ -222,8 +239,8 @@ export function BottomComposer({
         <IconButton
           size="icon-xs"
           variant="ghost"
-          label="插入列表"
-          tooltip="无序列表"
+          label={gt("Insert list")}
+          tooltip={gt("Bulleted list")}
           tooltipSide="top"
           disabled={!editor}
           className="h-7 w-7 shrink-0 rounded-full"
@@ -244,7 +261,7 @@ export function BottomComposer({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label="更多操作"
+                aria-label={gt("More actions")}
                 className="h-7 w-7 shrink-0 rounded-full"
               />
             }
@@ -253,33 +270,49 @@ export function BottomComposer({
           </MenuTrigger>
           <ComposerPickerMenuPopup align="center" side="top" className="w-52 min-w-52">
             <MenuGroup>
-              <MenuGroupLabel>常用块</MenuGroupLabel>
+              <MenuGroupLabel>
+                <T>Common blocks</T>
+              </MenuGroupLabel>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("decimal")}>
-                <span>有序列表</span>
+                <span>
+                  <T>Numbered list</T>
+                </span>
               </MenuItem>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("blockquote")}>
-                <span>引用</span>
+                <span>
+                  <T>Quote</T>
+                </span>
               </MenuItem>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("code_block")}>
                 <CodeIcon className="size-3.5 shrink-0" aria-hidden />
-                <span>代码块</span>
+                <span>
+                  <T>Code block</T>
+                </span>
               </MenuItem>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("hr")}>
                 <MinusIcon className="size-3.5 shrink-0" aria-hidden />
-                <span>分隔线</span>
+                <span>
+                  <T>Divider</T>
+                </span>
               </MenuItem>
               <MenuItem disabled={!editor} onClick={() => editor?.runInsertItem("callout")}>
-                <span>强调块</span>
+                <span>
+                  <T>Callout</T>
+                </span>
               </MenuItem>
               <MenuItem onClick={() => context.createChildPage()}>
-                <span>新建子页面</span>
+                <span>
+                  <T>New subpage</T>
+                </span>
               </MenuItem>
             </MenuGroup>
             {extraInsertSections.length ? (
               <>
                 <MenuSeparator />
                 <MenuSub>
-                  <MenuSubTrigger>更多插入</MenuSubTrigger>
+                  <MenuSubTrigger>
+                    <T>More inserts</T>
+                  </MenuSubTrigger>
                   <ComposerPickerMenuSubPopup className="max-h-[min(360px,60vh)] w-72 min-w-72 overflow-y-auto">
                     {extraInsertSections.map((section) => (
                       <MenuGroup key={section.title}>
@@ -323,7 +356,7 @@ export function BottomComposer({
               <>
                 <MenuSeparator />
                 <MenuItem onClick={() => onDocStyle({ width: isWide ? "default" : "wide" })}>
-                  <span>{isWide ? "恢复默认宽度" : "加宽页面"}</span>
+                  <span>{isWide ? gt("Restore default width") : gt("Widen page")}</span>
                 </MenuItem>
               </>
             ) : null}
@@ -341,7 +374,9 @@ export function BottomComposer({
           onClick={() => context.openPanel(commentsOpen ? null : "comments")}
         >
           <PageCommentIcon className="size-3.5 shrink-0" aria-hidden />
-          <span>评论</span>
+          <span>
+            <T>Comments</T>
+          </span>
         </Button>
 
         {/* 问 Moss lives once per screen, in the top bar (with a dock); without one it stays here. */}
@@ -354,7 +389,9 @@ export function BottomComposer({
             onClick={handleAskMoss}
           >
             <SparklesIcon className="size-3.5 shrink-0" aria-hidden />
-            <span>问 Moss</span>
+            <span>
+              <T>Ask Moss</T>
+            </span>
           </Button>
         )}
       </div>

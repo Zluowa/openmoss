@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setActiveLocale } from "~/i18n/catalog";
 import {
   describeMossImagesError,
   describeMossImagesReadError,
@@ -13,6 +14,7 @@ import {
   mossImagePreviewSource,
   readMossImageAssetReference,
   MossImagesError,
+  MossImagesNotice,
   readMossImageReference,
   requestMossImagesGenerate,
   waitForMossImageJob,
@@ -36,7 +38,11 @@ const succeeded: MossImageJob = {
 };
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-afterEach(() => vi.useRealTimers());
+beforeEach(() => setActiveLocale("zh-CN"));
+afterEach(() => {
+  vi.useRealTimers();
+  setActiveLocale("en");
+});
 
 describe("historical image Canvas origin", () => {
   const account = { id: "owner", realm: "memfire-phone" };
@@ -222,7 +228,9 @@ describe("account-bound image client", () => {
     // Starting an Images conversation fails before any image request when the
     // CLI's image Skill is missing or the agent RPC fails.
     expect(
-      describeMossImagesError(new Error("所选 CLI 的生图 Skill 尚未连接，请在插件中启用后发送。")),
+      describeMossImagesError(
+        new MossImagesNotice("所选 CLI 的生图 Skill 尚未连接，请在插件中启用后发送。"),
+      ),
     ).toBe("所选 CLI 的生图 Skill 尚未连接，请在插件中启用后发送。");
     const rpcFailure = describeMossImagesError(new Error("RpcClientError: request timed out"));
     expect(rpcFailure).not.toContain("图像服务");

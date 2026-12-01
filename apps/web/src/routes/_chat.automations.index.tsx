@@ -6,7 +6,6 @@
 
 import type { AutomationDefinition } from "@moss/contracts";
 import {
-  localizedTemplateText,
   SCHEDULED_PAGE_COPY,
   SCHEDULED_TASK_TEMPLATES,
   type ScheduledTaskTemplate,
@@ -40,6 +39,7 @@ import type { AutomationCreateDraft } from "~/lib/automationForm";
 import { automationLifecycleState, canPauseAutomation } from "~/lib/automationStatus";
 import { CentralIcon } from "~/lib/central-icons";
 import { AddPlusIcon, ChevronDownIcon, FilterIcon, SearchIcon } from "~/lib/icons";
+import { sharedCopy } from "~/lib/sharedCopy";
 import { useTranslation } from "~/localization";
 import { cn } from "~/lib/utils";
 import { useStore } from "~/store";
@@ -54,6 +54,7 @@ import {
   createDraftFromTemplate,
   useAutomations,
 } from "./-automations.shared";
+import { useGT } from "gt-react";
 
 export const Route = createFileRoute("/_chat/automations/")({
   component: AutomationsRouteView,
@@ -64,11 +65,9 @@ type TaskFilterMode = "all" | "active" | "paused";
 
 function ScheduledTemplateCard({
   template,
-  isZh,
   onSelect,
 }: {
   readonly template: ScheduledTaskTemplate;
-  readonly isZh: boolean;
   readonly onSelect: (template: ScheduledTaskTemplate) => void;
 }) {
   return (
@@ -82,14 +81,14 @@ function ScheduledTemplateCard({
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-ui font-medium text-foreground">
-            {localizedTemplateText(template.title, isZh)}
+            {sharedCopy(template.title.en, template.title.zh)}
           </span>
           <span className="mt-1 line-clamp-2 text-ui-sm leading-snug text-muted-foreground">
-            {localizedTemplateText(template.summary, isZh)}
+            {sharedCopy(template.summary.en, template.summary.zh)}
           </span>
           <span className="mt-2.5 flex items-center gap-1.5 text-ui-xs text-muted-foreground">
             <CentralIcon name="clock" className="size-3.5 shrink-0" />
-            <span>{localizedTemplateText(template.scheduleMeta, isZh)}</span>
+            <span>{sharedCopy(template.scheduleMeta.en, template.scheduleMeta.zh)}</span>
           </span>
         </span>
       </HitArea>
@@ -107,7 +106,6 @@ function ScheduledTaskCard({
   onToggleEnabled,
   onRunNow,
   onDelete,
-  isZh,
 }: {
   readonly definition: AutomationDefinition;
   readonly subtitle: string;
@@ -118,19 +116,23 @@ function ScheduledTaskCard({
   readonly onToggleEnabled: (enabled: boolean) => void;
   readonly onRunNow: () => void;
   readonly onDelete: () => void;
-  readonly isZh: boolean;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const lifecycle = automationLifecycleState(definition);
   const canPause = canPauseAutomation(definition);
   const statusLabel =
     lifecycle === "active"
-      ? localizedTemplateText(SCHEDULED_PAGE_COPY.statusActive, isZh)
+      ? sharedCopy(SCHEDULED_PAGE_COPY.statusActive.en, SCHEDULED_PAGE_COPY.statusActive.zh)
       : lifecycle === "paused"
-        ? localizedTemplateText(SCHEDULED_PAGE_COPY.statusPaused, isZh)
+        ? sharedCopy(SCHEDULED_PAGE_COPY.statusPaused.en, SCHEDULED_PAGE_COPY.statusPaused.zh)
         : lifecycle === "scheduled"
-          ? localizedTemplateText(SCHEDULED_PAGE_COPY.statusScheduled, isZh)
-          : localizedTemplateText(SCHEDULED_PAGE_COPY.statusDone, isZh);
+          ? sharedCopy(
+              SCHEDULED_PAGE_COPY.statusScheduled.en,
+              SCHEDULED_PAGE_COPY.statusScheduled.zh,
+            )
+          : sharedCopy(SCHEDULED_PAGE_COPY.statusDone.en, SCHEDULED_PAGE_COPY.statusDone.zh);
 
   return (
     <Card className="transition-colors hover:bg-[var(--color-background-elevated-secondary)]">
@@ -155,7 +157,7 @@ function ScheduledTaskCard({
               </span>
               {hasUnread ? (
                 <StatusDot
-                  aria-label={isZh ? "有新结果" : "New result"}
+                  aria-label={gt("New result")}
                   className="bg-[var(--color-text-accent)]"
                 />
               ) : null}
@@ -170,7 +172,12 @@ function ScheduledTaskCard({
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1">
                 <CentralIcon name="imac" className="size-3" />
-                <span>{localizedTemplateText(SCHEDULED_PAGE_COPY.onlyOnThisComputer, isZh)}</span>
+                <span>
+                  {sharedCopy(
+                    SCHEDULED_PAGE_COPY.onlyOnThisComputer.en,
+                    SCHEDULED_PAGE_COPY.onlyOnThisComputer.zh,
+                  )}
+                </span>
               </span>
             </span>
           </span>
@@ -187,8 +194,8 @@ function ScheduledTaskCard({
           <IconButton
             size="icon-sm"
             variant="ghost"
-            label={localizedTemplateText(SCHEDULED_PAGE_COPY.runNow, isZh)}
-            tooltip={localizedTemplateText(SCHEDULED_PAGE_COPY.runNow, isZh)}
+            label={sharedCopy(SCHEDULED_PAGE_COPY.runNow.en, SCHEDULED_PAGE_COPY.runNow.zh)}
+            tooltip={sharedCopy(SCHEDULED_PAGE_COPY.runNow.en, SCHEDULED_PAGE_COPY.runNow.zh)}
             onClick={onRunNow}
           >
             <CentralIcon name="play" className="size-3.5" />
@@ -196,8 +203,11 @@ function ScheduledTaskCard({
           <IconButton
             size="icon-sm"
             variant="ghost"
-            label={localizedTemplateText(SCHEDULED_PAGE_COPY.deleteTask, isZh)}
-            tooltip={localizedTemplateText(SCHEDULED_PAGE_COPY.deleteTask, isZh)}
+            label={sharedCopy(SCHEDULED_PAGE_COPY.deleteTask.en, SCHEDULED_PAGE_COPY.deleteTask.zh)}
+            tooltip={sharedCopy(
+              SCHEDULED_PAGE_COPY.deleteTask.en,
+              SCHEDULED_PAGE_COPY.deleteTask.zh,
+            )}
             onClick={onDelete}
           >
             <CentralIcon name="trash-can-simple" className="size-3.5" />
@@ -213,9 +223,10 @@ function AutomationsRouteView() {
 }
 
 export function AutomationsPage() {
+  const gt = useGT();
+
   const navigate = useNavigate();
   const { locale, t } = useTranslation();
-  const isZh = locale === "zh-CN";
   const projects = useStore((state) => state.projects);
   const { handleNewChat } = useHandleNewChat();
   const { handleNewThread } = useHandleNewThread();
@@ -246,11 +257,14 @@ export function AutomationsPage() {
   };
 
   const openFromTemplate = (template: ScheduledTaskTemplate) => {
-    openManualCreate(createDraftFromTemplate(template, isZh));
+    openManualCreate(createDraftFromTemplate(template));
   };
 
   const startGuidedChatCreation = async () => {
-    const starter = localizedTemplateText(SCHEDULED_PAGE_COPY.guidedStarter, isZh);
+    const starter = sharedCopy(
+      SCHEDULED_PAGE_COPY.guidedStarter.en,
+      SCHEDULED_PAGE_COPY.guidedStarter.zh,
+    );
     const result = await handleNewChat({ fresh: true });
     if (result.ok && result.threadId) {
       useComposerDraftStore.getState().setPrompt(result.threadId, starter);
@@ -287,17 +301,14 @@ export function AutomationsPage() {
   const tabs: readonly TabItem<ScheduledPageTab>[] = [
     {
       id: "yours",
-      label: localizedTemplateText(SCHEDULED_PAGE_COPY.tabYours, isZh),
+      label: sharedCopy(SCHEDULED_PAGE_COPY.tabYours.en, SCHEDULED_PAGE_COPY.tabYours.zh),
       trailing: definitions.length > 0 ? definitions.length : undefined,
     },
     {
       id: "templates",
-      label: localizedTemplateText(SCHEDULED_PAGE_COPY.tabTemplates, isZh),
+      label: sharedCopy(SCHEDULED_PAGE_COPY.tabTemplates.en, SCHEDULED_PAGE_COPY.tabTemplates.zh),
     },
   ];
-
-  const text = (entry: { readonly zh: string; readonly en: string }) =>
-    localizedTemplateText(entry, isZh);
 
   return (
     <RouteInsetSurface>
@@ -324,11 +335,14 @@ export function AutomationsPage() {
 
         <main className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto flex w-full max-w-4xl flex-col px-6 pt-4 pb-12">
-            <PageHeader title={text(SCHEDULED_PAGE_COPY.title)} className="pb-ui-pad-sm" />
+            <PageHeader
+              title={sharedCopy(SCHEDULED_PAGE_COPY.title.en, SCHEDULED_PAGE_COPY.title.zh)}
+              className="pb-ui-pad-sm"
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-3 pb-6">
               <Tabs
-                ariaLabel={text(SCHEDULED_PAGE_COPY.title)}
+                ariaLabel={sharedCopy(SCHEDULED_PAGE_COPY.title.en, SCHEDULED_PAGE_COPY.title.zh)}
                 tabs={tabs}
                 selected={activeTab}
                 onSelect={setActiveTab}
@@ -342,8 +356,14 @@ export function AutomationsPage() {
                         <SearchInput
                           value={searchQuery}
                           onChange={(event) => setSearchQuery(event.target.value)}
-                          placeholder={text(SCHEDULED_PAGE_COPY.searchPlaceholder)}
-                          aria-label={text(SCHEDULED_PAGE_COPY.searchPlaceholder)}
+                          placeholder={sharedCopy(
+                            SCHEDULED_PAGE_COPY.searchPlaceholder.en,
+                            SCHEDULED_PAGE_COPY.searchPlaceholder.zh,
+                          )}
+                          aria-label={sharedCopy(
+                            SCHEDULED_PAGE_COPY.searchPlaceholder.en,
+                            SCHEDULED_PAGE_COPY.searchPlaceholder.zh,
+                          )}
                           autoFocus
                         />
                       </div>
@@ -351,8 +371,14 @@ export function AutomationsPage() {
                     <IconButton
                       size="icon-sm"
                       variant={searchOpen ? "secondary" : "ghost"}
-                      label={text(SCHEDULED_PAGE_COPY.searchPlaceholder)}
-                      tooltip={text(SCHEDULED_PAGE_COPY.searchPlaceholder)}
+                      label={sharedCopy(
+                        SCHEDULED_PAGE_COPY.searchPlaceholder.en,
+                        SCHEDULED_PAGE_COPY.searchPlaceholder.zh,
+                      )}
+                      tooltip={sharedCopy(
+                        SCHEDULED_PAGE_COPY.searchPlaceholder.en,
+                        SCHEDULED_PAGE_COPY.searchPlaceholder.zh,
+                      )}
                       onClick={() => {
                         setSearchOpen((prev) => !prev);
                         if (searchOpen) setSearchQuery("");
@@ -366,8 +392,14 @@ export function AutomationsPage() {
                           <IconButton
                             size="icon-sm"
                             variant={filterMode !== "all" ? "secondary" : "ghost"}
-                            label={text(SCHEDULED_PAGE_COPY.filterAll)}
-                            tooltip={text(SCHEDULED_PAGE_COPY.filterAll)}
+                            label={sharedCopy(
+                              SCHEDULED_PAGE_COPY.filterAll.en,
+                              SCHEDULED_PAGE_COPY.filterAll.zh,
+                            )}
+                            tooltip={sharedCopy(
+                              SCHEDULED_PAGE_COPY.filterAll.en,
+                              SCHEDULED_PAGE_COPY.filterAll.zh,
+                            )}
                           >
                             <FilterIcon className="size-4" />
                           </IconButton>
@@ -379,13 +411,22 @@ export function AutomationsPage() {
                           onValueChange={(value) => setFilterMode(value as TaskFilterMode)}
                         >
                           <MenuRadioItem value="all">
-                            {text(SCHEDULED_PAGE_COPY.filterAll)}
+                            {sharedCopy(
+                              SCHEDULED_PAGE_COPY.filterAll.en,
+                              SCHEDULED_PAGE_COPY.filterAll.zh,
+                            )}
                           </MenuRadioItem>
                           <MenuRadioItem value="active">
-                            {text(SCHEDULED_PAGE_COPY.filterActive)}
+                            {sharedCopy(
+                              SCHEDULED_PAGE_COPY.filterActive.en,
+                              SCHEDULED_PAGE_COPY.filterActive.zh,
+                            )}
                           </MenuRadioItem>
                           <MenuRadioItem value="paused">
-                            {text(SCHEDULED_PAGE_COPY.filterPaused)}
+                            {sharedCopy(
+                              SCHEDULED_PAGE_COPY.filterPaused.en,
+                              SCHEDULED_PAGE_COPY.filterPaused.zh,
+                            )}
                           </MenuRadioItem>
                         </MenuRadioGroup>
                       </ComposerPickerMenuPopup>
@@ -398,7 +439,12 @@ export function AutomationsPage() {
                     render={
                       <Button variant="default" size="sm">
                         <AddPlusIcon className="size-4" />
-                        <span>{text(SCHEDULED_PAGE_COPY.newTask)}</span>
+                        <span>
+                          {sharedCopy(
+                            SCHEDULED_PAGE_COPY.newTask.en,
+                            SCHEDULED_PAGE_COPY.newTask.zh,
+                          )}
+                        </span>
                         <ChevronDownIcon className="size-3.5 opacity-80" />
                       </Button>
                     }
@@ -406,11 +452,17 @@ export function AutomationsPage() {
                   <ComposerPickerMenuPopup align="end" className="w-48">
                     <MenuItem onClick={() => void startGuidedChatCreation()}>
                       <CentralIcon name="bubble-2" className="size-4" />
-                      {text(SCHEDULED_PAGE_COPY.createWithMoss)}
+                      {sharedCopy(
+                        SCHEDULED_PAGE_COPY.createWithMoss.en,
+                        SCHEDULED_PAGE_COPY.createWithMoss.zh,
+                      )}
                     </MenuItem>
                     <MenuItem onClick={() => openManualCreate()}>
                       <CentralIcon name="settings-slider-hor" className="size-4" />
-                      {text(SCHEDULED_PAGE_COPY.setUpManually)}
+                      {sharedCopy(
+                        SCHEDULED_PAGE_COPY.setUpManually.en,
+                        SCHEDULED_PAGE_COPY.setUpManually.zh,
+                      )}
                     </MenuItem>
                   </ComposerPickerMenuPopup>
                 </Menu>
@@ -423,7 +475,6 @@ export function AutomationsPage() {
                   <ScheduledTemplateCard
                     key={template.id}
                     template={template}
-                    isZh={isZh}
                     onSelect={openFromTemplate}
                   />
                 ))}
@@ -435,9 +486,9 @@ export function AutomationsPage() {
             ) : error && definitions.length === 0 ? (
               <Alert variant="error">
                 <AlertDescription className="flex items-center justify-between gap-3">
-                  <span>{isZh ? "无法加载定时任务。" : "Could not load automations."}</span>
+                  <span>{gt("Could not load automations.")}</span>
                   <Button variant="outline" size="sm" onClick={() => void refetch()}>
-                    {isZh ? "重试" : "Retry"}
+                    {gt("Retry")}
                   </Button>
                 </AlertDescription>
               </Alert>
@@ -445,10 +496,13 @@ export function AutomationsPage() {
               <div className="flex flex-col items-center pt-6 text-center">
                 <CentralIcon name="calendar-check" className="mb-3 size-8 text-muted-foreground" />
                 <h2 className="text-ui-lg font-medium text-foreground">
-                  {text(SCHEDULED_PAGE_COPY.emptyTitle)}
+                  {sharedCopy(SCHEDULED_PAGE_COPY.emptyTitle.en, SCHEDULED_PAGE_COPY.emptyTitle.zh)}
                 </h2>
                 <p className="mt-1 max-w-md text-ui text-muted-foreground">
-                  {text(SCHEDULED_PAGE_COPY.emptyDescription)}
+                  {sharedCopy(
+                    SCHEDULED_PAGE_COPY.emptyDescription.en,
+                    SCHEDULED_PAGE_COPY.emptyDescription.zh,
+                  )}
                 </p>
 
                 <div className="mt-7 grid w-full max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-2">
@@ -456,23 +510,30 @@ export function AutomationsPage() {
                     <ScheduledTemplateCard
                       key={template.id}
                       template={template}
-                      isZh={isZh}
                       onSelect={openFromTemplate}
                     />
                   ))}
                 </div>
 
                 <TextAction size="sm" className="mt-5" onClick={() => setActiveTab("templates")}>
-                  {text(SCHEDULED_PAGE_COPY.browseTemplates)}
+                  {sharedCopy(
+                    SCHEDULED_PAGE_COPY.browseTemplates.en,
+                    SCHEDULED_PAGE_COPY.browseTemplates.zh,
+                  )}
                 </TextAction>
                 <p className="mt-8 text-ui-xs text-muted-foreground">
-                  {text(SCHEDULED_PAGE_COPY.localHint)}
+                  {sharedCopy(SCHEDULED_PAGE_COPY.localHint.en, SCHEDULED_PAGE_COPY.localHint.zh)}
                 </p>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
                 {filteredDefinitions.length === 0 ? (
-                  <Empty>{text(SCHEDULED_PAGE_COPY.noSearchResults)}</Empty>
+                  <Empty>
+                    {sharedCopy(
+                      SCHEDULED_PAGE_COPY.noSearchResults.en,
+                      SCHEDULED_PAGE_COPY.noSearchResults.zh,
+                    )}
+                  </Empty>
                 ) : (
                   filteredDefinitions.map((definition) => {
                     const latestRun = runsByAutomationId.get(definition.id)?.[0] ?? null;
@@ -485,7 +546,6 @@ export function AutomationsPage() {
                         hasUnread={hasUnreadResult(latestRun)}
                         iconName={icon.name}
                         iconClassName={icon.className}
-                        isZh={isZh}
                         onOpen={() =>
                           void navigate({
                             to: "/automations/$automationId",
@@ -502,7 +562,7 @@ export function AutomationsPage() {
                   })
                 )}
                 <p className="mt-4 text-ui-xs text-muted-foreground">
-                  {text(SCHEDULED_PAGE_COPY.localHint)}
+                  {sharedCopy(SCHEDULED_PAGE_COPY.localHint.en, SCHEDULED_PAGE_COPY.localHint.zh)}
                 </p>
               </div>
             )}

@@ -8,6 +8,7 @@ import { Switch } from "~/components/ui/switch";
 
 import { SettingResetButton } from "./SettingControls";
 import { SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
+import { useGT } from "gt-react";
 
 export function ErrorReportsSettingsSection({
   checked,
@@ -20,6 +21,8 @@ export function ErrorReportsSettingsSection({
   readonly defaultValue: boolean;
   readonly onChange: (enabled: boolean) => void;
 }) {
+  const gt = useGT();
+
   // Applied here as well as when the saved setting comes back, so turning reports
   // off stops them at once rather than after a round trip to the server.
   const change = (enabled: boolean) => {
@@ -28,20 +31,25 @@ export function ErrorReportsSettingsSection({
   };
 
   return (
-    <SettingsSection title="Privacy">
+    <SettingsSection title={gt("Privacy")}>
       <SettingsRow
-        title="Send error reports"
-        description="Send a report when Moss hits an error. Chats, code and keys are never included."
+        title={gt("Send error reports")}
+        description={gt(
+          "Send a report when Moss hits an error. Chats, code and keys are never included.",
+        )}
         resetAction={
           isDefault ? null : (
-            <SettingResetButton label="Send error reports" onClick={() => change(defaultValue)} />
+            <SettingResetButton
+              label={gt("Send error reports")}
+              onClick={() => change(defaultValue)}
+            />
           )
         }
         control={
           <Switch
             checked={checked}
             onCheckedChange={(next) => change(Boolean(next))}
-            aria-label="Send error reports"
+            aria-label={gt("Send error reports")}
           />
         }
       />

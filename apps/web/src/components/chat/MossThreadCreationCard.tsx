@@ -10,10 +10,12 @@ import type { WorkLogMossThreadCreation } from "../../session-logic";
 import { ProviderIcon } from "../ProviderIcon";
 import { MossLogo } from "../MossLogo";
 import { Button } from "../ui/button";
+import { T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function threadMeta(thread: WorkLogMossThreadCreation["threads"][number]): string {
   const model = formatModelDisplayName(thread.model) ?? thread.model;
-  const environment = thread.environment === "worktree" ? "Worktree" : "Local";
+  const environment = thread.environment === "worktree" ? m(msg("Worktree")) : m(msg("Local"));
   return `${PROVIDER_DISPLAY_NAMES[thread.provider]} · ${model} · ${environment}`;
 }
 
@@ -25,7 +27,9 @@ export const MossThreadCreationCard = memo(function MossThreadCreationCard({
   readonly onOpenThread?: (threadId: string) => void;
 }) {
   const singleThread = creation.threads.length === 1 ? creation.threads[0] : undefined;
-  const title = singleThread ? "Thread created" : `${creation.createdCount} threads created`;
+  const title = singleThread
+    ? m(msg("Thread created"))
+    : `${creation.createdCount} threads created`;
   const summary = singleThread
     ? singleThread.title
     : `${creation.createdCount}/${creation.requestedCount} requested threads created`;
@@ -59,7 +63,7 @@ export const MossThreadCreationCard = memo(function MossThreadCreationCard({
             className="shrink-0"
             onClick={() => onOpenThread(singleThread.threadId)}
           >
-            Open thread
+            <T>Open thread</T>
           </Button>
         ) : null}
       </div>
@@ -88,7 +92,7 @@ export const MossThreadCreationCard = memo(function MossThreadCreationCard({
                   className="shrink-0"
                   onClick={() => onOpenThread(thread.threadId)}
                 >
-                  Open
+                  <T>Open</T>
                 </Button>
               ) : null}
             </div>

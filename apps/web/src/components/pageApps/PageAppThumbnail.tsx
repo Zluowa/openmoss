@@ -11,6 +11,7 @@ import { Spinner } from "~/components/ui/spinner";
 import { AppsIcon } from "~/lib/icons";
 
 import { pageAppsClient } from "./pageAppsClient";
+import { T } from "gt-react";
 
 const PREVIEW_VIRTUAL_WIDTH = 1120;
 const PREVIEW_VIRTUAL_HEIGHT = 560;
@@ -166,7 +167,9 @@ export function PageAppThumbnail({
           className="absolute inset-0 flex items-center justify-center gap-1.5 bg-background/75 text-ui-xs font-medium text-foreground backdrop-blur-[2px]"
         >
           <Spinner decorative className="size-3.5 text-muted-foreground" />
-          <span>正在生成封面…</span>
+          <span>
+            <T>Generating cover…</T>
+          </span>
         </span>
       ) : null}
     </span>

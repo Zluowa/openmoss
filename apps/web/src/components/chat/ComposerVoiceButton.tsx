@@ -9,6 +9,8 @@ import { useTranslation } from "../../localization";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { COMPOSER_ACTION_CIRCLE_CLASS_NAME } from "./composerPickerStyles";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const ComposerVoiceButton = function ComposerVoiceButton(props: {
   /** `circle`: filled circle beside a prominent send button (chat composers). */
@@ -24,7 +26,7 @@ export const ComposerVoiceButton = function ComposerVoiceButton(props: {
   const isBusy = props.isTranscribing || props.isStarting === true;
   const circle = props.appearance === "circle";
   const label = props.isTranscribing
-    ? "Transcribing voice note"
+    ? m(msg("Transcribing voice note"))
     : props.isStarting
       ? "Starting microphone"
       : props.isRecording

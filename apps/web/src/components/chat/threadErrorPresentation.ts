@@ -16,14 +16,19 @@ import {
 } from "@moss/shared/providerDeliveryBlock";
 
 import type { MossLocaleCode } from "~/appSettings";
-import { HERMES_COMPATIBILITY_STATUS } from "~/localization/zhCNProviderStatus";
-import { localizeAntigravityRuntimeMessage } from "~/lib/antigravityRuntimeMessages";
 import {
+  isKnownAntigravityRuntimeMessage,
+  localizeAntigravityRuntimeMessage,
+} from "~/lib/antigravityRuntimeMessages";
+import {
+  isKnownProviderRuntimeMessage,
   localizeProviderRuntimeMessage,
   normalizeProviderRuntimeMessage,
   PERSONAL_CODEX_USAGE_LIMIT_MESSAGE,
-  ZH_CN_TURN_FAILURE_MESSAGES,
+  TURN_FAILURE_MESSAGES,
 } from "~/lib/providerRuntimeMessages";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface UsageLimitStop {
   readonly kind: "usage-limit";
@@ -161,11 +166,21 @@ const MOSS_MANAGED_RUNTIME_MISSING_PATTERN =
   /\bReserved Codex account '[^'\r\n]*' requires a server-issued runtime generation\b|\bCodex account runtime generation was revoked\b/u;
 const MOSS_MANAGED_RUNTIME_MISSING_MESSAGE =
   "Moss's models aren't ready for this chat. Sign in to Moss again, or switch to another provider, then retry.";
+// What the server says when Moss cannot load its Hermes compatibility plugin.
+const HERMES_COMPATIBILITY_SENTENCES: readonly string[] = [
+  msg("Moss could not safely apply compatibility for this Hermes version."),
+  msg("This Hermes installation is missing the required compatibility helper."),
+  msg("Hermes compatibility did not load from its isolated Moss home."),
+  msg("Hermes compatibility did not load. Check whether its Moss plugin is disabled."),
+  msg("Moss Hermes compatibility is disabled in this isolated home's plugin settings."),
+  msg("Managed Hermes plugin configuration could not be read safely."),
+  msg("Moss Hermes compatibility plugin conflicts with an existing plugin."),
+];
 // Sentences Moss itself wrote that already say what happened and what to do. Each CLI wraps
 // the gateway's differently: Codex in "unexpected status 502 ...: <sentence>, url: ...", Pi in
 // "502: {json}", OpenCode bare. Agent startup failures arrive behind adapter and stack text.
 const KNOWN_FAILURE_SENTENCES = [
-  ...Object.keys(HERMES_COMPATIBILITY_STATUS),
+  ...HERMES_COMPATIBILITY_SENTENCES,
   "The ZCode CLI could not be started. Install the ZCode desktop app (it bundles the CLI) or set ZCODE_BIN to the zcode CLI path, then retry.",
   "Kimi Code needs Git Bash on Windows, and Moss could not find it. Install Git for Windows, or set KIMI_SHELL_PATH to a bash.exe, then retry.",
   "Kimi Code is not signed in. Run `kimi login` in a terminal (with the same KIMI_CODE_HOME, if set) and retry.",
@@ -194,7 +209,7 @@ const KNOWN_FAILURE_SENTENCES = [
 // Why a turn ended, as a whole message (ClaudeAdapter's reasons and fallbacks, old and new
 // wordings). The card says it in the UI language, so the turn header adds no raw copy of it.
 const TURN_FAILURE_SENTENCES: ReadonlySet<string> = new Set([
-  ...Object.keys(ZH_CN_TURN_FAILURE_MESSAGES),
+  ...Object.keys(TURN_FAILURE_MESSAGES),
   "The model service returned a server error. Retry in a moment.",
   "The model service is temporarily overloaded. Retry in a moment.",
 ]);
@@ -235,9 +250,9 @@ const REMAINING_UNSAFE_DIAGNOSTIC_PATTERN =
   /(?:request[\s_-]*id|trace[\s_-]*id|correlation[\s_-]*id|\bBearer\s+|\bsk-[A-Za-z0-9_-]{8,}|\b(?:api[_-]?key|access[_-]?token|password)\s*[:=]|(?:^|[\s("'=])\/(?:Users|home|tmp|private|var|opt|etc|usr|Volumes|workspace|repo|mnt)\/|(?:^|[\s("'=])\.{1,2}\/[^\s]+|[A-Za-z]:\\|\b(?:ECONN[A-Z_]*|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|EPIPE|ERR_(?:NETWORK|SOCKET)[A-Z_]*|UND_ERR_[A-Z_]+)\b|\b(?:stderr|stdout|response\s+body|body|payload|stack(?:\s+trace)?)\s*:|\bat\s+(?:new\s+)?[\w.$<>]+\s*\([^\r\n)]+:\d+:\d+\))/iu;
 
 function genericProviderError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "服务商暂时无法完成此请求，请稍后重试。"
-    : "The provider could not complete this request. Try again shortly.";
+  return m(
+    msg("The provider could not complete this request. Try again shortly.", { $locale: locale }),
+  );
 }
 
 /** True when the failure card replaces this raw text with Moss's own explanation. */
@@ -266,13 +281,16 @@ export function isProviderSignInExpiredError(error: string): boolean {
 }
 
 function providerSignInExpiredError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "这个账号的登录已失效。请在服务商设置中重新登录，或改用 Moss 服务。"
-    : "This account's sign-in has expired. Sign in again in provider settings, or switch to Moss.";
+  return m(
+    msg(
+      "This account's sign-in has expired. Sign in again in provider settings, or switch to Moss.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function grokLoginRequiredError(locale: MossLocaleCode): string {
-  return locale === "zh-CN" ? "请运行 grok login" : "Please run grok login";
+  return m(msg("Please run grok login", { $locale: locale }));
 }
 
 function peelKnownProductWrapper(text: string): string {
@@ -303,21 +321,22 @@ function stripUnsafeDiagnosticFragments(text: string): string {
 }
 
 function freeQuotaInsufficientError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "免费额度不够这次消息使用。"
-    : "Your free quota isn't enough for this message.";
+  return m(msg("Your free quota isn't enough for this message.", { $locale: locale }));
 }
 
 function rateLimitError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "Moss 当前请求较多，请稍后再试。"
-    : "Moss is receiving too many requests right now. Try again shortly.";
+  return m(
+    msg("Moss is receiving too many requests right now. Try again shortly.", { $locale: locale }),
+  );
 }
 
 function periodQuotaFallbackError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "本周期的 Moss 使用额度已用完，请升级套餐或等待额度重置。"
-    : "Moss account quota is exhausted for this period. Top up your plan or wait for the quota to reset.";
+  return m(
+    msg(
+      "Moss account quota is exhausted for this period. Top up your plan or wait for the quota to reset.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function periodQuotaError(raw: string, locale: MossLocaleCode): string {
@@ -332,56 +351,83 @@ function periodQuotaError(raw: string, locale: MossLocaleCode): string {
 // The provider may or may not have received the last message, so Moss holds
 // the chat rather than risk running it twice. Say that, and what to press.
 function deliveryBlockError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "Moss 没能确认上一条消息是否已发给服务商。为避免重复执行，这个对话先暂停了；点“解除阻止”即可继续。"
-    : "Moss couldn't confirm the last message reached the provider, so this chat is paused to avoid running it twice. Choose Unblock thread to continue.";
+  return m(
+    msg(
+      "Moss couldn't confirm the last message reached the provider, so this chat is paused to avoid running it twice. Choose Unblock thread to continue.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function agentProcessExitError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "智能体进程意外退出，这一轮没有完成。可以继续任务。"
-    : "The agent process quit unexpectedly, so this turn didn't finish. You can continue the task.";
+  return m(
+    msg(
+      "The agent process quit unexpectedly, so this turn didn't finish. You can continue the task.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function unconfirmedTurnStartError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "Moss 没能确认服务商是否处理了这条消息，已停止等待，也没有重复发送。可以重试。"
-    : "Moss couldn't confirm what the provider did with this message, so it stopped waiting and didn't send it again. You can try again.";
+  return m(
+    msg(
+      "Moss couldn't confirm what the provider did with this message, so it stopped waiting and didn't send it again. You can try again.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function previousRuntimeNotStoppedError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "上一个智能体进程还没停下，这条消息没有发出。可以重新发送。"
-    : "The previous agent process hadn't stopped yet, so this message wasn't sent. You can send it again.";
+  return m(
+    msg(
+      "The previous agent process hadn't stopped yet, so this message wasn't sent. You can send it again.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function repeatRequestRefusedError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "刚刚已经发送过完全相同的请求，Moss 不会重复发送，以免重复计费。请改一下消息内容，或等大约 15 分钟后再试。"
-    : "An identical request went out moments ago, and Moss won't send it twice because that would charge you twice. Change the message, or wait about 15 minutes, then try again.";
+  return m(
+    msg(
+      "An identical request went out moments ago, and Moss won't send it twice because that would charge you twice. Change the message, or wait about 15 minutes, then try again.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function providerStartTimeoutError(locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "服务商启动超时，对话没能开始。请重试；如果一直这样，可以在服务商设置里检查，或换一个服务商。"
-    : "The provider took too long to start, so the chat didn't begin. Try again; if it keeps happening, check the provider in settings or switch providers.";
+  return m(
+    msg(
+      "The provider took too long to start, so the chat didn't begin. Try again; if it keeps happening, check the provider in settings or switch providers.",
+      { $locale: locale },
+    ),
+  );
 }
 
 function codexDataFolderSlowError(raw: string, locale: MossLocaleCode): string | null {
   const match = CODEX_DATA_FOLDER_SLOW_PATTERN.exec(raw);
   if (!match) return null;
   const folder = match[1]?.trim();
-  if (locale === "zh-CN") {
-    return `Codex 读取它的数据文件夹${folder ? `（${folder}）` : ""}太慢，对话没能开始。通常是这个文件夹所在的磁盘正忙或很慢，比如正在大范围搜索文件、杀毒扫描，或者另一个 Codex 应用在大量读写。等磁盘空闲后再试；如果经常这样，可以把 Codex 的数据文件夹放到更快的磁盘上。`;
-  }
-  return `Codex took too long to read its data folder${folder ? ` (${folder})` : ""}, so the chat didn't begin. The disk holding it is usually busy or slow, for example with a large file search, a virus scan, or another Codex app reading and writing a lot. Try again when the disk is quieter; if it keeps happening, move Codex's data folder to a faster disk.`;
+  return folder
+    ? m(
+        msg(
+          "Codex took too long to read its data folder ({folder}), so the chat didn't begin. The disk holding it is usually busy or slow, for example with a large file search, a virus scan, or another Codex app reading and writing a lot. Try again when the disk is quieter; if it keeps happening, move Codex's data folder to a faster disk.",
+          { $locale: locale, folder },
+        ),
+      )
+    : m(
+        msg(
+          "Codex took too long to read its data folder, so the chat didn't begin. The disk holding it is usually busy or slow, for example with a large file search, a virus scan, or another Codex app reading and writing a lot. Try again when the disk is quieter; if it keeps happening, move Codex's data folder to a faster disk.",
+          { $locale: locale },
+        ),
+      );
 }
 
 function workingDirectoryNotFoundError(raw: string, locale: MossLocaleCode): string | null {
   const captured = WORKING_DIRECTORY_NOT_FOUND_PATTERN.exec(raw)?.[1];
   const cwd = captured?.replace(CODEX_WORKING_DIRECTORY_RELOCATE_SUFFIX, "").trim();
   if (!cwd) return null;
-  return locale === "zh-CN" ? `工作目录不存在：${cwd}` : `Working directory not found: ${cwd}`;
+  return m(msg("Working directory not found: {cwd}", { $locale: locale, cwd }));
 }
 
 /**
@@ -487,9 +533,9 @@ export function resolveThreadErrorPresentation(
     safeText = providerSignInExpiredError(locale);
     recoveryAction = "manage-providers";
   } else if (knownFailureSentence) {
-    safeText =
-      (locale === "zh-CN" ? HERMES_COMPATIBILITY_STATUS[knownFailureSentence] : undefined) ??
-      localizeProviderRuntimeMessage(knownFailureSentence, locale);
+    safeText = HERMES_COMPATIBILITY_SENTENCES.includes(knownFailureSentence)
+      ? m(knownFailureSentence, { $locale: locale })
+      : localizeProviderRuntimeMessage(knownFailureSentence, locale);
     changeModelFirst = MODEL_BOUND_FAILURE_SENTENCES.has(knownFailureSentence);
   } else if (PROVIDER_TURN_IDLE_TIMEOUT_PATTERN.test(raw)) {
     safeText = localizeProviderRuntimeMessage(raw, locale);
@@ -507,9 +553,7 @@ export function resolveThreadErrorPresentation(
       localizeAntigravityRuntimeMessage(raw, locale),
       locale,
     );
-    const recognizedInChinese =
-      localizeProviderRuntimeMessage(localizeAntigravityRuntimeMessage(raw, "zh-CN"), "zh-CN") !==
-      raw;
+    const recognized = isKnownAntigravityRuntimeMessage(raw) || isKnownProviderRuntimeMessage(raw);
     const stripped = stripUnsafeDiagnosticFragments(localized);
     const remainingUnsafe =
       stripped.length === 0 ||
@@ -522,7 +566,7 @@ export function resolveThreadErrorPresentation(
 
     if (raw.length === 0) {
       safeText = genericProviderError(locale);
-    } else if (recognizedInChinese && !containsRawDiagnostic) {
+    } else if (recognized && !containsRawDiagnostic) {
       safeText = localized;
     } else if (containsRawDiagnostic && !remainingUnsafe) {
       safeText = stripped;
@@ -566,17 +610,17 @@ export function resolveSendFailurePresentation(input: {
     (cause !== "provider-unreachable" && input.providerSignedOut)
   ) {
     return {
-      title:
-        locale === "zh-CN" ? `${providerLabel} 尚未登录。` : `${providerLabel} is not signed in.`,
+      title: m(msg("{providerLabel} is not signed in.", { providerLabel })),
       action: "sign-in",
     };
   }
   if (cause === "provider-unreachable") {
     return {
-      title:
-        locale === "zh-CN"
-          ? `${providerLabel} 没能启动，消息未发出。`
-          : `${providerLabel} could not be started, so this message was not sent.`,
+      title: m(
+        msg("{providerLabel} could not be started, so this message was not sent.", {
+          providerLabel,
+        }),
+      ),
       action: "retry",
     };
   }

@@ -74,6 +74,8 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "./ui/menu";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 const DIFF_PANEL_PICKER_ICON_CLASS_NAME = "size-4 shrink-0 text-[var(--color-text-foreground)]";
 
 /** Tighter than EnvironmentRow — dock header has no 16px icon gutter column. */
@@ -96,14 +98,16 @@ const TURN_SHOW_MORE_INCREMENT = 20;
 
 /** The panel's close action, as its own capsule; shared by the toolbar and the bare file view. */
 export function DiffPanelCloseButton({ onClose }: { onClose: () => void }) {
+  const gt = useGT();
+
   return (
-    <ButtonGroup label="Panel">
+    <ButtonGroup label={gt("Panel")}>
       <IconButton
         variant="ghost"
         size="icon-xs"
         shape="capsule"
         className={TOOLBAR_ICON_BUTTON_TONE_CLASS_NAME}
-        label="Close file view"
+        label={gt("Close file view")}
         onClick={(event) => {
           event.stopPropagation();
           onClose();
@@ -200,6 +204,8 @@ function resolveTurnNumber(
 }
 
 export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolbarProps) {
+  const gt = useGT();
+
   const [visibleTurnCount, setVisibleTurnCount] = useState(INITIAL_VISIBLE_TURN_COUNT);
   const rootRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
@@ -246,14 +252,14 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
     : undefined;
   const turnsMenuLabel =
     props.viewSource.kind === "turn" && props.selectedTurnId === null
-      ? "All turns"
+      ? m(msg("All turns"))
       : props.viewSource.kind === "turn" && props.selectedTurnId
         ? `Turn ${
             selectedTurnSummary
               ? resolveTurnNumber(selectedTurnSummary, props.inferredCheckpointTurnCountByTurnId)
               : (props.inferredCheckpointTurnCountByTurnId[props.selectedTurnId] ?? "?")
           }`
-        : "Turns";
+        : m(msg("Turns"));
 
   const latestTurnId = props.orderedTurnDiffSummaries[0]?.turnId ?? null;
   const scopePickerValue = resolveDiffPanelScopePickerValue({
@@ -281,7 +287,9 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
 
   const turnsMenuContent = (
     <MenuGroup>
-      <MenuGroupLabel>Turns</MenuGroupLabel>
+      <MenuGroupLabel>
+        <T>Turns</T>
+      </MenuGroupLabel>
       <MenuRadioGroup
         value={props.selectedTurnId ?? "all-turns"}
         onValueChange={(value) => {
@@ -294,13 +302,15 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
       >
         <MenuRadioItem value="all-turns">
           <GitCommitIcon className={DIFF_PANEL_MENU_ICON_CLASS_NAME} />
-          <span className="min-w-0 flex-1 truncate">All turns</span>
+          <span className="min-w-0 flex-1 truncate">
+            <T>All turns</T>
+          </span>
         </MenuRadioItem>
         {visibleTurnSummaries.map((summary) => (
           <MenuRadioItem key={summary.turnId} value={summary.turnId}>
             <PlusMinusIcon className="size-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate">
-              Turn {resolveTurnNumber(summary, props.inferredCheckpointTurnCountByTurnId)}
+              <T>Turn</T> {resolveTurnNumber(summary, props.inferredCheckpointTurnCountByTurnId)}
             </span>
             <span className="shrink-0 text-ui-xs text-muted-foreground tabular-nums">
               {formatShortTimestamp(summary.completedAt, props.timestampFormat)}
@@ -318,7 +328,9 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
           )}
           onClick={() => setVisibleTurnCount(nextVisibleTurnCount)}
         >
-          Show {Math.min(TURN_SHOW_MORE_INCREMENT, hiddenTurnCount)} more
+          <T>
+            Show <Var>{Math.min(TURN_SHOW_MORE_INCREMENT, hiddenTurnCount)}</Var> more
+          </T>
         </button>
       ) : null}
     </MenuGroup>
@@ -342,7 +354,7 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                 DIFF_PANEL_PICKER_TRIGGER_CLASS_NAME,
                 "max-w-[min(70%,18rem)] overflow-hidden",
               )}
-              aria-label="Choose diff source"
+              aria-label={gt("Choose diff source")}
               aria-description={scopePickerDescription}
               title={scopePickerDescription}
             />
@@ -374,7 +386,9 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
           className="w-56 min-w-56"
         >
           <MenuGroup>
-            <MenuGroupLabel>Diff source</MenuGroupLabel>
+            <MenuGroupLabel>
+              <T>Diff source</T>
+            </MenuGroupLabel>
             <MenuRadioGroup
               value={scopePickerValue ?? ""}
               onValueChange={(value) => {
@@ -400,11 +414,15 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
               ))}
               <MenuRadioItem value="allTurns">
                 <GitCommitIcon className={DIFF_PANEL_MENU_ICON_CLASS_NAME} />
-                <span className="min-w-0 flex-1 truncate">All turns</span>
+                <span className="min-w-0 flex-1 truncate">
+                  <T>All turns</T>
+                </span>
               </MenuRadioItem>
               <MenuRadioItem value="lastTurn">
                 {resolveScopeMenuIcon("lastTurn")}
-                <span className="min-w-0 flex-1 truncate">Last turn</span>
+                <span className="min-w-0 flex-1 truncate">
+                  <T>Last turn</T>
+                </span>
               </MenuRadioItem>
             </MenuRadioGroup>
           </MenuGroup>
@@ -421,13 +439,13 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
 
       {/* Keep actions visible and leave an icon-sized source picker when the dock is narrow. */}
       <div className="ml-auto flex min-w-0 max-w-[calc(100%-2.5rem)] shrink-0 items-center gap-1.5">
-        <ButtonGroup label="Diff tools">
+        <ButtonGroup label={gt("Diff tools")}>
           <IconButton
             variant="ghost"
             size="icon-xs"
             className={TOOLBAR_ICON_BUTTON_TONE_CLASS_NAME}
-            label="Reload diff"
-            title="Reload diff"
+            label={gt("Reload diff")}
+            title={gt("Reload diff")}
             onClick={props.onReload}
           >
             <RefreshCwIcon className={cn("size-4", props.reloading && "animate-spin")} />
@@ -440,8 +458,8 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                   variant="ghost"
                   size="icon-xs"
                   className={TOOLBAR_ICON_BUTTON_TONE_CLASS_NAME}
-                  label="Diff view options"
-                  title="Diff view options"
+                  label={gt("Diff view options")}
+                  title={gt("Diff view options")}
                 >
                   <EllipsisIcon className="size-4" />
                 </IconButton>
@@ -461,14 +479,18 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                       onClick={props.changeNavigation.onGoToPrevious}
                     >
                       <ChevronUpIcon className={DIFF_PANEL_MENU_ICON_CLASS_NAME} />
-                      <span>Previous change</span>
+                      <span>
+                        <T>Previous change</T>
+                      </span>
                     </MenuItem>
                     <MenuItem
                       disabled={!props.changeNavigation.canGoToNext}
                       onClick={props.changeNavigation.onGoToNext}
                     >
                       <ChevronDownIcon className={DIFF_PANEL_MENU_ICON_CLASS_NAME} />
-                      <span>Next change</span>
+                      <span>
+                        <T>Next change</T>
+                      </span>
                     </MenuItem>
                     <MenuCheckboxItem
                       checked={props.fileTreeOpen}
@@ -477,7 +499,7 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                         props.onToggleFileTree();
                       }}
                     >
-                      Show file tree
+                      <T>Show file tree</T>
                     </MenuCheckboxItem>
                     <MenuSub>
                       <MenuSubTrigger>
@@ -493,7 +515,9 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                 </>
               ) : null}
               <MenuGroup>
-                <MenuGroupLabel>View</MenuGroupLabel>
+                <MenuGroupLabel>
+                  <T>View</T>
+                </MenuGroupLabel>
                 <MenuRadioGroup
                   value={props.diffRenderMode}
                   onValueChange={(value) => {
@@ -504,11 +528,15 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                 >
                   <MenuRadioItem value="stacked">
                     <Rows3Icon className={DIFF_PANEL_PICKER_ICON_CLASS_NAME} />
-                    <span>Stacked</span>
+                    <span>
+                      <T>Stacked</T>
+                    </span>
                   </MenuRadioItem>
                   <MenuRadioItem value="split">
                     <Columns2Icon className={DIFF_PANEL_PICKER_ICON_CLASS_NAME} />
-                    <span>Split</span>
+                    <span>
+                      <T>Split</T>
+                    </span>
                   </MenuRadioItem>
                 </MenuRadioGroup>
                 <MenuCheckboxItem
@@ -518,7 +546,7 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                     props.onDiffIgnoreWhitespaceChange(checked === true);
                   }}
                 >
-                  Ignore whitespace-only changes
+                  <T>Ignore whitespace-only changes</T>
                 </MenuCheckboxItem>
                 <MenuCheckboxItem
                   checked={props.diffWordWrap}
@@ -527,7 +555,7 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                     props.onDiffWordWrapChange(checked === true);
                   }}
                 >
-                  Wrap long lines
+                  <T>Wrap long lines</T>
                 </MenuCheckboxItem>
                 <MenuCheckboxItem
                   checked={props.changeMarkersEnabled}
@@ -536,7 +564,7 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                     props.onChangeMarkersEnabledChange(checked === true);
                   }}
                 >
-                  Change markers
+                  <T>Change markers</T>
                 </MenuCheckboxItem>
                 {props.diffCopyText ? (
                   <MenuItem
@@ -556,7 +584,7 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                   >
                     <FolderIcon className={DIFF_PANEL_MENU_ICON_CLASS_NAME} />
                     <span>
-                      {props.allFilesCollapsed ? "Expand all files" : "Collapse all files"}
+                      {props.allFilesCollapsed ? gt("Expand all files") : gt("Collapse all files")}
                     </span>
                   </MenuItem>
                 ) : null}
@@ -589,8 +617,8 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                 props.fileTreeOpen && BUTTON_GROUP_ACTIVE_CLASS_NAME,
               )}
               aria-pressed={props.fileTreeOpen}
-              label={props.fileTreeOpen ? "Hide file tree" : "Show file tree"}
-              title={props.fileTreeOpen ? "Hide file tree" : "Show file tree"}
+              label={props.fileTreeOpen ? gt("Hide file tree") : gt("Show file tree")}
+              title={props.fileTreeOpen ? gt("Hide file tree") : gt("Show file tree")}
               onClick={props.onToggleFileTree}
             >
               <FoldersIcon className="size-4" />
@@ -613,7 +641,7 @@ export const DiffPanelToolbar = function DiffPanelToolbar(props: DiffPanelToolba
                 <button
                   type="button"
                   className={cn(DIFF_PANEL_PICKER_TRIGGER_CLASS_NAME, "max-w-[min(32%,9.5rem)]")}
-                  aria-label="Choose turn diff"
+                  aria-label={gt("Choose turn diff")}
                   aria-description={turnsMenuLabel}
                   title={turnsMenuLabel}
                 />

@@ -10,6 +10,7 @@ import type { ThreadId } from "@moss/contracts";
 import { cn } from "~/lib/utils";
 import { SIDEBAR_TRAILING_ICON_CLASS, sidebarGlyphClass } from "./sidebarGlyphs";
 import { SidebarIconButton } from "./SidebarIconButton";
+import { useGT } from "gt-react";
 
 export const THREAD_ARCHIVE_ICON = ArchiveIcon;
 
@@ -25,12 +26,14 @@ export function ThreadArchiveActionButton({
   compact?: boolean;
   onArchive: () => void;
 }) {
+  const gt = useGT();
+
   const isCompact = compact === true;
   return (
     <SidebarIconButton
       icon={THREAD_ARCHIVE_ICON}
-      label="Archive thread"
-      title="Archive thread"
+      label={gt("Archive thread")}
+      title={gt("Archive thread")}
       data-testid={`thread-archive-${threadId}`}
       size={isCompact ? "sm" : "md"}
       // Match the pin and the right-side meta chips (shared trailing-icon size);

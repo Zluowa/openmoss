@@ -92,6 +92,7 @@ import {
   type UnsentComposerMessage,
 } from "./restoreUnsentComposerMessage";
 import { isThreadDetailAwaitingVerification } from "../../threadDetailAuthority";
+import { useGT } from "gt-react";
 
 /**
  * The text, references and transcript row of one outgoing message. Built once when the
@@ -351,6 +352,8 @@ export function useChatTurnSubmission({
   onSendBlocked,
   onSendUnblocked,
 }: ChatTurnSubmissionInput) {
+  const gt = useGT();
+
   const { locale, t } = useTranslation();
   // Dedupe repeat submits of identical content (double clicks, Enter key repeat)
   // so a single user gesture can never dispatch the same turn twice.
@@ -506,7 +509,9 @@ export function useChatTurnSubmission({
       if (!editorSaved) {
         setThreadError(
           threadId,
-          "Could not save editor changes. Resolve the save error before sending; your prompt and file draft are preserved.",
+          gt(
+            "Could not save editor changes. Resolve the save error before sending; your prompt and file draft are preserved.",
+          ),
         );
         return false;
       }
@@ -630,8 +635,8 @@ export function useChatTurnSubmission({
           if (hydratedPendingFiles.length !== pendingBlobFiles.length) {
             toastManager.add({
               type: "error",
-              title: "Could not restore saved files",
-              description: "Retry or remove them before sending.",
+              title: gt("Could not restore saved files"),
+              description: gt("Retry or remove them before sending."),
             });
             return false;
           }
@@ -863,7 +868,7 @@ export function useChatTurnSubmission({
           .catch((error) => {
             toastManager.add({
               type: "error",
-              title: "Computer permission setup could not start",
+              title: gt("Computer permission setup could not start"),
               description: String(error),
             });
             return false;
@@ -1419,6 +1424,7 @@ export function useChatTurnSubmission({
       canSendWithProviderHandoff,
       onSendBlocked,
       onSendUnblocked,
+      gt,
     ],
   );
   const unsentMessageRestorers = useMemo(

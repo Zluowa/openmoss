@@ -4,11 +4,28 @@
 
 export const APP_SETTINGS_STORAGE_KEY = "moss:app-settings:v1";
 
-export const MOSS_LOCALE_CODES = ["en", "zh-CN"] as const;
+export const MOSS_LOCALE_CODES = [
+  "en",
+  "zh-CN",
+  "ja",
+  "ko",
+  "de",
+  "fr",
+  "es",
+  "pt-BR",
+  "ru",
+  "pl",
+  "sv",
+] as const;
 export type MossLocaleCode = (typeof MOSS_LOCALE_CODES)[number];
 export type LocaleOverride = MossLocaleCode | null;
 
 export const DEFAULT_LOCALE_OVERRIDE: MossLocaleCode = "zh-CN";
+
+/** Copy still written as an English/Chinese pair reads English in every other language. */
+export type BilingualLocale = "en" | "zh-CN";
+export const bilingualLocale = (locale: MossLocaleCode): BilingualLocale =>
+  locale === "zh-CN" ? "zh-CN" : "en";
 
 const MOSS_LOCALE_CODE_SET = new Set<string>(MOSS_LOCALE_CODES);
 
@@ -43,11 +60,11 @@ export function resolveMossLocale(
     if (!normalized) {
       continue;
     }
-    if (normalized === "zh" || normalized.startsWith("zh-")) {
-      return "zh-CN";
-    }
-    if (normalized === "en" || normalized.startsWith("en-")) {
-      return "en";
+    const match =
+      MOSS_LOCALE_CODES.find((code) => code.toLowerCase() === normalized) ??
+      MOSS_LOCALE_CODES.find((code) => code.split("-")[0] === normalized.split("-")[0]);
+    if (match) {
+      return match;
     }
   }
 
@@ -111,4 +128,19 @@ export function applyDocumentLocale(locale: MossLocaleCode): void {
   }
   document.documentElement.lang = locale;
   document.documentElement.dataset.mossLocale = locale;
+}
+
+/**
+ * Chinese for any `zh*` tag (zh, zh-CN, zh-Hans, zh-TW, …), English for everything else. The
+ * app's own resolver defaults to Chinese for unknown languages because its users chose Moss;
+ * a guest only followed a link, so an unknown language falls back to English.
+ */
+export function resolveGuestLocale(languages: ReadonlyArray<string>): MossLocaleCode {
+  for (const language of languages) {
+    const tag = language.trim().toLowerCase();
+    if (tag === "") continue;
+    if (tag === "zh" || tag.startsWith("zh-")) return "zh-CN";
+    if (tag === "en" || tag.startsWith("en-")) return "en";
+  }
+  return "en";
 }

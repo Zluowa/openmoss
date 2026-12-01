@@ -13,6 +13,8 @@ import type {
 import { appSnapShortcutKeyLabel, appSnapShortcutModifiers } from "@moss/shared/appSnapShortcut";
 
 import { DEFAULT_SHORTCUT_FALLBACKS } from "./keybindings";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function bindingModifiers(
   shortcut: KeybindingShortcut,
@@ -62,7 +64,7 @@ function bindingAppliesToPlatform(
 function bindingKeyLabel(shortcut: KeybindingShortcut): string {
   const key = shortcut.key.toLowerCase();
   if (key === " ") return "Space";
-  if (key === "enter") return "Return";
+  if (key === "enter") return m(msg("Return"));
   if (key === "escape") return "Esc";
   if (key === "arrowup") return "↑";
   if (key === "arrowdown") return "↓";

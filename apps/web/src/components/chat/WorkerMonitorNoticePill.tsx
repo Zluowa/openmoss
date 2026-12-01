@@ -5,6 +5,7 @@ import { readNativeApi } from "~/nativeApi";
 import { cn } from "~/lib/utils";
 import { MUTED_LABEL_TEXT_CLASS_NAME } from "~/surfaceStyles";
 import { Button } from "../ui/button";
+import { T } from "gt-react";
 
 const OUTCOME_LABELS: Record<string, string> = {
   completed: "done",
@@ -144,7 +145,7 @@ export function WorkerMonitorNoticePill({
               disabled={pendingAction !== null}
               onClick={() => resolveWorker("retry")}
             >
-              Retry
+              <T>Retry</T>
             </Button>
           ) : null}
           {(notice.actions ?? []).includes("stop") ? (
@@ -155,7 +156,7 @@ export function WorkerMonitorNoticePill({
               disabled={pendingAction !== null}
               onClick={() => resolveWorker("stop")}
             >
-              Stop worker
+              <T>Stop worker</T>
             </Button>
           ) : null}
           {(notice.actions ?? []).includes("open") ? (
@@ -165,7 +166,7 @@ export function WorkerMonitorNoticePill({
               variant="ghost"
               onClick={() => onOpenThread?.(ThreadId.makeUnsafe(needsYouThread.threadId))}
             >
-              Open thread
+              <T>Open thread</T>
             </Button>
           ) : null}
         </span>

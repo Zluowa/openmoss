@@ -39,6 +39,8 @@ import {
 import { useComposerTraitCommit } from "./useComposerTraitCommit";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ShortcutKbd } from "../ui/kbd";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function defaultAgentForProvider(provider: ProviderKind): string | null {
   if (provider === "opencode") return "build";
@@ -125,7 +127,7 @@ export function resolveTraitsTriggerSummary(options: {
   // that exposes those controls; the fast-only fallback only applies when it does not.
   const primaryLabel =
     resolveComposerTraitStatusLabel(selection) ??
-    (isFastOnlyControl ? (fastModeEnabled ? "Fast" : "Default") : null);
+    (isFastOnlyControl ? (fastModeEnabled ? m(msg("Fast")) : m(msg("Default"))) : null);
   // Only departures from the default context window earn a label.
   const contextWindowLabel =
     contextWindowOptions.length > 1 && contextWindow !== defaultContextWindow
@@ -138,7 +140,11 @@ export function resolveTraitsTriggerSummary(options: {
   // (opencode) that expose no effort/thinking controls.
   const resolvedPrimaryLabel = primaryLabel ?? agentLabel;
   const showsFastBadge = showsComposerFastModeBadge(selection) && !isFastOnlyControl;
-  const summaryText = [resolvedPrimaryLabel, showsFastBadge ? "Fast" : null, contextWindowLabel]
+  const summaryText = [
+    resolvedPrimaryLabel,
+    showsFastBadge ? m(msg("Fast")) : null,
+    contextWindowLabel,
+  ]
     .filter((value): value is string => Boolean(value))
     .join(" · ");
 
@@ -167,6 +173,8 @@ export function FastModeToggle({
   // Requested but not serving: the toggle stays pressed and reads as inactive.
   notice?: FastModeNotice | null | undefined;
 }) {
+  const gt = useGT();
+
   const tone = toneProp ?? "muted";
   const serving = enabled && !notice;
   const Icon = serving ? FastModeIcon : FastModeOutlineIcon;
@@ -176,7 +184,7 @@ export function FastModeToggle({
         render={
           <button
             type="button"
-            aria-label="Fast mode"
+            aria-label={gt("Fast mode")}
             aria-pressed={enabled}
             className={cn(
               "flex shrink-0 cursor-interaction items-center justify-center transition-colors hover:bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--color-border-focus)]/60",
@@ -199,7 +207,7 @@ export function FastModeToggle({
         />
       </TooltipTrigger>
       <TooltipPopup side="top" variant="picker">
-        {enabled ? (notice?.label ?? "Fast mode on") : "Fast mode off"}
+        {enabled ? (notice?.label ?? gt("Fast mode on")) : gt("Fast mode off")}
       </TooltipPopup>
     </Tooltip>
   );
@@ -236,6 +244,8 @@ function TraitRadioSection({
   onValueChange: (value: string) => void;
   onSelectionComplete?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   return (
     <MenuGroup>
       {labelTrailing ? (
@@ -257,7 +267,7 @@ function TraitRadioSection({
               onClick={() => onSelectionComplete?.()}
             >
               {option.label}
-              {option.isDefault ? " (default)" : ""}
+              {option.isDefault ? gt(" (default)") : ""}
             </MenuRadioItem>
           );
           return option.description ? (
@@ -312,6 +322,8 @@ export const TraitsMenuContent = memo(function TraitsMenuContentImpl({
   selectedProviderInstanceId,
   onSelectionComplete,
 }: TraitsMenuContentProps) {
+  const gt = useGT();
+
   const excludeEffort = excludeEffortProp ?? false;
   const includeFastMode = (includeFastModeProp ?? true) && !excludeEffort;
   const selection = getComposerTraitSelection(provider, model, prompt, modelOptions, runtimeModel);
@@ -393,11 +405,11 @@ export const TraitsMenuContent = memo(function TraitsMenuContentImpl({
     <>
       {thinkingEnabled !== null ? (
         <TraitRadioSection
-          label="Thinking"
+          label={gt("Thinking")}
           value={thinkingEnabled ? "on" : "off"}
           options={[
-            { value: "on", label: "On (default)" },
-            { value: "off", label: "Off" },
+            { value: "on", label: gt("On (default)") },
+            { value: "off", label: gt("Off") },
           ]}
           onValueChange={(value) => commitTrait({ thinking: value === "on" })}
           onSelectionComplete={onSelectionComplete}
@@ -407,7 +419,7 @@ export const TraitsMenuContent = memo(function TraitsMenuContentImpl({
         <>
           {hasPriorContextWindowSection ? <MenuDivider /> : null}
           <TraitRadioSection
-            label={contextWindowDescriptor?.label ?? "Context"}
+            label={contextWindowDescriptor?.label ?? gt("Context")}
             value={contextWindow ?? defaultContextWindow ?? ""}
             options={contextWindowOptions.map((option) => ({
               value: option.value,
@@ -423,7 +435,7 @@ export const TraitsMenuContent = memo(function TraitsMenuContentImpl({
         <>
           {hasPriorEffortSection ? <MenuDivider /> : null}
           <TraitRadioSection
-            label={provider === "opencode" ? "Variant" : "Effort"}
+            label={provider === "opencode" ? gt("Variant") : gt("Effort")}
             labelTrailing={
               showsFastModeEffortToggle ? (
                 <FastModeToggle
@@ -437,7 +449,7 @@ export const TraitsMenuContent = memo(function TraitsMenuContentImpl({
             note={
               ultrathinkPromptControlled ? (
                 <div className="px-2 pb-1.5 text-muted-foreground/80 text-ui leading-snug">
-                  Remove Ultrathink from the prompt to change effort.
+                  <T>Remove Ultrathink from the prompt to change effort.</T>
                 </div>
               ) : undefined
             }
@@ -458,11 +470,11 @@ export const TraitsMenuContent = memo(function TraitsMenuContentImpl({
         <>
           {hasPriorFastModeSection ? <MenuDivider /> : null}
           <TraitRadioSection
-            label="Speed"
+            label={gt("Speed")}
             value={fastModeEnabled ? "on" : "off"}
             options={[
-              { value: "off", label: "Default" },
-              { value: "on", label: "Fast" },
+              { value: "off", label: gt("Default") },
+              { value: "on", label: gt("Fast") },
             ]}
             onValueChange={(value) => commitTrait({ fastMode: value === "on" })}
             onSelectionComplete={onSelectionComplete}
@@ -473,7 +485,7 @@ export const TraitsMenuContent = memo(function TraitsMenuContentImpl({
         <>
           {hasVisibleControls ? <MenuDivider /> : null}
           <TraitRadioSection
-            label="Agent"
+            label={gt("Agent")}
             value={selectedAgent ?? defaultAgent ?? ""}
             options={agentOptions.map((agent) => ({
               value: agent.name,
@@ -518,6 +530,8 @@ export const TraitsPicker = memo(function TraitsPicker({
   // summary moves to title/sr-only.
   hideLabel?: boolean;
 }) {
+  const gt = useGT();
+
   const includeFastMode = includeFastModeProp ?? true;
   const hideLabel = hideLabelProp ?? false;
   const [uncontrolledMenuOpen, setUncontrolledMenuOpen] = useState(false);
@@ -588,7 +602,7 @@ export const TraitsPicker = memo(function TraitsPicker({
       size="sm"
       variant="chrome"
       className={`min-w-0 shrink-0 justify-start overflow-hidden whitespace-nowrap px-2 sm:px-2.5 [&_svg,&_[data-slot=central-icon]]:mx-0 ${COMPOSER_PICKER_TRIGGER_TEXT_CLASS_NAME}`}
-      aria-label="Change effort, context, and speed"
+      aria-label={gt("Change effort, context, and speed")}
       {...(hideLabel && hiddenLabelTitle.length > 0 ? { title: hiddenLabelTitle } : {})}
     />
   );
@@ -605,14 +619,18 @@ export const TraitsPicker = memo(function TraitsPicker({
         {visiblePrimaryTriggerLabel ? (
           <span className="truncate">{visiblePrimaryTriggerLabel}</span>
         ) : (
-          <span className="truncate">Options</span>
+          <span className="truncate">
+            <T>Options</T>
+          </span>
         )}
         {showsFastBadge ? (
           <>
             <span className="shrink-0 text-muted-foreground/45">·</span>
             <span className="inline-flex shrink-0 items-center gap-1">
               <FastModeIcon aria-hidden="true" className="size-3 text-[hsl(var(--chart-4))]" />
-              <span>Fast</span>
+              <span>
+                <T>Fast</T>
+              </span>
             </span>
           </>
         ) : null}
@@ -630,13 +648,15 @@ export const TraitsPicker = memo(function TraitsPicker({
   ) : (
     <>
       <span className="inline-flex items-center gap-1.5">
-        <span>{visiblePrimaryTriggerLabel ?? "Options"}</span>
+        <span>{visiblePrimaryTriggerLabel ?? gt("Options")}</span>
         {showsFastBadge ? (
           <>
             <span className="text-muted-foreground/45">·</span>
             <span className="inline-flex items-center gap-1">
               <FastModeIcon aria-hidden="true" className="size-3 text-[hsl(var(--chart-4))]" />
-              <span>Fast</span>
+              <span>
+                <T>Fast</T>
+              </span>
             </span>
           </>
         ) : null}
@@ -668,7 +688,9 @@ export const TraitsPicker = memo(function TraitsPicker({
           {!isMenuOpen ? (
             <TooltipPopup side="top" sideOffset={6} variant="picker">
               <span className="inline-flex items-center gap-2 px-1 py-0.5">
-                <span>Change effort, context, and speed</span>
+                <span>
+                  <T>Change effort, context, and speed</T>
+                </span>
                 <ShortcutKbd shortcutLabel={shortcutLabel} className="h-4 min-w-4 text-ui-2xs" />
               </span>
             </TooltipPopup>

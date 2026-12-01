@@ -3,12 +3,13 @@
 // Layer: Sidebar UI logic
 
 import type { OrchestrationSidebarSectionShell, ThreadId, TurnId } from "@moss/contracts";
-import { pluralize } from "@moss/shared/text";
 import { collectSubagentDescendants } from "@moss/shared/threadHierarchy";
 
 import { isSessionRunningTurn } from "../session-logic";
 import type { MossLocaleCode } from "../uiLocale";
 import { buildSidebarSectionThreadTrees, resolveSidebarSectionThreadOwners } from "./Sidebar.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type SidebarSectionArchiveThread = {
   readonly id: ThreadId;
@@ -299,10 +300,6 @@ export async function executeSidebarSectionArchivePlan(
   };
 }
 
-function countLabel(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${pluralize(count, singular, plural)}`;
-}
-
 export function sidebarSectionArchiveResultToast(
   locale: MossLocaleCode,
   sectionName: string,
@@ -312,54 +309,57 @@ export function sidebarSectionArchiveResultToast(
     summary.skippedRunningRootCount > 0 || summary.skippedExternalDescendantRootCount > 0;
   const hasFailures = summary.failedRootCount > 0;
 
-  if (locale === "zh-CN") {
-    const title =
-      summary.archivedRootCount > 0
-        ? `已归档 ${summary.archivedRootCount} 个对话`
-        : hasFailures
-          ? "归档对话失败"
-          : "未归档任何对话";
-    const lines: string[] = [];
-    if (summary.archivedRootCount > 0) {
-      lines.push(`已归档“${sectionName}”中的 ${summary.archivedRootCount} 个对话。`);
-    }
-    if (summary.failedRootCount > 0) {
-      lines.push(`归档失败：${summary.failedRootCount} 个对话。`);
-    }
-    if (summary.skippedRunningRootCount > 0) {
-      lines.push(`跳过：${summary.skippedRunningRootCount} 个正在运行的对话。`);
-    }
-    if (summary.skippedExternalDescendantRootCount > 0) {
-      lines.push(`跳过：${summary.skippedExternalDescendantRootCount} 个位于本分区外的关联对话。`);
-    }
-    const type =
-      hasFailures || hasSkippedRoots
-        ? summary.archivedRootCount > 0
-          ? "warning"
-          : "error"
-        : "success";
-    return { type, title, description: lines.join(" ") };
-  }
-
   const title =
     summary.archivedRootCount > 0
-      ? `Archived ${countLabel(summary.archivedRootCount, "chat")}`
+      ? m(
+          msg("Archived {count, plural, one {# chat} other {# chats}}", {
+            $locale: locale,
+            count: summary.archivedRootCount,
+          }),
+        )
       : hasFailures
-        ? "Failed to archive chats"
-        : "No chats archived";
+        ? m(msg("Failed to archive chats", { $locale: locale }))
+        : m(msg("No chats archived", { $locale: locale }));
   const lines: string[] = [];
   if (summary.archivedRootCount > 0) {
-    lines.push(`Archived ${countLabel(summary.archivedRootCount, "chat")} in "${sectionName}".`);
+    lines.push(
+      m(
+        msg('Archived {count, plural, one {# chat} other {# chats}} in "{sectionName}".', {
+          $locale: locale,
+          count: summary.archivedRootCount,
+          sectionName,
+        }),
+      ),
+    );
   }
   if (summary.failedRootCount > 0) {
-    lines.push(`Failed to archive ${countLabel(summary.failedRootCount, "chat")}.`);
+    lines.push(
+      m(
+        msg("Failed to archive {count, plural, one {# chat} other {# chats}}.", {
+          $locale: locale,
+          count: summary.failedRootCount,
+        }),
+      ),
+    );
   }
   if (summary.skippedRunningRootCount > 0) {
-    lines.push(`Skipped ${countLabel(summary.skippedRunningRootCount, "running chat")}.`);
+    lines.push(
+      m(
+        msg("Skipped {count, plural, one {# running chat} other {# running chats}}.", {
+          $locale: locale,
+          count: summary.skippedRunningRootCount,
+        }),
+      ),
+    );
   }
   if (summary.skippedExternalDescendantRootCount > 0) {
     lines.push(
-      `Skipped ${countLabel(summary.skippedExternalDescendantRootCount, "linked chat", "linked chats")} outside this section.`,
+      m(
+        msg(
+          "Skipped {count, plural, one {# linked chat} other {# linked chats}} outside this section.",
+          { $locale: locale, count: summary.skippedExternalDescendantRootCount },
+        ),
+      ),
     );
   }
   const type =
@@ -375,15 +375,11 @@ export function sidebarSectionArchiveNothingToast(
   locale: MossLocaleCode,
   sectionName: string,
 ): SidebarSectionArchiveToast {
-  return locale === "zh-CN"
-    ? {
-        type: "info",
-        title: "无需归档",
-        description: `“${sectionName}”中没有可归档的对话。`,
-      }
-    : {
-        type: "info",
-        title: "Nothing to archive",
-        description: `"${sectionName}" has no chats to archive.`,
-      };
+  return {
+    type: "info",
+    title: m(msg("Nothing to archive", { $locale: locale })),
+    description: m(
+      msg('"{sectionName}" has no chats to archive.', { $locale: locale, sectionName }),
+    ),
+  };
 }

@@ -11,6 +11,7 @@ import { DialogFooter } from "~/components/ui/dialog";
 import { cn } from "~/lib/utils";
 import { ONBOARDING_INSET_CLASS_NAME } from "./layout";
 import { ONBOARDING_STEPS, type OnboardingStep } from "./logic";
+import { useGT, T } from "gt-react";
 
 const FOOTER_BUTTON_CLASS_NAME = "px-4 text-ui-lg sm:text-ui-lg";
 
@@ -30,6 +31,8 @@ export function OnboardingStepFooter(props: {
   /** The primary button, so the flow can give it keyboard focus on each step. */
   primaryRef?: Ref<HTMLButtonElement>;
 }) {
+  const gt = useGT();
+
   const stepIndex = ONBOARDING_STEPS.indexOf(props.step);
   const showBack = props.step !== "welcome";
   const showSkip = props.step !== "done";
@@ -45,7 +48,7 @@ export function OnboardingStepFooter(props: {
         <div
           className="flex items-center gap-1.5"
           role="progressbar"
-          aria-label="Setup progress"
+          aria-label={gt("Setup progress")}
           aria-valuemin={1}
           aria-valuemax={ONBOARDING_STEPS.length}
           aria-valuenow={stepIndex + 1}
@@ -71,7 +74,7 @@ export function OnboardingStepFooter(props: {
             className="text-ui text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60 motion-reduce:transition-none"
             onClick={props.onSkip}
           >
-            Skip setup
+            <T>Skip setup</T>
           </button>
         ) : null}
       </div>
@@ -83,7 +86,7 @@ export function OnboardingStepFooter(props: {
           disabled={props.navigationLocked}
           onClick={props.onBack}
         >
-          Back
+          <T>Back</T>
         </Button>
       ) : null}
       {props.secondaryLabel && props.onSecondary ? (
@@ -106,7 +109,7 @@ export function OnboardingStepFooter(props: {
         disabled={props.primaryDisabled || props.primaryBusy || props.navigationLocked}
         onClick={props.onPrimary}
       >
-        {props.primaryBusy ? "Working…" : props.primaryLabel}
+        {props.primaryBusy ? gt("Working…") : props.primaryLabel}
       </Button>
     </DialogFooter>
   );

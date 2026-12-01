@@ -1,4 +1,6 @@
 import type { MossCloudGoogleOAuthFlowId } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const MOSS_CLOUD_PASSWORD_MIN_LENGTH = 8;
 export const MOSS_CLOUD_PASSWORD_MAX_LENGTH = 128;
@@ -40,19 +42,27 @@ export function normalizeMossCloudEmail(value: string): string {
 
 export function validateMossCloudEmail(value: string): string | undefined {
   const email = normalizeMossCloudEmail(value);
-  if (!email) return "Enter your email address.";
+  if (!email) return m(msg("Enter your email address."));
   if (email.length > 320 || !EMAIL_PATTERN.test(email)) {
-    return "Enter a valid email address.";
+    return m(msg("Enter a valid email address."));
   }
   return undefined;
 }
 
 export function validateMossCloudPassword(value: string): string | undefined {
   if (value.length < MOSS_CLOUD_PASSWORD_MIN_LENGTH) {
-    return `Use at least ${MOSS_CLOUD_PASSWORD_MIN_LENGTH} characters.`;
+    return m(
+      msg("Use at least {MOSS_CLOUD_PASSWORD_MIN_LENGTH} characters.", {
+        MOSS_CLOUD_PASSWORD_MIN_LENGTH,
+      }),
+    );
   }
   if (value.length > MOSS_CLOUD_PASSWORD_MAX_LENGTH) {
-    return `Use no more than ${MOSS_CLOUD_PASSWORD_MAX_LENGTH} characters.`;
+    return m(
+      msg("Use no more than {MOSS_CLOUD_PASSWORD_MAX_LENGTH} characters.", {
+        MOSS_CLOUD_PASSWORD_MAX_LENGTH,
+      }),
+    );
   }
   return undefined;
 }
@@ -60,7 +70,7 @@ export function validateMossCloudPassword(value: string): string | undefined {
 export function validateMossCloudSignIn(values: MossCloudCredentials): MossCloudAuthFieldErrors {
   return {
     email: validateMossCloudEmail(values.email),
-    password: values.password ? undefined : "Enter your password.",
+    password: values.password ? undefined : m(msg("Enter your password.")),
   };
 }
 
@@ -81,7 +91,7 @@ export function validateMossCloudPasswordUpdate(
     password: passwordError,
     confirmPassword:
       !passwordError && values.confirmPassword !== values.password
-        ? "Passwords do not match."
+        ? m(msg("Passwords do not match."))
         : undefined,
   };
 }
@@ -141,49 +151,49 @@ export function mossCloudAuthErrorMessage(
   const text = errorText(error);
 
   if (text.includes("not_configured") || text.includes("not configured")) {
-    return "Moss account sign-in isn’t available right now.";
+    return m(msg("Moss account sign-in isn’t available right now."));
   }
   if (text.includes("rate_limited") || text.includes("rate limit")) {
-    return "Too many attempts. Wait a moment, then try again.";
+    return m(msg("Too many attempts. Wait a moment, then try again."));
   }
   if (text.includes("network_error") || text.includes("network")) {
-    return "Couldn’t connect to Moss. Check your connection and try again.";
+    return m(msg("Couldn’t connect to Moss. Check your connection and try again."));
   }
   if (text.includes("account_disabled") || text.includes("disabled")) {
-    return "This account is disabled. Contact Moss support.";
+    return m(msg("This account is disabled. Contact Moss support."));
   }
   if (text.includes("email_not_verified") || text.includes("not verified")) {
-    return "Verify your email before signing in.";
+    return m(msg("Verify your email before signing in."));
   }
   if (
     text.includes("invalid_credentials") ||
     text.includes("invalid credentials") ||
     text.includes("email or password is incorrect")
   ) {
-    return "Email or password is incorrect.";
+    return m(msg("Email or password is incorrect."));
   }
   if (text.includes("session_expired") || text.includes("authentication_required")) {
     if (context === "exchangeCode") {
-      return "This password reset link is invalid or has expired. Request a new link.";
+      return m(msg("This password reset link is invalid or has expired. Request a new link."));
     }
     if (context === "googleOAuth") {
-      return "This Google sign-in request is invalid or has expired. Start again.";
+      return m(msg("This Google sign-in request is invalid or has expired. Start again."));
     }
-    return "Your Moss session has expired. Sign in again.";
+    return m(msg("Your Moss session has expired. Sign in again."));
   }
 
   switch (context) {
     case "signIn":
-      return "Moss could not sign you in. Check your details and try again.";
+      return m(msg("Moss could not sign you in. Check your details and try again."));
     case "signUp":
-      return "Moss could not create the account. Try again in a moment.";
+      return m(msg("Moss could not create the account. Try again in a moment."));
     case "exchangeCode":
-      return "This password reset link is invalid or has expired. Request a new link.";
+      return m(msg("This password reset link is invalid or has expired. Request a new link."));
     case "googleOAuth":
-      return "Moss could not complete Google sign-in. Try again.";
+      return m(msg("Moss could not complete Google sign-in. Try again."));
     case "updatePassword":
-      return "Moss could not update your password. Try again.";
+      return m(msg("Moss could not update your password. Try again."));
     case "account":
-      return "Moss could not load your account. Try again.";
+      return m(msg("Moss could not load your account. Try again."));
   }
 }

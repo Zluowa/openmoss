@@ -47,6 +47,8 @@ import {
   type ZcodeModelSelection,
 } from "@moss/contracts";
 import { normalizeCursorModelVariantBaseId } from "./cursorModelVariants";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type ProviderOptions = ProviderModelOptions[ProviderKind];
 
@@ -75,7 +77,7 @@ export function getOmpModelSelectionIssue(
   ) {
     return null;
   }
-  return "This saved OMP role is no longer supported. Choose an OMP model before sending.";
+  return m(msg("This saved OMP role is no longer supported. Choose an OMP model before sending."));
 }
 
 export interface ProviderModelOptionGroup {
@@ -422,7 +424,7 @@ export function groupProviderModelOptionsWithFavorites(input: {
   return [
     {
       key: "__favorites__",
-      label: input.favoriteLabel ?? "Favourites",
+      label: input.favoriteLabel ?? m(msg("Favourites")),
       options: favoriteOptions,
     },
     ...groupedOptions,

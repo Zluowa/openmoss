@@ -47,6 +47,8 @@ import {
   type ThreadSummarySource,
   type ThreadSummarySubagent,
 } from "./threadSummaryPanelModel";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SUMMARY_INITIAL_VISIBLE_ITEMS = 6;
 const SUMMARY_SOURCE_PREVIEW_ITEMS = 3;
@@ -63,10 +65,10 @@ const THREAD_SUMMARY_OUTPUT_OPTIONS: ReadonlyArray<{
   kind: ThreadSummaryOutputKind;
   label: string;
 }> = [
-  { kind: "document", label: "创建文档" },
-  { kind: "presentation", label: "创建演示文稿" },
-  { kind: "spreadsheet", label: "创建电子表格" },
-  { kind: "site", label: "创建网站" },
+  { kind: "document", label: m(msg("Create document")) },
+  { kind: "presentation", label: m(msg("Create presentation")) },
+  { kind: "spreadsheet", label: m(msg("Create sheet")) },
+  { kind: "site", label: m(msg("Create website")) },
 ];
 
 function ThreadSummarySection({
@@ -193,7 +195,8 @@ function CreateOutputMenu({
   variant: "icon" | "row";
   onCreateOutput: (kind: ThreadSummaryOutputKind) => void;
 }) {
-  const label = "创建文件或站点";
+  const gt = useGT();
+  const label = gt("Create a file or site");
   const trigger =
     variant === "icon" ? (
       <Button
@@ -253,8 +256,9 @@ function AddSourceMenu({
   onAddSources: ((files: File[]) => void) | undefined;
   onConnectApps: (() => void) | undefined;
 }) {
+  const gt = useGT();
   const inputRef = useRef<HTMLInputElement>(null);
-  const label = "附加文件或连接应用";
+  const label = gt("Attach files or connect apps");
   const trigger =
     variant === "icon" ? (
       <Button
@@ -308,13 +312,13 @@ function AddSourceMenu({
           {onConnectApps ? (
             <MenuItem onClick={onConnectApps}>
               <AppsIcon className="size-4" />
-              连接应用
+              <T>Connect apps</T>
             </MenuItem>
           ) : null}
           {onAddSources ? (
             <MenuItem onClick={() => inputRef.current?.click()}>
               <FileIcon className="size-4" />
-              附加文件或文件夹
+              <T>Attach files or folders</T>
             </MenuItem>
           ) : null}
         </ComposerPickerMenuPopup>
@@ -340,10 +344,10 @@ function ThreadSummarySourceIcon({ source }: { source: ThreadSummarySource }) {
 }
 
 function threadSummarySourceDetail(source: ThreadSummarySource): string {
-  if (source.kind === "file" || source.kind === "image") return "已附加";
-  if (source.kind === "external") return "对话中提供";
-  if (source.kind === "tool") return "任务中使用";
-  return "任务中搜索";
+  if (source.kind === "file" || source.kind === "image") return m(msg("Attached"));
+  if (source.kind === "external") return m(msg("Provided in chat"));
+  if (source.kind === "tool") return m(msg("Used in task"));
+  return m(msg("Searched in task"));
 }
 
 function SubagentOverviewRow({
@@ -353,14 +357,20 @@ function SubagentOverviewRow({
   subagents: ReadonlyArray<ThreadSummarySubagent>;
   onOpen?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   const { preview, workingCount, doneCount } = selectThreadSummarySubagentPreview(subagents);
-  const label = workingCount > 0 ? `${workingCount} 个处理中` : `${doneCount} 个已完成`;
-  const detail = workingCount > 0 && doneCount > 0 ? `${doneCount} 个已完成` : undefined;
+  const label =
+    workingCount > 0
+      ? gt("{count} working", { count: workingCount })
+      : gt("{count} done", { count: doneCount });
+  const detail =
+    workingCount > 0 && doneCount > 0 ? gt("{count} done", { count: doneCount }) : undefined;
 
   return (
     <button
       type="button"
-      aria-label="打开子智能体"
+      aria-label={gt("Open subagent")}
       disabled={!onOpen}
       onClick={onOpen}
       data-preview-count={preview.length}
@@ -419,6 +429,8 @@ export function ThreadSummaryPanelContent({
   expandedSections,
   onSectionExpandedChange,
 }: ThreadSummaryPanelContentProps) {
+  const gt = useGT();
+
   const [visibleArtifactCount, setVisibleArtifactCount] = useState(SUMMARY_INITIAL_VISIBLE_ITEMS);
   const [sourcesSheetOpen, setSourcesSheetOpen] = useState(false);
   const visibleArtifacts = artifacts.slice(0, visibleArtifactCount);
@@ -435,13 +447,13 @@ export function ThreadSummaryPanelContent({
       data-overlay-radius={THREAD_SUMMARY_OVERLAY_RADIUS_PX}
       className="relative flex max-h-[min(var(--available-height,calc(100vh-16px)),calc(100vh-16px))] min-h-0 w-[300px] flex-col overflow-hidden rounded-popover bg-[var(--color-background-elevated-primary-opaque)] pt-2.5 shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-border-light)_70%,transparent),0_3px_7.5px_#00000008,0_0_16px_#00000005]"
       style={{ width: THREAD_SUMMARY_PANEL_WIDTH_PX }}
-      aria-label="任务摘要"
+      aria-label={gt("Task summary")}
       role="region"
     >
       <div className="flex h-fit max-h-full min-h-0 flex-col gap-3 overflow-y-auto pb-1.5">
         <ThreadSummarySection
           sectionKey="artifacts"
-          title="输出"
+          title={gt("Output")}
           count={artifacts.length}
           open={expandedSections?.artifacts}
           onOpenChange={(open) => onSectionExpandedChange?.("artifacts", open)}
@@ -465,7 +477,7 @@ export function ThreadSummaryPanelContent({
                   )
                 }
                 label={artifact.label}
-                ariaLabel={`打开 ${artifact.label}`}
+                ariaLabel={gt("Open {label}", { label: artifact.label })}
                 onClick={onOpenArtifact ? () => onOpenArtifact(artifact) : undefined}
               />
             ))
@@ -473,7 +485,7 @@ export function ThreadSummaryPanelContent({
             <CreateOutputMenu variant="row" onCreateOutput={onCreateOutput} />
           ) : (
             <p className="px-1.5 py-1 text-ui-lg text-[var(--color-text-foreground-tertiary)]">
-              本次任务生成的文件会显示在这里
+              <T>Files generated by this task appear here</T>
             </p>
           )}
           {artifacts.length > SUMMARY_INITIAL_VISIBLE_ITEMS ? (
@@ -486,7 +498,9 @@ export function ThreadSummaryPanelContent({
                 )
               }
             >
-              {hiddenArtifactCount > 0 ? `显示另外 ${hiddenArtifactCount} 项` : "收起"}
+              {hiddenArtifactCount > 0
+                ? gt("Show {hiddenArtifactCount} more", { hiddenArtifactCount })
+                : gt("Show less")}
             </button>
           ) : null}
         </ThreadSummarySection>
@@ -494,7 +508,7 @@ export function ThreadSummaryPanelContent({
         {subagents.length > 0 ? (
           <ThreadSummarySection
             sectionKey="background-subagents"
-            title="子智能体"
+            title={gt("Subagents")}
             count={subagents.length}
             open={expandedSections?.["background-subagents"]}
             onOpenChange={(open) => onSectionExpandedChange?.("background-subagents", open)}
@@ -516,7 +530,7 @@ export function ThreadSummaryPanelContent({
                   label={subagent.label}
                   detail={subagent.statusLabel}
                   active={subagent.active}
-                  ariaLabel={`打开子智能体 ${subagent.label}`}
+                  ariaLabel={gt("Open subagent {label}", { label: subagent.label })}
                   onClick={onOpenSubagent ? () => onOpenSubagent(subagent) : undefined}
                 />
               ))
@@ -527,7 +541,7 @@ export function ThreadSummaryPanelContent({
         {processes.length > 0 ? (
           <ThreadSummarySection
             sectionKey="background-processes"
-            title="后台进程"
+            title={gt("Background processes")}
             count={processes.length}
             open={expandedSections?.["background-processes"]}
             onOpenChange={(open) => onSectionExpandedChange?.("background-processes", open)}
@@ -537,9 +551,9 @@ export function ThreadSummaryPanelContent({
                 key={process.id}
                 icon={<TerminalIcon className="size-4" />}
                 label={process.label}
-                detail={process.active ? "运行中" : "已完成"}
+                detail={process.active ? gt("Running") : gt("Done")}
                 active={process.active}
-                ariaLabel={`打开后台进程 ${process.label}`}
+                ariaLabel={gt("Open background process {label}", { label: process.label })}
                 onClick={onOpenProcess ? () => onOpenProcess(process) : undefined}
               />
             ))}
@@ -549,7 +563,7 @@ export function ThreadSummaryPanelContent({
         {sources.length > 0 || onAddSources || onConnectApps ? (
           <ThreadSummarySection
             sectionKey="tool-sources"
-            title="来源"
+            title={gt("Source")}
             count={sources.length}
             open={expandedSections?.["tool-sources"]}
             onOpenChange={(open) => onSectionExpandedChange?.("tool-sources", open)}
@@ -580,7 +594,7 @@ export function ThreadSummaryPanelContent({
                       key={source.id}
                       icon={<ThreadSummarySourceIcon source={source} />}
                       label={source.label}
-                      ariaLabel={`打开来源 ${source.label}`}
+                      ariaLabel={gt("Open source {label}", { label: source.label })}
                       onClick={onOpenSource && openable ? () => onOpenSource(source) : undefined}
                     />
                   );
@@ -593,7 +607,9 @@ export function ThreadSummaryPanelContent({
                   <span className="flex size-4 shrink-0 items-center justify-center">
                     <LinkIcon className="size-4" />
                   </span>
-                  <span>查看全部</span>
+                  <span>
+                    <T>See all</T>
+                  </span>
                 </button>
               </>
             )}
@@ -608,8 +624,12 @@ export function ThreadSummaryPanelContent({
           data-testid="thread-summary-sources-sheet"
         >
           <SheetHeader className="gap-1 px-5 pb-3 pt-5">
-            <SheetTitle className="text-base">来源</SheetTitle>
-            <SheetDescription>{sources.length} 个对话来源</SheetDescription>
+            <SheetTitle className="text-base">
+              <T>Source</T>
+            </SheetTitle>
+            <SheetDescription>
+              {sources.length} <T>chat sources</T>
+            </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-0.5 px-5 pb-5">
             {sources.map((source) => {
@@ -620,7 +640,7 @@ export function ThreadSummaryPanelContent({
                   icon={<ThreadSummarySourceIcon source={source} />}
                   label={source.label}
                   detail={threadSummarySourceDetail(source)}
-                  ariaLabel={`打开来源 ${source.label}`}
+                  ariaLabel={gt("Open source {label}", { label: source.label })}
                   onClick={
                     onOpenSource && openable
                       ? () => {

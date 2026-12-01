@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type FeatureFlag =
   | {
@@ -38,43 +40,48 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
     id: "moss-product-shell-default",
     kind: "toggle",
-    label: "Moss product shell default",
-    description: "Use the Moss shell as the product-default placement for normal thread routes.",
+    label: m(msg("Moss product shell default")),
+    description: m(
+      msg("Use the Moss shell as the product-default placement for normal thread routes."),
+    ),
     defaultEnabled: DEFAULT_FEATURE_FLAG_STATE["moss-product-shell-default"],
   },
   {
     id: "trigger-action-failed-toasts",
     kind: "action",
-    label: "Trigger action failed toasts",
-    description: "Show stacked Git action failure toasts for local UI testing.",
+    label: m(msg("Trigger action failed toasts")),
+    description: m(msg("Show stacked Git action failure toasts for local UI testing.")),
   },
   {
     id: "persist-action-failed-debug-toasts",
     kind: "toggle",
-    label: "Keep debug error toasts open",
-    description: "Disable auto-dismiss for locally triggered error toasts.",
+    label: m(msg("Keep debug error toasts open")),
+    description: m(msg("Disable auto-dismiss for locally triggered error toasts.")),
     defaultEnabled: DEFAULT_FEATURE_FLAG_STATE["persist-action-failed-debug-toasts"],
   },
   {
     id: "pin-git-progress-toast-preview",
     kind: "toggle",
-    label: "Pin git progress toast",
-    description: "Keep a looping git progress toast visible for styling.",
+    label: m(msg("Pin git progress toast")),
+    description: m(msg("Keep a looping git progress toast visible for styling.")),
     defaultEnabled: DEFAULT_FEATURE_FLAG_STATE["pin-git-progress-toast-preview"],
   },
   {
     id: "show-debug-task-banner",
     kind: "toggle",
-    label: "Show debug task banner",
-    description: "Render a local sample active task banner for UI testing.",
+    label: m(msg("Show debug task banner")),
+    description: m(msg("Render a local sample active task banner for UI testing.")),
     defaultEnabled: DEFAULT_FEATURE_FLAG_STATE["show-debug-task-banner"],
   },
   {
     id: "show-moss-control-plane",
     kind: "toggle",
-    label: "Show Moss shell",
-    description:
-      "Enable the explicit Moss shell route with sessions, events, launch plan, and loop ledger.",
+    label: m(msg("Show Moss shell")),
+    description: m(
+      msg(
+        "Enable the explicit Moss shell route with sessions, events, launch plan, and loop ledger.",
+      ),
+    ),
     defaultEnabled: DEFAULT_FEATURE_FLAG_STATE["show-moss-control-plane"],
   },
 ];

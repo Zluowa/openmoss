@@ -6,6 +6,7 @@ import {
 } from "~/lib/keepAwake";
 import { SettingResetButton, SettingsSegmentedControl } from "./settings/SettingControls";
 import { SettingsRow, SettingsSection } from "./settings/SettingsPanelPrimitives";
+import { useGT } from "gt-react";
 
 const KEEP_AWAKE_SEGMENTED_OPTIONS = KEEP_AWAKE_MODE_OPTIONS.map((option) => ({
   value: option.value,
@@ -26,9 +27,11 @@ export function KeepAwakeSettingsSection({
   defaultMode: KeepAwakeMode;
   onSelectMode: (mode: KeepAwakeMode) => void;
 }) {
+  const gt = useGT();
+
   if (!state?.available) return null;
   return (
-    <SettingsSection title="System">
+    <SettingsSection title={gt("System")}>
       <SettingsRow
         title={KEEP_AWAKE_ROW_TITLE}
         description={KEEP_AWAKE_ROW_DESCRIPTION}
@@ -36,7 +39,7 @@ export function KeepAwakeSettingsSection({
         resetAction={
           mode !== defaultMode ? (
             <SettingResetButton
-              label="keep computer awake"
+              label={gt("keep computer awake")}
               onClick={() => onSelectMode(defaultMode)}
             />
           ) : null

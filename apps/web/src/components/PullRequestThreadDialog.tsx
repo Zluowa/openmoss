@@ -22,6 +22,8 @@ import {
 } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { Spinner } from "./ui/spinner";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ResolvedPullRequest = NonNullable<GitResolvePullRequestResult["pullRequest"]>;
 
@@ -73,6 +75,8 @@ function PullRequestThreadDialogContent(
     onBusyChange: (busy: boolean) => void;
   },
 ) {
+  const gt = useGT();
+
   const { cwd, initialReference, onOpenChange, onBusyChange } = props;
   const linkMode = props.mode === "link";
   const queryClient = useQueryClient();
@@ -164,7 +168,9 @@ function PullRequestThreadDialogContent(
         onOpenChange(false);
       })
       .catch((error: unknown) => {
-        setLinkError(error instanceof Error ? error.message : "Couldn't link the pull request.");
+        setLinkError(
+          error instanceof Error ? error.message : gt("Couldn't link the pull request."),
+        );
       })
       .finally(() => {
         setLinking(false);
@@ -209,9 +215,9 @@ function PullRequestThreadDialogContent(
   const validationMessage = !referenceDirty
     ? null
     : reference.trim().length === 0
-      ? "Paste a GitHub pull request URL or enter 123 / #123."
+      ? m(msg("Paste a GitHub pull request URL or enter 123 / #123."))
       : parsedReference === null
-        ? "Use a GitHub pull request URL, 123, or #123."
+        ? m(msg("Use a GitHub pull request URL, 123, or #123."))
         : null;
   const errorMessage =
     validationMessage ??
@@ -219,29 +225,37 @@ function PullRequestThreadDialogContent(
     (resolvedPullRequest === null && resolvePullRequestQuery.isError
       ? resolvePullRequestQuery.error instanceof Error
         ? resolvePullRequestQuery.error.message
-        : "Failed to resolve pull request."
+        : m(msg("Failed to resolve pull request."))
       : preparePullRequestThreadMutation.error instanceof Error
         ? preparePullRequestThreadMutation.error.message
         : preparePullRequestThreadMutation.error
-          ? "Failed to prepare pull request thread."
+          ? m(msg("Failed to prepare pull request thread."))
           : null);
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{linkMode ? "Link Pull Request" : "Checkout Pull Request"}</DialogTitle>
+        <DialogTitle>
+          {linkMode ? gt("Link Pull Request") : gt("Checkout Pull Request")}
+        </DialogTitle>
         <DialogDescription>
           {linkMode
-            ? "Link a GitHub pull request to this chat. Nothing is checked out and the pull request is not changed."
-            : "Resolve a GitHub pull request, then create the draft thread in the main repo or in a dedicated worktree."}
+            ? gt(
+                "Link a GitHub pull request to this chat. Nothing is checked out and the pull request is not changed.",
+              )
+            : gt(
+                "Resolve a GitHub pull request, then create the draft thread in the main repo or in a dedicated worktree.",
+              )}
         </DialogDescription>
       </DialogHeader>
       <DialogPanel className="space-y-4">
         <label className="grid gap-1.5">
-          <span className="text-ui leading-snug font-medium text-foreground">Pull request</span>
+          <span className="text-ui leading-snug font-medium text-foreground">
+            <T>Pull request</T>
+          </span>
           <Input
             ref={referenceInputRef}
-            placeholder="https://github.com/owner/repo/pull/42 or #42"
+            placeholder={m(msg("https://github.com/owner/repo/pull/42 or #42"))}
             value={reference}
             onChange={(event) => {
               setReferenceDirty(true);
@@ -286,7 +300,7 @@ function PullRequestThreadDialogContent(
         {isResolving ? (
           <div className="flex items-center gap-2 text-muted-foreground text-ui leading-snug">
             <Spinner className="size-4" />
-            Resolving pull request...
+            <T>Resolving pull request...</T>
           </div>
         ) : null}
 
@@ -302,7 +316,7 @@ function PullRequestThreadDialogContent(
           onClick={() => onOpenChange(false)}
           disabled={preparePullRequestThreadMutation.isPending || linking}
         >
-          Cancel
+          <T>Cancel</T>
         </Button>
         {linkMode ? (
           <Button
@@ -311,7 +325,7 @@ function PullRequestThreadDialogContent(
             onClick={handleLink}
             disabled={!resolvedPullRequest || isResolving || linking}
           >
-            {linking ? "Linking..." : "Link to chat"}
+            {linking ? gt("Linking...") : gt("Link to chat")}
           </Button>
         ) : (
           <>
@@ -329,7 +343,7 @@ function PullRequestThreadDialogContent(
                 preparePullRequestThreadMutation.isPending
               }
             >
-              {preparingMode === "local" ? "Preparing local..." : "Local"}
+              {preparingMode === "local" ? gt("Preparing local...") : gt("Local")}
             </Button>
             <Button
               type="button"
@@ -344,7 +358,7 @@ function PullRequestThreadDialogContent(
                 preparePullRequestThreadMutation.isPending
               }
             >
-              {preparingMode === "worktree" ? "Preparing worktree..." : "Worktree"}
+              {preparingMode === "worktree" ? gt("Preparing worktree...") : gt("Worktree")}
             </Button>
           </>
         )}

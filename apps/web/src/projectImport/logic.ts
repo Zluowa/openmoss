@@ -12,6 +12,8 @@ import {
 
 import { isRpcCapacityExceededError } from "~/lib/expensiveReadRetry";
 import { findProviderStatus, resolveAgentReadiness } from "~/lib/providerAvailability";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Every agent the import scans; the server reads each one's local history. */
 export const IMPORT_PROVIDERS: readonly ProjectImportProvider[] = PROJECT_IMPORT_PROVIDERS;
@@ -79,8 +81,18 @@ export function projectImportUnreadableNotes(catalog: ListProjectImportsResult):
     const label = IMPORT_PROVIDER_LABELS[provider];
     const count = `${conversationCount} ${label} conversation${conversationCount === 1 ? "" : "s"}`;
     return reason === "encrypted"
-      ? `Found ${count} that can't be copied: ${label} keeps them encrypted.`
-      : `Found ${count} that can't be copied yet: Moss can't read this ${label} format.`;
+      ? m(
+          msg("Found {count} that can't be copied: {label} keeps them encrypted.", {
+            count,
+            label,
+          }),
+        )
+      : m(
+          msg("Found {count} that can't be copied yet: Moss can't read this {label} format.", {
+            count,
+            label,
+          }),
+        );
   });
 }
 
@@ -169,7 +181,12 @@ export function projectImportTurnedOffNote(
   const listed = counts
     .map(({ provider, count }) => `${IMPORT_PROVIDER_LABELS[provider]} (${count})`)
     .join(", ");
-  return `Not turned on: ${listed}. Turn ${counts.length === 1 ? "it" : "them"} on in the agents list to import these conversations.`;
+  return m(
+    msg(
+      "Not turned on: {listed}. Turn {value, plural, one {it} other {them}} on in the agents list to import these conversations.",
+      { listed, value: counts.length },
+    ),
+  );
 }
 
 /** One quiet line for detected agents that have nothing to import yet. */
@@ -177,7 +194,11 @@ export function projectImportNoConversationsNote(
   providers: readonly ProjectImportProvider[],
 ): string | null {
   return providers.length > 0
-    ? `No conversations yet: ${providers.map((provider) => IMPORT_PROVIDER_LABELS[provider]).join(", ")}.`
+    ? m(
+        msg("No conversations yet: {value}.", {
+          value: providers.map((provider) => IMPORT_PROVIDER_LABELS[provider]).join(", "),
+        }),
+      )
     : null;
 }
 
@@ -289,7 +310,7 @@ export function buildProjectImportQueue(options: {
         {
           key,
           title: thread
-            ? `${project.title} · ${thread.title || "Untitled conversation"}`
+            ? `${project.title} · ${thread.title || m(msg("Untitled conversation"))}`
             : project.title,
           workspaceRoot: workspaceRoot || project.workspaceRoot,
           input: {

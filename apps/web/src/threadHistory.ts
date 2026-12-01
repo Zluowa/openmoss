@@ -6,6 +6,8 @@ import { ensureNativeApi } from "./nativeApi";
 import { getVerifiedThreadCacheIdentity } from "./threadDetailCacheIdentity";
 import { deepEqualJson } from "./storeNormalization";
 import { getThreadHistoryOwner } from "./threadHistoryOwnership";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface LoadState {
   loading: boolean;
@@ -79,7 +81,8 @@ export function loadThreadHistoryPage(id: ThreadId): Promise<boolean> {
       if (requests.get(id)?.promise === request) {
         notify(id, {
           loading: false,
-          error: error instanceof Error ? error.message : "Could not load earlier messages.",
+          error:
+            error instanceof Error ? error.message : m(msg("Could not load earlier messages.")),
         });
       }
       return false;

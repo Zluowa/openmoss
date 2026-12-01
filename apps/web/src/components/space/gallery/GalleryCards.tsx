@@ -35,6 +35,7 @@ import { spaceItemDisplayTitle, type SpaceItem } from "../spaceItems";
 import { spaceItemMeta } from "../spaceKinds";
 import { galleryNoteImageSrc, useGalleryAspects, useGalleryImageSource } from "./GalleryContext";
 import { folderSummary, galleryClassOf, type GalleryFolder, type NoteBlock } from "./galleryModel";
+import { T, useGT } from "gt-react";
 
 const CARD_CLASS_NAME =
   "group/gallery-card relative flex h-auto min-h-0 w-full flex-col items-stretch justify-start gap-0 overflow-hidden whitespace-normal rounded-card border border-border/80 bg-card p-0 text-left font-normal text-foreground shadow-none outline-none transition-[box-shadow,border-color,transform] hover:border-border hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-info data-pressed:bg-card [&_svg,&_[data-slot=central-icon]]:mx-0";
@@ -66,6 +67,8 @@ export function SpaceFolderCard(props: {
   onRename?: ((folder: GalleryFolder) => void) | undefined;
   onTrash?: ((folder: GalleryFolder) => void) | undefined;
 }) {
+  const gt = useGT();
+
   const { folder } = props;
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [dropActive, setDropActive] = useState(false);
@@ -152,7 +155,10 @@ export function SpaceFolderCard(props: {
         data-gallery-key={folder.key}
         data-selected={props.selected ? "" : undefined}
         data-drop-active={dropActive ? "" : undefined}
-        aria-label={`文件夹 ${folder.title}，${folderSummary(folder)}`}
+        aria-label={gt("Folder {title}, {value}", {
+          title: folder.title,
+          value: folderSummary(folder),
+        })}
         aria-selected={props.selected || undefined}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
@@ -197,7 +203,9 @@ export function SpaceFolderCard(props: {
               aria-hidden
               className="pointer-events-none absolute top-7 right-3 z-20 rounded-full bg-info px-2.5 py-0.5 text-ui-xs font-medium text-white shadow-sm"
             >
-              {dropCount > 1 ? `松手移入 ${dropCount} 项` : "松手移入"}
+              {dropCount > 1
+                ? gt("Release to move {dropCount} items", { dropCount })
+                : gt("Release to move")}
             </span>
           ) : null}
 
@@ -247,20 +255,25 @@ function FolderMenu(props: {
   at: { x: number; y: number } | null;
   onCloseAt: () => void;
 }) {
+  const gt = useGT();
   const { folder, at } = props;
   const anchor = useMemo(() => (at ? createClientPointMenuAnchor(at) : undefined), [at]);
   const owned = folder.spaceId !== null;
   const items = (
     <>
-      <MenuItem onClick={() => props.onOpen(folder)}>打开</MenuItem>
+      <MenuItem onClick={() => props.onOpen(folder)}>
+        <T>Open</T>
+      </MenuItem>
       {owned && props.onRename ? (
-        <MenuItem onClick={() => props.onRename?.(folder)}>重命名</MenuItem>
+        <MenuItem onClick={() => props.onRename?.(folder)}>
+          <T>Rename</T>
+        </MenuItem>
       ) : null}
       {owned && props.onTrash ? (
         <>
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => props.onTrash?.(folder)}>
-            移到回收站
+            <T>Move to trash</T>
           </MenuItem>
         </>
       ) : null}
@@ -272,8 +285,8 @@ function FolderMenu(props: {
         <SidebarIconButton
           render={<MenuTrigger />}
           icon={EllipsisIcon}
-          label={`${folder.title} 的操作`}
-          tooltip="更多操作"
+          label={gt("Actions for {title}", { title: folder.title })}
+          tooltip={gt("More actions")}
           size="lg"
         />
         <ComposerPickerMenuPopup align="end" className="w-44 min-w-44">

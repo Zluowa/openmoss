@@ -15,6 +15,8 @@ import {
 } from "../projectScripts";
 import { useStore } from "../store";
 import type { Project, ProjectScript, Thread } from "../types";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Success toast for one handoff. Module scope: its ternaries live outside the caller's `try`. */
 function reportThreadHandoffSuccess(
@@ -24,7 +26,9 @@ function reportThreadHandoffSuccess(
   toastManager.add({
     type: result.conflictsDetected ? "warning" : "success",
     title:
-      targetMode === "worktree" ? "Thread handed off to worktree" : "Thread handed off to local",
+      targetMode === "worktree"
+        ? m(msg("Thread handed off to worktree"))
+        : m(msg("Thread handed off to local")),
     ...(result.message ? { description: result.message } : {}),
   });
 }
@@ -45,6 +49,8 @@ export function useThreadWorkspaceHandoff(input: {
     options?: ProjectScriptRunOptions,
   ) => Promise<ProjectScriptRunResult | null>;
 }) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const setThreadWorkspace = useStore((store) => store.setThreadWorkspace);
   const handoffThreadMutation = useMutation(
@@ -117,15 +123,15 @@ export function useThreadWorkspaceHandoff(input: {
           type: "error",
           title:
             targetMode === "worktree"
-              ? "Could not hand off to worktree"
-              : "Could not hand off to local",
+              ? gt("Could not hand off to worktree")
+              : gt("Could not hand off to local"),
           description:
-            error instanceof Error ? error.message : "An error occurred during the handoff.",
+            error instanceof Error ? error.message : gt("An error occurred during the handoff."),
         });
         return false;
       }
     },
-    [handoffThreadMutation, input, setThreadWorkspace],
+    [handoffThreadMutation, input, setThreadWorkspace, gt],
   );
 
   const onHandoffToWorktree = useCallback(() => {

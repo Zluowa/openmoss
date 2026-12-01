@@ -13,6 +13,7 @@ import {
 import ChatMarkdown from "./ChatMarkdown";
 import { Button } from "./ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./ui/collapsible";
+import { useGT, T } from "gt-react";
 
 export interface NotebookAnnotation {
   cellIndex: number;
@@ -68,11 +69,13 @@ function TextOutput({
 }: {
   output: Extract<NotebookOutput, { type: "text" | "stream" | "json" }>;
 }) {
+  const gt = useGT();
+
   if (output.summaryMarkdown !== null) {
     return (
       <div className="rounded-control bg-muted/20 p-3">
         <Markdown text={output.summaryMarkdown} />
-        <Disclosure label="Raw output" className="mt-2">
+        <Disclosure label={gt("Raw output")} className="mt-2">
           <RawText>{output.text}</RawText>
         </Disclosure>
       </div>
@@ -86,12 +89,14 @@ function TextOutput({
 }
 
 function CellOutput({ output }: { output: NotebookOutput }) {
+  const gt = useGT();
+
   switch (output.type) {
     case "image":
       return (
         <div className="overflow-auto rounded-control bg-background/40 p-2">
           <img
-            alt={`Notebook output ${output.outputNumber}`}
+            alt={gt("Notebook output {outputNumber}", { outputNumber: output.outputNumber })}
             className="max-h-160 max-w-full"
             src={output.dataUrl}
             loading="lazy"
@@ -106,9 +111,9 @@ function CellOutput({ output }: { output: NotebookOutput }) {
             sandbox=""
             referrerPolicy="no-referrer"
             srcDoc={notebookHtmlDocument(output.html)}
-            title="Notebook HTML output"
+            title={gt("Notebook HTML output")}
           />
-          <Disclosure label="Raw output" className="mt-2">
+          <Disclosure label={gt("Raw output")} className="mt-2">
             <RawText>{output.html}</RawText>
           </Disclosure>
         </div>
@@ -131,7 +136,7 @@ function CellOutput({ output }: { output: NotebookOutput }) {
           ) : (
             <div className="text-ui-lg font-medium text-destructive">{title}</div>
           )}
-          <Disclosure label="Raw output" className="mt-2">
+          <Disclosure label={gt("Raw output")} className="mt-2">
             <RawText>{raw}</RawText>
           </Disclosure>
         </div>
@@ -153,13 +158,17 @@ function EmptyCell({ children }: { children: ReactNode }) {
 }
 
 function CellContents({ cell }: { cell: NotebookCell }) {
+  const gt = useGT();
+
   if (cell.cellType === "markdown") {
     return (
       <div className="px-4 py-3">
         {cell.source.trim() ? (
           <Markdown text={cell.source} />
         ) : (
-          <EmptyCell>Empty Markdown cell</EmptyCell>
+          <EmptyCell>
+            <T>Empty Markdown cell</T>
+          </EmptyCell>
         )}
       </div>
     );
@@ -170,7 +179,9 @@ function CellContents({ cell }: { cell: NotebookCell }) {
         {cell.source.trim() ? (
           <Markdown text={notebookCodeFence(cell.source, "text")} />
         ) : (
-          <EmptyCell>Empty raw cell</EmptyCell>
+          <EmptyCell>
+            <T>Empty raw cell</T>
+          </EmptyCell>
         )}
       </div>
     );
@@ -179,7 +190,9 @@ function CellContents({ cell }: { cell: NotebookCell }) {
   const code = cell.source.trim() ? (
     <Markdown text={notebookCodeFence(cell.source, "python")} />
   ) : (
-    <EmptyCell>Empty code cell</EmptyCell>
+    <EmptyCell>
+      <T>Empty code cell</T>
+    </EmptyCell>
   );
   return (
     <>
@@ -188,7 +201,7 @@ function CellContents({ cell }: { cell: NotebookCell }) {
           <>
             <Markdown text={description} />
             {cell.source.trim() ? (
-              <Disclosure label="Code" className="mt-3 border-t border-border pt-2">
+              <Disclosure label={gt("Code")} className="mt-3 border-t border-border pt-2">
                 {code}
               </Disclosure>
             ) : (
@@ -221,6 +234,8 @@ function Cell({
   total: number;
   onAnnotate: NotebookPreviewPanelProps["onAnnotate"];
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(true);
   const [selectedText, setSelectedText] = useState("");
   const element = useRef<HTMLDivElement>(null);
@@ -249,7 +264,7 @@ function Cell({
         <div className="flex items-center gap-2 border-b border-border px-4 py-2">
           <CollapsibleTrigger
             className="flex min-w-0 flex-1 items-center justify-between gap-3 text-start"
-            aria-label={`${title}, cell ${index + 1} of ${total}`}
+            aria-label={gt("{title}, cell {value} of {total}", { title, value: index + 1, total })}
           >
             <span className="flex min-w-0 items-center gap-2">
               <ChevronRightIcon className={disclosureChevronClassName(open)} />
@@ -257,13 +272,15 @@ function Cell({
                 {title}
               </span>
               <span className="shrink-0 text-ui-sm text-muted-foreground">
-                {`Cell ${index + 1} of ${total}`}
+                {gt("Cell {value} of {total}", { value: index + 1, total })}
               </span>
             </span>
             {cell.cellType === "code" && (
               <span className="flex shrink-0 items-center gap-2 text-ui-sm font-medium text-muted-foreground">
                 {cell.executionCount !== null && (
-                  <span className="tabular-nums">Run {cell.executionCount}</span>
+                  <span className="tabular-nums">
+                    <T>Run</T> {cell.executionCount}
+                  </span>
                 )}
                 <PlayIcon
                   className="size-3 opacity-0 group-hover/notebook-cell:opacity-60 group-focus-within/notebook-cell:opacity-60"
@@ -276,8 +293,8 @@ function Cell({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Comment on cell ${index + 1}`}
-              title="Comment on selection"
+              aria-label={gt("Comment on cell {value}", { value: index + 1 })}
+              title={gt("Comment on selection")}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onAnnotate({ cellIndex: index, selectedText })}
             >
@@ -300,6 +317,8 @@ export function NotebookPreviewPanel({
   onPreviewError,
   onAnnotate,
 }: NotebookPreviewPanelProps) {
+  const gt = useGT();
+
   const result = useMemo(() => {
     try {
       return { document: parseNotebook(contents), error: null };
@@ -323,7 +342,7 @@ export function NotebookPreviewPanel({
     <section
       className="flex h-full min-h-0 flex-col bg-muted/20"
       data-notebook-preview={filePath}
-      aria-label="Notebook preview"
+      aria-label={gt("Notebook preview")}
     >
       <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -340,29 +359,33 @@ export function NotebookPreviewPanel({
         {notebook && (
           <div className="flex shrink-0 items-center gap-1">
             <span className="inline-flex h-7 items-center rounded-full border border-border px-2 text-ui-sm font-medium text-muted-foreground">
-              Read only
+              <T>Read only</T>
             </span>
             <Button
               variant="ghost"
               size="sm"
               disabled
               aria-disabled="true"
-              aria-label="Run all"
-              title="Running is not available in this preview"
+              aria-label={gt("Run all")}
+              title={gt("Running is not available in this preview")}
             >
               <PlayIcon className="size-3" />
-              <span className="hidden md:inline">Run all</span>
+              <span className="hidden md:inline">
+                <T>Run all</T>
+              </span>
             </Button>
             <Button
               variant="ghost"
               size="sm"
               disabled
               aria-disabled="true"
-              aria-label="Restart kernel"
-              title="Kernels are not connected in this preview"
+              aria-label={gt("Restart kernel")}
+              title={gt("Kernels are not connected in this preview")}
             >
               <RotateCcwIcon className="size-3" />
-              <span className="hidden lg:inline">Restart kernel</span>
+              <span className="hidden lg:inline">
+                <T>Restart kernel</T>
+              </span>
             </Button>
           </div>
         )}
@@ -372,11 +395,11 @@ export function NotebookPreviewPanel({
           role="alert"
           className="flex min-h-0 flex-1 items-center justify-center p-6 text-ui-lg text-muted-foreground"
         >
-          Unable to preview this notebook. {result.error.message}
+          <T>Unable to preview this notebook.</T> {result.error.message}
         </div>
       ) : notebook?.cells.length === 0 ? (
         <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-ui-lg text-muted-foreground">
-          This notebook does not contain any cells
+          <T>This notebook does not contain any cells</T>
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6 sm:py-5">

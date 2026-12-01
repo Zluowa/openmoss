@@ -12,6 +12,8 @@ import {
 } from "@moss/contracts";
 import { isProviderKind } from "./providerOrdering";
 import { isMossActiveProvider } from "./providerProductCatalog";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const PROVIDER_UPDATE_INITIAL_REFRESH_DELAY_MS = 10_000;
 export const PROVIDER_UPDATE_REFRESH_INTERVAL_MS = 60 * 60 * 1_000;
@@ -124,21 +126,22 @@ export function installedVersionLabel(
   const value = provider.version.trim();
   const version = value.startsWith("v") ? value : `v${value}`;
   const advisory = provider.versionAdvisory;
-  if (!checksEnabled) return `Installed ${version} · Update checks off`;
-  if (advisory?.status === "current") return `Current ${version}`;
+  if (!checksEnabled) return m(msg("Installed {version} · Update checks off", { version }));
+  if (advisory?.status === "current") return m(msg("Current {version}", { version }));
   if (advisory?.status === "unknown" && advisory.latestVersionKnowable === true) {
-    return `Installed ${version} · Latest version unavailable`;
+    return m(msg("Installed {version} · Latest version unavailable", { version }));
   }
   if (advisory?.status === "unknown" && advisory.latestVersionKnowable === false) {
-    return `Installed ${version} · Version lookup not supported`;
+    return m(msg("Installed {version} · Version lookup not supported", { version }));
   }
-  return `Installed ${version}`;
+  return m(msg("Installed {version}", { version }));
 }
 
 export function providerVersionCheckSummary(
   input: ProviderUpdateFilterInput & { readonly outdatedCount: number },
 ): string {
-  if (input.serverSettings?.enableProviderUpdateChecks === false) return "Automatic checks off";
+  if (input.serverSettings?.enableProviderUpdateChecks === false)
+    return m(msg("Automatic checks off"));
   if (input.outdatedCount > 0)
     return `${input.outdatedCount} ${input.outdatedCount === 1 ? "update" : "updates"} available`;
   const installed = input.providers.filter(
@@ -155,17 +158,17 @@ export function providerVersionCheckSummary(
         s.versionAdvisory?.status === "unknown" && s.versionAdvisory.latestVersionKnowable === true,
     )
   ) {
-    return "Latest version unavailable for some tools";
+    return m(msg("Latest version unavailable for some tools"));
   }
   if (installed.some((s) => s.versionAdvisory?.status === "current"))
-    return "No provider updates detected";
+    return m(msg("No provider updates detected"));
   if (
     installed.length &&
     installed.every((s) => s.versionAdvisory?.latestVersionKnowable === false)
   ) {
-    return "Version lookup not supported for installed tools";
+    return m(msg("Version lookup not supported for installed tools"));
   }
-  return "No version checks completed";
+  return m(msg("No version checks completed"));
 }
 
 export function shouldOfferProviderUpdateAction(provider: ServerProviderStatus): boolean {

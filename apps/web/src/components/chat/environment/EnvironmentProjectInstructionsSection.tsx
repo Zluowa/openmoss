@@ -11,6 +11,7 @@ import { Button } from "~/components/ui/button";
 import { CopyIcon } from "~/lib/icons";
 
 import { EnvironmentCollapsibleSection } from "./EnvironmentRow";
+import { useGT } from "gt-react";
 
 const PROJECT_INSTRUCTIONS_AUTOSAVE_DEBOUNCE_MS = 500;
 
@@ -145,6 +146,8 @@ export function EnvironmentProjectInstructionsSection({
   onInstructionsChange: (projectId: ProjectId, instructions: string) => void;
   onCopyToThreadNotes: () => void;
 }) {
+  const gt = useGT();
+
   const autosave = useProjectInstructionsAutosave({
     projectId,
     instructions,
@@ -154,7 +157,7 @@ export function EnvironmentProjectInstructionsSection({
   const copyLabel = threadNotes.trim().length === 0 ? "Copy to notepad" : "Append to notepad";
 
   return (
-    <EnvironmentCollapsibleSection label="Project instructions" defaultOpen={hasInstructions}>
+    <EnvironmentCollapsibleSection label={gt("Project instructions")} defaultOpen={hasInstructions}>
       <div className="flex flex-col gap-2 px-2 pb-1">
         <Textarea
           unstyled
@@ -163,7 +166,7 @@ export function EnvironmentProjectInstructionsSection({
           onChange={autosave.onChange}
           onFocus={autosave.onFocus}
           onBlur={autosave.onBlur}
-          placeholder="Architecture notes, conventions, repo links"
+          placeholder={gt("Architecture notes, conventions, repo links")}
           maxLength={THREAD_NOTES_MAX_CHARS}
           disabled={!projectId}
         />

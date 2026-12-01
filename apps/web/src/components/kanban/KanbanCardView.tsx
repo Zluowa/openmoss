@@ -15,7 +15,11 @@ import {
   type ThreadPullRequest,
 } from "~/hooks/useThreadPullRequests";
 import { PrStateChip } from "../pullRequest/PrStateChip";
-import { resolveThreadStatusPill, type ThreadStatusPill } from "../Sidebar.logic";
+import {
+  resolveThreadStatusPill,
+  threadStatusLabelText,
+  type ThreadStatusPill,
+} from "../Sidebar.logic";
 import { ProviderIcon } from "../ProviderIcon";
 import { TASK_META_TONE_CLASS } from "../tasks/TaskCardPrimitives";
 import { TaskStatusGlyph } from "../tasks/TaskGlyphs";
@@ -27,7 +31,10 @@ import {
   TerminalIcon,
   WorktreeIcon,
 } from "~/lib/icons";
-import { resolveThreadEnvironmentPresentation } from "~/lib/threadEnvironment";
+import {
+  resolveThreadEnvironmentPresentation,
+  threadEnvironmentLabelText,
+} from "~/lib/threadEnvironment";
 import { formatElapsedSpan } from "~/lib/relativeTime";
 import { formatTimeAgo } from "~/lib/timeFormat";
 import { useTranslation } from "~/localization";
@@ -44,6 +51,8 @@ import {
   type KanbanCard,
   type KanbanColumnKey,
 } from "./kanban.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Resolved PR badge per thread from the board root's useThreadPullRequests call. */
 export type KanbanCardPrLookup = ReadonlyMap<ThreadId, ThreadPullRequest>;
@@ -131,10 +140,13 @@ export function resolveKanbanCardStatus(
       })
     : null;
   if (pill && !REDUNDANT_COLUMN_PILL_LABELS.has(pill.label)) {
-    return { label: pill.label, kind: PILL_STATUS[pill.label] ?? COLUMN_STATUS[card.column] };
+    return {
+      label: threadStatusLabelText(pill.label),
+      kind: PILL_STATUS[pill.label] ?? COLUMN_STATUS[card.column],
+    };
   }
   return {
-    label: card.isTerminal ? "Terminal" : KANBAN_COLUMN_V2_LABELS[card.column],
+    label: card.isTerminal ? m(msg("Terminal")) : KANBAN_COLUMN_V2_LABELS[card.column],
     kind: COLUMN_STATUS[card.column],
   };
 }
@@ -176,6 +188,8 @@ function KanbanCardViewComponent({
   isDragSource: isDragSourceProp,
   nowMs,
 }: KanbanCardViewProps) {
+  const gt = useGT();
+
   const isOverlay = isOverlayProp ?? false;
   const isDragSource = isDragSourceProp ?? false;
   // Thread-backed draft cards keep their own title, so the unsent prompt is shown
@@ -234,7 +248,7 @@ function KanbanCardViewComponent({
         </span>
         {card.thread?.isPinned ? (
           <span className="flex shrink-0 items-center pt-0.5">
-            <CardMark label="Pinned">
+            <CardMark label={gt("Pinned")}>
               <PinFilledIcon className="size-3 text-muted-foreground/60" aria-hidden />
             </CardMark>
           </span>
@@ -260,12 +274,12 @@ function KanbanCardViewComponent({
           </span>
         ) : null}
         {worktreeBadgeLabel ? (
-          <CardMark label={worktreeBadgeLabel}>
+          <CardMark label={threadEnvironmentLabelText(worktreeBadgeLabel)}>
             <WorktreeIcon className="size-3 text-muted-foreground/70" aria-hidden />
           </CardMark>
         ) : null}
         {isForked ? (
-          <CardMark label="Forked thread">
+          <CardMark label={gt("Forked thread")}>
             <GitBranchIcon className="size-3 text-success" aria-hidden />
           </CardMark>
         ) : null}
@@ -276,7 +290,7 @@ function KanbanCardViewComponent({
         <span className="ml-auto flex min-w-0 shrink-0 items-center gap-ui-gap-xs">
           {activeWorkElapsed ? (
             <span className="shrink-0 text-ui-xs text-muted-foreground">
-              Worked for {activeWorkElapsed}
+              <T>Worked for</T> {activeWorkElapsed}
             </span>
           ) : card.timestamp && !card.isOptimisticDispatch ? (
             <span className="shrink-0 text-ui-xs text-muted-foreground">
@@ -288,7 +302,7 @@ function KanbanCardViewComponent({
             // contradict the column until the first runtime signal arrives.
             <span className="flex shrink-0 items-center gap-1 text-ui-xs text-info-foreground">
               <Spinner className="size-3 shrink-0" aria-hidden />
-              Starting…
+              <T>Starting…</T>
             </span>
           ) : (
             <KanbanCardStatus card={card} pr={pr} />

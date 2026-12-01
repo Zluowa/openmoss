@@ -6,6 +6,8 @@
 import { useEffect, useRef } from "react";
 
 import { toastManager } from "./ui/toast";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ToastType = "loading" | "success" | "error" | "info" | "warning";
 
@@ -18,30 +20,34 @@ interface PreviewStage {
 }
 
 const PREVIEW_STAGES: PreviewStage[] = [
-  { type: "loading", title: "Generating commit message..." },
-  { type: "loading", title: "Pushing..." },
-  { type: "success", title: "Committed to codex/redesign" },
-  { type: "success", title: "Pushed 3a1f2c to main" },
+  { type: "loading", title: m(msg("Generating commit message...")) },
+  { type: "loading", title: m(msg("Pushing...")) },
+  { type: "success", title: m(msg("Committed to codex/redesign")) },
+  { type: "success", title: m(msg("Pushed 3a1f2c to main")) },
   {
     type: "success",
-    title: "Chat completed",
-    description: "Fix auth flow — updated 3 files",
+    title: m(msg("Chat completed")),
+    description: m(msg("Fix auth flow — updated 3 files")),
     hasAction: true,
   },
   {
     type: "warning",
-    title: "Awaiting input",
-    description: "Refactor DB layer — needs confirmation",
+    title: m(msg("Awaiting input")),
+    description: m(msg("Refactor DB layer — needs confirmation")),
     hasAction: true,
   },
   {
     type: "error",
-    title: "Action failed",
-    description: "fatal: unable to access upstream remote",
-    copyText: "fatal: unable to access upstream remote",
+    title: m(msg("Action failed")),
+    description: m(msg("fatal: unable to access upstream remote")),
+    copyText: m(msg("fatal: unable to access upstream remote")),
   },
-  { type: "info", title: "Already up to date", description: "main is already synchronized." },
-  { type: "warning", title: "Branch is behind upstream" },
+  {
+    type: "info",
+    title: m(msg("Already up to date")),
+    description: m(msg("main is already synchronized.")),
+  },
+  { type: "warning", title: m(msg("Branch is behind upstream")) },
 ];
 
 const STAGE_DURATION_MS = 3_000;
@@ -53,6 +59,8 @@ const PREVIEW_TOAST_DATA = {
 type PreviewToastId = ReturnType<typeof toastManager.add>;
 
 export function useGitProgressToastPreview(enabled: boolean): void {
+  const gt = useGT();
+
   const toastIdRef = useRef<PreviewToastId | null>(null);
   const stageIndexRef = useRef(0);
   const stageStartedAtMsRef = useRef<number | null>(null);
@@ -73,7 +81,7 @@ export function useGitProgressToastPreview(enabled: boolean): void {
         ...PREVIEW_TOAST_DATA,
         ...(stage.copyText ? { copyText: stage.copyText } : {}),
       };
-      const actionProps = stage.hasAction ? { children: "Open", onClick: () => {} } : undefined;
+      const actionProps = stage.hasAction ? { children: gt("Open"), onClick: () => {} } : undefined;
 
       if (toastIdRef.current) {
         toastManager.update(toastIdRef.current, {
@@ -134,5 +142,5 @@ export function useGitProgressToastPreview(enabled: boolean): void {
       stageIndexRef.current = 0;
       stageStartedAtMsRef.current = null;
     };
-  }, [enabled]);
+  }, [enabled, gt]);
 }

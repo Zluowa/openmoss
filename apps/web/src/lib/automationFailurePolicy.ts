@@ -6,6 +6,8 @@
 // detail page's "On failure" row so both surfaces read identically.
 
 import { DEFAULT_AUTOMATION_STOP_AFTER_CONSECUTIVE_FAILURES } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** "never" or a positive integer rendered as a string ("1", "3", "5", …). */
 export type AutomationFailurePolicyValue = string;
@@ -19,8 +21,10 @@ export const DEFAULT_AUTOMATION_FAILURE_POLICY_VALUE: AutomationFailurePolicyVal
 const FAILURE_POLICY_PRESET_THRESHOLDS: readonly number[] = [1, 3, 5];
 
 function failurePolicyLabel(value: AutomationFailurePolicyValue): string {
-  if (value === AUTOMATION_FAILURE_POLICY_NEVER) return "Keep running";
-  return value === "1" ? "Stop after 1 failure" : `Stop after ${value} failures`;
+  if (value === AUTOMATION_FAILURE_POLICY_NEVER) return m(msg("Keep running"));
+  return value === "1"
+    ? m(msg("Stop after 1 failure"))
+    : m(msg("Stop after {value} failures", { value }));
 }
 
 /** Form/UI value for a stored threshold (`null` = never auto-disable). */

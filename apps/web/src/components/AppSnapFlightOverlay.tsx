@@ -18,6 +18,8 @@ import {
   waitForAppSnapVisibleFrame,
 } from "~/lib/appSnapArrival";
 import { WindowIcon } from "~/lib/icons";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const MAX_TARGET_LOOKUP_FRAMES = 16;
 const FLIGHT_END_SAFETY_MS = 90;
@@ -51,7 +53,7 @@ function findCaptureTargetRect(captureId: string): AppSnapFlightRect | null {
 }
 
 function formatFlightProvenance(flight: AppSnapFlightPayload): string {
-  const appName = flight.appName.trim() || "Captured app";
+  const appName = flight.appName.trim() || m(msg("Captured app"));
   const windowTitle = flight.windowTitle?.trim() || null;
   if (
     windowTitle &&

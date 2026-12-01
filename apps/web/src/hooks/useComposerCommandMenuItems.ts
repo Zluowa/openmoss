@@ -48,6 +48,8 @@ import { translateMoss } from "../localization";
 import { compareProvidersByOrder } from "../providerOrdering";
 import type { ComposerThreadMentionSource, Project } from "../types";
 import type { MossLocaleCode } from "../uiLocale";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const DEVS_REPORT_MENTION = "devs";
 
@@ -60,7 +62,7 @@ export function devsReportMenuItems(query: string): ComposerCommandItem[] {
       id: "devs-report",
       type: "devs-report",
       label: `@${DEVS_REPORT_MENTION}`,
-      description: "Report a problem to the Moss developers",
+      description: m(msg("Report a problem to the Moss developers")),
     },
   ];
 }
@@ -90,17 +92,17 @@ type SlashCommandCandidate = {
 const THREAD_MENTION_SUGGESTION_LIMIT = 20;
 
 function threadSuggestionTitle(title: string): string {
-  return title.trim() || "Untitled thread";
+  return title.trim() || m(msg("Untitled thread"));
 }
 
 function threadSuggestionContainerName(project: Project | undefined): string {
-  if (!project) return "Unknown project";
-  if (project.kind === "chat") return "Chats";
+  if (!project) return m(msg("Unknown project"));
+  if (project.kind === "chat") return m(msg("Chats"));
   // Group containers (legacy "studio" included) use their own title in mentions.
   if (isGroupContainerKind(project.kind)) {
-    return project.name.trim() || "Hubs";
+    return project.name.trim() || m(msg("Hubs"));
   }
-  return project.name.trim() || project.folderName.trim() || "Untitled project";
+  return project.name.trim() || project.folderName.trim() || m(msg("Untitled project"));
 }
 
 function threadSuggestionRecency(thread: ComposerThreadMentionSource): string {
@@ -344,6 +346,8 @@ export function useComposerCommandMenuItems(input: {
   /** Chat composers offer `@devs` (a problem report); task composers do not. */
   offerDevsReport?: boolean;
 }): ComposerCommandItem[] {
+  const gt = useGT();
+
   const {
     composerTrigger,
     provider,
@@ -461,7 +465,7 @@ export function useComposerCommandMenuItems(input: {
               id: "local-root",
               type: "local-root" as const,
               label: `@${LOCAL_FOLDER_MENTION_NAME}`,
-              description: "Browse folders on this computer",
+              description: gt("Browse folders on this computer"),
             },
           ]
         : [];
@@ -536,7 +540,7 @@ export function useComposerCommandMenuItems(input: {
           provider,
           command: command.name,
           label: `/${command.name}`,
-          description: command.description ?? `Run ${provider} native command`,
+          description: command.description ?? gt("Run {provider} native command", { provider }),
           notice: getClaudeArtifactCommandNotice({
             provider,
             command: command.name,

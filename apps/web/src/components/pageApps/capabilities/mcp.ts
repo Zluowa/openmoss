@@ -13,6 +13,8 @@ import {
   type PageAppShellContext,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const MAX_PROMPT_ROUNDS = 3;
 
@@ -42,11 +44,18 @@ export function askForServer(ctx: PageAppShellContext, server: string): Promise<
     if (info.state === "granted") return true;
     if (info.state === "denied") return false;
     if (info.state === "unavailable")
-      throw new PageAppCapabilityError("unavailable", info.reason ?? `${info.label} 现在不可用。`);
+      throw new PageAppCapabilityError(
+        "unavailable",
+        info.reason ?? m(msg("{label} isn’t available right now.", { label: info.label })),
+      );
     const allowed = await ctx.confirm({
-      title: `允许「${ctx.title}」使用 ${info.label}？`,
-      body: "这个应用页会以你的身份调用下面这些工具。你的登录信息不会交给页面；会修改内容的操作每次都会先问你。",
-      confirmLabel: "允许",
+      title: m(msg("Allow “{title}” to use {label}?", { title: ctx.title, label: info.label })),
+      body: m(
+        msg(
+          "This app page will call the tools below as you. Your sign-in details aren’t shared with the page, and you’ll be asked every time before anything is changed.",
+        ),
+      ),
+      confirmLabel: m(msg("Allow")),
       details: [info.label, ...info.tools.map((tool) => tool.title ?? tool.name)],
     });
     await ctx.serverCall("grant", { server, state: allowed ? "granted" : "denied" });
@@ -61,15 +70,19 @@ async function confirmTool(ctx: PageAppShellContext, server: string, tool: strin
   const toolInfo = info.tool;
   const name = toolInfo?.title ?? tool;
   return ctx.confirmChoice({
-    title: `允许「${ctx.title}」执行「${name}」？`,
-    body: `这个操作会通过 ${info.server.label} 修改或发送内容，可能无法撤销。`,
-    confirmLabel: "执行",
+    title: m(msg("Allow “{title}” to run “{name}”?", { title: ctx.title, name })),
+    body: m(
+      msg("This action changes or sends content through {label} and may not be undoable.", {
+        label: info.server.label,
+      }),
+    ),
+    confirmLabel: m(msg("Run")),
     tone: "danger",
     details: [
       `${info.server.label} · ${tool}`,
       ...(toolInfo?.description ? [toolInfo.description.slice(0, 200)] : []),
     ],
-    rememberLabel: "对这个应用页记住，以后不再询问",
+    rememberLabel: m(msg("Remember for this app page and don't ask again")),
   });
 }
 
@@ -119,8 +132,12 @@ export const mcpShellPlugin: PageAppShellPlugin = {
   consent: "none",
   // Connectors carry the owner's sign-ins; shared views never get them.
   modes: ["full", "embed"],
-  label: "连接的应用和工具",
-  purpose: "让这个应用页用你在 Moss 里连接的应用和工具读取或处理内容，每个应用都会单独问你。",
+  label: m(msg("Connected apps and tools")),
+  purpose: m(
+    msg(
+      "Lets this app page read or work with content through the apps and tools you’ve connected in Moss. You’ll be asked for each app separately.",
+    ),
+  ),
   rateLimit: { burst: 20, perMinute: 60 },
   call: (ctx, method, args) => {
     switch (method) {
@@ -144,7 +161,7 @@ export const mcpShellPlugin: PageAppShellPlugin = {
     if (method !== "watch" || !isRecord(args) || typeof args.server !== "string") {
       sink.end({
         code: "invalid_argument",
-        message: "watchTool(server, tool, args) needs a server and a tool.",
+        message: m(msg("watchTool(server, tool, args) needs a server and a tool.")),
       });
       return () => undefined;
     }
@@ -157,7 +174,7 @@ export const mcpShellPlugin: PageAppShellPlugin = {
         if (!granted) {
           sink.end({
             code: "not_granted",
-            message: "The viewer did not allow this server on this page.",
+            message: m(msg("The viewer did not allow this server on this page.")),
           });
           return;
         }

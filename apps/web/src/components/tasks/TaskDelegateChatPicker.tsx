@@ -19,6 +19,7 @@ import {
 } from "~/components/ui/menu";
 import { ChevronDownIcon } from "~/lib/icons";
 import type { TaskDelegateChatState } from "./useTaskDelegateChat";
+import { T } from "gt-react";
 
 export function TaskDelegateChatPicker({ chat }: { chat: TaskDelegateChatState }) {
   const { existingChat, existingChatId, setExistingChatId, recentChats, projectNameById } = chat;
@@ -45,7 +46,9 @@ export function TaskDelegateChatPicker({ chat }: { chat: TaskDelegateChatState }
             </span>
           </>
         ) : (
-          <span>New chat</span>
+          <span>
+            <T>New chat</T>
+          </span>
         )}
         <ChevronDownIcon aria-hidden className="size-3 shrink-0 opacity-60" />
       </MenuTrigger>
@@ -55,11 +58,13 @@ export function TaskDelegateChatPicker({ chat }: { chat: TaskDelegateChatState }
           onValueChange={(value) => setExistingChatId(value ? (value as ThreadId) : null)}
         >
           <MenuRadioItem value="" closeOnClick>
-            New chat
+            <T>New chat</T>
           </MenuRadioItem>
           {recentChats.length > 0 ? (
             <MenuGroup>
-              <MenuGroupLabel>Recent chats</MenuGroupLabel>
+              <MenuGroupLabel>
+                <T>Recent chats</T>
+              </MenuGroupLabel>
               {recentChats.map((thread) => (
                 <MenuRadioItem key={thread.id} value={thread.id} closeOnClick>
                   <span className="flex min-w-0 items-center gap-2">

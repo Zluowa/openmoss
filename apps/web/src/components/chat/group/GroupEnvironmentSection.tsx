@@ -26,6 +26,7 @@ import { useWorkspacePathsStore } from "~/workspacePathsStore";
 
 import { GroupLinkProjectDialog } from "./GroupLinkProjectDialog";
 import type { GroupSettingsDraft } from "./groupSettingsDialog.logic";
+import { useGT, T } from "gt-react";
 
 export function GroupEnvironmentSection(props: {
   readonly workspacePath: string;
@@ -33,6 +34,8 @@ export function GroupEnvironmentSection(props: {
   readonly agent: ReturnType<typeof useProjectAgent>;
   readonly onChange: (patch: Partial<GroupSettingsDraft>) => void;
 }) {
+  const gt = useGT();
+
   const { draft, onChange } = props;
   const projects = useStore((state) => state.projects);
   const homeDir = useWorkspacePathsStore((state) => state.homeDir);
@@ -62,8 +65,8 @@ export function GroupEnvironmentSection(props: {
     if (!ok) {
       toastManager.add({
         type: "error",
-        title: "Unable to unlink repository",
-        description: props.agent.readError() ?? "An unknown error occurred.",
+        title: gt("Unable to unlink repository"),
+        description: props.agent.readError() ?? gt("An unknown error occurred."),
       });
     }
   };
@@ -78,15 +81,17 @@ export function GroupEnvironmentSection(props: {
   return (
     <div className="space-y-6">
       <SettingsSectionShell
-        title="Linked repositories"
+        title={gt("Linked repositories")}
         action={
           <Button size="xs" variant="outline" onClick={() => setLinkPickerOpen(true)}>
-            Add repository
+            <T>Add repository</T>
           </Button>
         }
       >
         {linkedProjects.length === 0 && missingLinkedIds.length === 0 ? (
-          <SettingsEmptyState layout="status">No linked repositories.</SettingsEmptyState>
+          <SettingsEmptyState layout="status">
+            <T>No linked repositories.</T>
+          </SettingsEmptyState>
         ) : (
           <SettingsCard>
             {linkedProjects.map((project) => (
@@ -100,7 +105,7 @@ export function GroupEnvironmentSection(props: {
                     variant="outline"
                     onClick={() => void unlinkProject(project.id)}
                   >
-                    Remove
+                    <T>Remove</T>
                   </Button>
                 }
               />
@@ -109,10 +114,10 @@ export function GroupEnvironmentSection(props: {
               <SettingsListRow
                 key={id}
                 title={id}
-                description="This project is no longer available."
+                description={gt("This project is no longer available.")}
                 actions={
                   <Button size="xs" variant="outline" onClick={() => void unlinkProject(id)}>
-                    Remove
+                    <T>Remove</T>
                   </Button>
                 }
               />
@@ -120,18 +125,18 @@ export function GroupEnvironmentSection(props: {
           </SettingsCard>
         )}
         <p className="mt-2 px-1 text-ui-sm text-muted-foreground">
-          Linking and unlinking apply immediately.
+          <T>Linking and unlinking apply immediately.</T>
         </p>
       </SettingsSectionShell>
 
-      <SettingsSectionShell title="Workspace">
+      <SettingsSectionShell title={gt("Workspace")}>
         <SettingsCard>
           <SettingsRow
-            title="Hub folder"
+            title={gt("Hub folder")}
             description={
               props.workspacePath
                 ? abbreviateHomePath(props.workspacePath, homeDir)
-                : "No folder assigned"
+                : gt("No folder assigned")
             }
             control={
               canReveal ? (
@@ -148,76 +153,76 @@ export function GroupEnvironmentSection(props: {
             }
           />
           <SettingsRow
-            title="Worker environment"
-            description="Where worker threads run their tasks."
+            title={gt("Worker environment")}
+            description={gt("Where worker threads run their tasks.")}
             control={
               <SettingsSegmentedControl
                 value={draft.workerEnvironment}
                 onValueChange={(value) => onChange({ workerEnvironment: value })}
                 options={[
-                  { value: "local", label: "Local" },
-                  { value: "worktree", label: "Worktree" },
+                  { value: "local", label: gt("Local") },
+                  { value: "worktree", label: gt("Worktree") },
                 ]}
-                ariaLabel="Worker environment"
+                ariaLabel={gt("Worker environment")}
               />
             }
           />
         </SettingsCard>
       </SettingsSectionShell>
 
-      <SettingsSectionShell title="Library hosting">
+      <SettingsSectionShell title={gt("Library hosting")}>
         <SettingsCard>
           <SettingsRow
-            title="Location"
+            title={gt("Location")}
             description={
               canPickFolder
                 ? draft.libraryPath
                   ? abbreviateHomePath(draft.libraryPath, homeDir)
-                  : "Not set"
-                : "Absolute path to the library folder."
+                  : gt("Not set")
+                : gt("Absolute path to the library folder.")
             }
             control={
               canPickFolder ? (
                 <Button size="xs" variant="outline" onClick={() => void pickLibraryPath()}>
-                  Change…
+                  <T>Change…</T>
                 </Button>
               ) : (
                 <Input
                   value={draft.libraryPath}
                   onChange={(event) => onChange({ libraryPath: event.target.value })}
                   placeholder="/absolute/path"
-                  aria-label="Library location"
+                  aria-label={gt("Library location")}
                   className="w-full sm:w-64"
                 />
               )
             }
           />
           <SettingsRow
-            title="Git remote"
-            description="Remote the library pushes to."
+            title={gt("Git remote")}
+            description={gt("Remote the library pushes to.")}
             control={
               <Input
                 value={draft.libraryRemoteUrl}
                 onChange={(event) => onChange({ libraryRemoteUrl: event.target.value })}
                 placeholder="https://…"
-                aria-label="Library git remote"
+                aria-label={gt("Library git remote")}
                 className="w-full sm:w-64"
               />
             }
           />
           <SettingsRow
-            title="Push on change"
-            description="Push library commits to the remote automatically."
+            title={gt("Push on change")}
+            description={gt("Push library commits to the remote automatically.")}
             control={
               <Switch
                 checked={draft.libraryPushOnChange}
                 onCheckedChange={(checked) => onChange({ libraryPushOnChange: Boolean(checked) })}
-                aria-label="Push on change"
+                aria-label={gt("Push on change")}
               />
             }
           />
           <div className="px-4 py-2.5 text-ui-sm text-muted-foreground">
-            The library is a git repository; every change is committed.
+            <T>The library is a git repository; every change is committed.</T>
           </div>
         </SettingsCard>
       </SettingsSectionShell>
@@ -233,8 +238,8 @@ export function GroupEnvironmentSection(props: {
             if (!ok) {
               toastManager.add({
                 type: "error",
-                title: "Unable to link repository",
-                description: props.agent.readError() ?? "An unknown error occurred.",
+                title: gt("Unable to link repository"),
+                description: props.agent.readError() ?? gt("An unknown error occurred."),
               });
             }
           });

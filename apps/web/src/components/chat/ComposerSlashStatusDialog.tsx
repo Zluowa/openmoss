@@ -18,19 +18,26 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { ContextWindowMeter } from "./ContextWindowMeter";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function formatRateLimitMessage(rateLimitStatus: RateLimitStatus): string {
   const resetSuffix = rateLimitStatus.resetsAt
     ? ` Resets at ${new Date(rateLimitStatus.resetsAt).toLocaleTimeString()}.`
     : "";
   if (rateLimitStatus.status === "rejected") {
-    return `Rate limit reached.${resetSuffix}`;
+    return m(msg("Rate limit reached.{resetSuffix}", { resetSuffix }));
   }
   const utilizationSuffix =
     typeof rateLimitStatus.utilization === "number"
       ? ` (${Math.round(rateLimitStatus.utilization * 100)}% used)`
       : "";
-  return `Approaching rate limit${utilizationSuffix}.${resetSuffix}`;
+  return m(
+    msg("Approaching rate limit{utilizationSuffix}.{resetSuffix}", {
+      utilizationSuffix,
+      resetSuffix,
+    }),
+  );
 }
 
 function formatEnvironmentLabel(
@@ -38,9 +45,9 @@ function formatEnvironmentLabel(
   envState: ResolvedThreadWorkspaceState,
 ): string {
   if (envMode === "local") {
-    return "Local";
+    return m(msg("Local"));
   }
-  return envState === "worktree-pending" ? "New worktree (pending)" : "Worktree";
+  return envState === "worktree-pending" ? m(msg("New worktree (pending)")) : m(msg("Worktree"));
 }
 
 export function ComposerSlashStatusDialog(props: {
@@ -59,6 +66,8 @@ export function ComposerSlashStatusDialog(props: {
   activeContextWindowLabel?: string | null;
   pendingContextWindowLabel?: string | null;
 }) {
+  const gt = useGT();
+
   const {
     open,
     onOpenChange,
@@ -80,58 +89,76 @@ export function ComposerSlashStatusDialog(props: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Session Status</DialogTitle>
+          <DialogTitle>
+            <T>Session Status</T>
+          </DialogTitle>
           <DialogDescription>
-            Runtime controls and local thread state for the active composer.
+            <T>Runtime controls and local thread state for the active composer.</T>
           </DialogDescription>
         </DialogHeader>
         <DialogPanel className="space-y-4">
           <div className="grid gap-3 rounded-card border border-border/60 bg-muted/20 p-4 text-ui-lg leading-snug sm:grid-cols-2">
             <div className="space-y-1">
-              <p className="text-ui leading-snug text-muted-foreground">Model</p>
+              <p className="text-ui leading-snug text-muted-foreground">
+                <T>Model</T>
+              </p>
               <p className="font-medium text-foreground">{selectedModel}</p>
             </div>
             <div className="space-y-1">
-              <p className="text-ui leading-snug text-muted-foreground">Fast Mode</p>
-              <p className="font-medium text-foreground">{fastModeEnabled ? "On" : "Off"}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-ui leading-snug text-muted-foreground">Reasoning</p>
-              <p className="font-medium text-foreground">{selectedPromptEffort ?? "Default"}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-ui leading-snug text-muted-foreground">Mode</p>
+              <p className="text-ui leading-snug text-muted-foreground">
+                <T>Fast Mode</T>
+              </p>
               <p className="font-medium text-foreground">
-                {interactionMode === "plan"
-                  ? "Plan"
-                  : interactionMode === "debug"
-                    ? "Debug"
-                    : "Default"}
+                {fastModeEnabled ? gt("On") : gt("Off")}
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-ui leading-snug text-muted-foreground">Environment</p>
+              <p className="text-ui leading-snug text-muted-foreground">
+                <T>Reasoning</T>
+              </p>
+              <p className="font-medium text-foreground">{selectedPromptEffort ?? gt("Default")}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-ui leading-snug text-muted-foreground">
+                <T>Mode</T>
+              </p>
+              <p className="font-medium text-foreground">
+                {interactionMode === "plan"
+                  ? gt("Plan")
+                  : interactionMode === "debug"
+                    ? gt("Debug")
+                    : gt("Default")}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-ui leading-snug text-muted-foreground">
+                <T>Environment</T>
+              </p>
               <p className="font-medium text-foreground">
                 {formatEnvironmentLabel(envMode, envState)}
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-ui leading-snug text-muted-foreground">Branch</p>
-              <p className="font-medium text-foreground">{branch ?? "Unknown"}</p>
+              <p className="text-ui leading-snug text-muted-foreground">
+                <T>Branch</T>
+              </p>
+              <p className="font-medium text-foreground">{branch ?? gt("Unknown")}</p>
             </div>
           </div>
 
           <div className="space-y-3 rounded-card border border-border/60 bg-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-ui leading-snug text-muted-foreground">Context Window</p>
                 <p className="text-ui leading-snug text-muted-foreground">
-                  Latest usage reported by the active thread.
+                  <T>Context Window</T>
+                </p>
+                <p className="text-ui leading-snug text-muted-foreground">
+                  <T>Latest usage reported by the active thread.</T>
                 </p>
                 {pendingContextWindowLabel ? (
                   <p className="text-ui leading-snug text-muted-foreground">
-                    Current session: {activeContextWindowLabel ?? "Unknown"}. Next turn:{" "}
-                    {pendingContextWindowLabel}.
+                    <T>Current session:</T> {activeContextWindowLabel ?? gt("Unknown")}
+                    <T>. Next turn:</T> {pendingContextWindowLabel}.
                   </p>
                 ) : null}
               </div>
@@ -148,19 +175,25 @@ export function ComposerSlashStatusDialog(props: {
               {contextWindow ? (
                 <>
                   <div>
-                    <p className="text-muted-foreground">Used</p>
+                    <p className="text-muted-foreground">
+                      <T>Used</T>
+                    </p>
                     <p className="font-medium text-foreground">
                       {formatContextWindowTokens(contextWindow.usedTokens)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Remaining</p>
+                    <p className="text-muted-foreground">
+                      <T>Remaining</T>
+                    </p>
                     <p className="font-medium text-foreground">
                       {formatContextWindowTokens(contextWindow.remainingTokens)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Window</p>
+                    <p className="text-muted-foreground">
+                      <T>Window</T>
+                    </p>
                     <p className="font-medium text-foreground">
                       {formatContextWindowTokens(contextWindow.maxTokens)}
                     </p>
@@ -168,35 +201,45 @@ export function ComposerSlashStatusDialog(props: {
                 </>
               ) : (
                 <div>
-                  <p className="text-muted-foreground">Context usage</p>
-                  <p className="font-medium text-foreground">Not reported yet</p>
+                  <p className="text-muted-foreground">
+                    <T>Context usage</T>
+                  </p>
+                  <p className="font-medium text-foreground">
+                    <T>Not reported yet</T>
+                  </p>
                 </div>
               )}
               <div>
-                <p className="text-muted-foreground">Cost</p>
+                <p className="text-muted-foreground">
+                  <T>Cost</T>
+                </p>
                 <p className="font-medium text-foreground">
-                  {cumulativeCostUsd !== null ? formatCostUsd(cumulativeCostUsd) : "Not available"}
+                  {cumulativeCostUsd !== null
+                    ? formatCostUsd(cumulativeCostUsd)
+                    : gt("Not available")}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="space-y-2 rounded-card border border-border/60 bg-card p-4">
-            <p className="text-ui leading-snug text-muted-foreground">Rate Limits</p>
+            <p className="text-ui leading-snug text-muted-foreground">
+              <T>Rate Limits</T>
+            </p>
             {rateLimitStatus ? (
               <p className="text-ui leading-snug text-foreground">
                 {formatRateLimitMessage(rateLimitStatus)}
               </p>
             ) : (
               <p className="text-ui leading-snug text-muted-foreground">
-                No active rate-limit warning for this thread.
+                <T>No active rate-limit warning for this thread.</T>
               </p>
             )}
           </div>
         </DialogPanel>
         <DialogFooter variant="bare">
           <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
-            Close
+            <T>Close</T>
           </Button>
         </DialogFooter>
       </DialogPopup>

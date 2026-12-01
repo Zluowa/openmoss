@@ -1133,7 +1133,9 @@ describe("ChatView transcript geometry (full app)", () => {
     const expectCanvasUnavailable = async (activeImageId: string) => {
       // This fixture deliberately omits the complete Canvas bundle. It proves
       // host wiring and durable state, not the embedded app's runtime features.
-      await expect.element(page.getByText("画布工作区暂不可用", { exact: true })).toBeVisible();
+      await expect
+        .element(page.getByText("Canvas workspace is unavailable", { exact: true }))
+        .toBeVisible();
       expect(document.querySelector("[data-conversation-image-workspace]")).not.toBeNull();
       expect(document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
       expect(document.querySelector('[data-testid="generated-image-playground"]')).toBeNull();

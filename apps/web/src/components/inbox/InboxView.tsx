@@ -87,6 +87,7 @@ import {
 import { InboxTaskList } from "./InboxTaskList";
 import { InboxTasks } from "./InboxTasks";
 import { PAGE_TITLE_CLASS_NAME } from "~/surfaceStyles";
+import { T } from "gt-react";
 
 // A turn finishing refreshes the recap, at most this often, so busy automations cannot
 // keep the server's recap query running back to back.
@@ -205,7 +206,11 @@ function SlotColumns({ slots }: { slots: readonly InboxSlotSummary[] }) {
           <div className="flex items-baseline justify-between gap-2 text-ui-sm text-muted-foreground">
             <span>
               {slot.label}
-              {slot.status === "now" ? <span className="text-foreground">, now</span> : null}
+              {slot.status === "now" ? (
+                <span className="text-foreground">
+                  <T>, now</T>
+                </span>
+              ) : null}
             </span>
             <span className="tabular-nums">
               <span className={cn(slot.status === "now" && "font-medium text-foreground")}>
@@ -266,8 +271,14 @@ function DigestCard({
   return (
     <Tile className="flex flex-col gap-5 p-5 @lg:px-7 @lg:py-6">
       <div className="flex items-baseline justify-between gap-3 text-ui-sm text-muted-foreground">
-        <span>Your day so far</span>
-        {updatedAt ? <span className="tabular-nums opacity-80">Updated {updatedAt}</span> : null}
+        <span>
+          <T>Your day so far</T>
+        </span>
+        {updatedAt ? (
+          <span className="tabular-nums opacity-80">
+            <T>Updated</T> {updatedAt}
+          </span>
+        ) : null}
       </div>
       <p className="max-w-[62ch] text-ui-xl leading-relaxed text-pretty text-muted-foreground">
         {sentences.map((sentence, sentenceIndex) => (
@@ -475,7 +486,7 @@ function RecapDigest({
       ) : (
         <Tile className="p-5 @lg:px-7 @lg:py-6">
           <p className="text-ui-lg text-muted-foreground">
-            Nothing ran yet today. This fills in as your agents work.
+            <T>Nothing ran yet today. This fills in as your agents work.</T>
           </p>
         </Tile>
       )}
@@ -684,7 +695,9 @@ export default function InboxView() {
           <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 p-5 @2xl:gap-7 @2xl:p-8 @5xl:p-10">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h1 className={PAGE_TITLE_CLASS_NAME}>Inbox</h1>
+                <h1 className={PAGE_TITLE_CLASS_NAME}>
+                  <T>Inbox</T>
+                </h1>
                 <p className="text-ui text-muted-foreground @2xl:text-ui-lg">
                   {/* One sentence, one text node, so it translates whole (punctuation too). */}
                   {`${inboxGreeting(day.currentSlotId)}. ${summary}`}
@@ -692,7 +705,7 @@ export default function InboxView() {
               </div>
               {unreadThreads.length > 0 ? (
                 <Button variant="outline" size="sm" className="rounded-full" onClick={markAllRead}>
-                  Mark all read
+                  <T>Mark all read</T>
                 </Button>
               ) : null}
             </div>
@@ -756,20 +769,20 @@ export default function InboxView() {
                     {isRecapUnavailableError(recapQuery.error) ? (
                       <Tile className="p-5 @lg:px-7 @lg:py-6">
                         <span className="text-ui text-muted-foreground">
-                          The day recap needs a newer Moss server.
+                          <T>The day recap needs a newer Moss server.</T>
                         </span>
                       </Tile>
                     ) : (
                       <Tile className="flex items-center justify-between gap-3 p-5 @lg:px-7 @lg:py-6">
                         <span className="text-ui text-muted-foreground">
-                          The recap didn’t load.
+                          <T>The recap didn’t load.</T>
                         </span>
                         <Button
                           size="xs"
                           variant="outline"
                           onClick={() => void recapQuery.refetch()}
                         >
-                          Try again
+                          <T>Try again</T>
                         </Button>
                       </Tile>
                     )}

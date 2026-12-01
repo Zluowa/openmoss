@@ -47,7 +47,7 @@ import React, {
 import { useStore } from "~/store";
 import { useMossImagesAccountBoundary } from "~/lib/mossImagesAccountBoundary";
 import { mossAppsErrorMessage } from "~/lib/mossAppsCopy";
-import { translateZhCnPresentationText } from "~/localization/zhCN";
+import { localizeServerText } from "~/lib/serverText";
 import { isMossProtectedSourceInstanceId } from "~/components/chat/providerAccountSources";
 import {
   MossCustomizeInstalledRowsContext,
@@ -312,6 +312,7 @@ import {
 import { usePluginAuthCallbackRecovery } from "./usePluginAuthCallbackRecovery";
 import "./PluginLibrary.css";
 import { PLUGIN_LIST_REQUEST_TIMEOUT_MS, withRequestTimeout } from "~/lib/requestTimeout";
+import { useGT } from "gt-react";
 import { failureSentence } from "~/lib/localizedError";
 
 // ---------------------------------------------------------------------------
@@ -1313,11 +1314,9 @@ export function PluginLibrary({
   settingsTab,
   onSettingsTabChange,
 }: PluginLibraryProps = {}) {
+  const gt = useGT();
+
   const { format, locale, t } = useTranslation();
-  const connectorCopy = useCallback(
-    (english: string) => (locale === "zh-CN" ? translateZhCnPresentationText(english) : english),
-    [locale],
-  );
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const router = useRouter();
@@ -1831,7 +1830,7 @@ export function PluginLibrary({
       return mossServicePluginDetail(
         servicePlugin,
         installedServicePlugins.has(servicePlugin.id),
-        connectorCopy,
+        localizeServerText,
       );
     }
     const slug = mossAppSlugFromPluginId(detail.plugin.id);
@@ -1840,7 +1839,6 @@ export function PluginLibrary({
       ? mossAppPluginDetail(toolkit, activeMossAppConnection(mossAppConnections, toolkit.slug))
       : null;
   }, [
-    connectorCopy,
     detail,
     installedServicePlugins,
     locale,
@@ -2011,7 +2009,7 @@ export function PluginLibrary({
         ...mossServicePluginDirectoryEntries({
           region: connectorRegion,
           installed: installedServicePlugins,
-          copy: connectorCopy,
+          copy: localizeServerText,
         }),
         ...mossAppDirectoryEntries({
           toolkits: mossAppToolkits,
@@ -2019,7 +2017,6 @@ export function PluginLibrary({
         }),
       ]),
     [
-      connectorCopy,
       connectorRegion,
       installedServicePlugins,
       locale,
@@ -3159,7 +3156,7 @@ export function PluginLibrary({
             pluginName: plugin.interface?.displayName ?? plugin.name,
           }),
           ...(servicePlugin.requirements
-            ? { description: connectorCopy(servicePlugin.requirements) }
+            ? { description: localizeServerText(servicePlugin.requirements) }
             : {}),
         });
       })
@@ -3717,7 +3714,7 @@ export function PluginLibrary({
       .catch(() => {
         toastManager.add({
           type: "error",
-          title: "Failed to update app",
+          title: gt("Failed to update app"),
         });
       })
       .finally(() => setUpdatingAppId(null));
@@ -3745,13 +3742,13 @@ export function PluginLibrary({
       .then(() => {
         toastManager.add({
           type: "success",
-          title: `Removed ${marketplace.displayName}`,
+          title: gt("Removed {displayName}", { displayName: marketplace.displayName }),
         });
       })
       .catch(() => {
         toastManager.add({
           type: "error",
-          title: `Could not remove ${marketplace.displayName}`,
+          title: gt("Could not remove {displayName}", { displayName: marketplace.displayName }),
         });
       })
       .finally(() => setPendingRemoveMarketplaceName(null));
@@ -3778,12 +3775,15 @@ export function PluginLibrary({
       failureMessage: t("plugins.toast.notSettled"),
     })
       .then(() => {
-        toastManager.add({ type: "success", title: `Upgraded ${marketplace.displayName}` });
+        toastManager.add({
+          type: "success",
+          title: gt("Upgraded {displayName}", { displayName: marketplace.displayName }),
+        });
       })
       .catch(() => {
         toastManager.add({
           type: "error",
-          title: `Could not upgrade ${marketplace.displayName}`,
+          title: gt("Could not upgrade {displayName}", { displayName: marketplace.displayName }),
         });
       })
       .finally(() => setPendingUpgradeMarketplaceName(null));
@@ -3810,11 +3810,11 @@ export function PluginLibrary({
         ),
       failureMessage: t("plugins.toast.notSettled"),
     })
-      .then(() => toastManager.add({ type: "success", title: "Marketplaces upgraded" }))
+      .then(() => toastManager.add({ type: "success", title: gt("Marketplaces upgraded") }))
       .catch(() => {
         toastManager.add({
           type: "error",
-          title: "Could not upgrade marketplaces",
+          title: gt("Could not upgrade marketplaces"),
         });
       })
       .finally(() => setUpgradingAllMarketplaces(false));

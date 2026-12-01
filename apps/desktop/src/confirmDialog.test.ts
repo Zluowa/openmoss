@@ -68,4 +68,15 @@ describe("showDesktopConfirmDialog", () => {
       }),
     );
   });
+
+  it("localizes native confirmation buttons for German UI", async () => {
+    showMessageBoxMock.mockResolvedValue({ response: 0 });
+
+    const result = await showDesktopConfirmDialog("Arbeitsbaum löschen?", null, "de");
+
+    expect(result).toBe(false);
+    expect(showMessageBoxMock).toHaveBeenCalledWith(
+      expect.objectContaining({ buttons: ["Nein", "Ja"] }),
+    );
+  });
 });

@@ -15,6 +15,8 @@ import { normalizeThreadMarkerLabel } from "@moss/shared/threadMarkers";
 
 import { newCommandId } from "./lib/utils";
 import { readNativeApi } from "./nativeApi";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const INLINE_EMPHASIS_PATTERN = /[*_`~]+/g;
 
@@ -26,7 +28,7 @@ export function deriveThreadMarkerLabel(marker: ThreadMarker): string {
     .replace(/\s+/g, " ")
     .trim();
   if (cleaned.length === 0) {
-    return "Marked text";
+    return m(msg("Marked text"));
   }
   return cleaned.length > THREAD_MARKER_LABEL_MAX_CHARS
     ? `${cleaned.slice(0, THREAD_MARKER_LABEL_MAX_CHARS - 1)}…`

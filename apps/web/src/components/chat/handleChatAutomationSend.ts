@@ -15,6 +15,8 @@ import { useChatTranscriptScroll } from "./useChatTranscriptScroll";
 import { toastManager } from "../ui/toast";
 import { makeAutomationSetupBubble } from "./automationSetupBubble";
 import { resolveAuxiliaryTextGenerationSelection } from "../../lib/textGenerationCapabilities";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 interface ChatAutomationSendInput {
   threadId: ThreadId;
   pendingAutomationConversation: ReturnType<
@@ -123,10 +125,14 @@ export async function handleChatAutomationSend({
       if (!hasPromptOnlySendableContent || hasLiveTurn) {
         toastManager.add({
           type: "warning",
-          title: "Automation needs a bit more detail",
+          title: m(msg("Automation needs a bit more detail")),
           description:
             automationRequest.reason ??
-            'Add what it should do and how often, e.g. "every weekday at 9am, summarize my PRs".',
+            m(
+              msg(
+                'Add what it should do and how often, e.g. "every weekday at 9am, summarize my PRs".',
+              ),
+            ),
         });
         return true;
       }

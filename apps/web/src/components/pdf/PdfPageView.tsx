@@ -10,6 +10,7 @@
 // Layer: Web PDF rendering component
 // Exports: PdfPageView
 
+import { useGT } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { PDFDocumentProxy } from "~/lib/pdf/pdfEngine";
@@ -55,6 +56,7 @@ export const PdfPageView = function PdfPageView({
   annotationMode,
   onAnnotate,
 }: PdfPageViewProps) {
+  const gt = useGT();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
@@ -118,7 +120,7 @@ export const PdfPageView = function PdfPageView({
       <canvas
         ref={canvasRef}
         className="pdf-viewer-page__canvas"
-        aria-label={`Page ${pageNumber}`}
+        aria-label={gt("Page {pageNumber}", { pageNumber })}
       />
       <div
         ref={textLayerRef}
@@ -134,7 +136,7 @@ export const PdfPageView = function PdfPageView({
       ) : null}
       {error ? (
         <div className="pdf-viewer-page__error" role="alert">
-          <span>Could not render page {pageNumber}</span>
+          <span>{gt("Could not render page {pageNumber}", { pageNumber })}</span>
           <span className="pdf-viewer-page__error-detail">{error}</span>
         </div>
       ) : null}
@@ -158,6 +160,7 @@ function PdfLinkAnchor({
   link: PdfLink;
   onJumpToPage: (pageNumber: number) => void;
 }) {
+  const gt = useGT();
   const style = {
     pointerEvents: "auto",
     left: `${link.left}px`,
@@ -189,7 +192,7 @@ function PdfLinkAnchor({
       type="button"
       className="pdf-viewer-page__link"
       style={style}
-      aria-label={`Go to page ${link.targetPageNumber}`}
+      aria-label={gt("Go to page {pageNumber}", { pageNumber: link.targetPageNumber })}
       onClick={() => {
         if (link.targetPageNumber != null) {
           onJumpToPage(link.targetPageNumber);

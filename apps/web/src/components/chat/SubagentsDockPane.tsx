@@ -25,6 +25,7 @@ import { useRightDockStore } from "~/rightDockStore";
 
 import { formatClockDuration } from "../../session-logic";
 import { ENVIRONMENT_ROW_ICON_CLASS_NAME, EnvironmentRow } from "./environment/EnvironmentRow";
+import { formatChatRelativeTimeAgo } from "./chatFileKind";
 import { localizedModelLabel } from "./effortLabels";
 export { localizedModelLabel } from "./effortLabels";
 import {
@@ -37,6 +38,9 @@ import { PanelStateMessage } from "./PanelStateMessage";
 import { SubagentAvatar } from "./SubagentAvatar";
 import { useSubagentRunControls } from "./useSubagentRunControls";
 import { type SubagentParentRow, useThreadSubagentRoster } from "./useSubagentStripSource";
+import { useGT } from "gt-react";
+
+import type { MossLocaleCode } from "~/uiLocale";
 
 // Done rows shown before "Show more"; active rows always render.
 const DONE_VISIBLE_LIMIT = 10;
@@ -81,31 +85,9 @@ function settledSubagentWorkedMs(item: EnvironmentSubagentRosterItem): number | 
 function finishedAgoLabel(
   item: EnvironmentSubagentRosterItem,
   nowMs: number,
-  locale: "en" | "zh-CN",
+  locale: MossLocaleCode,
 ): string | null {
-  const at = item.settledAt;
-  if (!at) return null;
-  const minutes = Math.floor(Math.max(0, nowMs - new Date(at).getTime()) / 60_000);
-  if (locale === "zh-CN") {
-    if (minutes < 1) return "刚刚";
-    if (minutes < 60) return `${minutes} 分钟前`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} 小时前`;
-    const days = Math.floor(hours / 24);
-    if (days < 7) return `${days} 天前`;
-    if (days < 30) return `${Math.floor(days / 7)} 周前`;
-    if (days < 365) return `${Math.floor(days / 30)} 个月前`;
-    return `${Math.floor(days / 365)} 年前`;
-  }
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  if (days < 30) return `${Math.floor(days / 7)}w ago`;
-  if (days < 365) return `${Math.floor(days / 30)}mo ago`;
-  return `${Math.floor(days / 365)}y ago`;
+  return item.settledAt ? formatChatRelativeTimeAgo(item.settledAt, locale, nowMs) : null;
 }
 
 function ListHeading({ label, count }: { label: string; count: number }) {
@@ -129,6 +111,8 @@ function ActiveSubagentRow({
   onBackground: (item: EnvironmentSubagentRosterItem) => void;
   onStop: (item: EnvironmentSubagentRosterItem) => void;
 }) {
+  const gt = useGT();
+
   const { format, locale, t } = useTranslation();
   const elapsedMs = environmentSubagentElapsedMs(item, nowMs);
   const statusText =
@@ -195,7 +179,14 @@ function ActiveSubagentRow({
           item.isViewed && "bg-[var(--color-background-elevated-secondary)]",
         )}
         title={rowTooltip(item, t, format)}
-        aria-label={`Open subagent ${item.fullLabel}${item.statusLabel ? ` (${item.statusLabel})` : ""}`}
+        aria-label={
+          item.statusLabel
+            ? gt("Open subagent {fullLabel} ({status})", {
+                fullLabel: item.fullLabel,
+                status: item.statusLabel,
+              })
+            : gt("Open subagent {fullLabel}", { fullLabel: item.fullLabel })
+        }
         aria-current={item.isViewed ? "page" : undefined}
         data-testid="subagents-pane-active-row"
         onClick={() => onOpen(item.threadId)}
@@ -204,8 +195,8 @@ function ActiveSubagentRow({
         <div className="pointer-events-none invisible absolute top-0.5 right-2 flex items-center opacity-0 transition-opacity group-focus-within/subagent:pointer-events-auto group-focus-within/subagent:visible group-focus-within/subagent:opacity-100 group-hover/subagent:pointer-events-auto group-hover/subagent:visible group-hover/subagent:opacity-100">
           {showBackground ? (
             <IconButton
-              label={`Run ${item.primaryLabel} in background`}
-              tooltip="Run in background (ctrl+b)"
+              label={gt("Run {primaryLabel} in background", { primaryLabel: item.primaryLabel })}
+              tooltip={gt("Run in background (ctrl+b)")}
               onClick={() => onBackground(item)}
             >
               <BackgroundTrayIcon className="size-4" />
@@ -213,8 +204,8 @@ function ActiveSubagentRow({
           ) : null}
           {showStop ? (
             <IconButton
-              label={`Stop subagent ${item.primaryLabel}`}
-              tooltip="Stop subagent"
+              label={gt("Stop subagent {primaryLabel}", { primaryLabel: item.primaryLabel })}
+              tooltip={gt("Stop subagent")}
               onClick={() => onStop(item)}
             >
               <StopIcon className="size-4" />
@@ -235,6 +226,8 @@ function DoneSubagentRow({
   nowMs: number;
   onOpen: (threadId: ThreadId) => void;
 }) {
+  const gt = useGT();
+
   const { format, locale, t } = useTranslation();
   const outcome =
     item.statusKind === "failed"
@@ -291,7 +284,14 @@ function DoneSubagentRow({
       }
       className={cn(item.isViewed && "bg-[var(--color-background-elevated-secondary)]")}
       title={rowTooltip(item, t, format)}
-      aria-label={`Open subagent ${item.fullLabel}${item.statusLabel ? ` (${item.statusLabel})` : ""}`}
+      aria-label={
+        item.statusLabel
+          ? gt("Open subagent {fullLabel} ({status})", {
+              fullLabel: item.fullLabel,
+              status: item.statusLabel,
+            })
+          : gt("Open subagent {fullLabel}", { fullLabel: item.fullLabel })
+      }
       aria-current={item.isViewed ? "page" : undefined}
       data-testid="subagents-pane-done-row"
       onClick={() => onOpen(item.threadId)}
@@ -314,8 +314,10 @@ export function SubagentsList({
   onBackground: (item: EnvironmentSubagentRosterItem) => void;
   onStop: (item: EnvironmentSubagentRosterItem) => void;
 }) {
+  const gt = useGT();
+
   const [showAllDone, setShowAllDone] = useState(false);
-  const { format, t, locale } = useTranslation();
+  const { format, t } = useTranslation();
   const { active, previous } = roster;
   const working = active.filter((item) => item.statusKind !== "queued");
   const waiting = active.filter((item) => item.statusKind === "queued");
@@ -337,8 +339,12 @@ export function SubagentsList({
       {parent ? (
         <EnvironmentRow
           icon={<BackToParentIcon className={ENVIRONMENT_ROW_ICON_CLASS_NAME} aria-hidden />}
-          label={<span className="truncate">{parent.label ?? "Main thread"}</span>}
-          aria-label={`Back to ${parent.label ?? "main thread"}`}
+          label={<span className="truncate">{parent.label ?? gt("Main thread")}</span>}
+          aria-label={
+            parent.label
+              ? gt("Back to {label}", { label: parent.label })
+              : gt("Back to main thread")
+          }
           className="mb-2"
           onClick={() => onOpen(parent.threadId)}
         />
@@ -402,12 +408,8 @@ export function SubagentsList({
               label={
                 <span className={SECONDARY_TEXT_CLASS_NAME}>
                   {hiddenDoneCount > 0
-                    ? locale === "zh-CN"
-                      ? format("rightDock.subagents.showMore", { count: hiddenDoneCount })
-                      : `Show ${hiddenDoneCount} more`
-                    : locale === "zh-CN"
-                      ? format("rightDock.subagents.showLess", {})
-                      : "Show less"}
+                    ? format("rightDock.subagents.showMore", { count: hiddenDoneCount })
+                    : format("rightDock.subagents.showLess", {})}
                 </span>
               }
               aria-expanded={hiddenDoneCount === 0}

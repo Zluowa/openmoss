@@ -105,7 +105,7 @@ describe("Page revision and draft writer", () => {
     expect(write).not.toHaveBeenCalled();
     expect(session.getSnapshot().content).toBe("My unsaved text");
     expect(session.getSnapshot().document.content).toBe("Another CLI edited");
-    expect(session.getSnapshot().error).toContain("草稿已保留");
+    expect(session.getSnapshot().error).toContain("Your unsaved draft is kept");
   });
 
   it("does not reset the shared editor on identical query refreshes", () => {
@@ -126,7 +126,7 @@ describe("Page revision and draft writer", () => {
     session.change({ title: "" });
     await vi.advanceTimersByTimeAsync(400);
     expect(write).not.toHaveBeenCalled();
-    expect(session.getSnapshot().error).toBe("请填写页面标题。");
+    expect(session.getSnapshot().error).toBe("Enter a page title.");
     session.change({ title: "Valid title" });
     await vi.advanceTimersByTimeAsync(400);
     expect(write).toHaveBeenCalledTimes(1);

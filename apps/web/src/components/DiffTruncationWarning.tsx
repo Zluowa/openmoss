@@ -7,6 +7,7 @@ import type { HTMLAttributes } from "react";
 import { TriangleAlertIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { T } from "gt-react";
 
 export const DEFAULT_DIFF_TRUNCATION_MESSAGE =
   "Moss stopped reading at the diff size limit. Some files or changes may be missing.";
@@ -19,7 +20,9 @@ export function DiffTruncationWarning({
   return (
     <Alert {...props} variant="warning" size="sm" className={cn("shrink-0", className)}>
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertTitle>Partial diff</AlertTitle>
+      <AlertTitle>
+        <T>Partial diff</T>
+      </AlertTitle>
       <AlertDescription>{children}</AlertDescription>
     </Alert>
   );

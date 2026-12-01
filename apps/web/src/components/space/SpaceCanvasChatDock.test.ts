@@ -52,10 +52,10 @@ describe("SpaceCanvasChatDock.logic", () => {
   });
 
   it("formats elapsed timer and idle/done status labels cleanly", () => {
-    expect(formatSpaceDockElapsedLabel(true, 0)).toBe("已处理 0秒");
-    expect(formatSpaceDockElapsedLabel(true, 14.9)).toBe("已处理 14秒");
-    expect(formatSpaceDockElapsedLabel(false, 12)).toBe("已完成");
-    expect(formatSpaceDockElapsedLabel(false, 0)).toBe("问 Moss");
+    expect(formatSpaceDockElapsedLabel(true, 0)).toBe("Processed for 0s");
+    expect(formatSpaceDockElapsedLabel(true, 14.9)).toBe("Processed for 14s");
+    expect(formatSpaceDockElapsedLabel(false, 12)).toBe("Done");
+    expect(formatSpaceDockElapsedLabel(false, 0)).toBe("Ask Moss");
   });
 
   it("clamps PiP default 560x640 size to viewport bounds (min 372x400, max 50vw)", () => {
@@ -135,7 +135,7 @@ describe("SpaceCanvasChatDock.logic", () => {
       selection,
       "请补充同比计算列",
     );
-    expect(block).toContain("kind: sheet (电子表格)");
+    expect(block).toContain("kind: sheet (Sheet)");
     expect(block).toContain("sheetName: Q4");
     expect(block).toContain("range: A1:C12");
     expect(block).toContain("revision: 4");

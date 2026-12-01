@@ -9,6 +9,7 @@ import {
   type DiffChangeMarker,
   type DiffChangeMarkerKind,
 } from "./DiffPanel.logic";
+import { useGT } from "gt-react";
 
 const CHANGE_MARKER_COLOR_BY_KIND: Record<DiffChangeMarkerKind, string> = {
   added: "var(--success)",
@@ -27,6 +28,8 @@ export function DiffPanelChangeMarkers(props: {
   renderableFiles: ReadonlyArray<FileDiffMetadata>;
   onSelectFilePath: (filePath: string) => void;
 }) {
+  const gt = useGT();
+
   const { renderableFiles, viewportRef } = props;
   const [markers, setMarkers] = useState<ReadonlyArray<DiffChangeMarker>>([]);
 
@@ -96,7 +99,7 @@ export function DiffPanelChangeMarkers(props: {
   return (
     <div
       role="group"
-      aria-label="Change markers"
+      aria-label={gt("Change markers")}
       className="pointer-events-none absolute inset-y-0 right-[10px] z-10 w-[6px]"
     >
       {markers.map((marker) => (

@@ -17,6 +17,7 @@ import { KanbanCardView, type KanbanCardPrLookup } from "./KanbanCardView";
 import { KanbanStatusIcon } from "./KanbanStatusIcon";
 import { KANBAN_COLUMN_V2_LABELS } from "@moss/shared/kanban";
 import { resolveDraftDropAction, type KanbanCard, type KanbanColumnKey } from "./kanban.logic";
+import { useGT, T, Var } from "gt-react";
 
 const COLUMN_DROP_ID_PREFIX = "kanban-column";
 const DONE_RENDER_CAP = 30;
@@ -122,6 +123,8 @@ function KanbanColumnComponent({
   /** The review board owns its fold; other boards keep the local Done cap. */
   capDone?: boolean;
 }) {
+  const gt = useGT();
+
   const sortable = sortableProp ?? false;
   const droppable = droppableProp ?? false;
   const activeCard = activeCardProp ?? null;
@@ -181,15 +184,17 @@ function KanbanColumnComponent({
         <span className="text-ui-xs text-muted-foreground tabular-nums">{cards.length}</span>
         <span className="ml-auto flex shrink-0 items-center gap-ui-gap-xs">
           {dispatchTarget ? (
-            <span className="text-ui-xs text-info-foreground">Drop to send</span>
+            <span className="text-ui-xs text-info-foreground">
+              <T>Drop to send</T>
+            </span>
           ) : null}
           {onNewCard ? (
             <Button
               size="icon-xs"
               variant="ghost"
               className="shrink-0"
-              aria-label="New task"
-              title="New task"
+              aria-label={gt("New task")}
+              title={gt("New task")}
               onClick={onNewCard}
             >
               <PlusIcon className="size-4" />
@@ -215,13 +220,15 @@ function KanbanColumnComponent({
         )}
         {cards.length === 0 ? (
           <li className="list-none rounded-card border border-dashed border-border p-ui-pad-lg text-center text-ui-sm text-muted-foreground">
-            No cards
+            <T>No cards</T>
           </li>
         ) : null}
         {hiddenCount > 0 ? (
           <li className="list-none">
             <Button size="sm" variant="ghost" className="w-full" onClick={() => setShowAll(true)}>
-              Show {hiddenCount} more
+              <T>
+                Show <Var>{hiddenCount}</Var> more
+              </T>
             </Button>
           </li>
         ) : null}

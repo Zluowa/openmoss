@@ -5,9 +5,10 @@ import { Spinner } from "~/components/ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { ChevronLeftIcon, PlusIcon, RefreshCwIcon, ResetIcon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
+import { useGT } from "gt-react";
 
 /**
- * 模型与智能体 in the same frame as every other settings page: the title, then rows. A provider
+ * Models & agents in the same frame as every other settings page: the title, then rows. A provider
  * or agent opens in place of the list, with the page name as the way back.
  */
 export function ProvidersPage(props: {
@@ -16,20 +17,15 @@ export function ProvidersPage(props: {
   readonly refreshing: boolean;
   readonly onRefresh: () => void;
   readonly onAddProvider: () => void;
-  /** Set on a detail page whose settings differ from the defaults; the page-top 恢复默认. */
+  /** Set on a detail page whose settings differ from the defaults; the page-top Restore defaults. */
   readonly onRestoreDefaults: (() => void) | null;
   readonly children: ReactNode;
 }) {
-  const { locale, t } = useTranslation();
-  const isZh = locale === "zh-CN";
+  const gt = useGT();
+
+  const { t } = useTranslation();
   const pageTitle = t("settings.nav.providers.label");
-  const refreshLabel = props.refreshing
-    ? isZh
-      ? "正在检查…"
-      : "Checking…"
-    : isZh
-      ? "刷新状态"
-      : "Refresh status";
+  const refreshLabel = props.refreshing ? gt("Checking…") : gt("Refresh status");
 
   return (
     <div data-testid="providers-page">
@@ -43,7 +39,7 @@ export function ProvidersPage(props: {
               variant="ghost"
               size="icon-sm"
               className="-ms-2 text-muted-foreground"
-              aria-label={isZh ? `返回${pageTitle}` : `Back to ${pageTitle}`}
+              aria-label={gt("Back to {pageTitle}", { pageTitle })}
               onClick={props.onBack}
             >
               <ChevronLeftIcon className="size-4" />
@@ -83,7 +79,7 @@ export function ProvidersPage(props: {
                 onClick={props.onAddProvider}
               >
                 <PlusIcon className="size-3.5" />
-                {isZh ? "添加服务商" : "Add provider"}
+                {gt("Add provider")}
               </Button>
             </>
           ) : props.onRestoreDefaults ? (

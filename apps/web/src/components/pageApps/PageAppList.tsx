@@ -51,6 +51,8 @@ import { getDesktopPageAppsBridge, readDeclaredDesktopPermissions } from "./capa
 import { generateAndSavePageAppCover } from "./pageAppCover";
 import { pageAppsClient } from "./pageAppsClient";
 import { PageAppThumbnail } from "./PageAppThumbnail";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const VIEW_STORAGE_KEY = "moss:apps:view";
 
@@ -59,27 +61,29 @@ type AppSort = "updated" | "created" | "title";
 type AppView = "grid" | "list";
 
 const FILTER_LABELS: Record<AppFilter, string> = {
-  all: "全部应用页",
-  installed: "已安装",
-  published: "已分享发布",
+  all: msg("All app pages"),
+  installed: msg("Installed"),
+  published: msg("Shared and published"),
 };
 
 const SORT_OPTIONS: ReadonlyArray<{ readonly id: AppSort; readonly label: string }> = [
-  { id: "updated", label: "最近更新" },
-  { id: "created", label: "最近创建" },
-  { id: "title", label: "标题排序" },
+  { id: "updated", label: m(msg("Recently updated")) },
+  { id: "created", label: m(msg("Recently created")) },
+  { id: "title", label: m(msg("Sort by title")) },
 ];
 
 export function relativeTime(iso: string, now = Date.now()): string {
   const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 1) return m(msg("Just now"));
+  if (minutes < 60) return m(msg("{minutes}m ago", { minutes }));
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
-  return `${Math.round(hours / 24)} 天前`;
+  if (hours < 24) return m(msg("{hours}h ago", { hours }));
+  return m(msg("{value}d ago", { value: Math.round(hours / 24) }));
 }
 
 export function PageAppList() {
+  const gt = useGT();
+
   const desktopBridge = getDesktopPageAppsBridge();
   const [apps, setApps] = useState<readonly PageApp[] | null>(null);
   const [publishedByAppId, setPublishedByAppId] = useState<
@@ -127,9 +131,9 @@ export function PageAppList() {
       setPublishedByAppId(new Map(pubResult.publications.map((p) => [p.appId, p])));
       setError(null);
     } catch (cause) {
-      setError((cause as { message?: string }).message ?? "无法读取应用页");
+      setError((cause as { message?: string }).message ?? gt("Can't load app pages"));
     }
-  }, [showTrash]);
+  }, [showTrash, gt]);
 
   useEffect(() => {
     void load();
@@ -266,7 +270,7 @@ export function PageAppList() {
         prev ? prev.map((item) => (item.id === updated.id ? updated : item)) : prev,
       );
     } catch (cause) {
-      setError((cause as { message?: string }).message ?? "封面生成失败。");
+      setError((cause as { message?: string }).message ?? gt("Cover generation failed."));
     } finally {
       setGeneratingCoverAppId((current) => (current === app.id ? null : current));
     }
@@ -288,7 +292,7 @@ export function PageAppList() {
         prev ? prev.map((item) => (item.id === updated.app.id ? updated.app : item)) : prev,
       );
     } catch (cause) {
-      setError((cause as { message?: string }).message ?? "无法重置封面。");
+      setError((cause as { message?: string }).message ?? gt("Couldn't reset the cover."));
     } finally {
       setGeneratingCoverAppId((current) => (current === app.id ? null : current));
     }
@@ -332,7 +336,9 @@ export function PageAppList() {
               }
             >
               <PopOutIcon aria-hidden className="size-4" />
-              <span>打开应用</span>
+              <span>
+                <T>Open app</T>
+              </span>
             </MenuItem>
             <MenuItem
               onClick={() =>
@@ -348,7 +354,9 @@ export function PageAppList() {
               }
             >
               <LockIcon aria-hidden className="size-4" />
-              <span>桌面权限…</span>
+              <span>
+                <T>Desktop permissions…</T>
+              </span>
             </MenuItem>
             <MenuItem
               onClick={() =>
@@ -361,7 +369,9 @@ export function PageAppList() {
               }
             >
               <FolderOpenIcon aria-hidden className="size-4" />
-              <span>在文件夹中显示</span>
+              <span>
+                <T>Show in folder</T>
+              </span>
             </MenuItem>
             {desktopBridge?.setDesktopShortcut ? (
               <MenuItem
@@ -377,7 +387,7 @@ export function PageAppList() {
                 data-testid={`page-app-card-desktop-shortcut-${app.id}`}
               >
                 <AppsIcon aria-hidden className="size-4" />
-                <span>{hasDesktopShortcut ? "从桌面移除" : "添加到桌面"}</span>
+                <span>{hasDesktopShortcut ? gt("Remove from desktop") : gt("Add to desktop")}</span>
               </MenuItem>
             ) : null}
             <MenuSeparator />
@@ -389,7 +399,9 @@ export function PageAppList() {
           data-testid={`page-app-card-generate-cover-${app.id}`}
         >
           <SparklesIcon aria-hidden className="size-4" />
-          <span>{generatingCoverAppId === app.id ? "正在生成封面…" : "AI 生成封面"}</span>
+          <span>
+            {generatingCoverAppId === app.id ? gt("Generating cover…") : gt("AI-generated cover")}
+          </span>
         </MenuItem>
         {app.thumbnail ? (
           <MenuItem
@@ -398,7 +410,9 @@ export function PageAppList() {
             data-testid={`page-app-card-reset-cover-${app.id}`}
           >
             <RotateCcwIcon aria-hidden className="size-4" />
-            <span>恢复实时预览</span>
+            <span>
+              <T>Restore live preview</T>
+            </span>
           </MenuItem>
         ) : null}
         <MenuItem onClick={() => void mutate(app, "favorite")}>
@@ -407,10 +421,12 @@ export function PageAppList() {
           ) : (
             <StarIcon aria-hidden className="size-4" />
           )}
-          <span>{app.favorite ? "取消收藏" : "收藏"}</span>
+          <span>{app.favorite ? gt("Remove from favorites") : gt("Favorites")}</span>
         </MenuItem>
         <MenuItem onClick={() => setRenamingAppId(app.id)}>
-          <span>重命名</span>
+          <span>
+            <T>Rename</T>
+          </span>
         </MenuItem>
         <MenuSeparator />
         {desktopAvailable && installed ? (
@@ -435,12 +451,16 @@ export function PageAppList() {
             }
           >
             <TrashCanIcon aria-hidden className="size-4" />
-            <span>卸载应用…</span>
+            <span>
+              <T>Uninstall app…</T>
+            </span>
           </MenuItem>
         ) : null}
         <MenuItem variant="destructive" onClick={() => void mutate(app, "trash")}>
           <TrashCanIcon aria-hidden className="size-4" />
-          <span>移到回收站</span>
+          <span>
+            <T>Move to trash</T>
+          </span>
         </MenuItem>
       </>
     );
@@ -453,17 +473,17 @@ export function PageAppList() {
       <span className="flex shrink-0 items-center gap-1">
         {app.starterId ? (
           <Badge size="sm" variant="secondary" data-testid={`page-app-starter-badge-${app.id}`}>
-            示例
+            <T>Examples</T>
           </Badge>
         ) : null}
         {desktopAvailable && installed ? (
           <Badge size="sm" variant="success" data-testid={`page-app-installed-badge-${app.id}`}>
-            已安装
+            <T>Installed</T>
           </Badge>
         ) : null}
         {published ? (
           <Badge size="sm" variant="outline" data-testid={`page-app-published-badge-${app.id}`}>
-            已分享
+            <T>Shared</T>
           </Badge>
         ) : null}
       </span>
@@ -477,7 +497,7 @@ export function PageAppList() {
         <header className="flex items-center gap-1.5 px-6 pt-3 pb-4 md:px-10 md:pt-4">
           <div className="min-w-0 flex-1">
             <h1 className={cn(PAGE_TITLE_CLASS_NAME, "truncate")}>
-              {showTrash ? "回收站" : "应用页"}
+              {showTrash ? gt("Trash") : gt("App page")}
             </h1>
           </div>
           {!showTrash ? (
@@ -489,7 +509,9 @@ export function PageAppList() {
                       size={hasActiveFilter ? "sm" : "icon-sm"}
                       variant="ghost"
                       aria-label={
-                        filter !== "all" ? `筛选：${FILTER_LABELS[filter]}` : "排序与筛选"
+                        filter !== "all"
+                          ? gt("Filter: {value}", { value: m(FILTER_LABELS[filter]) })
+                          : gt("Sort and filter")
                       }
                       data-pressed={hasActiveFilter ? "" : undefined}
                       data-testid="page-app-filter-trigger"
@@ -497,15 +519,17 @@ export function PageAppList() {
                       <FilterIcon aria-hidden className="size-4" />
                       {hasActiveFilter
                         ? filter !== "all"
-                          ? FILTER_LABELS[filter]
-                          : "已筛选"
+                          ? m(FILTER_LABELS[filter])
+                          : gt("Filtered")
                         : null}
                     </Button>
                   }
                 />
                 <ComposerPickerMenuPopup align="end" className="w-48 min-w-48">
                   <MenuGroup>
-                    <MenuGroupLabel>排序方式</MenuGroupLabel>
+                    <MenuGroupLabel>
+                      <T>Sort by</T>
+                    </MenuGroupLabel>
                     {SORT_OPTIONS.map((entry) => (
                       <MenuItem key={entry.id} onClick={() => setSort(entry.id)}>
                         <span className="flex-1">{entry.label}</span>
@@ -515,14 +539,16 @@ export function PageAppList() {
                   </MenuGroup>
                   <MenuSeparator />
                   <MenuGroup>
-                    <MenuGroupLabel>应用页状态</MenuGroupLabel>
+                    <MenuGroupLabel>
+                      <T>App page status</T>
+                    </MenuGroupLabel>
                     {(["all", "installed", "published"] as const).map((id) => (
                       <MenuItem
                         key={id}
                         onClick={() => setFilter(id)}
                         data-testid={`page-app-filter-${id}`}
                       >
-                        <span className="flex-1">{FILTER_LABELS[id]}</span>
+                        <span className="flex-1">{m(FILTER_LABELS[id])}</span>
                         {filter === id ? <CheckIcon aria-hidden className="size-4" /> : null}
                       </MenuItem>
                     ))}
@@ -536,7 +562,7 @@ export function PageAppList() {
                           setSort("updated");
                         }}
                       >
-                        重置筛选条件
+                        <T>Reset filters</T>
                       </MenuItem>
                     </>
                   ) : null}
@@ -545,8 +571,8 @@ export function PageAppList() {
               <div className="flex items-center rounded-control bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5">
                 {(
                   [
-                    ["grid", "网格视图", LayoutGridIcon],
-                    ["list", "列表视图", ListBulletsIcon],
+                    ["grid", gt("Grid view"), LayoutGridIcon],
+                    ["list", gt("List view"), ListBulletsIcon],
                   ] as const
                 ).map(([id, label, Icon]) => (
                   <IconButton
@@ -578,7 +604,7 @@ export function PageAppList() {
             onClick={() => setShowTrash((value) => !value)}
             data-testid="page-app-trash-toggle"
           >
-            {showTrash ? "返回" : "回收站"}
+            {showTrash ? gt("Back") : gt("Trash")}
           </Button>
         </header>
 
@@ -590,9 +616,11 @@ export function PageAppList() {
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8 md:px-10">
           {visibleApps && visibleApps.length === 0 ? (
-            <p className="py-24 text-center text-ui text-muted-foreground">这里还没有内容</p>
+            <p className="py-24 text-center text-ui text-muted-foreground">
+              <T>Nothing here yet</T>
+            </p>
           ) : visibleApps && showTrash ? (
-            <ul className="flex flex-col gap-0.5" aria-label="回收站中的应用页">
+            <ul className="flex flex-col gap-0.5" aria-label={gt("App pages in trash")}>
               {visibleApps.map((app) => (
                 <li
                   key={app.id}
@@ -602,17 +630,18 @@ export function PageAppList() {
                   <AppsIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate text-ui">{app.title}</span>
                   <span className="shrink-0 text-ui-sm text-muted-foreground">
-                    {relativeTime(app.updatedAt)}更新
+                    {relativeTime(app.updatedAt)}
+                    <T>Update</T>
                   </span>
                   <Button size="xs" variant="ghost" onClick={() => void mutate(app, "restore")}>
                     <RotateCcwIcon aria-hidden className="size-3.5" />
-                    恢复
+                    <T>Restore</T>
                   </Button>
                 </li>
               ))}
             </ul>
           ) : visibleApps && view === "list" ? (
-            <div role="grid" aria-label="应用页列表" className="flex flex-col">
+            <div role="grid" aria-label={gt("App page list")} className="flex flex-col">
               <SpaceListHeader />
               {visibleApps.map((app) => {
                 const installed = installedByAppId.get(app.id);
@@ -629,7 +658,7 @@ export function PageAppList() {
                         <AppsIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                         <SpaceInlineRename
                           value={app.title}
-                          label="名称"
+                          label={gt("Name")}
                           onCommit={(title) => void commitRename(app, title)}
                           onDone={() => setRenamingAppId(null)}
                           className="flex-1"
@@ -646,7 +675,7 @@ export function PageAppList() {
                         <span className="min-w-0 truncate text-ui">{app.title}</span>
                         {app.favorite ? (
                           <PinFilledIcon
-                            aria-label="已收藏"
+                            aria-label={gt("Favorited")}
                             className="size-3 shrink-0 text-muted-foreground"
                           />
                         ) : null}
@@ -657,13 +686,15 @@ export function PageAppList() {
                       role="gridcell"
                       className="flex w-24 shrink-0 items-center gap-1 max-sm:hidden"
                     >
-                      <span className="truncate text-ui-sm text-muted-foreground">应用页</span>
+                      <span className="truncate text-ui-sm text-muted-foreground">
+                        <T>App page</T>
+                      </span>
                     </span>
                     <span
                       role="gridcell"
                       className="w-36 shrink-0 truncate text-ui-sm text-muted-foreground max-md:hidden"
                     >
-                      个人
+                      <T>Personal</T>
                     </span>
                     <span
                       role="gridcell"
@@ -676,7 +707,7 @@ export function PageAppList() {
                         <SidebarIconButton
                           render={<MenuTrigger />}
                           icon={EllipsisIcon}
-                          label={`${app.title} 的操作`}
+                          label={gt("Actions for {title}", { title: app.title })}
                           size="lg"
                           {...(desktopAvailable
                             ? { "data-testid": `page-app-card-desktop-menu-trigger-${app.id}` }
@@ -692,7 +723,9 @@ export function PageAppList() {
                               data-testid={`page-app-card-desktop-action-${app.id}`}
                             >
                               <WindowAppIcon aria-hidden className="size-4" />
-                              <span>安装为应用</span>
+                              <span>
+                                <T>Install as app</T>
+                              </span>
                             </MenuItem>
                           ) : null}
                           {renderCardMenuItems(app, installed)}
@@ -733,7 +766,7 @@ export function PageAppList() {
                           {renaming ? (
                             <SpaceInlineRename
                               value={app.title}
-                              label="名称"
+                              label={gt("Name")}
                               onCommit={(title) => void commitRename(app, title)}
                               onDone={() => setRenamingAppId(null)}
                               className="flex-1"
@@ -749,14 +782,17 @@ export function PageAppList() {
                           )}
                           {app.favorite ? (
                             <PinFilledIcon
-                              aria-label="已收藏"
+                              aria-label={gt("Favorited")}
                               className="size-3 shrink-0 text-muted-foreground"
                             />
                           ) : null}
                         </div>
                         <div className="flex min-w-0 items-center gap-1.5 overflow-hidden text-ui-xs text-muted-foreground">
                           {renderBadges(app, installed)}
-                          <span className="truncate">{relativeTime(app.updatedAt)}更新</span>
+                          <span className="truncate">
+                            {relativeTime(app.updatedAt)}
+                            <T>Update</T>
+                          </span>
                         </div>
                       </div>
                       {desktopAvailable ? (
@@ -776,13 +812,13 @@ export function PageAppList() {
                             ) : (
                               <WindowAppIcon aria-hidden className="size-3.5" />
                             )}
-                            <span>{installed ? "打开桌面应用" : "安装为应用"}</span>
+                            <span>{installed ? gt("Open desktop app") : gt("Install as app")}</span>
                           </Button>
                           <Menu>
                             <SidebarIconButton
                               render={<MenuTrigger />}
                               icon={MoreHorizontalIcon}
-                              label="更多操作"
+                              label={gt("More actions")}
                               size="lg"
                               data-testid={`page-app-card-desktop-menu-trigger-${app.id}`}
                             />
@@ -801,7 +837,7 @@ export function PageAppList() {
                             <SidebarIconButton
                               render={<MenuTrigger />}
                               icon={EllipsisIcon}
-                              label={`${app.title} 的操作`}
+                              label={gt("Actions for {title}", { title: app.title })}
                               size="lg"
                             />
                             <ComposerPickerMenuPopup align="end" className="w-48 min-w-48">

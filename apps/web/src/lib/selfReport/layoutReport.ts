@@ -21,6 +21,8 @@ import {
   type SelfReportRect,
 } from "./dom";
 import { runningFiniteAnimations } from "./screenshot";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type LayoutFindingKind =
   | "overflow"
@@ -231,7 +233,7 @@ export function layoutReport(input: LayoutReportInput = {}): LayoutReport {
       findings: [],
       more: 0,
       inMotion: 0,
-      error: `No element matches ${input.root}.`,
+      error: m(msg("No element matches {root}.", { root: input.root })),
     };
   }
   const max = Math.max(1, Math.min(500, input.max ?? 100));

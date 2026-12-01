@@ -26,6 +26,7 @@ import { Input } from "~/components/ui/input";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { POPUP_INHERITANCE_RESET_CLASS_NAME } from "./tooltip";
 import { definedProps, renderOpenTrigger, renderSlotted, toAnchor, type Loose } from "./uiSdkProps";
+import { useGT } from "gt-react";
 
 type Slotted = { className?: string | undefined; children?: React.ReactNode };
 
@@ -277,9 +278,11 @@ function AutocompleteList({ className, ...props }: Slotted & Record<string, unkn
 }
 
 function AutocompleteClear({ className, ...props }: Slotted & Record<string, unknown>) {
+  const gt = useGT();
+
   return (
     <AutocompleteClearPrimitive
-      aria-label="Clear"
+      aria-label={gt("Clear")}
       {...props}
       className={cn(
         "-translate-y-1/2 absolute end-0.5 top-1/2 inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-transparent opacity-80 outline-none transition-[color,background-color,box-shadow,opacity] pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg,&_[data-slot=central-icon]]:pointer-events-none [&_svg,&_[data-slot=central-icon]]:shrink-0",

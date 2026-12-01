@@ -15,7 +15,7 @@ import { CircleAlertIcon, TriangleAlertIcon, XIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { ChatColumnBannerFrame } from "./ChatColumnBannerFrame";
 import { useTranslation } from "~/localization";
-import { translateZhCnPresentationText } from "~/localization/zhCN";
+import { localizeServerText } from "~/lib/serverText";
 import {
   isMossDefaultManagedProviderInstanceId,
   isMossManagedProviderStatus,
@@ -75,7 +75,7 @@ export const ProviderHealthBanner = function ProviderHealthBanner({
       case "unavailable":
       case "status-timeout": {
         const action = providerStatusActionMessage(status);
-        if (action) return locale === "zh-CN" ? translateZhCnPresentationText(action) : action;
+        if (action) return localizeServerText(action);
         return isMossManaged
           ? t("provider.health.moss.errorDescription")
           : format("provider.health.unavailable", { provider: providerLabel });

@@ -21,6 +21,7 @@ import {
 } from "../ChatView.logic";
 import { resolveRuntimeModelDescriptor } from "./runtimeModelCapabilities";
 import { toastManager } from "../ui/toast";
+import { useGT } from "gt-react";
 
 interface ChatRuntimeModesInput {
   threadId: ThreadId;
@@ -51,6 +52,8 @@ export function useChatRuntimeModes({
   activeProviderStatus,
   scheduleComposerFocus,
 }: ChatRuntimeModesInput) {
+  const gt = useGT();
+
   const setComposerDraftRuntimeMode = useComposerDraftStore((state) => state.setRuntimeMode);
   const setDraftThreadContext = useComposerDraftStore((state) => state.setDraftThreadContext);
   const setComposerDraftInteractionMode = useComposerDraftStore(
@@ -84,8 +87,8 @@ export function useChatRuntimeModes({
           if (!api) {
             toastManager.add({
               type: "error",
-              title: "Could not update access mode",
-              description: "Moss is not connected to the server.",
+              title: gt("Could not update access mode"),
+              description: gt("Moss is not connected to the server."),
             });
             return false;
           }
@@ -95,10 +98,11 @@ export function useChatRuntimeModes({
           ) {
             toastManager.add({
               type: "error",
-              title: "Could not update access mode",
-              description: `Send a message to switch to ${
-                PROVIDER_DISPLAY_NAMES[selectedModelSelection.provider]
-              } first, then choose this access mode.`,
+              title: gt("Could not update access mode"),
+              description: gt(
+                "Send a message to switch to {value} first, then choose this access mode.",
+                { value: PROVIDER_DISPLAY_NAMES[selectedModelSelection.provider] },
+              ),
             });
             return false;
           }
@@ -135,8 +139,9 @@ export function useChatRuntimeModes({
           } catch (error) {
             toastManager.add({
               type: "error",
-              title: "Could not update access mode",
-              description: error instanceof Error ? error.message : "An unexpected error occurred.",
+              title: gt("Could not update access mode"),
+              description:
+                error instanceof Error ? error.message : gt("An unexpected error occurred."),
             });
             return false;
           }
@@ -163,6 +168,7 @@ export function useChatRuntimeModes({
       setComposerDraftRuntimeMode,
       setDraftThreadContext,
       threadId,
+      gt,
     ],
   );
   const handleRuntimeModeChange = useCallback(
@@ -225,9 +231,9 @@ export function useChatRuntimeModes({
             .catch((error) => {
               toastManager.add({
                 type: "error",
-                title: "Could not update interaction mode",
+                title: gt("Could not update interaction mode"),
                 description:
-                  error instanceof Error ? error.message : "An unexpected error occurred.",
+                  error instanceof Error ? error.message : gt("An unexpected error occurred."),
               });
             });
         }
@@ -242,6 +248,7 @@ export function useChatRuntimeModes({
       setComposerDraftInteractionMode,
       setDraftThreadContext,
       threadId,
+      gt,
     ],
   );
   const toggleInteractionMode = useCallback(() => {

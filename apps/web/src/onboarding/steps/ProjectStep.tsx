@@ -24,12 +24,12 @@ import { CheckIcon, FolderAddIcon, FolderIcon } from "~/lib/icons";
 import { createOrRecoverProjectFromPath } from "~/lib/projectCreation";
 import { expandProjectHomePath } from "~/lib/projectPaths";
 import { cn } from "~/lib/utils";
-import { useTranslation } from "~/localization";
 import { readNativeApi } from "~/nativeApi";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { useImportTurnedOffAgents } from "~/projectImport/useImportTurnedOffAgents";
 import { useStore } from "~/store";
 import { useWorkspacePathsStore } from "~/workspacePathsStore";
+import { useGT, T } from "gt-react";
 import { failureSentence } from "~/lib/localizedError";
 
 export interface OnboardingProjectResult {
@@ -48,8 +48,9 @@ export function ProjectStep(props: {
   /** The import's primary action, shown in the dialog footer so it is always in view. */
   onImportActionChange?: (action: ProjectImportPrimaryAction | null) => void;
 }) {
+  const gt = useGT();
+
   const { settings } = useAppSettings();
-  const { t } = useTranslation();
   const turnedOffAgents = useImportTurnedOffAgents();
   // The same detection the agents step shows, so both steps agree on what is installed.
   const providerStatuses = useQuery(serverConfigQueryOptions()).data?.providers;
@@ -96,7 +97,7 @@ export function ProjectStep(props: {
       });
       setPath("");
     } catch (caught) {
-      setError(failureSentence(caught, "Could not add the project."));
+      setError(failureSentence(caught, gt("Could not add the project.")));
     } finally {
       setSubmitting(false);
     }
@@ -112,7 +113,7 @@ export function ProjectStep(props: {
         await addProject(picked);
       }
     } catch (caught) {
-      setError(failureSentence(caught, "Could not open the folder picker."));
+      setError(failureSentence(caught, gt("Could not open the folder picker.")));
     } finally {
       setPicking(false);
     }
@@ -168,10 +169,12 @@ export function ProjectStep(props: {
             >
               <FolderAddIcon className="size-5 text-foreground/70" aria-hidden="true" />
               {picking ? (
-                <span>Opening the folder picker…</span>
+                <span>
+                  <T>Opening the folder picker…</T>
+                </span>
               ) : (
                 <span>
-                  Drop a folder here, or{" "}
+                  <T>Drop a folder here, or</T>{" "}
                   <span className="underline decoration-dotted decoration-[1.5px] underline-offset-[5px]">
                     browse
                   </span>
@@ -191,8 +194,8 @@ export function ProjectStep(props: {
                   setPath(event.target.value);
                   setError(null);
                 }}
-                placeholder={t("onboarding.project.pathPlaceholder")}
-                aria-label="Project folder path"
+                placeholder={gt("Paste a folder location")}
+                aria-label={gt("Project folder path")}
                 spellCheck={false}
                 autoCorrect="off"
                 autoCapitalize="off"
@@ -205,7 +208,7 @@ export function ProjectStep(props: {
               className={cn(FIELD_CONTROL_CLASS_NAME, "shrink-0 px-4")}
               disabled={submitting || path.trim().length === 0}
             >
-              Add
+              <T>Add</T>
             </Button>
           </form>
 
@@ -225,11 +228,11 @@ export function ProjectStep(props: {
           setShowImport((current) => !current);
         }}
       >
-        {showImport ? "Add a folder instead" : "Import conversations from your agents"}
+        {showImport ? gt("Add a folder instead") : gt("Import conversations from your agents")}
       </TextAction>
       {/* The import panel reports its own progress; this list confirms added folders. */}
       {!showImport && props.results.length > 0 ? (
-        <ul className="flex flex-col gap-1.5" aria-label="Added projects">
+        <ul className="flex flex-col gap-1.5" aria-label={gt("Added projects")}>
           {props.results.map((result) => (
             <li
               key={result.projectId}
@@ -246,7 +249,7 @@ export function ProjectStep(props: {
                 )}
               >
                 <CheckIcon className="size-3" aria-hidden />
-                {result.created ? "Added" : "Already linked"}
+                {result.created ? gt("Added") : gt("Already linked")}
               </span>
             </li>
           ))}

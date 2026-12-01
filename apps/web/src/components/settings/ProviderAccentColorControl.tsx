@@ -10,6 +10,7 @@ import {
 import { cn } from "~/lib/utils";
 
 import { Button } from "../ui/button";
+import { useGT, T } from "gt-react";
 
 export function ProviderAccentColorControl(props: {
   value: string | undefined;
@@ -18,6 +19,8 @@ export function ProviderAccentColorControl(props: {
   /** Names the account in each swatch's accessible label. */
   accountLabel: string;
 }) {
+  const gt = useGT();
+
   const selected = normalizeProviderAccentColor(props.value);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -27,7 +30,10 @@ export function ProviderAccentColorControl(props: {
           <button
             key={color}
             type="button"
-            aria-label={`Accent color ${color} for ${props.accountLabel}`}
+            aria-label={gt("Accent color {color} for {accountLabel}", {
+              color,
+              accountLabel: props.accountLabel,
+            })}
             aria-pressed={isSelected}
             className={cn(
               "size-5 cursor-interaction rounded-full outline-none ring-offset-2 ring-offset-background transition-shadow focus-visible:ring-2 focus-visible:ring-ring/60",
@@ -46,7 +52,7 @@ export function ProviderAccentColorControl(props: {
           className="ms-1"
           onClick={() => props.onChange(undefined)}
         >
-          Clear
+          <T>Clear</T>
         </Button>
       ) : null}
     </div>

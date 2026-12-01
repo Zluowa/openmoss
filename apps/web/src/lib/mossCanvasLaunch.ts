@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: mossCanvasLaunch.ts
 // Purpose: Resolve and request the real Moss Canvas desktop app (open-hoola-canvas /
 // apps/codex-canvas), never a draft-card marketing shell.
@@ -74,8 +76,11 @@ export async function probeMossCanvasDevEmbed(
             return {
               shellReachable: true,
               projectsEmbedReady: false,
-              detail:
-                "vite project-info ok; projects home needs Moss Canvas.app (hoolaDesktop.projects), not bare iframe",
+              detail: m(
+                msg(
+                  "vite project-info ok; projects home needs Moss Canvas.app (hoolaDesktop.projects), not bare iframe",
+                ),
+              ),
             };
           }
         } catch {
@@ -86,8 +91,11 @@ export async function probeMossCanvasDevEmbed(
         return {
           shellReachable: true,
           projectsEmbedReady: false,
-          detail:
-            "Moss Canvas vite shell HTML ok; projects grid not embeddable without Electron preload — use desktop launch",
+          detail: m(
+            msg(
+              "Moss Canvas vite shell HTML ok; projects grid not embeddable without Electron preload — use desktop launch",
+            ),
+          ),
         };
       }
     }
@@ -102,7 +110,7 @@ export async function probeMossCanvasDevEmbed(
       return {
         shellReachable: false,
         projectsEmbedReady: false,
-        detail: `vite HTTP ${indexRes.status}`,
+        detail: m(msg("vite HTTP {status}", { status: indexRes.status })),
       };
     }
     const html = await indexRes.text();
@@ -110,21 +118,24 @@ export async function probeMossCanvasDevEmbed(
       return {
         shellReachable: true,
         projectsEmbedReady: false,
-        detail:
-          "Moss Canvas vite shell HTML ok; projects grid not embeddable without Electron preload — use desktop launch",
+        detail: m(
+          msg(
+            "Moss Canvas vite shell HTML ok; projects grid not embeddable without Electron preload — use desktop launch",
+          ),
+        ),
       };
     }
     return {
       shellReachable: false,
       projectsEmbedReady: false,
-      detail: "vite responded but HTML was not Moss Canvas shell",
+      detail: m(msg("vite responded but HTML was not Moss Canvas shell")),
     };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return {
       shellReachable: false,
       projectsEmbedReady: false,
-      detail: `vite probe failed (${reason})`,
+      detail: m(msg("vite probe failed ({reason})", { reason })),
     };
   } finally {
     clearTimeout(timer);
@@ -218,8 +229,11 @@ export async function launchMossCanvasDesktop(
 
   return {
     ok: false,
-    reason:
-      "Moss Canvas desktop was not reachable. Install Moss Canvas.app or run `npm run desktop:dev` in /Users/moss/Codex/tools/moss-canvas.",
+    reason: m(
+      msg(
+        "Moss Canvas desktop was not reachable. Install Moss Canvas.app or run `npm run desktop:dev` in /Users/moss/Codex/tools/moss-canvas.",
+      ),
+    ),
   };
 }
 

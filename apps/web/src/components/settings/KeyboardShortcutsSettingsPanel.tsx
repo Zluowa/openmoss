@@ -37,12 +37,15 @@ import {
 import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
 import { SettingsRestoreDefaultsButton } from "./SettingControls";
 import { ShortcutRecorderDialog, type ShortcutRecorderTarget } from "./ShortcutRecorderDialog";
+import { useGT, T, Var } from "gt-react";
 
 // Stable empty reference while the server config query is still loading.
 const EMPTY_KEYBINDINGS: ResolvedKeybindingsConfig = [];
 
 /** The live bindings as editor rows, and the one call that changes them. */
 function useShortcutEditor() {
+  const gt = useGT();
+
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const queryClient = useQueryClient();
   const source: ShortcutEditorSource = {
@@ -65,7 +68,7 @@ function useShortcutEditor() {
       // The server refuses edits made from bindings that changed in the meantime; load
       // the current ones so the list and an open dialog show what is really there.
       void queryClient.invalidateQueries({ queryKey: serverQueryKeys.config() });
-      toastManager.add({ type: "error", title: "Could not change shortcuts" });
+      toastManager.add({ type: "error", title: gt("Could not change shortcuts") });
       return false;
     }
   };
@@ -80,12 +83,17 @@ function useShortcutEditor() {
 
 /** Header action for the Keybindings section: puts every built-in shortcut back. */
 export function KeyboardShortcutsResetButton() {
+  const gt = useGT();
+
   const { rows, isLoading, applyEdits } = useShortcutEditor();
   const [isResetting, setIsResetting] = useState(false);
   const customized = rows.some((row) => !row.isDefault);
 
   const resetAll = async () => {
-    const message = ["把所有快捷键恢复默认？", "项目脚本的快捷键会保留。"].join("\n");
+    const message = [
+      gt("Restore all shortcuts to their defaults?"),
+      gt("Shortcuts for project scripts are kept."),
+    ].join("\n");
     const api = readNativeApi();
     const confirmed = api
       ? await api.dialogs.confirm(message)
@@ -94,7 +102,7 @@ export function KeyboardShortcutsResetButton() {
     setIsResetting(true);
     try {
       if (await applyEdits([{ type: "reset" }])) {
-        toastManager.add({ type: "success", title: "Shortcuts reset to defaults" });
+        toastManager.add({ type: "success", title: gt("Shortcuts reset to defaults") });
       }
     } finally {
       setIsResetting(false);
@@ -110,6 +118,8 @@ export function KeyboardShortcutsResetButton() {
 }
 
 export function KeyboardShortcutsSettingsPanel() {
+  const gt = useGT();
+
   const { source, rows, isLoading, applyEdits } = useShortcutEditor();
   const [query, setQuery] = useState("");
   const [recorderTarget, setRecorderTarget] = useState<ShortcutRecorderTarget | null>(null);
@@ -139,9 +149,9 @@ export function KeyboardShortcutsSettingsPanel() {
         <SearchInput
           type="search"
           nativeInput
-          placeholder="Search shortcuts"
+          placeholder={gt("Search shortcuts")}
           value={query}
-          aria-label="Search shortcuts"
+          aria-label={gt("Search shortcuts")}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape" && query.length > 0) {
@@ -166,7 +176,9 @@ export function KeyboardShortcutsSettingsPanel() {
       </div>
 
       {isLoading ? (
-        <SettingsEmptyState>Loading shortcuts…</SettingsEmptyState>
+        <SettingsEmptyState>
+          <T>Loading shortcuts…</T>
+        </SettingsEmptyState>
       ) : filteredRows.length > 0 ? (
         <SettingsCard>
           {filteredRows.map((row) => (
@@ -180,7 +192,11 @@ export function KeyboardShortcutsSettingsPanel() {
           ))}
         </SettingsCard>
       ) : (
-        <SettingsEmptyState>No shortcuts match &ldquo;{query}&rdquo;.</SettingsEmptyState>
+        <SettingsEmptyState>
+          <T>
+            No shortcuts match &ldquo;<Var>{query}</Var>&rdquo;.
+          </T>
+        </SettingsEmptyState>
       )}
 
       <ShortcutRecorderDialog
@@ -205,6 +221,8 @@ function ShortcutRow({
   onRecord: (binding: ShortcutEditorBinding | null) => void;
   onRemove: (binding: ShortcutEditorBinding) => void;
 }) {
+  const gt = useGT();
+
   return (
     <div
       className={cn(
@@ -223,8 +241,11 @@ function ShortcutRow({
             <div key={binding.id} className="flex min-h-6 flex-wrap items-center gap-0.5">
               <ShortcutKbd shortcutLabel={binding.label} groupClassName="mr-1.5 shrink-0" />
               <IconButton
-                label={`Change the shortcut ${binding.label} for ${row.label}`}
-                tooltip="Change shortcut"
+                label={gt("Change the shortcut {label} for {label2}", {
+                  label: binding.label,
+                  label2: row.label,
+                })}
+                tooltip={gt("Change shortcut")}
                 disabled={disabled}
                 onClick={() => onRecord(binding)}
               >
@@ -232,8 +253,8 @@ function ShortcutRow({
               </IconButton>
               {index === row.bindings.length - 1 ? (
                 <IconButton
-                  label={`Add another shortcut for ${row.label}`}
-                  tooltip="Add another shortcut"
+                  label={gt("Add another shortcut for {label}", { label: row.label })}
+                  tooltip={gt("Add another shortcut")}
                   className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/shortcut:opacity-100 pointer-coarse:opacity-100"
                   disabled={disabled}
                   onClick={() => onRecord(null)}
@@ -242,8 +263,11 @@ function ShortcutRow({
                 </IconButton>
               ) : null}
               <IconButton
-                label={`Remove the shortcut ${binding.label} from ${row.label}`}
-                tooltip="Remove shortcut"
+                label={gt("Remove the shortcut {label} from {label2}", {
+                  label: binding.label,
+                  label2: row.label,
+                })}
+                tooltip={gt("Remove shortcut")}
                 className="ml-auto"
                 disabled={disabled}
                 onClick={() => onRemove(binding)}
@@ -254,10 +278,12 @@ function ShortcutRow({
           ))
         ) : (
           <div className="flex min-h-6 flex-wrap items-center gap-0.5">
-            <span className="mr-1.5 text-ui text-muted-foreground">Unassigned</span>
+            <span className="mr-1.5 text-ui text-muted-foreground">
+              <T>Unassigned</T>
+            </span>
             <IconButton
-              label={`Set a shortcut for ${row.label}`}
-              tooltip="Set shortcut"
+              label={gt("Set a shortcut for {label}", { label: row.label })}
+              tooltip={gt("Set shortcut")}
               disabled={disabled}
               onClick={() => onRecord(null)}
             >

@@ -20,7 +20,7 @@ import {
   useState,
 } from "react";
 
-import { CheckIcon, EllipsisIcon, PinFilledIcon } from "~/lib/icons";
+import { CheckIcon, DataDashboardIcon, EllipsisIcon, PinFilledIcon } from "~/lib/icons";
 import { createClientPointMenuAnchor } from "~/lib/clientPointMenuAnchor";
 import { thumbnailWidthFor, useImageThumbnail } from "~/lib/imageThumbnails";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
@@ -67,6 +67,7 @@ import {
 } from "./spaceItems";
 import { SpaceInlineRename } from "./SpaceInlineRename";
 import { isHtmlOutput, type SpaceKindMeta } from "./spaceKinds";
+import { useGT, T } from "gt-react";
 
 export interface SpaceItemActions {
   onOpen: (item: SpaceItem) => void;
@@ -112,10 +113,12 @@ export function SpaceItemCard(
     isDragging?: boolean | undefined;
   },
 ) {
+  const gt = useGT();
+
   const { item } = props;
   const meta = useSpaceItemMeta(item);
   const Icon = meta.icon;
-  const isDashboard = item.kind === "dashboard" || meta.label === "数据看板";
+  const isDashboard = item.kind === "dashboard" || meta.icon === DataDashboardIcon;
   const time = formatRelativeTime(item.updatedAt, props.now);
   const [renaming, setRenaming] = useState(false);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -137,7 +140,7 @@ export function SpaceItemCard(
   const renameField = renaming ? (
     <SpaceInlineRename
       value={spaceItemDisplayTitle(item)}
-      label="名称"
+      label={gt("Name")}
       onCommit={(title) => props.onRename?.(item, title)}
       onDone={() => setRenaming(false)}
       className="flex-1"
@@ -215,7 +218,7 @@ export function SpaceItemCard(
       size="icon-xs"
       variant="ghost"
       data-space-select-toggle
-      aria-label={`选择 ${spaceItemDisplayTitle(item)}`}
+      aria-label={gt("Select {value}", { value: spaceItemDisplayTitle(item) })}
       aria-pressed={props.selected ?? false}
       className={cn(
         "absolute top-2 left-2 z-20 flex size-5 rounded-full border p-0 transition-all duration-150",
@@ -267,7 +270,7 @@ export function SpaceItemCard(
             <span className="min-w-0 flex-1 truncate text-ui">{spaceItemDisplayTitle(item)}</span>
             {item.pinned ? (
               <PinFilledIcon
-                aria-label="已收藏"
+                aria-label={gt("Favorited")}
                 className="size-3 shrink-0 text-muted-foreground"
               />
             ) : null}
@@ -279,7 +282,7 @@ export function SpaceItemCard(
             size="icon-xs"
             variant="ghost"
             data-space-select-toggle
-            aria-label={`选择 ${spaceItemDisplayTitle(item)}`}
+            aria-label={gt("Select {value}", { value: spaceItemDisplayTitle(item) })}
             aria-pressed={props.selected ?? false}
             className={cn(
               "flex size-4 shrink-0 rounded-full border p-0 transition-all",
@@ -356,7 +359,7 @@ export function SpaceItemCard(
                 ? CARD_MARKED_CLASS_NAME
                 : "ring-1 ring-inset ring-foreground/[0.06] hover:ring-foreground/15",
             )}
-            aria-label={`图片 ${spaceItemDisplayTitle(item)}`}
+            aria-label={gt("Image {value}", { value: spaceItemDisplayTitle(item) })}
             aria-selected={props.selected || undefined}
             onClick={handlePrimaryClick}
             onKeyDown={handlePrimaryKeyDown}
@@ -440,7 +443,7 @@ export function SpaceItemCard(
               </span>
               {item.pinned ? (
                 <PinFilledIcon
-                  aria-label="已收藏"
+                  aria-label={gt("Favorited")}
                   className="size-3 shrink-0 text-muted-foreground"
                 />
               ) : null}
@@ -495,6 +498,8 @@ function NoteCard(props: {
   onClick: (event: MouseEvent<HTMLElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
+  const gt = useGT();
+
   const markdown = useNoteMarkdown(props.item);
   const Icon = useSpaceItemMeta(props.item).icon;
   const blocks = markdown === null ? null : noteBlocks(markdown, 12);
@@ -518,7 +523,10 @@ function NoteCard(props: {
           {spaceItemDisplayTitle(props.item)}
         </span>
         {props.item.pinned ? (
-          <PinFilledIcon aria-label="已收藏" className="size-3 shrink-0 text-muted-foreground" />
+          <PinFilledIcon
+            aria-label={gt("Favorited")}
+            className="size-3 shrink-0 text-muted-foreground"
+          />
         ) : null}
       </span>
       <span data-space-card-preview="page" className="relative block min-h-0 overflow-hidden">
@@ -906,6 +914,8 @@ function SpaceItemMenu(
     onCloseAt?: () => void;
   },
 ) {
+  const gt = useGT();
+
   const { item } = props;
   const canPin =
     props.onTogglePin && (item.source.type === "page" || item.source.type === "library");
@@ -919,32 +929,45 @@ function SpaceItemMenu(
   const anchor = useMemo(() => (at ? createClientPointMenuAnchor(at) : undefined), [at]);
   const items = (
     <>
-      <MenuItem onClick={() => props.onOpen(item)}>打开</MenuItem>
+      <MenuItem onClick={() => props.onOpen(item)}>
+        <T>Open</T>
+      </MenuItem>
       {item.sourceThreadId && props.onContinueInChat ? (
-        <MenuItem onClick={() => props.onContinueInChat?.(item)}>在对话中继续</MenuItem>
+        <MenuItem onClick={() => props.onContinueInChat?.(item)}>
+          <T>Continue in chat</T>
+        </MenuItem>
       ) : null}
       {isHtmlOutput(item) && props.onSaveAsApp ? (
-        <MenuItem onClick={() => props.onSaveAsApp?.(item)}>保存为应用页</MenuItem>
+        <MenuItem onClick={() => props.onSaveAsApp?.(item)}>
+          <T>Save as app page</T>
+        </MenuItem>
       ) : null}
       {props.onRename && canRenameSpaceItem(item) ? (
-        <MenuItem onClick={props.onStartRename}>重命名</MenuItem>
+        <MenuItem onClick={props.onStartRename}>
+          <T>Rename</T>
+        </MenuItem>
       ) : null}
       {canPin ? (
         <MenuItem onClick={() => props.onTogglePin?.(item)}>
-          {item.pinned ? "取消收藏" : "收藏"}
+          {item.pinned ? gt("Remove from favorites") : gt("Favorites")}
         </MenuItem>
       ) : null}
       {props.onEditTags ? (
-        <MenuItem onClick={() => props.onEditTags?.([item])}>管理标签</MenuItem>
+        <MenuItem onClick={() => props.onEditTags?.([item])}>
+          <T>Manage tags</T>
+        </MenuItem>
       ) : null}
       {props.activeTag && props.onRemoveActiveTag ? (
         <MenuItem onClick={() => props.onRemoveActiveTag?.(item, props.activeTag!)}>
-          移出 #{props.activeTag}
+          <T>Remove from #</T>
+          {props.activeTag}
         </MenuItem>
       ) : null}
       {canMove ? (
         <MenuSub>
-          <MenuSubTrigger>移到文件夹</MenuSubTrigger>
+          <MenuSubTrigger>
+            <T>Move to folder</T>
+          </MenuSubTrigger>
           <ComposerPickerMenuSubPopup className="max-h-[min(24rem,calc(100dvh-5rem))] w-52 overflow-y-auto">
             <MenuGroup>
               {props.folders?.map((folder) => {
@@ -964,7 +987,7 @@ function SpaceItemMenu(
                 <>
                   <MenuSeparator />
                   <MenuItem onClick={() => props.onMoveToFolder?.([item], null)}>
-                    移出文件夹
+                    <T>Remove from folder</T>
                   </MenuItem>
                 </>
               ) : null}
@@ -976,7 +999,7 @@ function SpaceItemMenu(
         <>
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => props.onTrash?.(item)}>
-            移到回收站
+            <T>Move to trash</T>
           </MenuItem>
         </>
       ) : null}
@@ -988,8 +1011,8 @@ function SpaceItemMenu(
         <SidebarIconButton
           render={<MenuTrigger />}
           icon={EllipsisIcon}
-          label={`${spaceItemDisplayTitle(item)} 的操作`}
-          tooltip="更多操作"
+          label={gt("Actions for {value}", { value: spaceItemDisplayTitle(item) })}
+          tooltip={gt("More actions")}
           size="lg"
         />
         <ComposerPickerMenuPopup align="end" className="w-52 min-w-52">
@@ -1027,16 +1050,16 @@ export function SpaceListHeader() {
       )}
     >
       <span role="columnheader" className="min-w-0 flex-1 ps-6.5">
-        名称
+        <T>Name</T>
       </span>
       <span role="columnheader" className="w-24 shrink-0 max-sm:hidden">
-        类型
+        <T>Type</T>
       </span>
       <span role="columnheader" className="w-36 shrink-0 max-md:hidden">
-        位置
+        <T>location</T>
       </span>
       <span role="columnheader" className="w-20 shrink-0 text-end">
-        更新
+        <T>Update</T>
       </span>
       <span className="w-6 shrink-0" />
     </div>

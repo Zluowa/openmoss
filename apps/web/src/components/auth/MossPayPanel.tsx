@@ -33,6 +33,8 @@ import {
   visibleMossMembershipPlans,
   safeMossPayOrderErrorMessage,
 } from "./MossMembershipPage.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export {
   isMossPayAccountTransitionPending,
@@ -106,7 +108,7 @@ export function mossPayQuotaIdentityKey(accountId: string | null) {
 }
 
 export function safeMossPayErrorMessage(_error: unknown, locale: MossLocaleCode): string {
-  return locale === "zh-CN" ? "Moss 额度暂时不可用。" : "Moss quota is temporarily unavailable.";
+  return m(msg("Moss quota is temporarily unavailable.", { $locale: locale }));
 }
 
 function quotaPercent(used: number, limit: number | null): number | null {

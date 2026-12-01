@@ -8,6 +8,7 @@
 // real ones are, leaving this row for Home, capture, and the two session
 // actions.
 
+import { msg, useMessages } from "gt-react";
 import {
   DeviceDetachIcon,
   DeviceHomeIcon,
@@ -48,22 +49,22 @@ export const DEVICE_RAIL_GROUPS: readonly DeviceRailGroup[] = [
   {
     id: "screen",
     items: [
-      { id: "home", label: "Home", shortcut: "⌘⇧H", Icon: DeviceHomeIcon },
-      { id: "rotate", label: "Rotate view", Icon: DeviceRotateIcon },
+      { id: "home", label: msg("Home"), shortcut: "⌘⇧H", Icon: DeviceHomeIcon },
+      { id: "rotate", label: msg("Rotate view"), Icon: DeviceRotateIcon },
     ],
   },
   {
     id: "capture",
     items: [
-      { id: "screenshot", label: "Save screenshot", Icon: DeviceShutterIcon },
-      { id: "record", label: "Record video", Icon: DeviceRecordIcon },
+      { id: "screenshot", label: msg("Save screenshot"), Icon: DeviceShutterIcon },
+      { id: "record", label: msg("Record video"), Icon: DeviceRecordIcon },
     ],
   },
   {
     id: "session",
     items: [
-      { id: "shutdown", label: "Shut down simulator", Icon: DevicePowerIcon },
-      { id: "detach", label: "Detach simulator", Icon: DeviceDetachIcon },
+      { id: "shutdown", label: msg("Shut down simulator"), Icon: DevicePowerIcon },
+      { id: "detach", label: msg("Detach simulator"), Icon: DeviceDetachIcon },
     ],
   },
 ];
@@ -82,6 +83,7 @@ export function DeviceControlRail(props: {
   landscape: boolean;
   onAction: (action: DeviceRailAction) => void;
 }) {
+  const m = useMessages();
   return (
     <div className={cn("flex items-center justify-center gap-1", DEVICE_RAIL_HEIGHT_CLASS)}>
       {DEVICE_RAIL_GROUPS.map((group, groupIndex) => (
@@ -92,7 +94,7 @@ export function DeviceControlRail(props: {
           {group.items.map((item) => {
             const isRecordStop = item.id === "record" && props.recording;
             const Icon = isRecordStop ? DeviceRecordStopIcon : item.Icon;
-            const label = isRecordStop ? "Stop recording" : item.label;
+            const label = isRecordStop ? m(msg("Stop recording")) : m(item.label);
             const pressed =
               item.id === "record"
                 ? props.recording

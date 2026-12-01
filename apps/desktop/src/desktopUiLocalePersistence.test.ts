@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { DesktopUiLocalePersistenceCoordinator } from "./desktopUiLocalePersistence";
+import type { NativeMenuLocale } from "./nativeMenuLocalization";
 
 function deferred(): {
   promise: Promise<void>;
@@ -23,7 +24,7 @@ describe("DesktopUiLocalePersistenceCoordinator", () => {
   it("serializes rapid locale writes so the last request wins", async () => {
     const englishWrite = deferred();
     const persistedLocales: string[] = [];
-    const persistLocale = vi.fn(async (locale: "en" | "zh-CN") => {
+    const persistLocale = vi.fn(async (locale: NativeMenuLocale) => {
       if (locale === "en") await englishWrite.promise;
       persistedLocales.push(locale);
     });
@@ -52,7 +53,7 @@ describe("DesktopUiLocalePersistenceCoordinator", () => {
   it("retries persistence after failure without rebuilding an unchanged menu", async () => {
     const persistenceError = new Error("disk unavailable");
     const persistLocale = vi
-      .fn<(locale: "en" | "zh-CN") => Promise<void>>()
+      .fn<(locale: NativeMenuLocale) => Promise<void>>()
       .mockRejectedValueOnce(persistenceError)
       .mockResolvedValue(undefined);
     const onDisplayLocaleChange = vi.fn();
@@ -72,7 +73,7 @@ describe("DesktopUiLocalePersistenceCoordinator", () => {
   it("continues queued writes after a failed request and rebuilds only on display changes", async () => {
     const firstWrite = deferred();
     const persistLocale = vi
-      .fn<(locale: "en" | "zh-CN") => Promise<void>>()
+      .fn<(locale: NativeMenuLocale) => Promise<void>>()
       .mockImplementationOnce(() => firstWrite.promise)
       .mockResolvedValue(undefined);
     const onDisplayLocaleChange = vi.fn();

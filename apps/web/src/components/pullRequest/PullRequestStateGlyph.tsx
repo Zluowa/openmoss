@@ -24,6 +24,8 @@ import {
   resolveIssueStatePresentation,
   resolvePrStatePresentation,
 } from "./pullRequestStatePresentation";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SIZE_CLASS_NAME = {
   sm: "size-4",
@@ -38,11 +40,11 @@ export function pullRequestStateLabel(
   isDraft: boolean,
   mergeability: GitPullRequestMergeability | undefined,
 ): string {
-  if (isDraft && state === "open") return "Draft";
-  if (state === "open" && mergeability === "conflicting") return "Has conflicts";
-  if (state === "open") return "Open";
-  if (state === "merged") return "Merged";
-  return "Closed";
+  if (isDraft && state === "open") return m(msg("Draft"));
+  if (state === "open" && mergeability === "conflicting") return m(msg("Has conflicts"));
+  if (state === "open") return m(msg("Open"));
+  if (state === "merged") return m(msg("Merged"));
+  return m(msg("Closed"));
 }
 
 /** The words a state glyph and pill show, in the reader's language. */

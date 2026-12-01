@@ -4,57 +4,57 @@
 // Layer: Web profile feature (pure catalog, no I/O)
 
 import { MOSS_PROFILE_PRESET_AVATAR_ID_PATTERN, type MossProfileAvatar } from "@moss/contracts";
+import { msg } from "gt-react";
 import type { MossLocaleCode } from "~/appSettings";
+import { m } from "~/i18n/catalog";
 
 export type ProfileAvatarPresetCategory = "moss" | "people" | "friends";
 
 export interface ProfileAvatarPreset {
   readonly id: string;
   readonly category: ProfileAvatarPresetCategory;
-  readonly labelZh: string;
-  readonly labelEn: string;
+  /** A `msg()` string; read it through `getProfileAvatarPresetLabel`. */
+  readonly label: string;
   readonly src: string;
 }
 
 function definePreset(
   id: string,
   category: ProfileAvatarPresetCategory,
-  labelZh: string,
-  labelEn: string,
+  label: string,
 ): ProfileAvatarPreset {
   return {
     id,
     category,
-    labelZh,
-    labelEn,
+    label,
     src: `/avatars/${id}.svg`,
   };
 }
 
 export const PROFILE_AVATAR_PRESETS: readonly ProfileAvatarPreset[] = [
   // Moss brand & nature
-  definePreset("moss-pinwheel", "moss", "纸风车", "Moss pinwheel"),
-  definePreset("leaf-sprout", "moss", "小嫩芽", "Moss sprout"),
-  definePreset("moss-cloud", "moss", "轻云朵", "Paper cloud"),
-  definePreset("moss-mug", "moss", "热茶杯", "Warm mug"),
-  definePreset("moss-star", "moss", "小星光", "Paper star"),
+  definePreset("moss-pinwheel", "moss", msg("Moss pinwheel")),
+  definePreset("leaf-sprout", "moss", msg("Moss sprout")),
+  definePreset("moss-cloud", "moss", msg("Paper cloud")),
+  definePreset("moss-mug", "moss", msg("Warm mug")),
+  definePreset("moss-star", "moss", msg("Paper star")),
   // Minimal Notion-style faces
-  definePreset("smiling-glasses", "people", "眼镜同学", "Round glasses"),
-  definePreset("bob-smile", "people", "微笑短发", "Bob smile"),
-  definePreset("beanie-coder", "people", "毛线帽", "Cozy beanie"),
-  definePreset("curly-happy", "people", "卷毛开心", "Curly happy"),
-  definePreset("headphones-chill", "people", "耳机听歌", "Headphones"),
-  definePreset("beret-artist", "people", "贝雷帽", "Coral beret"),
-  definePreset("buns-wink", "people", "双丸子头", "Twin buns"),
-  definePreset("cap-explorer", "people", "棒球帽", "Explorer cap"),
+  definePreset("smiling-glasses", "people", msg("Round glasses")),
+  definePreset("bob-smile", "people", msg("Bob smile")),
+  definePreset("beanie-coder", "people", msg("Cozy beanie")),
+  definePreset("curly-happy", "people", msg("Curly happy")),
+  definePreset("headphones-chill", "people", msg("Headphones")),
+  definePreset("beret-artist", "people", msg("Coral beret")),
+  definePreset("buns-wink", "people", msg("Twin buns")),
+  definePreset("cap-explorer", "people", msg("Explorer cap")),
   // Cute minimal animal companions
-  definePreset("moss-cat", "friends", "软萌小猫", "Moss kitty"),
-  definePreset("moss-shiba", "friends", "柴犬团子", "Shiba pup"),
-  definePreset("moss-bunny", "friends", "长耳小兔", "Little bunny"),
-  definePreset("moss-bear", "friends", "暖心小熊", "Scarf bear"),
-  definePreset("moss-frog", "friends", "苔藓小蛙", "Moss frog"),
-  definePreset("moss-fox", "friends", "珊瑚小狐", "Coral fox"),
-  definePreset("moss-owl", "friends", "夜猫头鹰", "Studio owl"),
+  definePreset("moss-cat", "friends", msg("Moss kitty")),
+  definePreset("moss-shiba", "friends", msg("Shiba pup")),
+  definePreset("moss-bunny", "friends", msg("Little bunny")),
+  definePreset("moss-bear", "friends", msg("Scarf bear")),
+  definePreset("moss-frog", "friends", msg("Moss frog")),
+  definePreset("moss-fox", "friends", msg("Coral fox")),
+  definePreset("moss-owl", "friends", msg("Studio owl")),
 ] as const;
 
 export const DEFAULT_PROFILE_AVATAR_PRESET_ID = "moss-pinwheel";
@@ -94,5 +94,5 @@ export function getProfileAvatarPresetLabel(
   preset: ProfileAvatarPreset,
   locale: MossLocaleCode,
 ): string {
-  return locale === "zh-CN" ? preset.labelZh : preset.labelEn;
+  return m(preset.label, { $locale: locale });
 }

@@ -23,6 +23,8 @@ import { ComposerPickerMenuPopup } from "../chat/ComposerPickerMenuPopup";
 import { Badge } from "../ui/badge";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { spaceKindMeta } from "./spaceKinds";
+import { msg, T, Var } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** What the user picked; the destination decides what each one opens. */
 export type SpaceCreateAction =
@@ -48,18 +50,18 @@ interface SpaceCreateMenuEntry {
 
 const GROUPS: ReadonlyArray<ReadonlyArray<SpaceCreateMenuEntry>> = [
   [
-    { id: "page", label: "文档", icon: PageTextIcon },
-    { id: "slides", label: "幻灯片", icon: SlidesIcon },
-    { id: "sheet", label: "电子表格", icon: TableIcon, badge: "Beta" },
-    { id: "board", label: "画布", icon: spaceKindMeta("board").icon, badge: "Beta" },
-    { id: "design", label: "设计", icon: PaletteIcon },
-    { id: "dashboard", label: "数据看板", icon: DataDashboardIcon },
-    { id: "app", label: "应用页", icon: WindowAppIcon },
-    { id: "image", label: "图像", icon: ImagesIcon },
+    { id: "page", label: m(msg("Document")), icon: PageTextIcon },
+    { id: "slides", label: m(msg("Slides")), icon: SlidesIcon },
+    { id: "sheet", label: m(msg("Sheet")), icon: TableIcon, badge: "Beta" },
+    { id: "board", label: m(msg("Canvas")), icon: spaceKindMeta("board").icon, badge: "Beta" },
+    { id: "design", label: m(msg("Design")), icon: PaletteIcon },
+    { id: "dashboard", label: m(msg("Dashboard")), icon: DataDashboardIcon },
+    { id: "app", label: m(msg("App page")), icon: WindowAppIcon },
+    { id: "image", label: m(msg("Images")), icon: ImagesIcon },
   ],
   [
-    { id: "template", label: "从模板开始", icon: TemplateIcon },
-    { id: "upload", label: "上传文件", icon: CloudUploadIcon },
+    { id: "template", label: m(msg("Start from template")), icon: TemplateIcon },
+    { id: "upload", label: m(msg("Upload file")), icon: CloudUploadIcon },
   ],
 ];
 
@@ -81,7 +83,11 @@ export function SpaceCreateMenu(props: {
             {index > 0 ? <MenuSeparator /> : null}
             <MenuGroup>
               {index === 0 && props.place ? (
-                <MenuGroupLabel className="truncate">新建到「{props.place}」</MenuGroupLabel>
+                <MenuGroupLabel className="truncate">
+                  <T>
+                    New in “<Var>{props.place}</Var>”
+                  </T>
+                </MenuGroupLabel>
               ) : null}
               {group.map((entry) => {
                 const Icon = entry.icon;
@@ -110,7 +116,9 @@ export function SpaceCreateMenu(props: {
             <MenuGroup>
               <MenuItem data-space-load-welcome onClick={props.onLoadWelcome}>
                 <SparklesIcon aria-hidden className="size-4 shrink-0" />
-                <span className="truncate">加载示例资料「苔」</span>
+                <span className="truncate">
+                  <T>Load sample Space “Moss”</T>
+                </span>
               </MenuItem>
             </MenuGroup>
           </div>

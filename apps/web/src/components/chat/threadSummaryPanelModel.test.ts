@@ -99,7 +99,7 @@ describe("collectThreadSummarySources", () => {
       "codex-clipboard.png",
       "the same repo",
       "github",
-      "网页搜索",
+      "Web search",
     ]);
     expect(sources[2]).toMatchObject({ kind: "image", previewUrl: "/attachments/shot" });
     expect(sources[3]).toMatchObject({

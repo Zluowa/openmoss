@@ -33,6 +33,7 @@ import { buildDelegationPrompt } from "./tasks.logic";
 import { useTaskDelegateChat } from "./useTaskDelegateChat";
 import { useTaskDelegateTarget } from "./useTaskDelegateTarget";
 import { useTaskDelegation } from "./useTaskDelegation";
+import { useGT, T } from "gt-react";
 
 export function TaskHandOff({
   todo,
@@ -48,6 +49,8 @@ export function TaskHandOff({
   /** Set to this hand-off's Start while it is mounted. */
   startRef: RefObject<(() => void) | null>;
 }) {
+  const gt = useGT();
+
   const { settings } = useAppSettings();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const providerStatuses = useProviderStatusesForLocalConfig();
@@ -102,8 +105,10 @@ export function TaskHandOff({
   });
 
   return (
-    <section aria-label="Hand it to an agent" className="flex flex-col gap-1.5">
-      <TaskCardLabel>Hand it to an agent</TaskCardLabel>
+    <section aria-label={gt("Hand it to an agent")} className="flex flex-col gap-1.5">
+      <TaskCardLabel>
+        <T>Hand it to an agent</T>
+      </TaskCardLabel>
       {existingChat ? null : (
         <div className="-ml-1.5 flex min-w-0 flex-wrap items-center gap-0.5">
           <ScratchModelPickers
@@ -127,7 +132,7 @@ export function TaskHandOff({
           aria-expanded={showsMore}
           onClick={() => setShowsMore((current) => !current)}
         >
-          {showsMore ? "Fewer options" : "More options"}
+          {showsMore ? gt("Fewer options") : gt("More options")}
         </TaskTextAction>
         <TaskActionButton
           disabled={!canStart}
@@ -135,7 +140,7 @@ export function TaskHandOff({
           className={cn("gap-2", isStarting && "cursor-progress")}
         >
           {isStarting ? <Spinner className="size-4" /> : null}
-          Start
+          <T>Start</T>
         </TaskActionButton>
       </div>
     </section>

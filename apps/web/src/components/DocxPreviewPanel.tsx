@@ -26,6 +26,7 @@ import {
 } from "./preview/docxModel";
 
 import "./docx-preview.css";
+import { useGT, T, Var } from "gt-react";
 
 export type { DocxPreviewAnnotation } from "./preview/docxModel";
 
@@ -51,6 +52,8 @@ export function DocxPreviewPanel(props: DocxPreviewPanelProps) {
 }
 
 function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
+  const gt = useGT();
+
   const rootRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const cleanRef = useRef<HTMLDivElement>(null);
@@ -298,9 +301,9 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
               <Button
                 variant={showRedlines ? "secondary" : "ghost"}
                 size="icon-sm"
-                aria-label="Show redlines"
+                aria-label={gt("Show redlines")}
                 aria-pressed={showRedlines}
-                title={showRedlines ? "Hide redlines" : "Show redlines"}
+                title={showRedlines ? gt("Hide redlines") : gt("Show redlines")}
                 onClick={() => {
                   const current = activeRef.current;
                   const next = showRedlines ? cleanRef.current : redlinesRef.current;
@@ -325,7 +328,7 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
                     className="gap-0.5 text-ui-lg font-normal text-muted-foreground"
                   />
                 }
-                aria-label={`Zoom ${zoom}%`}
+                aria-label={gt("Zoom {zoom}%", { zoom })}
                 data-testid="docx-preview-zoom-trigger"
               >
                 <span className="tabular-nums">{zoom}%</span>
@@ -357,7 +360,7 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
                   className="justify-between rounded-control px-2 py-[5px]"
                   onClick={selectFit}
                 >
-                  Fit
+                  <T>Fit</T>
                   <CheckIcon
                     className={cn("size-4", !fitWidth && "invisible")}
                     aria-hidden="true"
@@ -368,8 +371,8 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
             <a
               href={downloadUrl}
               download={fileName}
-              aria-label={`Download ${fileName}`}
-              title={`Download ${fileName}`}
+              aria-label={gt("Download {fileName}", { fileName })}
+              title={gt("Download {fileName}", { fileName })}
               className="inline-flex size-8 items-center justify-center rounded-control text-muted-foreground hover:bg-foreground/5"
             >
               <DownloadIcon className="size-4" aria-hidden="true" />
@@ -424,7 +427,10 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
       </div>
       {state === "loading" ? (
         <div className="absolute inset-0 flex items-center justify-center" role="status">
-          <Spinner className="size-5 text-muted-foreground" aria-label="Loading DOCX preview" />
+          <Spinner
+            className="size-5 text-muted-foreground"
+            aria-label={gt("Loading DOCX preview")}
+          />
         </div>
       ) : null}
       {state === "error" ? (
@@ -433,14 +439,18 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
           role="status"
         >
           <TriangleAlertIcon className="size-5" aria-hidden="true" />
-          <p>Unable to render {fileName}.</p>
+          <p>
+            <T>
+              Unable to render <Var>{fileName}</Var>.
+            </T>
+          </p>
           <a
             className="inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-ui-sm hover:bg-foreground/5"
             href={downloadUrl}
             download={fileName}
           >
             <DownloadIcon className="size-4" aria-hidden="true" />
-            Download file
+            <T>Download file</T>
           </a>
         </div>
       ) : null}
@@ -478,12 +488,14 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
                   setAnnotationError("");
                 }}
               >
-                Ask for change
+                <T>Ask for change</T>
               </Button>
             ) : (
               <form
                 className="w-72 max-w-[calc(100vw-2rem)] rounded-card border bg-background p-3 shadow-lg"
-                aria-label={`Comment on page ${selection.pageNumber}`}
+                aria-label={gt("Comment on page {pageNumber}", {
+                  pageNumber: selection.pageNumber,
+                })}
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (!annotationBody.trim() || submitting) return;
@@ -510,17 +522,17 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
                       setAnnotationBody("");
                       window.getSelection()?.removeAllRanges();
                     })
-                    .catch(() => setAnnotationError("Could not add this comment. Try again."))
+                    .catch(() => setAnnotationError(gt("Could not add this comment. Try again.")))
                     .finally(() => setSubmitting(false));
                 }}
               >
                 <div className="mb-2 text-ui-sm text-muted-foreground">
-                  Page {selection.pageNumber}
+                  <T>Page</T> {selection.pageNumber}
                 </div>
                 <textarea
                   autoFocus
-                  aria-label="Requested change"
-                  placeholder="Ask for a change…"
+                  aria-label={gt("Requested change")}
+                  placeholder={gt("Ask for a change…")}
                   className="min-h-20 w-full resize-y rounded-card border bg-transparent p-2 text-ui-lg"
                   value={annotationBody}
                   onChange={(event) => setAnnotationBody(event.target.value)}
@@ -547,10 +559,10 @@ function DocxDocument(props: DocxPreviewPanelProps & { src: string }) {
                       setSelection(null);
                     }}
                   >
-                    Cancel
+                    <T>Cancel</T>
                   </Button>
                   <Button type="submit" size="sm" disabled={!annotationBody.trim() || submitting}>
-                    Add to chat
+                    <T>Add to chat</T>
                   </Button>
                 </div>
               </form>

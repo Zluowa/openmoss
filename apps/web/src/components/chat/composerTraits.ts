@@ -19,6 +19,8 @@ import {
 
 import { buildProviderOptionPatch, type ProviderOptions } from "../../providerModelOptions";
 import { getRuntimeAwareModelCapabilities } from "./runtimeModelCapabilities";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const ULTRATHINK_PROMPT_PREFIX = "Ultrathink:\n";
 
@@ -203,7 +205,7 @@ export function resolveComposerTraitStatusLabel(
   >,
 ): string | null {
   if (selection.ultrathinkPromptControlled) {
-    return "Ultrathink";
+    return m(msg("Ultrathink"));
   }
   const effortLabel = selection.effort
     ? (selection.effortLevels.find((level) => level.value === selection.effort)?.label ??
@@ -213,7 +215,7 @@ export function resolveComposerTraitStatusLabel(
     return effortLabel;
   }
   return selection.thinkingEnabled !== null
-    ? `Thinking ${selection.thinkingEnabled ? "On" : "Off"}`
+    ? m(msg("Thinking {value}", { value: selection.thinkingEnabled ? "On" : "Off" }))
     : null;
 }
 

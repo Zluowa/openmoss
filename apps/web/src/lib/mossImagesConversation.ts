@@ -5,6 +5,9 @@ import {
   MOSS_IMAGEGEN_PLUGIN_NAME,
   mossMediaPluginsForModel,
 } from "@moss/shared/mossMediaPlugins";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
+import { MossImagesNotice } from "./mossImagesClient";
 
 export interface MossImagesConversationInput {
   readonly prompt: string;
@@ -29,7 +32,10 @@ const IMAGE_SKILLS: Readonly<Record<string, string>> = {
 
 export function mossImagesSkillName(modelId: string): string {
   const name = IMAGE_SKILLS[modelId];
-  if (!name) throw new Error("此图像模型的 Skill 尚未就绪，请选择其他模型。");
+  if (!name)
+    throw new MossImagesNotice(
+      m(msg("This image model''s Skill isn''t ready yet. Choose another model.")),
+    );
   return name;
 }
 
@@ -47,7 +53,13 @@ export async function resolveMossImagesConversationSkill(
     );
     if (selected) return selected;
   }
-  throw new Error("所选 CLI 的生图 Skill 尚未连接，请在插件中启用后发送。");
+  throw new MossImagesNotice(
+    m(
+      msg(
+        "The image Skill for the selected CLI isn''t connected. Turn it on in Plugins, then send.",
+      ),
+    ),
+  );
 }
 
 /** The normal composer owns uploads, promotion and the single turn dispatch. */

@@ -182,31 +182,31 @@ async function mount(overrides: Partial<Props> = {}, standalone = false) {
 describe("Canvas conversation preparation", () => {
   it("keeps loading feedback until this Canvas completes its ready handshake", async () => {
     const host = await mount();
-    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+    expect(screen.getByRole("status").textContent).toBe("Loading canvas…");
     await host.emit({
       type: "moss-canvas-ready",
       version: 1,
       threadId: "another-thread",
       documentEpoch: 1,
     });
-    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+    expect(screen.getByRole("status").textContent).toBe("Loading canvas…");
     await host.ready();
     expect(screen.queryByRole("status")).toBeNull();
   });
   it("ends the bootstrap spinner when the hosted Canvas reports authentication is required", async () => {
     const host = await mount();
-    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+    expect(screen.getByRole("status").textContent).toBe("Loading canvas…");
     await host.emit({
       type: "moss-canvas-bootstrap-error",
       version: 1,
       code: "authentication_required",
     });
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText("登录 Moss 账号")).toBeTruthy();
+    expect(screen.getByText("Sign in to Moss")).toBeTruthy();
   });
   it("ends the bootstrap spinner when a standalone board iframe finishes loading", async () => {
     const host = await mount({}, true);
-    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+    expect(screen.getByRole("status").textContent).toBe("Loading canvas…");
     fireEvent.load(host.iframe);
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -238,7 +238,7 @@ describe("Canvas conversation preparation", () => {
     await act(async () => {
       render(<MossCanvasWebSurface threadId="thread-b" onClose={vi.fn()} />);
     });
-    expect(screen.getByText("画布工作区暂不可用")).toBeTruthy();
+    expect(screen.getByText("Canvas workspace is unavailable")).toBeTruthy();
     expect(screen.queryByTitle("Moss Canvas")).toBeNull();
   });
 
@@ -247,7 +247,7 @@ describe("Canvas conversation preparation", () => {
     await act(async () => {
       render(<MossCanvasWebSurface threadId="thread-a" onClose={vi.fn()} />);
     });
-    expect(screen.getByText("画布工作区暂不可用")).toBeTruthy();
+    expect(screen.getByText("Canvas workspace is unavailable")).toBeTruthy();
     expect(screen.queryByTitle("Moss Canvas")).toBeNull();
   });
 
@@ -259,7 +259,9 @@ describe("Canvas conversation preparation", () => {
       );
     });
     expect(prepareThread).toHaveBeenCalledOnce();
-    expect(screen.getByRole("alert").textContent).toContain("请先选择此会话的工作文件夹");
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Choose a working folder for this chat first",
+    );
     expect(screen.queryByTitle("Moss Canvas")).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -296,7 +298,7 @@ describe("Canvas conversation preparation", () => {
       );
     });
     expect(prepareThread).toHaveBeenCalledOnce();
-    expect(screen.getByRole("alert").textContent).toContain("工作文件夹尚未就绪");
+    expect(screen.getByRole("alert").textContent).toContain("working folder isn't ready yet");
     expect(screen.queryByTitle("Moss Canvas")).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -316,7 +318,7 @@ describe("Canvas conversation preparation", () => {
     await tick();
     expect(screen.queryByTitle("Moss Canvas")).toBeNull();
     expect(screen.getByText("登录 Moss 账号后即可使用画布。")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "登录 Moss 账号" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to Moss" }));
     expect(mocks.navigate).toHaveBeenCalledWith({ to: "/account" });
   });
   it("opens an existing conversation without requiring preparation", async () => {
@@ -570,7 +572,7 @@ describe("complete Canvas host boundaries", () => {
     expect(host.requests()).toHaveLength(0);
     expect(mocks.import).not.toHaveBeenCalled();
     expect(host.props.onImportStateChange).toHaveBeenLastCalledWith("failed");
-    expect(screen.getByRole("alert").textContent).toContain("文档已切换");
+    expect(screen.getByRole("alert").textContent).toContain("canvas document changed");
   });
 
   it("ignores foreign frames, origins, threads and mismatched request acknowledgements", async () => {
@@ -606,9 +608,9 @@ describe("complete Canvas host boundaries", () => {
     }));
     const host = await mount({ localImages: local(2) });
     await host.ready();
-    expect(screen.queryByText(/历史图片暂不可用/)).toBeNull();
+    expect(screen.queryByText(/available right now/)).toBeNull();
     await host.acknowledge(host.requests()[0]!);
-    expect(screen.getByText(/1 张历史图片暂不可用/)).not.toBeNull();
+    expect(screen.getByText(/1 earlier image isn't available right now/)).not.toBeNull();
     expect(host.props.onImportStateChange).toHaveBeenLastCalledWith("ready");
   });
 
@@ -633,7 +635,7 @@ describe("complete Canvas host boundaries", () => {
       await vi.advanceTimersByTimeAsync(20_001);
     });
     expect(host.props.onImportStateChange).toHaveBeenLastCalledWith("failed");
-    expect(screen.getByRole("alert").textContent).toContain("尚未确认");
+    expect(screen.getByRole("alert").textContent).toContain("hasn't confirmed");
     await host.acknowledge(first);
     await act(async () => {
       host.view.rerender(<MossCanvasWebSurface {...host.props} localImages={local(34)} />);
@@ -665,7 +667,7 @@ describe("complete Canvas host boundaries", () => {
     });
     expect(host.requests()).toHaveLength(1);
     expect(host.props.onImportStateChange).toHaveBeenLastCalledWith("failed");
-    expect(screen.getByRole("alert").textContent).toContain("文档已切换");
+    expect(screen.getByRole("alert").textContent).toContain("canvas document changed");
   });
 
   it("treats a changed document in the import acknowledgement as a terminal lease change", async () => {
@@ -680,7 +682,7 @@ describe("complete Canvas host boundaries", () => {
     });
     expect(host.requests()).toHaveLength(1);
     expect(host.props.onImportStateChange).toHaveBeenLastCalledWith("failed");
-    expect(screen.getByRole("alert").textContent).toContain("文档已切换");
+    expect(screen.getByRole("alert").textContent).toContain("canvas document changed");
   });
 
   it("awaits imports before saving and prevents close when the flush fails", async () => {
@@ -699,9 +701,9 @@ describe("complete Canvas host boundaries", () => {
     await host.emit({ type: "moss-canvas-flushed", requestId: flush.requestId, ok: false });
     expect(await saved).toBe(false);
     expect(host.props.onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("未保存完成");
+    expect(screen.getByRole("alert").textContent).toContain("hasn't finished saving");
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "关闭画布" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close canvas" }));
     });
     const retry = host.requests("moss-canvas-flush")[1]!;
     await host.emit({ type: "moss-canvas-flushed", requestId: retry.requestId, ok: true });
@@ -763,7 +765,7 @@ describe("complete Canvas host boundaries", () => {
     });
     expect(host.props.onClose).not.toHaveBeenCalled();
     expect(mocks.selectRoute).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("画布和草稿已保留");
+    expect(screen.getByRole("alert").textContent).toContain("Your canvas and draft are kept");
   });
 
   it("discards a pending file import after switching account without messaging the old frame", async () => {
@@ -879,7 +881,7 @@ describe("Canvas compose context", () => {
     await host.emit(selection(8));
     await host.emit(host.response);
     expect(await host.work).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("尚未确认");
+    expect(screen.getByRole("alert").textContent).toContain("hasn't confirmed");
     expect(host.props.onClose).not.toHaveBeenCalled();
   });
 
@@ -902,7 +904,7 @@ describe("Canvas compose context", () => {
       items: undefined,
     });
     expect(await host.work).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("缩小选择");
+    expect(screen.getByRole("alert").textContent).toContain("Narrow the selection");
   });
 
   it("discards a pending context request when its account frame is replaced", async () => {
@@ -923,7 +925,7 @@ describe("Canvas compose context", () => {
       items: [{ ...host.response.items[0]!, assetId: `moss-canvas-asset:${"c".repeat(64)}.png` }],
     });
     expect(await host.work).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("尚未确认");
+    expect(screen.getByRole("alert").textContent).toContain("hasn't confirmed");
   });
 
   it("does not request context after a save failure", async () => {
@@ -1141,7 +1143,7 @@ describe("Canvas compose context", () => {
         }),
       );
     });
-    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+    expect(screen.getByRole("status").textContent).toBe("Loading canvas…");
   });
 
   it("does not remount the Canvas iframe when sibling account queries hydrate for the first time", async () => {
@@ -1152,7 +1154,7 @@ describe("Canvas compose context", () => {
     expect(screen.queryByRole("status")).toBeNull();
 
     // Cloud and enterprise lanes finishing their initial query hydration (null -> value)
-    // must not tear down the loaded Canvas iframe or bring back 正在加载画布….
+    // must not tear down the loaded Canvas iframe or bring back the loading status.
     mocks.key = "settled:hydrated";
     mocks.identityKey = JSON.stringify([true, "phone-user", "cn", false, null, "cn", null, false]);
     await act(async () => {
@@ -1228,7 +1230,7 @@ describe("Canvas compose context", () => {
         }),
       );
     });
-    expect(screen.queryByText("画布启动失败")).toBeNull();
+    expect(screen.queryByText("Canvas failed to start")).toBeNull();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(450);
     });
@@ -1257,7 +1259,7 @@ describe("Canvas compose context", () => {
       host.view.rerender(<MossCanvasWebSurface {...host.props} />);
     });
     expect(screen.getByTitle("Moss Canvas")).not.toBe(host.iframe);
-    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+    expect(screen.getByRole("status").textContent).toBe("Loading canvas…");
   });
 
   it("remounts Canvas on unhydrated Enterprise Key activation and recovery from account_recovery_required", async () => {
@@ -1314,14 +1316,14 @@ describe("Canvas compose context", () => {
         }),
       );
     });
-    expect(screen.getByText("Moss 登录状态未恢复")).toBeTruthy();
+    expect(screen.getByText("Moss sign-in wasn't restored")).toBeTruthy();
 
     mocks.identityKey = JSON.stringify([null, null, null, true, "google-sx", "global", null, null]);
     mocks.hasAuthenticatedAccount = true;
     await act(async () => {
       host.view.rerender(<MossCanvasWebSurface {...host.props} />);
     });
-    expect(screen.queryByText("Moss 登录状态未恢复")).toBeNull();
+    expect(screen.queryByText("Moss sign-in wasn't restored")).toBeNull();
     expect(screen.getByTitle("Moss Canvas")).toBeTruthy();
   });
 
@@ -1370,7 +1372,7 @@ describe("Canvas compose context", () => {
     const remounted = screen.getByTitle("Moss Canvas") as HTMLIFrameElement;
     expect(remounted).not.toBe(host.iframe);
     // Loading overlay must be visible until the new iframe becomes ready.
-    expect(screen.getByRole("status").textContent).toBe("正在加载画布…");
+    expect(screen.getByRole("status").textContent).toBe("Loading canvas…");
 
     const post2 = vi.fn();
     const frameWindow2 = { postMessage: post2 } as unknown as Window;

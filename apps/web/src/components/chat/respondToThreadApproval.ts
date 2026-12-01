@@ -29,6 +29,8 @@ import {
   clearThreadDetailResumeCursor,
 } from "../../threadDetailResumeCursors";
 import { resolveRuntimeModeAfterApprovalDecision } from "../ChatView.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * Sends the decision. Resolves when it was recorded — including when another surface
@@ -83,7 +85,7 @@ export async function respondToThreadApproval(input: {
         await api.orchestration.subscribeThread(buildThreadSubscribeInput(threadId)).catch(() => {
           setThreadError(
             threadId,
-            "Approval was already recorded, but the conversation could not be refreshed.",
+            m(msg("Approval was already recorded, but the conversation could not be refreshed.")),
           );
         });
         return;

@@ -20,6 +20,7 @@ import { SettingsRow, SettingsSection } from "../SettingsPanelPrimitives";
 import { CliAgentAction } from "./CliAgentAction";
 import { CLI_AGENT_TONE_DOT_CLASS, type CliAgentState } from "./cliAgentState";
 import { cliBrandIconId } from "./providerWorkbenchTypes";
+import { useGT } from "gt-react";
 
 export interface ProvidersHomeCliRow {
   readonly provider: ProviderKind;
@@ -64,8 +65,9 @@ export function ProvidersHome(props: {
   readonly onOpenPreferences: () => void;
   readonly onOpenGuide: (provider: ProviderKind) => void;
 }) {
-  const { locale, t } = useTranslation();
-  const isZh = locale === "zh-CN";
+  const gt = useGT();
+
+  const { t } = useTranslation();
   const accountState = useMossAccountGatewayState();
   const enabledUnified = props.unifiedProviders.filter((item) => item.enabled);
   const selectedUnified = enabledUnified.find((item) => item.id === props.source);
@@ -75,7 +77,7 @@ export function ProvidersHome(props: {
       ? "personal"
       : "moss";
 
-  const localLabel = isZh ? "各自的本机账号" : "Each agent's own account";
+  const localLabel = gt("Each agent's own account");
 
   const mossAccountAction =
     source !== "moss" ? null : accountState === "signed-out" ? (
@@ -102,9 +104,9 @@ export function ProvidersHome(props: {
 
   return (
     <>
-      <SettingsSection title={isZh ? "模型" : "Models"}>
+      <SettingsSection title={gt("Models")}>
         <SettingsRow
-          title={isZh ? "智能体使用的模型" : "Models agents use"}
+          title={gt("Models agents use")}
           control={
             <>
               {mossAccountAction}
@@ -113,7 +115,7 @@ export function ProvidersHome(props: {
                 onValueChange={(value) => {
                   if (value) props.onSourceChange(value);
                 }}
-                ariaLabel={isZh ? "智能体使用的模型" : "Models agents use"}
+                ariaLabel={gt("Models agents use")}
                 triggerClassName="w-full sm:w-48"
                 valueContent={
                   selectedUnified
@@ -151,9 +153,7 @@ export function ProvidersHome(props: {
                     {t("settings.providers.activity.disabled")}
                   </span>
                 ) : !item.apiKeyConfigured ? (
-                  <span className="text-ui-sm text-muted-foreground">
-                    {isZh ? "未填密钥" : "No key"}
-                  </span>
+                  <span className="text-ui-sm text-muted-foreground">{gt("No key")}</span>
                 ) : null}
                 {ROW_CHEVRON}
               </>
@@ -162,7 +162,7 @@ export function ProvidersHome(props: {
         ))}
       </SettingsSection>
 
-      <SettingsSection title={isZh ? "智能体" : "Agents"}>
+      <SettingsSection title={gt("Agents")}>
         {props.cliRows.map((row) => (
           // A list row: the name gives way in a narrow window, the state and its one action
           // stay on the row's right.
@@ -200,9 +200,9 @@ export function ProvidersHome(props: {
         ))}
       </SettingsSection>
 
-      <SettingsSection title={isZh ? "通用" : "General"}>
+      <SettingsSection title={gt("General")}>
         <SettingsRow
-          title={isZh ? "偏好与默认设置" : "Preferences & defaults"}
+          title={gt("Preferences & defaults")}
           onClick={props.onOpenPreferences}
           control={ROW_CHEVRON}
         />

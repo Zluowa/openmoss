@@ -15,6 +15,8 @@ import {
   type SpaceCanvasHostInsets,
   type SpaceCanvasSelectionContext,
 } from "./spaceCanvasDockContract";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface SpaceDockPipSize {
   readonly width: number;
@@ -69,35 +71,35 @@ export const SPACE_DOCK_RECENT_THREADS_LRU_LIMIT = 500;
 const RECENT_THREADS_STORAGE_KEY = "moss.spaceCanvasDock.recentThreads.v1";
 
 const ARTIFACT_KIND_LABELS: Record<SpaceArtifactKind, string> = {
-  page: "文档",
-  slides: "幻灯片",
-  sheet: "电子表格",
-  design: "设计",
-  dashboard: "数据看板",
-  board: "画布",
-  app: "应用页",
+  page: msg("Document"),
+  slides: msg("Slides"),
+  sheet: msg("Sheet"),
+  design: msg("Design"),
+  dashboard: msg("Dashboard"),
+  board: msg("Canvas"),
+  app: msg("App page"),
 };
 
 export function spaceArtifactKindLabel(kind: SpaceArtifactKind): string {
-  return ARTIFACT_KIND_LABELS[kind];
+  return m(ARTIFACT_KIND_LABELS[kind]);
 }
 
 export function formatSpaceDockElapsedLabel(busy: boolean, elapsedSeconds: number): string {
   if (busy) {
-    return `已处理 ${Math.max(0, Math.floor(elapsedSeconds))}秒`;
+    return m(msg("Processed for {value}s", { value: Math.max(0, Math.floor(elapsedSeconds)) }));
   }
   if (elapsedSeconds > 0) {
-    return "已完成";
+    return m(msg("Done"));
   }
-  return "问 Moss";
+  return m(msg("Ask Moss"));
 }
 
 export function formatSpaceDockTimerBadge(busy: boolean, elapsedSeconds: number): string | null {
   if (busy) {
-    return `${Math.max(0, Math.floor(elapsedSeconds))}秒`;
+    return m(msg("{value}s", { value: Math.max(0, Math.floor(elapsedSeconds)) }));
   }
   if (elapsedSeconds > 0) {
-    return "已完成";
+    return m(msg("Done"));
   }
   return null;
 }
@@ -110,19 +112,37 @@ export function formatSpaceDockSelectionSummary(
   if (selection.sheetName && selection.range) {
     parts.push(`${selection.sheetName} · ${selection.range}`);
   } else if (selection.range) {
-    parts.push(`区域 ${selection.range}`);
+    parts.push(m(msg("Range {range}", { range: selection.range })));
   }
   if (selection.slideIds && selection.slideIds.length > 0) {
-    parts.push(`已选 ${selection.slideIds.length} 页幻灯片`);
+    parts.push(
+      m(
+        msg("{count, plural, one {# slide selected} other {# slides selected}}", {
+          count: selection.slideIds.length,
+        }),
+      ),
+    );
   }
   if (selection.elementIds && selection.elementIds.length > 0) {
-    parts.push(`已选 ${selection.elementIds.length} 个元素`);
+    parts.push(
+      m(
+        msg("{count, plural, one {# element selected} other {# elements selected}}", {
+          count: selection.elementIds.length,
+        }),
+      ),
+    );
   }
   if (selection.boardIds && selection.boardIds.length > 0) {
-    parts.push(`已选 ${selection.boardIds.length} 个画板对象`);
+    parts.push(
+      m(
+        msg("{count, plural, one {# board object selected} other {# board objects selected}}", {
+          count: selection.boardIds.length,
+        }),
+      ),
+    );
   }
   if (selection.anchorBlockId) {
-    parts.push("已定位段落");
+    parts.push(m(msg("Paragraph located")));
   }
   if (selection.summary?.trim()) {
     parts.push(selection.summary.trim());

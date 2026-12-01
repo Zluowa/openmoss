@@ -13,6 +13,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 import { cn } from "~/lib/utils";
 import { SETTINGS_CONTROL_RADIUS_CLASS_NAME } from "~/settingsPanelStyles";
 import { Button } from "../ui/button";
+import { useGT, T } from "gt-react";
 
 export function ThemeCssEditor({
   value,
@@ -23,6 +24,8 @@ export function ThemeCssEditor({
   ariaLabel: string;
   onChange: (value: string) => void;
 }) {
+  const gt = useGT();
+
   const hintId = useId();
   const [tabIndents, setTabIndents] = useState(true);
 
@@ -101,6 +104,7 @@ export function ThemeCssEditor({
           maxLength={THEME_CSS_MAX_LENGTH}
           data-theme-css-editor=""
           className="block h-52 w-full resize-y bg-transparent p-3 font-chat-code text-chat-code leading-5 outline-none"
+          // oxlint-disable-next-line moss/no-untranslated-copy -- sample CSS
           placeholder={"[data-chat-header] {\n  border-bottom: 1px solid var(--color-border);\n}"}
           value={value}
           onFocus={() => setTabIndents(true)}
@@ -111,12 +115,12 @@ export function ThemeCssEditor({
       {/* Read by screen readers only: the keys are the same as any code box. */}
       <p id={hintId} className="sr-only">
         {tabIndents
-          ? "Tab indents. Shift+Tab unindents. Press Escape, then Tab to leave."
-          : "Tab moves to the next control."}
+          ? gt("Tab indents. Shift+Tab unindents. Press Escape, then Tab to leave.")
+          : gt("Tab moves to the next control.")}
       </p>
       <div className="flex justify-end">
         <Button size="xs" variant="outline" disabled={!value} onClick={() => onChange("")}>
-          Clear
+          <T>Clear</T>
         </Button>
       </div>
     </div>

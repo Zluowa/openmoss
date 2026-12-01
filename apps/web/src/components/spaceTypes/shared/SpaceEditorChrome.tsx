@@ -29,6 +29,7 @@ import {
 } from "../../chat/ComposerPickerMenuPopup";
 import { PAGE_CHROME_PILL_CLASS_NAME } from "../../pages/chrome/pageChromeStyles";
 import { SpaceInlineRename } from "../../space/SpaceInlineRename";
+import { useGT, T } from "gt-react";
 
 /** Toolbar button: icon only, label as its tooltip (and the shortcut, when it has one). */
 export function SpaceToolbarButton(props: {
@@ -228,6 +229,8 @@ export function SpaceTitleMenu(props: {
   readonly moreMenu?: ReactNode | undefined;
   readonly onTrash?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   const startRename = useContext(SpaceTopBarRenameContext);
   const hasExport = Boolean(props.exportItems && props.exportItems.length > 0);
   const hasDelete = Boolean(props.onTrash && !props.readOnly);
@@ -238,8 +241,8 @@ export function SpaceTitleMenu(props: {
           <IconButton
             size="icon-xs"
             variant="chrome"
-            label={props.menuLabel ?? "更多"}
-            tooltip={props.menuLabel ?? "更多"}
+            label={props.menuLabel ?? gt("More")}
+            tooltip={props.menuLabel ?? gt("More")}
             tooltipSide="bottom"
             className={cn(DOCK_HEADER_ICON_BUTTON_CLASS, "text-muted-foreground")}
             data-space-item-menu
@@ -251,12 +254,12 @@ export function SpaceTitleMenu(props: {
       <ComposerPickerMenuPopup align="end" className="w-52 min-w-52">
         {startRename ? (
           <MenuItem disabled={props.readOnly} onClick={startRename}>
-            重命名
+            <T>Rename</T>
           </MenuItem>
         ) : null}
         {props.onDuplicate ? (
           <MenuItem disabled={props.readOnly} onClick={props.onDuplicate}>
-            复制
+            <T>Copy</T>
           </MenuItem>
         ) : null}
         {props.importAction && !props.readOnly ? (
@@ -264,7 +267,9 @@ export function SpaceTitleMenu(props: {
         ) : null}
         {hasExport ? (
           <MenuSub>
-            <MenuSubTrigger>导出</MenuSubTrigger>
+            <MenuSubTrigger>
+              <T>Export</T>
+            </MenuSubTrigger>
             <ComposerPickerMenuSubPopup className="w-48 min-w-48">
               {props.exportItems!.map((item) => (
                 <MenuItem key={item.id} onClick={item.onSelect}>
@@ -280,7 +285,7 @@ export function SpaceTitleMenu(props: {
         ) : null}
         {props.onSaveAsTemplate ? (
           <MenuItem disabled={props.readOnly} onClick={props.onSaveAsTemplate}>
-            存为模板
+            <T>Save as template</T>
           </MenuItem>
         ) : null}
         {props.moreMenu ?? null}
@@ -288,7 +293,7 @@ export function SpaceTitleMenu(props: {
           <>
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={props.onTrash}>
-              删除
+              <T>Delete</T>
             </MenuItem>
           </>
         ) : null}
@@ -335,6 +340,8 @@ export function SpaceUnifiedTopChrome(props: {
   readonly ariaLabel?: string | undefined;
   readonly testId?: string;
 }) {
+  const gt = useGT();
+
   const [renaming, setRenaming] = useState(false);
   const dock = props.dock ?? null;
   const dockOpen = Boolean(dock && dock.state !== "collapsed");
@@ -354,7 +361,7 @@ export function SpaceUnifiedTopChrome(props: {
   return (
     <header
       role="toolbar"
-      aria-label={props.ariaLabel ?? "工具栏"}
+      aria-label={props.ariaLabel ?? gt("Toolbar")}
       data-space-unified-chrome
       data-testid={props.testId}
       className="flex h-[44px] shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/95 px-3 select-none"
@@ -364,8 +371,8 @@ export function SpaceUnifiedTopChrome(props: {
           <IconButton
             size="icon-xs"
             variant="ghost"
-            label={props.backLabel ?? "返回资料空间"}
-            tooltip={props.backLabel ?? "返回资料空间"}
+            label={props.backLabel ?? gt("Back to Space")}
+            tooltip={props.backLabel ?? gt("Back to Space")}
             tooltipSide="bottom"
             onClick={props.onBack}
           >
@@ -381,7 +388,7 @@ export function SpaceUnifiedTopChrome(props: {
           {renaming ? (
             <SpaceInlineRename
               value={title.value}
-              label={title.label ?? "名称"}
+              label={title.label ?? gt("Name")}
               onCommit={title.onRename}
               onDone={() => setRenaming(false)}
               className="h-6 w-56 px-1.5 text-ui-sm"
@@ -390,7 +397,7 @@ export function SpaceUnifiedTopChrome(props: {
             <button
               type="button"
               className="min-w-0 truncate text-start"
-              aria-label={`重命名 ${shown}`}
+              aria-label={gt("Rename {shown}", { shown })}
               onClick={startRename}
             >
               {shown}
@@ -408,7 +415,7 @@ export function SpaceUnifiedTopChrome(props: {
         {props.history ? (
           <SpaceToolbarButton
             icon={HistoryIcon}
-            label="历史"
+            label={gt("History")}
             pressed={props.history.pressed ?? false}
             onClick={props.history.onClick}
             testId="space-history-button"
@@ -417,7 +424,7 @@ export function SpaceUnifiedTopChrome(props: {
         {props.comments ? (
           <SpaceToolbarButton
             icon={PageCommentIcon}
-            label="评论"
+            label={gt("Comments")}
             pressed={props.comments.open}
             disabled={props.comments.disabled ?? false}
             onClick={props.comments.onToggle}
@@ -432,7 +439,7 @@ export function SpaceUnifiedTopChrome(props: {
             className="h-7 shrink-0 rounded-full px-2.5 text-ui-sm font-medium"
             onClick={share}
           >
-            分享
+            <T>Share</T>
           </Button>
         ) : (
           (share ?? null)
@@ -442,13 +449,13 @@ export function SpaceUnifiedTopChrome(props: {
             size="xs"
             variant={dockOpen ? "secondary" : "outline"}
             aria-pressed={dockOpen}
-            aria-label="问 Moss"
+            aria-label={gt("Ask Moss")}
             data-space-dock-toggle
             onClick={handleToggleDock}
             className="h-7 gap-1.5 rounded-full px-2.5 text-ui-sm font-medium tabular-nums"
           >
             <SparklesIcon className="size-3.5 shrink-0" aria-hidden />
-            <span>{dock.busy && dock.statusLabel ? dock.statusLabel : "问 Moss"}</span>
+            <span>{dock.busy && dock.statusLabel ? dock.statusLabel : gt("Ask Moss")}</span>
             {dock.busy ? (
               <span
                 className="size-1.5 shrink-0 rounded-full animate-pulse bg-primary"

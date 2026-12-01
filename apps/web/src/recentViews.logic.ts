@@ -7,6 +7,8 @@ import type { ProjectId, ProviderKind, ThreadId } from "@moss/contracts";
 import { inferLegacyProviderKindFromModelSelection } from "@moss/shared/providerInstances";
 import type { ResolvedTerminalVisualIdentity, TerminalIconKey } from "@moss/shared/terminalThreads";
 import type { Project, SidebarThreadSummary } from "./types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const MAX_RECENT_VIEWS = 5;
 
@@ -273,19 +275,19 @@ export function buildRecentViewDisplayEntries(input: {
         return {
           ...base,
           icon: { kind: "settings" },
-          title: input.settingsTitle ?? "Settings",
+          title: input.settingsTitle ?? m(msg("Settings")),
           subtitle: view.section
             ? (input.settingsSectionLabels?.[view.section] ??
               SETTINGS_LABELS[view.section] ??
               view.section)
-            : (input.settingsDefaultSubtitle ?? "App settings"),
+            : (input.settingsDefaultSubtitle ?? m(msg("App settings"))),
         };
       case "plugins":
         return {
           ...base,
           icon: { kind: "plugins" },
-          title: "Plugins",
-          subtitle: "Extensions and integrations",
+          title: m(msg("Plugins")),
+          subtitle: m(msg("Extensions and integrations")),
         };
     }
   });

@@ -10,10 +10,13 @@ import { usePagePresence, type PagePresencePeer } from "~/lib/pageRealtime/pageP
 import { cn } from "~/lib/utils";
 
 import type { PageChromeSlotProps } from "./pageChromeContext";
+import { useGT, useLocale } from "gt-react";
 
 const MAX_AVATARS = 4;
 
 export function TopBarPresence({ context }: PageChromeSlotProps) {
+  const gt = useGT();
+  const locale = useLocale();
   const presence = usePagePresence(context.page.id);
   if (!presence) return null;
   const others = presence.peers.filter((peer) => !peer.self);
@@ -40,11 +43,23 @@ export function TopBarPresence({ context }: PageChromeSlotProps) {
         <div
           role="group"
           aria-label={[
-            agents.length ? `${agents.map((agent) => agent.name).join("、")}正在编辑` : null,
-            people.length ? `另有 ${people.length} 个窗口在此页面` : null,
+            agents.length
+              ? gt("{count, plural, one {{names} is editing.} other {{names} are editing.}}", {
+                  count: agents.length,
+                  names: new Intl.ListFormat(locale, { type: "conjunction" }).format(
+                    agents.map((agent) => agent.name),
+                  ),
+                })
+              : null,
+            people.length
+              ? gt(
+                  "{count, plural, one {# more window is} other {# more windows are}} on this page.",
+                  { count: people.length },
+                )
+              : null,
           ]
             .filter(Boolean)
-            .join("；")}
+            .join(" ")}
           className="flex items-center -space-x-1.5"
         >
           {shown.map((peer) => (
@@ -62,9 +77,12 @@ export function TopBarPresence({ context }: PageChromeSlotProps) {
 }
 
 function OfflineMarker({ pending }: { pending: boolean }) {
+  const gt = useGT();
   const label = pending
-    ? "离线：修改已保存在这台设备上，恢复连接后会自动同步"
-    : "离线：恢复连接后会自动同步";
+    ? gt(
+        "Offline. Your changes are saved on this device and will sync when the connection is back.",
+      )
+    : gt("Offline. Will sync automatically when the connection is back.");
   return (
     <span
       role="status"
@@ -82,12 +100,14 @@ function OfflineMarker({ pending }: { pending: boolean }) {
 }
 
 function PresenceAvatar({ peer }: { peer: PagePresencePeer }) {
+  const gt = useGT();
+
   if (peer.kind === "agent") {
     return (
       <span
         className="flex size-6 items-center justify-center rounded-full text-white ring-2 ring-background"
         style={{ backgroundColor: peer.color }}
-        title={`${peer.name}正在编辑`}
+        title={gt("{name} is editing", { name: peer.name })}
         data-presence-kind="agent"
       >
         <BotIcon aria-hidden className="size-3.5" />
@@ -102,7 +122,7 @@ function PresenceAvatar({ peer }: { peer: PagePresencePeer }) {
         peer.typing && "outline-2 outline-offset-1",
       )}
       style={{ backgroundColor: peer.color, outlineColor: peer.typing ? peer.color : undefined }}
-      title={peer.typing ? `${peer.name}（正在输入）` : peer.name}
+      title={peer.typing ? gt("{name} (typing)", { name: peer.name }) : peer.name}
       data-presence-kind="person"
     >
       {initial}

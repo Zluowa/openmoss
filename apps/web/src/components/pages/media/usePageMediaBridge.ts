@@ -8,12 +8,16 @@
 //          No agent chat is involved.
 // Layer: Pages (web)
 
+import { msg } from "gt-react";
 import { useEffect, useRef } from "react";
+
+import { m } from "~/i18n/catalog";
 
 import {
   describeMossImagesError,
   loadMossImageJob,
   loadMossImagesCatalog,
+  MossImagesNotice,
   requestMossMediaJob,
   waitForMossImageJob,
   type MossImageJob,
@@ -124,13 +128,28 @@ export function createPageMediaRunner(
       },
     });
     if (job.status !== "succeeded") {
-      fail(ids, new Error(job.errorMessage || "生成没有完成，请在生成记录中核对。"));
+      fail(
+        ids,
+        new MossImagesNotice(
+          job.errorMessage ||
+            m(msg("The generation didn't finish. Check it in the generation history.")),
+        ),
+      );
       return;
     }
     // The saved media address is durable, and what the 资料空间 lists the result under.
     const url = outputPath(job, kind);
     if (!url) {
-      fail(ids, new Error("生成完成了，但没能取到结果文件，请在生成记录中查看。"));
+      fail(
+        ids,
+        new MossImagesNotice(
+          m(
+            msg(
+              "The generation finished, but its result file couldn't be fetched. Check it in the generation history.",
+            ),
+          ),
+        ),
+      );
       return;
     }
     running.delete(base.requestId);
@@ -139,7 +158,7 @@ export function createPageMediaRunner(
       ...base,
       kind,
       url,
-      name: job.prompt.trim().slice(0, 80) || (kind === "image" ? "图片" : "视频"),
+      name: job.prompt.trim().slice(0, 80) || m(kind === "image" ? msg("Image") : msg("Video")),
     });
   };
   const reading = new Set<string>();
@@ -182,7 +201,10 @@ export function createPageMediaRunner(
         const kind = job.operation === "video" ? "video" : "image";
         return job.status === "succeeded" || job.status === "queued" || job.status === "running"
           ? follow(base, kind, job)
-          : fail({ ...base, jobId: event.jobId }, new Error(job.errorMessage || "生成没有完成。"));
+          : fail(
+              { ...base, jobId: event.jobId },
+              new MossImagesNotice(job.errorMessage || m(msg("The generation didn't finish."))),
+            );
       })
       .catch((cause) => fail({ ...base, jobId: event.jobId }, cause));
   };

@@ -24,6 +24,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "./ui/dialog";
+import { useGT, T } from "gt-react";
 
 type View = "current" | "changelog";
 
@@ -120,11 +121,11 @@ function WhatsNewDialogContent({
             className="gap-1 text-muted-foreground"
             onClick={() => setView("changelog")}
           >
-            View changelog
+            <T>View changelog</T>
             <ArrowRightIcon className="size-3" />
           </Button>
           <Button size="sm" onClick={() => onOpenChange(false)}>
-            Got it
+            <T>Got it</T>
           </Button>
         </DialogFooter>
       )}
@@ -143,7 +144,9 @@ function CurrentHeader({
     <div className="flex items-center gap-3">
       <MossLogo aria-hidden className="size-8 shrink-0 text-foreground" />
       <div className="flex min-w-0 flex-col">
-        <DialogTitle className="text-base">What&rsquo;s new?</DialogTitle>
+        <DialogTitle className="text-base">
+          <T>What&rsquo;s new?</T>
+        </DialogTitle>
         <DialogDescription className="text-ui leading-snug">
           v{currentVersion}
           <span aria-hidden="true"> · </span>
@@ -155,15 +158,19 @@ function CurrentHeader({
 }
 
 function ChangelogHeader({ onBack }: { readonly onBack: () => void }) {
+  const gt = useGT();
+
   return (
     <div className="flex items-center gap-3">
-      <Button size="icon-sm" variant="ghost" aria-label="Back to What's new" onClick={onBack}>
+      <Button size="icon-sm" variant="ghost" aria-label={gt("Back to What's new")} onClick={onBack}>
         <ArrowLeftIcon className="size-4" />
       </Button>
       <div className="flex min-w-0 flex-col">
-        <DialogTitle className="text-base">Complete changelog</DialogTitle>
+        <DialogTitle className="text-base">
+          <T>Complete changelog</T>
+        </DialogTitle>
         <DialogDescription className="text-ui leading-snug">
-          Every curated release, newest first.
+          <T>Every curated release, newest first.</T>
         </DialogDescription>
       </div>
     </div>

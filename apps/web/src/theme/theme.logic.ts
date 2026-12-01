@@ -27,6 +27,8 @@ import {
   normalizeContrastStrength,
   parseHexColor,
 } from "./themeDerivation";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type ThemeVariant = "light" | "dark";
@@ -245,82 +247,48 @@ const CODE_THEME_SEED_PATCH_METADATA: Partial<
 
 // Mirror the packaged Codex catalog closely enough that share-string validation
 // can preserve the "known theme + variant availability" behavior.
-export const CODE_THEME_OPTIONS: readonly CodeThemeOption[] = [
-  { id: "absolutely", label: "Absolutely", variants: ["light", "dark"] },
-  { id: "ayu", label: "Ayu", variants: ["dark"] },
-  { id: "catppuccin", label: "Catppuccin", variants: ["light", "dark"] },
-  { id: "codex", label: "Classic", variants: ["light", "dark"] },
-  { id: "moss", label: "Moss", variants: ["light", "dark"] },
-  { id: "dracula", label: "Dracula", variants: ["dark"] },
-  { id: "everforest", label: "Everforest", variants: ["light", "dark"] },
-  { id: "github", label: "Slate", variants: ["light", "dark"] },
-  { id: "gruvbox", label: "Gruvbox", variants: ["light", "dark"] },
-  { id: "linear", label: "Indigo", variants: ["light", "dark"] },
-  { id: "lobster", label: "Lobster", variants: ["dark"] },
-  { id: "material", label: "Material", variants: ["dark"] },
-  { id: "matrix", label: "Matrix", variants: ["dark"] },
-  { id: "monokai", label: "Monokai", variants: ["dark"] },
-  { id: "night-owl", label: "Night Owl", variants: ["dark"] },
-  { id: "nord", label: "Nord", variants: ["dark"] },
-  { id: "notion", label: "Paper", variants: ["light", "dark"] },
-  { id: "one", label: "One", variants: ["light", "dark"] },
-  { id: "oscurange", label: "Oscurange", variants: ["dark"] },
-  { id: "proof", label: "Proof", variants: ["light"] },
-  { id: "raycast", label: "Coral", variants: ["light", "dark"] },
-  { id: "rose-pine", label: "Rose Pine", variants: ["light", "dark"] },
-  { id: "sentry", label: "Violet Night", variants: ["dark"] },
-  { id: "soft", label: "Soft", variants: ["light", "dark"] },
-  { id: "solarized", label: "Solarized", variants: ["light", "dark"] },
-  { id: "temple", label: "Temple", variants: ["dark"] },
-  { id: "tokyo-night", label: "Tokyo Night", variants: ["dark"] },
-  { id: "vercel", label: "Monochrome", variants: ["light", "dark"] },
-  { id: "vscode-plus", label: "Azure", variants: ["light", "dark"] },
-] as const;
-
 // Themes are named after their look, never after another company's product. The ids stay
 // as they were so stored settings and share strings keep resolving.
-const ZH_CN_CODE_THEME_LABELS: Readonly<Record<string, string>> = {
-  absolutely: "陶土",
-  ayu: "暮金",
-  catppuccin: "薰衣草",
-  codex: "经典",
-  dracula: "樱夜",
-  everforest: "森绿",
-  github: "石板",
-  gruvbox: "复古",
-  linear: "靛蓝",
-  lobster: "赤红",
-  material: "青瓷",
-  matrix: "荧绿",
-  monokai: "橄榄",
-  moss: "Moss",
-  "night-owl": "深海",
-  nord: "霜蓝",
-  notion: "纸墨",
-  one: "雾蓝",
-  oscurange: "蜜桃",
-  proof: "松绿",
-  raycast: "珊瑚",
-  "rose-pine": "玫瑰",
-  sentry: "紫夜",
-  soft: "柔和",
-  solarized: "日晒",
-  temple: "青柠",
-  "tokyo-night": "午夜",
-  vercel: "黑白",
-  "vscode-plus": "湛蓝",
-};
+const CODE_THEMES: readonly CodeThemeOption[] = [
+  { id: "absolutely", label: msg("Absolutely"), variants: ["light", "dark"] },
+  { id: "ayu", label: msg("Ayu"), variants: ["dark"] },
+  { id: "catppuccin", label: msg("Catppuccin"), variants: ["light", "dark"] },
+  { id: "codex", label: msg("Classic"), variants: ["light", "dark"] },
+  { id: "moss", label: "Moss", variants: ["light", "dark"] },
+  { id: "dracula", label: msg("Dracula"), variants: ["dark"] },
+  { id: "everforest", label: msg("Everforest"), variants: ["light", "dark"] },
+  { id: "github", label: msg("Slate"), variants: ["light", "dark"] },
+  { id: "gruvbox", label: msg("Gruvbox"), variants: ["light", "dark"] },
+  { id: "linear", label: msg("Indigo"), variants: ["light", "dark"] },
+  { id: "lobster", label: msg("Lobster"), variants: ["dark"] },
+  { id: "material", label: msg("Material"), variants: ["dark"] },
+  { id: "matrix", label: msg("Matrix"), variants: ["dark"] },
+  { id: "monokai", label: msg("Monokai"), variants: ["dark"] },
+  { id: "night-owl", label: msg("Night Owl"), variants: ["dark"] },
+  { id: "nord", label: msg("Nord"), variants: ["dark"] },
+  { id: "notion", label: msg("Paper"), variants: ["light", "dark"] },
+  { id: "one", label: msg("One"), variants: ["light", "dark"] },
+  { id: "oscurange", label: msg("Oscurange"), variants: ["dark"] },
+  { id: "proof", label: msg("Proof"), variants: ["light"] },
+  { id: "raycast", label: msg("Coral"), variants: ["light", "dark"] },
+  { id: "rose-pine", label: msg("Rose Pine"), variants: ["light", "dark"] },
+  { id: "sentry", label: msg("Violet Night"), variants: ["dark"] },
+  { id: "soft", label: msg("Soft"), variants: ["light", "dark"] },
+  { id: "solarized", label: msg("Solarized"), variants: ["light", "dark"] },
+  { id: "temple", label: msg("Temple"), variants: ["dark"] },
+  { id: "tokyo-night", label: msg("Tokyo Night"), variants: ["dark"] },
+  { id: "vercel", label: msg("Monochrome"), variants: ["light", "dark"] },
+  { id: "vscode-plus", label: msg("Azure"), variants: ["light", "dark"] },
+];
+
+export const CODE_THEME_OPTIONS: readonly CodeThemeOption[] = CODE_THEMES.map((theme) => ({
+  ...theme,
+  label: m(theme.label),
+}));
 
 export function codeThemeLabel(codeThemeId: string, locale = "en"): string {
-  // Own keys only: an id such as "constructor" must not read Object's members (as T3 Code #31318).
-  if (
-    locale.toLowerCase().startsWith("zh") &&
-    Object.hasOwn(ZH_CN_CODE_THEME_LABELS, codeThemeId)
-  ) {
-    const zh = ZH_CN_CODE_THEME_LABELS[codeThemeId];
-    if (zh) return zh;
-  }
-  return CODE_THEME_OPTIONS.find((option) => option.id === codeThemeId)?.label ?? codeThemeId;
+  const theme = CODE_THEMES.find((option) => option.id === codeThemeId);
+  return theme ? m(theme.label, { $locale: locale }) : codeThemeId;
 }
 
 export const DEFAULT_CHROME_THEME_BY_VARIANT: Record<ThemeVariant, ChromeTheme> = {
@@ -1526,18 +1494,18 @@ function parseStrictChromeTheme(value: unknown): ChromeTheme {
 
   return {
     ...(css === undefined ? {} : { css }),
-    accent: parseRequiredHexColor(value.accent, "Theme accent"),
+    accent: parseRequiredHexColor(value.accent, m(msg("Theme accent"))),
     contrast: parseRequiredContrast(value.contrast),
     fonts: parseStrictThemeFonts(value.fonts),
-    ink: parseRequiredHexColor(value.ink, "Theme ink"),
-    opaqueWindows: parseRequiredBoolean(value.opaqueWindows, "Theme opaqueWindows"),
+    ink: parseRequiredHexColor(value.ink, m(msg("Theme ink"))),
+    opaqueWindows: parseRequiredBoolean(value.opaqueWindows, m(msg("Theme opaqueWindows"))),
     semanticColors: parseStrictSemanticColors(value.semanticColors),
     // Optional: Codex share strings carry no sidebar tone.
     sidebar:
       value.sidebar === undefined || value.sidebar === null
         ? null
         : parseRequiredHexColor(value.sidebar, "Theme sidebar"),
-    surface: parseRequiredHexColor(value.surface, "Theme surface"),
+    surface: parseRequiredHexColor(value.surface, m(msg("Theme surface"))),
   };
 }
 
@@ -1547,8 +1515,8 @@ function parseStrictThemeFonts(value: unknown): ThemeFonts {
   }
 
   return {
-    code: parseNullableString(value.code, "Theme code font"),
-    ui: parseNullableString(value.ui, "Theme UI font"),
+    code: parseNullableString(value.code, m(msg("Theme code font"))),
+    ui: parseNullableString(value.ui, m(msg("Theme UI font"))),
   };
 }
 
@@ -1558,9 +1526,9 @@ function parseStrictSemanticColors(value: unknown): ThemeSemanticColors {
   }
 
   return {
-    diffAdded: parseRequiredHexColor(value.diffAdded, "Theme diffAdded"),
-    diffRemoved: parseRequiredHexColor(value.diffRemoved, "Theme diffRemoved"),
-    skill: parseRequiredHexColor(value.skill, "Theme skill"),
+    diffAdded: parseRequiredHexColor(value.diffAdded, m(msg("Theme diffAdded"))),
+    diffRemoved: parseRequiredHexColor(value.diffRemoved, m(msg("Theme diffRemoved"))),
+    skill: parseRequiredHexColor(value.skill, m(msg("Theme skill"))),
   };
 }
 

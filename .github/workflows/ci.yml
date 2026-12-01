@@ -69,6 +69,8 @@ jobs:
             run: bun run fmt:check
           - name: Lint
             run: bun run lint
+          - name: Translation catalogs
+            run: bun run i18n:check
           - name: Keychain command policy
             run: bun run security:keychain-policy
   typecheck:

@@ -51,6 +51,8 @@ import {
   type RealtimeVoicePreviewUrls,
 } from "./realtimeVoicePreviewManifest";
 import { SettingsRow, SettingsSection, SettingsSelectPopup } from "./SettingsPanelPrimitives";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SYSTEM_DEFAULT_DEVICE_VALUE = "__moss_system_default_microphone__";
 const GENERIC_SHORTCUT_ERROR = "Failed to update voice chat hotkey";
@@ -75,14 +77,15 @@ export function filterRealtimeVoiceAudioInputs(
 function screenContextStatus(state: DesktopAppSnapState): string | null {
   if (state.status === "ready") return null;
   if (state.status === "permission-required") {
-    return state.message ?? "Screen Recording permission is required.";
+    return state.message ?? m(msg("Screen Recording permission is required."));
   }
-  if (state.status === "unsupported") return "Screen context is unavailable on this platform.";
-  return state.message ?? `AppSnap is ${state.status}.`;
+  if (state.status === "unsupported")
+    return m(msg("Screen context is unavailable on this platform."));
+  return state.message ?? m(msg("AppSnap is {status}.", { status: state.status }));
 }
 
 function microphoneLabel(device: MediaDeviceInfo, index: number): string {
-  return device.label || `Microphone ${index + 1}`;
+  return device.label || m(msg("Microphone {value}", { value: index + 1 }));
 }
 
 function exactAvailableVoices(
@@ -93,6 +96,8 @@ function exactAvailableVoices(
 }
 
 export function RealtimeVoiceSettingsPanel() {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const [voiceCatalog, setVoiceCatalog] = useState<VoiceCatalogState>({ status: "loading" });
   const [voiceId, setVoiceId] = useState<RealtimeVoiceId>(readRealtimeVoicePreference);
@@ -293,7 +298,7 @@ export function RealtimeVoiceSettingsPanel() {
   const selectedDevice = devices[selectedDeviceIndex];
   const selectedDeviceLabel =
     deviceId === null
-      ? "System default"
+      ? m(msg("System default"))
       : selectedDevice
         ? microphoneLabel(selectedDevice, selectedDeviceIndex)
         : deviceCatalog.status === "ready"
@@ -354,14 +359,14 @@ export function RealtimeVoiceSettingsPanel() {
     if (voiceCatalog.status === "loading") {
       return (
         <Button type="button" size="sm" variant="secondary" disabled>
-          Loading…
+          <T>Loading…</T>
         </Button>
       );
     }
     if (voiceCatalog.status === "error" || voiceCatalog.status === "unavailable") {
       return (
         <Button type="button" size="sm" variant="secondary" onClick={() => void loadVoiceCatalog()}>
-          Retry
+          <T>Retry</T>
         </Button>
       );
     }
@@ -375,17 +380,19 @@ export function RealtimeVoiceSettingsPanel() {
   const voiceLoadStatus =
     voiceCatalog.status === "error" ? (
       <span role="alert" className="text-destructive">
-        Unable to load voice settings
+        <T>Unable to load voice settings</T>
       </span>
     ) : voiceCatalog.status === "unavailable" ? (
-      <span role="status">No compatible voices are available</span>
+      <span role="status">
+        <T>No compatible voices are available</T>
+      </span>
     ) : null;
 
   return (
     <div className="space-y-8">
-      <SettingsSection title="General">
+      <SettingsSection title={gt("General")}>
         <SettingsRow
-          title="Microphone"
+          title={gt("Microphone")}
           status={microphoneStatus}
           control={
             <Select
@@ -400,11 +407,17 @@ export function RealtimeVoiceSettingsPanel() {
                 writeRealtimeVoiceInputDevicePreference(nextDeviceId);
               }}
             >
-              <SelectTrigger size="sm" className="w-full max-w-60 sm:w-56" aria-label="Microphone">
+              <SelectTrigger
+                size="sm"
+                className="w-full max-w-60 sm:w-56"
+                aria-label={gt("Microphone")}
+              >
                 <SelectValue>{selectedDeviceLabel}</SelectValue>
               </SelectTrigger>
               <SettingsSelectPopup align="end">
-                <SelectItem value={SYSTEM_DEFAULT_DEVICE_VALUE}>System default</SelectItem>
+                <SelectItem value={SYSTEM_DEFAULT_DEVICE_VALUE}>
+                  <T>System default</T>
+                </SelectItem>
                 {devices.length > 0 ? <SelectSeparator /> : null}
                 {devices.map((device, index) => (
                   <SelectItem key={device.deviceId} value={device.deviceId}>
@@ -416,11 +429,11 @@ export function RealtimeVoiceSettingsPanel() {
                     role="status"
                     className="px-3 py-2 text-center text-ui-sm text-muted-foreground"
                   >
-                    Loading microphones
+                    <T>Loading microphones</T>
                   </div>
                 ) : deviceCatalog.status === "error" ? (
                   <div role="alert" className="px-3 py-2 text-center text-ui-sm text-destructive">
-                    Unable to load microphones
+                    <T>Unable to load microphones</T>
                   </div>
                 ) : devices.length === 0 ? (
                   <div
@@ -436,10 +449,10 @@ export function RealtimeVoiceSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection title="Voice chat">
-        <SettingsRow title="Voice" status={voiceLoadStatus} control={voiceControl} />
+      <SettingsSection title={gt("Voice chat")}>
+        <SettingsRow title={gt("Voice")} status={voiceLoadStatus} control={voiceControl} />
         <SettingsRow
-          title="Voice chat hotkey"
+          title={gt("Voice chat hotkey")}
           status={
             shortcutError ? (
               <span role="alert" className="text-destructive">
@@ -452,24 +465,24 @@ export function RealtimeVoiceSettingsPanel() {
               type="button"
               size="sm"
               variant="outline"
-              aria-label="Voice chat hotkey capture"
+              aria-label={gt("Voice chat hotkey capture")}
               disabled={shortcutPending}
               onClick={() => {
                 setShortcutError(null);
                 setCapturingShortcut(true);
               }}
             >
-              {capturingShortcut ? "Press shortcut…" : formatRealtimeVoiceShortcut(shortcut)}
+              {capturingShortcut ? gt("Press shortcut…") : formatRealtimeVoiceShortcut(shortcut)}
             </Button>
           }
         />
         <SettingsRow
-          title="Screen context"
+          title={gt("Screen context")}
           status={screenContextHelp}
           control={
             <Switch
               checked={screenContext}
-              aria-label="Enable screen context for voice chat"
+              aria-label={gt("Enable screen context for voice chat")}
               onCheckedChange={(enabled) => {
                 if (!enabled) {
                   setScreenContext(false);
@@ -521,7 +534,9 @@ export function RealtimeVoiceSettingsPanel() {
             }}
           >
             <DialogHeader className="px-5 pt-5">
-              <DialogTitle>Choose a voice</DialogTitle>
+              <DialogTitle>
+                <T>Choose a voice</T>
+              </DialogTitle>
             </DialogHeader>
             <DialogPanel className="px-5 pb-1">
               {draftVoice ? (
@@ -537,12 +552,12 @@ export function RealtimeVoiceSettingsPanel() {
                 />
               ) : (
                 <p role="status" className="py-6 text-center text-ui-lg text-muted-foreground">
-                  No compatible voices are available
+                  <T>No compatible voices are available</T>
                 </p>
               )}
               {voiceSaveState === "error" ? (
                 <p role="alert" className="mt-2 text-center text-ui-lg text-destructive">
-                  Unable to save voice
+                  <T>Unable to save voice</T>
                 </p>
               ) : null}
             </DialogPanel>
@@ -553,10 +568,10 @@ export function RealtimeVoiceSettingsPanel() {
                 disabled={voiceSaveState === "saving"}
                 onClick={() => setVoiceDialogOpen(false)}
               >
-                Cancel
+                <T>Cancel</T>
               </Button>
               <Button type="submit" disabled={!draftVoice || voiceSaveState === "saving"}>
-                {voiceSaveState === "saving" ? "Saving…" : "Done"}
+                {voiceSaveState === "saving" ? gt("Saving…") : gt("Done")}
               </Button>
             </DialogFooter>
           </form>

@@ -6,6 +6,9 @@ import type { ProjectId, ThreadId } from "@moss/contracts";
 
 import { hasLiveLatestTurn } from "../session-logic";
 import type { SidebarThreadSummary } from "../types";
+import { msg } from "gt-react";
+import { activeMossLocale, m } from "~/i18n/catalog";
+import { isMossLocaleCode, type MossLocaleCode } from "~/uiLocale";
 
 export const QUICK_CHAT_RECENT_LIMIT = 5;
 export const QUICK_CHAT_SESSION_RETENTION_MS = 7 * 60 * 1_000;
@@ -243,14 +246,15 @@ export function formatQuickChatRelativeDate(
   const days = localCalendarDayDifference(now, then);
   const localeList = typeof locale === "string" ? [locale] : (locale ?? []);
   const isSimplifiedChinese = localeList.some((value) => value.toLowerCase().startsWith("zh"));
-  if (days === 0) {
-    return isSimplifiedChinese ? "今天" : "Today";
-  }
-  if (days === 1) {
-    return isSimplifiedChinese ? "昨天" : "Yesterday";
-  }
+  const copyLocale: MossLocaleCode = isSimplifiedChinese
+    ? "zh-CN"
+    : (localeList.find(isMossLocaleCode) ?? activeMossLocale());
+  if (days === 0) return m(msg("Today", { $locale: copyLocale }));
+  if (days === 1) return m(msg("Yesterday", { $locale: copyLocale }));
   if (days > 1 && days < 7) {
-    return isSimplifiedChinese ? `${days}天前` : `${days}d`;
+    return isSimplifiedChinese
+      ? new Intl.RelativeTimeFormat(copyLocale).format(-days, "day")
+      : `${days}d`;
   }
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(then);
 }

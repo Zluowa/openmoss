@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { diffPageLines, historyDayLabel } from "./pageVersionDiff";
+import { setActiveLocale } from "~/i18n/catalog";
+
+// These cases read the Chinese copy.
+beforeEach(() => setActiveLocale("zh-CN"));
+afterEach(() => setActiveLocale("en"));
 
 describe("diffPageLines", () => {
   it("marks added and removed lines in reading order", () => {

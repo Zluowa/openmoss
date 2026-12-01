@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 
 import { loadPdfDocument, type PDFDocumentProxy } from "./pdfEngine";
 import type { PdfPageIntrinsicSize } from "./pdfZoom";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type PdfDocumentStatus = "loading" | "ready" | "error";
 
@@ -148,7 +150,7 @@ async function loadPdfIntoState(
       document: null,
       numPages: 0,
       firstPageSize: null,
-      error: error instanceof Error ? error.message : "Could not open this PDF.",
+      error: error instanceof Error ? error.message : m(msg("Could not open this PDF.")),
     });
   }
 }

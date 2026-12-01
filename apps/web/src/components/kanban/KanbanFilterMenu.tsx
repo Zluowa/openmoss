@@ -11,8 +11,11 @@ import { ComposerPickerMenuPopup } from "../chat/ComposerPickerMenuPopup";
 import { IconButton } from "../ui/icon-button";
 import { StatusDot } from "../ui/status-chip";
 import { Menu, MenuCheckboxItem, MenuTrigger } from "../ui/menu";
+import { useGT, T } from "gt-react";
 
 export function KanbanFilterMenu() {
+  const gt = useGT();
+
   const needsReviewEnabled = useKanbanUiStore((state) => state.kanbanNeedsReviewFilter);
   const setNeedsReviewEnabled = useKanbanUiStore((state) => state.setKanbanNeedsReviewFilter);
   return (
@@ -22,8 +25,8 @@ export function KanbanFilterMenu() {
           <IconButton
             variant="ghost"
             size="icon-sm"
-            label="Filter"
-            tooltip="Filter"
+            label={gt("Filter")}
+            tooltip={gt("Filter")}
             data-active={needsReviewEnabled || undefined}
             className="relative text-muted-foreground hover:text-foreground data-active:text-foreground"
           >
@@ -42,7 +45,7 @@ export function KanbanFilterMenu() {
           checked={needsReviewEnabled}
           onCheckedChange={(checked) => setNeedsReviewEnabled(checked === true)}
         >
-          Needs review
+          <T>Needs review</T>
         </MenuCheckboxItem>
       </ComposerPickerMenuPopup>
     </Menu>

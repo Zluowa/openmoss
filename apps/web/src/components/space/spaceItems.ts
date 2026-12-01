@@ -14,6 +14,8 @@ import type {
 } from "@moss/contracts";
 
 import type { SpacePageApp } from "~/lib/spacePageApps";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type SpaceItemSource =
   | { readonly type: "page"; readonly page: Page }
@@ -160,9 +162,9 @@ export type SpaceExtendedKindSection =
 export type SpaceTab = "all" | "recommended" | "favorites" | "mine" | "shared";
 
 export const SPACE_TABS: ReadonlyArray<{ id: SpaceTab; label: string }> = [
-  { id: "all", label: "全部" },
-  { id: "mine", label: "你的条目" },
-  { id: "shared", label: "与你共享" },
+  { id: "all", label: m(msg("All")) },
+  { id: "mine", label: m(msg("Your items")) },
+  { id: "shared", label: m(msg("Shared with you")) },
 ];
 
 /** Kind filter of the 全部 view: one bucket per item family. */
@@ -180,17 +182,17 @@ export type SpaceKindFilter =
   | "file";
 
 export const SPACE_KIND_FILTERS: ReadonlyArray<{ id: SpaceKindFilter; label: string }> = [
-  { id: "any", label: "全部类型" },
-  { id: "page", label: "文档" },
-  { id: "slides", label: "幻灯片" },
-  { id: "sheet", label: "电子表格" },
-  { id: "design", label: "设计" },
-  { id: "dashboard", label: "数据看板" },
-  { id: "board", label: "画布" },
-  { id: "app", label: "应用页" },
-  { id: "site", label: "站点" },
-  { id: "image", label: "图像" },
-  { id: "file", label: "文件" },
+  { id: "any", label: m(msg("All types")) },
+  { id: "page", label: m(msg("Document")) },
+  { id: "slides", label: m(msg("Slides")) },
+  { id: "sheet", label: m(msg("Sheet")) },
+  { id: "design", label: m(msg("Design")) },
+  { id: "dashboard", label: m(msg("Dashboard")) },
+  { id: "board", label: m(msg("Canvas")) },
+  { id: "app", label: m(msg("App page")) },
+  { id: "site", label: m(msg("Sites")) },
+  { id: "image", label: m(msg("Images")) },
+  { id: "file", label: m(msg("File")) },
 ];
 
 export type SpaceOwnerFilter = "any" | "mine" | "agent";
@@ -443,7 +445,7 @@ export function spaceItemDisplayTitle(item: Pick<SpaceItem, "title" | "kind">): 
     return title.replace(/\.(?:png|jpe?g|webp|gif|avif|heic|bmp|svg)$/iu, "") || title;
   }
   if (title) return title;
-  return item.kind === "page" ? "未命名文档" : "未命名";
+  return item.kind === "page" ? m(msg("Untitled document")) : m(msg("Untitled"));
 }
 
 /** Recent items for the sidebar list. */
@@ -491,10 +493,10 @@ export function groupRecentItems(
   }
 
   const order: ReadonlyArray<{ id: SpaceRecentGroup["id"]; label: string }> = [
-    { id: "today", label: "今天" },
-    { id: "yesterday", label: "昨天" },
-    { id: "week", label: "近 7 天" },
-    { id: "earlier", label: "更早" },
+    { id: "today", label: m(msg("Today")) },
+    { id: "yesterday", label: m(msg("Yesterday")) },
+    { id: "week", label: m(msg("Last 7 days")) },
+    { id: "earlier", label: m(msg("Earlier")) },
   ];
 
   return order
@@ -503,8 +505,8 @@ export function groupRecentItems(
 }
 
 export function spaceTitle(spaces: readonly PageSpace[], spaceId: PageSpaceId | null): string {
-  if (spaceId === null) return "个人";
-  return spaces.find((space) => space.id === spaceId)?.title ?? "文件夹";
+  if (spaceId === null) return m(msg("Personal"));
+  return spaces.find((space) => space.id === spaceId)?.title ?? m(msg("Folders"));
 }
 
 /** Days left before a trashed item is deleted for good (never below 0). */
@@ -519,16 +521,22 @@ export function formatRelativeTime(iso: string, now: number): string {
   const then = Date.parse(iso);
   if (!Number.isFinite(then)) return "";
   const seconds = Math.max(0, Math.round((now - then) / 1000));
-  if (seconds < 60) return "刚刚";
+  if (seconds < 60) return m(msg("Just now"));
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 60) return m(msg("{minutes}m ago", { minutes }));
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return m(msg("{hours}h ago", { hours }));
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} 天前`;
+  if (days < 7) return m(msg("{days} days ago", { days }));
   const date = new Date(then);
   const sameYear = date.getFullYear() === new Date(now).getFullYear();
   return sameYear
-    ? `${date.getMonth() + 1}月${date.getDate()}日`
-    : `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+    ? m(msg("{value}/{date}", { value: date.getMonth() + 1, date: date.getDate() }))
+    : m(
+        msg("{value}/{date}/{fullYear}", {
+          fullYear: date.getFullYear(),
+          value: date.getMonth() + 1,
+          date: date.getDate(),
+        }),
+      );
 }

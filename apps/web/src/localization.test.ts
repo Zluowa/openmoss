@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatMossNameTranslation,
   formatMossTranslation,
   resolveMossLocale,
   settingsSectionTranslationKeys,
@@ -25,7 +26,7 @@ describe("resolveMossLocale", () => {
   });
 
   it("falls back to Chinese when auto-detect cannot match a supported language", () => {
-    expect(resolveMossLocale(null, ["fr-FR"])).toBe("zh-CN");
+    expect(resolveMossLocale(null, ["it-IT"])).toBe("zh-CN");
   });
 });
 
@@ -664,7 +665,12 @@ describe("translateMoss", () => {
     expect(formatMossTranslation("en", "surfaceTabs.close", { title: "Canvas" })).toBe(
       "Close Canvas",
     );
-    expect(formatMossTranslation("zh-CN", "surfaceTabs.close", { title: "画布" })).toBe("关闭画布");
+    expect(formatMossNameTranslation("zh-CN", "surfaceTabs.close", { title: "画布" })).toBe(
+      "关闭画布",
+    );
+    expect(formatMossNameTranslation("zh-CN", "browser.tabs.close", { title: "GitHub" })).toBe(
+      "关闭 GitHub",
+    );
     expect(formatMossTranslation("zh-CN", "rightDock.closePane", { label: "画布" })).toBe(
       "关闭画布",
     );

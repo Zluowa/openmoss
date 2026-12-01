@@ -15,6 +15,8 @@ import {
   type DesignOp,
 } from "@moss/shared/spaceItems/designCanvas";
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 
 export const DESIGN_ROOM_PATH = "/ws/design-room";
@@ -276,7 +278,9 @@ export class DesignRoomClient {
         if (!this.replica) return;
         this.replica.reject(String(message.id ?? ""));
         this.replica.reset(doc(), Number(message.seq) || 0, true);
-        this.handlers.onRejected(String(message.message ?? "这个修改没有生效"));
+        this.handlers.onRejected(
+          String(message.message ?? m(msg("This change didn’t take effect"))),
+        );
         this.publish(this.replica.view(), "reset");
         return;
       }
@@ -328,7 +332,7 @@ export class DesignRoomClient {
       return [
         {
           id,
-          name: String(value.name ?? "Moss 用户"),
+          name: String(value.name ?? m(msg("Moss user"))),
           color: typeof value.color === "string" && value.color ? value.color : peerColor(id),
           presence: (value.presence ?? previous.get(id)?.presence ?? null) as DesignPresence | null,
           readOnly: value.readOnly === true,

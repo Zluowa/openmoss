@@ -15,7 +15,7 @@ import {
   CopyIcon,
 } from "~/lib/icons";
 import { useTranslation } from "~/localization";
-import { translateZhCnPresentationText } from "~/localization/zhCN";
+import { localizeServerText } from "~/lib/serverText";
 import { useStore } from "~/store";
 
 import { ProviderIcon } from "../ProviderIcon";
@@ -267,7 +267,7 @@ function ProviderUpdateFailure({
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const command = target.updateCommand;
-  const localizedDetail = locale === "zh-CN" ? translateZhCnPresentationText(message) : message;
+  const localizedDetail = localizeServerText(message);
   const collapsibleDetails = isTechnicalFailureDetail(message);
   const summary = collapsibleDetails ? t("providerUpdate.dialog.failureSummary") : localizedDetail;
 

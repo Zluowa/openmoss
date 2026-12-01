@@ -30,6 +30,8 @@ import { FILE_CONVERSION_LABELS, fileConversionFor } from "../spaceTypes/spaceFi
 import { spaceMossMediaPath, type SpaceItem } from "./spaceItems";
 import { isHtmlOutput, spaceItemMeta, spaceKindMeta } from "./spaceKinds";
 import type { SpaceCanvasDockController } from "./spaceCanvasDockContract";
+import { msg, useGT } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Reads a chat output's text (HTML for 保存为应用页). */
 export async function readOutputText(item: SpaceItem): Promise<string> {
@@ -40,7 +42,7 @@ export async function readOutputText(item: SpaceItem): Promise<string> {
     relativePath: output.path,
     maxBytes: PROJECT_PREVIEW_READ_FILE_MAX_BYTES,
   });
-  if (result.truncated) throw new Error("文件太大，无法保存为应用页。");
+  if (result.truncated) throw new Error(m(msg("The file is too large to save as an app page.")));
   return result.contents;
 }
 
@@ -71,20 +73,25 @@ export function SpaceOutputViewer(props: {
   /** "转换为可编辑的幻灯片 / 电子表格" for .pptx, .xlsx and .csv files (types stream). */
   onConvert?: (file: { root: string | null; path: string }) => void;
 }) {
+  const gt = useGT();
+
   const file =
     props.item.source.type === "output"
       ? {
           key: props.item.source.output.id,
           root: props.item.source.output.workspaceRoot,
           path: props.item.source.output.path,
-          origin: `来自对话“${props.item.source.output.threadTitle || "未命名对话"}” · ${props.item.source.output.path}`,
+          origin: gt("From chat “{chat}” · {path}", {
+            chat: props.item.source.output.threadTitle || gt("Untitled chat"),
+            path: props.item.source.output.path,
+          }),
         }
       : props.item.source.type === "library" && props.item.source.item.path
         ? {
             key: props.item.source.item.id,
             root: null,
             path: props.item.source.item.path,
-            origin: `资料库 · ${props.item.source.item.path}`,
+            origin: gt("Library · {path}", { path: props.item.source.item.path }),
           }
         : null;
   const mediaPath =
@@ -101,14 +108,14 @@ export function SpaceOutputViewer(props: {
           {props.item.sourceThreadId ? (
             <PageChromeButton
               icon={ChatBubbleIcon}
-              label="在对话中继续"
+              label={gt("Continue in chat")}
               onClick={() => props.onContinueInChat(props.item)}
             />
           ) : null}
           {props.item.trashedAt ? null : (
             <PageChromeButton
               icon={TrashCanIcon}
-              label="移到回收站"
+              label={gt("Move to trash")}
               iconOnly
               onClick={() => props.onTrash(props.item)}
             />
@@ -143,14 +150,14 @@ export function SpaceOutputViewer(props: {
         {props.item.sourceThreadId ? (
           <PageChromeButton
             icon={ChatBubbleIcon}
-            label="在对话中继续"
+            label={gt("Continue in chat")}
             onClick={() => props.onContinueInChat(props.item)}
           />
         ) : null}
         {isHtmlOutput(props.item) ? (
           <PageChromeButton
             icon={WindowAppIcon}
-            label="保存为应用页"
+            label={gt("Save as app page")}
             onClick={() => props.onSaveAsApp(props.item)}
           />
         ) : null}
@@ -164,7 +171,7 @@ export function SpaceOutputViewer(props: {
         {props.item.trashedAt ? null : (
           <PageChromeButton
             icon={TrashCanIcon}
-            label="移到回收站"
+            label={gt("Move to trash")}
             iconOnly
             onClick={() => props.onTrash(props.item)}
           />
@@ -197,6 +204,8 @@ export function SpaceAppViewer(props: {
   onTrash?: (() => void) | undefined;
   onContinueInChat: (item: SpaceItem) => void;
 }) {
+  const gt = useGT();
+
   if (props.item.source.type !== "app") return null;
   const { app } = props.item.source;
   return (
@@ -216,7 +225,7 @@ export function SpaceAppViewer(props: {
             onBack={props.onBack}
             title={{
               value: props.item.title,
-              untitled: "未命名",
+              untitled: gt("Untitled"),
               icon: spaceItemMeta(props.item).icon,
               readOnly: false,
               onRename: (next) => {
@@ -236,7 +245,7 @@ export function SpaceAppViewer(props: {
                 {app.sourceThreadId ? (
                   <PageChromeButton
                     icon={ChatBubbleIcon}
-                    label="在对话中继续"
+                    label={gt("Continue in chat")}
                     onClick={() => props.onContinueInChat(props.item)}
                   />
                 ) : null}
@@ -253,25 +262,51 @@ export function SpaceAppViewer(props: {
 }
 
 const STUB_COPY: Record<string, { title: string; body: string }> = {
-  slides: { title: "幻灯片", body: "从「创建」菜单或「全部」页的新建卡片中打开幻灯片工作区。" },
-  sheet: { title: "电子表格", body: "从「创建」菜单或「全部」页的新建卡片中创建电子表格。" },
+  slides: {
+    title: m(msg("Slides")),
+    body: m(msg("Open the slides workspace from the Create menu or the New card on the All page.")),
+  },
+  sheet: {
+    title: m(msg("Sheet")),
+    body: m(msg("Create a spreadsheet from the Create menu or the New card on the All page.")),
+  },
   site: {
-    title: "站点",
-    body: "在任意页面的右上角「分享」中发布为站点后，会自动汇总在这里。",
+    title: m(msg("Sites")),
+    body: m(
+      msg(
+        "Pages you publish as a site from Share, at the top right of any page, are gathered here.",
+      ),
+    ),
   },
-  board: { title: "画布", body: "从「创建」菜单或「全部」页的新建卡片中打开画布。" },
+  board: {
+    title: m(msg("Canvas")),
+    body: m(msg("Open a canvas from the Create menu or the New card on the All page.")),
+  },
   app: {
-    title: "应用页",
-    body: "可在页面中生成可运行应用页，或将对话里生成的网页直接保存为应用页。",
+    title: m(msg("App page")),
+    body: m(
+      msg(
+        "Generate a runnable app page from a page, or save a web page made in a chat as an app page.",
+      ),
+    ),
   },
-  image: { title: "图像", body: "在图像工作区生成或上传图像后，会自动收录到资料空间。" },
+  image: {
+    title: m(msg("Images")),
+    body: m(msg("Images you generate or upload in the image workspace are added to the Space.")),
+  },
   template: {
-    title: "从模板开始",
-    body: "从首页「快速开始」或创建菜单中的「从模板开始」挑选模板。",
+    title: m(msg("Start from template")),
+    body: m(
+      msg(
+        "Pick a template from Quick start on the home page, or from Start from template in the Create menu.",
+      ),
+    ),
   },
   plugin: {
-    title: "连接插件",
-    body: "用于连接第三方知识库与同步目录的插件能力正在开发中，敬请期待。",
+    title: m(msg("Connect plugin")),
+    body: m(
+      msg("Plugins for connecting third-party knowledge bases and synced folders are on the way."),
+    ),
   },
 };
 
@@ -284,7 +319,7 @@ export function SpaceComingSoon(props: {
 }) {
   const copy = STUB_COPY[props.kind] ?? {
     title: spaceKindMeta(props.kind).label,
-    body: "可返回资料空间首页从「创建」菜单或模板开始。",
+    body: m(msg("Go back to the Space home and start from the Create menu or a template.")),
   };
   const Icon = spaceKindMeta(props.kind).icon;
   return (

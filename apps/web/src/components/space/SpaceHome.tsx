@@ -106,6 +106,8 @@ import {
   subscribeSpaceSort,
 } from "./spaceItems";
 import { spaceKindMeta } from "./spaceKinds";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const VIEW_STORAGE_KEY = "moss:space:view";
 /** Below this many items the home still offers 新建 and 快速开始. */
@@ -117,15 +119,15 @@ const savedScroll = new Map<string, { readonly top: number; readonly count: numb
 const PAGE_STEP = 48;
 
 const OWNER_FILTERS: ReadonlyArray<{ id: SpaceOwnerFilter; label: string }> = [
-  { id: "any", label: "全部来源" },
-  { id: "mine", label: "由我新建" },
-  { id: "agent", label: "对话协作生成" },
+  { id: "any", label: m(msg("All sources")) },
+  { id: "mine", label: m(msg("Created by me")) },
+  { id: "agent", label: m(msg("Generated in chat")) },
 ];
 
 const SORT_OPTIONS: ReadonlyArray<{ id: SpaceSortOrder; label: string }> = [
-  { id: "updated", label: "最近更新" },
-  { id: "created", label: "最近创建" },
-  { id: "title", label: "标题排序" },
+  { id: "updated", label: m(msg("Recently updated")) },
+  { id: "created", label: m(msg("Recently created")) },
+  { id: "title", label: m(msg("Sort by title")) },
 ];
 
 interface CreationTile {
@@ -139,38 +141,38 @@ interface CreationTile {
 const CREATION_TILES: ReadonlyArray<CreationTile> = [
   {
     action: "page",
-    label: "文档",
+    label: m(msg("Document")),
     icon: PageTextIcon,
     hue: "var(--color-accent-blue)",
   },
   {
     action: "slides",
-    label: "幻灯片",
+    label: m(msg("Slides")),
     icon: SlidesIcon,
     hue: "var(--color-accent-yellow)",
   },
   {
     action: "sheet",
-    label: "电子表格",
+    label: m(msg("Sheet")),
     icon: TableIcon,
     hue: "var(--color-accent-green)",
     beta: true,
   },
   {
     action: "design",
-    label: "设计",
+    label: m(msg("Design")),
     icon: PaletteIcon,
     hue: "var(--color-accent-purple)",
   },
   {
     action: "dashboard",
-    label: "数据看板",
+    label: m(msg("Dashboard")),
     icon: DataDashboardIcon,
     hue: "var(--color-accent-red)",
   },
   {
     action: "board",
-    label: "画布",
+    label: m(msg("Canvas")),
     icon: spaceKindMeta("board").icon,
     hue: "color-mix(in srgb, var(--color-accent-red) 58%, var(--color-accent-yellow))",
     beta: true,
@@ -251,6 +253,8 @@ export function SpaceHome(
     marked?: string | null;
   },
 ) {
+  const gt = useGT();
+
   const dark = useTheme().resolvedTheme === "dark";
   const kind = useSyncExternalStore(subscribeSyncedSpaceHomeKind, getSyncedSpaceHomeKind);
   useSyncExternalStore(subscribeSpaceDashboardRegistry, getSpaceDashboardRegistryVersion);
@@ -319,7 +323,11 @@ export function SpaceHome(
         props.onOpen(pageItem(item.page));
       }
     } catch (cause) {
-      setLaunchError(cause instanceof Error ? cause.message : "无法从该模板创建，请稍后再试。");
+      setLaunchError(
+        cause instanceof Error
+          ? cause.message
+          : gt("Couldn’t create from this template. Try again later."),
+      );
     } finally {
       setLaunchingTemplateId(null);
     }
@@ -335,7 +343,7 @@ export function SpaceHome(
     sort,
     tagsOf: gallery?.tagsOf,
   });
-  const kindLabel = SPACE_KIND_FILTERS.find((entry) => entry.id === kind)?.label ?? "全部类型";
+  const kindLabel = SPACE_KIND_FILTERS.find((entry) => entry.id === kind)?.label ?? gt("All types");
   // A filter narrows what shows and is marked; a sort only reorders and just names itself.
   const filterLabel =
     isAll && kind !== "any"
@@ -648,7 +656,9 @@ export function SpaceHome(
       event.dataTransfer.effectAllowed = "move";
       if (dragKeys.length > 1) {
         const badge = document.createElement("div");
-        badge.textContent = `移动 ${dragKeys.length} 项`;
+        badge.textContent = gt("{count, plural, one {Move # item} other {Move # items}}", {
+          count: dragKeys.length,
+        });
         badge.className =
           "pointer-events-none fixed -top-96 -left-96 rounded-full bg-info px-3 py-1.5 text-ui-xs font-medium text-white shadow-md";
         document.body.appendChild(badge);
@@ -763,7 +773,9 @@ export function SpaceHome(
             label: folder.title,
             items: sortForGallery(folder.items),
           })),
-        ...(gridItems.length ? [{ id: "loose", label: "未归入文件夹", items: gridItems }] : []),
+        ...(gridItems.length
+          ? [{ id: "loose", label: gt("Not in a folder"), items: gridItems }]
+          : []),
       ]
     : groupByClass(visible);
   const emptyCreateAction = isAll
@@ -787,7 +799,11 @@ export function SpaceHome(
               <Button
                 size={headerFilterText ? "sm" : "icon-sm"}
                 variant="ghost"
-                aria-label={filterLabel ? `排序与筛选：${filterLabel}` : "排序与筛选"}
+                aria-label={
+                  filterLabel
+                    ? gt("Sort and filter: {filterLabel}", { filterLabel })
+                    : gt("Sort and filter")
+                }
                 data-pressed={filterLabel ? "" : undefined}
               >
                 <FilterIcon aria-hidden className="size-4" />
@@ -804,13 +820,15 @@ export function SpaceHome(
                     if (isAll) setSyncedSpaceHomeKind("any");
                   }}
                 >
-                  清除筛选
+                  <T>Clear filters</T>
                 </MenuItem>
                 <MenuSeparator />
               </>
             ) : null}
             <MenuGroup>
-              <MenuGroupLabel>排序方式</MenuGroupLabel>
+              <MenuGroupLabel>
+                <T>Sort by</T>
+              </MenuGroupLabel>
               {SORT_OPTIONS.map((entry) => (
                 <MenuItem key={entry.id} onClick={() => setSort(entry.id)}>
                   <span className="flex-1">{entry.label}</span>
@@ -820,7 +838,9 @@ export function SpaceHome(
             </MenuGroup>
             <MenuSeparator />
             <MenuGroup>
-              <MenuGroupLabel>创建来源</MenuGroupLabel>
+              <MenuGroupLabel>
+                <T>Created from</T>
+              </MenuGroupLabel>
               {OWNER_FILTERS.map((entry) => (
                 <MenuItem key={entry.id} onClick={() => setOwner(entry.id)}>
                   <span className="flex-1">{entry.label}</span>
@@ -832,7 +852,9 @@ export function SpaceHome(
               <>
                 <MenuSeparator />
                 <MenuGroup>
-                  <MenuGroupLabel>条目类型</MenuGroupLabel>
+                  <MenuGroupLabel>
+                    <T>Item type</T>
+                  </MenuGroupLabel>
                   {SPACE_KIND_FILTERS.map((entry) => (
                     <MenuItem key={entry.id} onClick={() => setSyncedSpaceHomeKind(entry.id)}>
                       <span className="flex-1">{entry.label}</span>
@@ -847,14 +869,14 @@ export function SpaceHome(
         {view === "grid" ? (
           <div
             className="flex items-center rounded-control bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5"
-            aria-label="卡片缩放"
+            aria-label={gt("Card size")}
           >
             <IconButton
               type="button"
               size="icon-xs"
               variant="ghost"
-              label="缩小卡片"
-              tooltip="缩小卡片"
+              label={gt("Smaller cards")}
+              tooltip={gt("Smaller cards")}
               disabled={targetColumnWidth <= MIN_MASONRY_TARGET_WIDTH}
               className="size-6 rounded-inline text-muted-foreground hover:text-foreground disabled:opacity-40"
               onClick={() => applyZoomWidth(targetColumnWidth - 36)}
@@ -865,8 +887,8 @@ export function SpaceHome(
               type="button"
               size="xs"
               variant="ghost"
-              label="重置卡片大小"
-              tooltip="重置卡片大小"
+              label={gt("Reset card size")}
+              tooltip={gt("Reset card size")}
               className="h-6 rounded-inline px-1.5 text-ui-xs tabular-nums text-muted-foreground hover:text-foreground"
               onClick={() => applyZoomWidth(DEFAULT_MASONRY_TARGET_WIDTH)}
             >
@@ -876,8 +898,8 @@ export function SpaceHome(
               type="button"
               size="icon-xs"
               variant="ghost"
-              label="放大卡片"
-              tooltip="放大卡片"
+              label={gt("Larger cards")}
+              tooltip={gt("Larger cards")}
               disabled={targetColumnWidth >= MAX_MASONRY_TARGET_WIDTH}
               className="size-6 rounded-inline text-muted-foreground hover:text-foreground disabled:opacity-40"
               onClick={() => applyZoomWidth(targetColumnWidth + 36)}
@@ -889,9 +911,9 @@ export function SpaceHome(
         <div className="flex items-center rounded-control bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5">
           {(
             [
-              ["grid", "网格视图", LayoutGridIcon],
-              ["list", "列表视图", ListBulletsIcon],
-              ...(gallery ? ([["canvas", "画布视图", WhiteboardIcon]] as const) : []),
+              ["grid", gt("Grid view"), LayoutGridIcon],
+              ["list", gt("List view"), ListBulletsIcon],
+              ...(gallery ? ([["canvas", gt("Canvas view"), WhiteboardIcon]] as const) : []),
             ] as const
           ).map(([id, label, Icon]) => (
             <IconButton
@@ -940,11 +962,11 @@ export function SpaceHome(
             data-space-zoom-indicator
             className="pointer-events-none fixed right-8 bottom-6 z-40 rounded-full border border-border/80 bg-card/92 px-3 py-1.5 text-ui-xs font-medium text-foreground shadow-md backdrop-blur-md"
           >
-            每行 {zoomNotice.columns} 列 · {zoomNotice.scalePct}%
+            <T>Per row</T> {zoomNotice.columns} <T>columns ·</T> {zoomNotice.scalePct}%
           </div>
         ) : null}
         {showStarterRows ? (
-          <section className="mb-4" aria-label="新建" data-space-create-tiles>
+          <section className="mb-4" aria-label={gt("New")} data-space-create-tiles>
             <div className="flex flex-wrap gap-3">
               {CREATION_TILES.map((tile) => {
                 const Icon = tile.icon;
@@ -984,7 +1006,7 @@ export function SpaceHome(
           // 快速开始: a few templates Moss fills in for you, one line of chips.
           <section
             className="mb-6 flex flex-wrap items-center gap-1.5"
-            aria-label="快速开始"
+            aria-label={gt("Quick start")}
             data-space-quick-start
           >
             <SparklesIcon aria-hidden className="me-1 size-3.5 text-muted-foreground" />
@@ -1002,7 +1024,7 @@ export function SpaceHome(
                   onClick={() => void launchStarterTemplate(template)}
                 >
                   <Icon aria-hidden className="text-muted-foreground" />
-                  {launchingTemplateId === template.id ? "创建中…" : template.title}
+                  {launchingTemplateId === template.id ? gt("Creating…") : template.title}
                 </Button>
               );
             })}
@@ -1014,7 +1036,7 @@ export function SpaceHome(
                 props.onBrowseTemplates ? props.onBrowseTemplates() : props.onCreate("template")
               }
             >
-              更多模板
+              <T>More templates</T>
             </Button>
             {launchError ? (
               <p role="alert" className="w-full text-ui-sm text-destructive">
@@ -1028,19 +1050,19 @@ export function SpaceHome(
           <div role="alert" className="flex items-center gap-2 py-6 text-ui text-destructive">
             {props.error}
             <Button size="sm" variant="ghost" onClick={props.onRetry}>
-              重新加载
+              <T>Retry</T>
             </Button>
           </div>
         ) : props.loading ? (
           <p role="status" className="py-6 text-ui text-muted-foreground">
-            正在加载…
+            <T>Loading…</T>
           </p>
         ) : visible.length === 0 && showStarterRows ? null : visible.length === 0 &&
           !showFolders ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-ui text-muted-foreground">
             <p>{emptyMessage(props.section, effectiveKind)}</p>
             <Button size="sm" variant="outline" onClick={() => props.onCreate(emptyCreateAction)}>
-              创建
+              <T>Create</T>
             </Button>
           </div>
         ) : view === "canvas" ? (
@@ -1054,10 +1076,12 @@ export function SpaceHome(
           <>
             {showFolders ? (
               <>
-                <section aria-label="文件夹" data-space-folders-section className="mb-5">
+                <section aria-label={gt("Folders")} data-space-folders-section className="mb-5">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-2">
-                      <h2 className="text-ui font-medium text-foreground">文件夹</h2>
+                      <h2 className="text-ui font-medium text-foreground">
+                        <T>Folders</T>
+                      </h2>
                       <span className="text-ui-xs tabular-nums text-muted-foreground">
                         {folders.length}
                       </span>
@@ -1066,11 +1090,11 @@ export function SpaceHome(
                       size="xs"
                       variant="ghost"
                       className="text-muted-foreground hover:text-foreground"
-                      aria-label="新建文件夹"
+                      aria-label={gt("New folder")}
                       onClick={() => props.onCreate("space")}
                     >
                       <AddPlusIcon aria-hidden className="size-3.5" />
-                      新建
+                      <T>New</T>
                     </Button>
                   </div>
                   <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15.5rem),1fr))]">
@@ -1091,12 +1115,14 @@ export function SpaceHome(
                 </section>
                 {gridItems.length > 0 ? (
                   <section
-                    aria-label="未归入文件夹"
+                    aria-label={gt("Not in a folder")}
                     data-space-loose-section
                     className="border-t border-border/50 pt-5"
                   >
                     <div className="mb-3 flex items-baseline gap-2">
-                      <h2 className="text-ui font-medium text-foreground">未归入文件夹</h2>
+                      <h2 className="text-ui font-medium text-foreground">
+                        <T>Not in a folder</T>
+                      </h2>
                       <span className="text-ui-xs tabular-nums text-muted-foreground">
                         {gridItems.length}
                       </span>
@@ -1162,7 +1188,7 @@ export function SpaceHome(
                   className="text-muted-foreground"
                   onClick={() => setVisibleCount((current) => current + PAGE_STEP)}
                 >
-                  加载更多（剩余 {remainingCount} 项）
+                  <T>Load more (</T> {remainingCount} <T>remaining)</T>
                 </Button>
               </div>
             ) : null}
@@ -1170,9 +1196,11 @@ export function SpaceHome(
         ) : (
           <>
             {showFolders ? (
-              <section aria-label="文件夹" data-space-folders-section className="mb-6">
+              <section aria-label={gt("Folders")} data-space-folders-section className="mb-6">
                 <div className="mb-3 flex items-baseline gap-2">
-                  <h2 className="text-ui font-medium text-foreground">文件夹</h2>
+                  <h2 className="text-ui font-medium text-foreground">
+                    <T>Folders</T>
+                  </h2>
                   <span className="text-ui-xs tabular-nums text-muted-foreground">
                     {folders.length}
                   </span>
@@ -1194,7 +1222,7 @@ export function SpaceHome(
                 </div>
               </section>
             ) : null}
-            <div role="grid" aria-label="条目列表" data-space-list>
+            <div role="grid" aria-label={gt("Item list")} data-space-list>
               <SpaceListHeader />
               <div role="rowgroup" className="flex flex-col gap-0.5 pt-1">
                 {pagedListItems.map((item) => (
@@ -1227,7 +1255,7 @@ export function SpaceHome(
                   className="text-muted-foreground"
                   onClick={() => setVisibleCount((current) => current + PAGE_STEP)}
                 >
-                  加载更多（剩余 {remainingCount} 项）
+                  <T>Load more (</T> {remainingCount} <T>remaining)</T>
                 </Button>
               </div>
             ) : null}
@@ -1237,12 +1265,12 @@ export function SpaceHome(
       {selectedFileItems.length > 0 ? (
         <div
           role="toolbar"
-          aria-label="已选条目操作"
+          aria-label={gt("Selected item actions")}
           data-space-selection-bar
           className="pointer-events-auto fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border/80 bg-card/95 px-3 py-1.5 shadow-lg backdrop-blur-md"
         >
           <span className="px-1.5 text-ui-xs font-medium tabular-nums text-foreground">
-            已选 {selectedFileItems.length} 项
+            <T>Selected</T> {selectedFileItems.length} <T>items</T>
           </span>
           {selectedFileItems.length === 1 ? (
             <Button
@@ -1251,7 +1279,7 @@ export function SpaceHome(
               className="rounded-full"
               onClick={() => props.onOpen(selectedFileItems[0]!)}
             >
-              打开
+              <T>Open</T>
             </Button>
           ) : null}
           {props.onEditTags ? (
@@ -1262,7 +1290,7 @@ export function SpaceHome(
               onClick={() => props.onEditTags?.(selectedFileItems)}
             >
               <TagIcon aria-hidden className="size-3.5" />
-              标签
+              <T>Labels</T>
             </Button>
           ) : null}
           {props.onMoveToFolder && (folders.length > 0 || currentFolderKey !== null) ? (
@@ -1271,7 +1299,7 @@ export function SpaceHome(
                 render={
                   <Button size="xs" variant="ghost" className="gap-1 rounded-full">
                     <FolderIcon aria-hidden className="size-3.5" />
-                    移到文件夹
+                    <T>Move to folder</T>
                   </Button>
                 }
               />
@@ -1293,7 +1321,7 @@ export function SpaceHome(
                     <>
                       <MenuSeparator />
                       <MenuItem onClick={() => handleMoveSelected(null)}>
-                        移出到未归入文件夹
+                        <T>Move out to Not in a folder</T>
                       </MenuItem>
                     </>
                   ) : null}
@@ -1309,7 +1337,7 @@ export function SpaceHome(
               onClick={handleTrashSelected}
             >
               <TrashCanIcon aria-hidden className="size-3.5" />
-              移到回收站
+              <T>Move to trash</T>
             </Button>
           ) : null}
           {selectedFileItems.length < orderedInteractiveItems.length ? (
@@ -1321,14 +1349,14 @@ export function SpaceHome(
                 setSelectedKeys(new Set(orderedInteractiveItems.map((entry) => entry.key)))
               }
             >
-              全选
+              <T>Select all</T>
             </Button>
           ) : null}
           <Button
             size="icon-xs"
             variant="ghost"
             className="rounded-full text-muted-foreground"
-            aria-label="取消选择"
+            aria-label={gt("Clear selection")}
             onClick={() => setSelectedKeys(new Set())}
           >
             <XIcon aria-hidden className="size-3.5" />
@@ -1344,8 +1372,12 @@ function groupByClass(items: readonly SpaceItem[]): CanvasGroup[] {
   const pictures = items.filter((item) => galleryClassOf(item) === "image");
   const rest = items.filter((item) => galleryClassOf(item) !== "image");
   return [
-    ...(rest.length ? [{ id: "documents", label: "笔记和文档", items: rest }] : []),
-    ...(pictures.length ? [{ id: "pictures", label: "图片", items: pictures }] : []),
+    ...(rest.length
+      ? [{ id: "documents", label: m(msg("Notes and documents")), items: rest }]
+      : []),
+    ...(pictures.length
+      ? [{ id: "pictures", label: m(msg("Generated image")), items: pictures }]
+      : []),
   ];
 }
 
@@ -1367,11 +1399,12 @@ function sectionKey(section: SpaceSection): string {
 }
 
 function emptyMessage(section: SpaceSection, kind: SpaceKindFilter): string {
-  if (section.type === "space") return "这个文件夹是空的";
-  if (section.type === "folder") return "这个文件夹还是空的";
-  if (section.type === "tag" || section.type === "collection") return "还没有带这些标签的条目";
+  if (section.type === "space") return m(msg("This folder is empty"));
+  if (section.type === "folder") return m(msg("This folder is still empty"));
+  if (section.type === "tag" || section.type === "collection")
+    return m(msg("No items with these tags yet"));
   if (section.type === "kind" || (section.type === "all" && kind !== "any")) {
-    return "这里还没有内容";
+    return m(msg("Nothing here yet"));
   }
-  return "还没有条目";
+  return m(msg("No items yet"));
 }

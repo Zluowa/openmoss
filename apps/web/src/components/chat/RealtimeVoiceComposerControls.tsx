@@ -6,6 +6,7 @@ import type { RealtimeVoiceState } from "@moss/contracts";
 import { MicIcon, MicrophoneOffIcon, VolumeIcon, VolumeOffIcon, XIcon } from "~/lib/icons";
 
 import { Button } from "../ui/button";
+import { useGT } from "gt-react";
 
 export function RealtimeVoiceComposerControls(props: {
   readonly state: RealtimeVoiceState;
@@ -13,12 +14,14 @@ export function RealtimeVoiceComposerControls(props: {
   readonly onToggleInputMuted: () => void;
   readonly onToggleOutputMuted: () => void;
 }) {
+  const gt = useGT();
+
   const mediaReady = props.state.phase === "starting" || props.state.phase === "active";
 
   return (
     <div
       className="flex shrink-0 items-center gap-1"
-      aria-label="Realtime Voice controls"
+      aria-label={gt("Realtime Voice controls")}
       data-moss-realtime-voice-composer-controls="true"
     >
       <Button
@@ -28,8 +31,8 @@ export function RealtimeVoiceComposerControls(props: {
         className="rounded-full"
         style={{ width: 28, height: 28 }}
         disabled={!mediaReady}
-        aria-label={props.state.outputMuted ? "Unmute voice output" : "Mute voice output"}
-        title={props.state.outputMuted ? "Unmute voice output" : "Mute voice output"}
+        aria-label={props.state.outputMuted ? gt("Unmute voice output") : gt("Mute voice output")}
+        title={props.state.outputMuted ? gt("Unmute voice output") : gt("Mute voice output")}
         aria-pressed={props.state.outputMuted}
         onClick={props.onToggleOutputMuted}
       >
@@ -46,8 +49,8 @@ export function RealtimeVoiceComposerControls(props: {
         className="rounded-full"
         style={{ width: 28, height: 28 }}
         disabled={!mediaReady}
-        aria-label={props.state.inputMuted ? "Unmute microphone" : "Mute microphone"}
-        title={props.state.inputMuted ? "Unmute microphone" : "Mute microphone"}
+        aria-label={props.state.inputMuted ? gt("Unmute microphone") : gt("Mute microphone")}
+        title={props.state.inputMuted ? gt("Unmute microphone") : gt("Mute microphone")}
         aria-pressed={props.state.inputMuted}
         onClick={props.onToggleInputMuted}
       >
@@ -63,8 +66,8 @@ export function RealtimeVoiceComposerControls(props: {
         variant="prominent"
         className="rounded-full"
         style={{ width: 28, height: 28 }}
-        aria-label="End voice chat"
-        title="End voice chat"
+        aria-label={gt("End voice chat")}
+        title={gt("End voice chat")}
         onClick={props.onStop}
       >
         <XIcon aria-hidden="true" style={{ width: 14, height: 14 }} />

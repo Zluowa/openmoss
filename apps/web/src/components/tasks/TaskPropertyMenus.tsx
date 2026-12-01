@@ -12,6 +12,7 @@ import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPop
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
 import { TaskPriorityGlyph } from "./TaskGlyphs";
 import { DUE_PRESET_OPTIONS, resolveDuePreset, TODO_PRIORITY_OPTIONS } from "./tasks.logic";
+import { useGT, T } from "gt-react";
 
 /** What every property picker takes besides its own value: the trigger it opens from. */
 interface TaskPropertyMenuProps {
@@ -87,12 +88,14 @@ export function TaskProjectMenu({
   projectOptions: ReadonlyArray<{ id: ProjectId; name: string }>;
   onChange: (projectId: ProjectId | null) => void;
 }) {
+  const gt = useGT();
+
   return (
     <ProjectMenuPicker
       projectOptions={projectOptions}
       selectedProjectId={projectId}
       onProjectIdChange={onChange}
-      noneOption={{ label: "No project", onSelect: () => onChange(null) }}
+      noneOption={{ label: gt("No project"), onSelect: () => onChange(null) }}
       closeOnSelect
       align={align ?? "start"}
       trigger={trigger}
@@ -126,7 +129,11 @@ export function TaskDueMenu({
           {option.label}
         </MenuItem>
       ))}
-      {dueDate ? <MenuItem onClick={() => onChange(null)}>No due date</MenuItem> : null}
+      {dueDate ? (
+        <MenuItem onClick={() => onChange(null)}>
+          <T>No due date</T>
+        </MenuItem>
+      ) : null}
     </TaskPropertyMenu>
   );
 }

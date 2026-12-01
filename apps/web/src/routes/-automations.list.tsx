@@ -58,6 +58,8 @@ import {
   isUnresolvedTriageResult,
   runStatusLabel,
 } from "./-automations.shared";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Sidebar summaries carry every field these surfaces read (id, projectId, title,
 // sidechatSourceThreadId) and do not rebuild on streamed message/activity deltas
@@ -97,6 +99,8 @@ export function AutomationListRow({
   /** The automation open in the content area (panel rows only). */
   readonly active?: boolean;
 }) {
+  const gt = useGT();
+
   const dimmed = dimmedProp ?? false;
   const isPanel = (densityProp ?? "page") === "panel";
   const active = activeProp ?? false;
@@ -157,7 +161,7 @@ export function AutomationListRow({
         <IconButton
           variant="ghost"
           size="icon-xs"
-          label="Delete automation"
+          label={gt("Delete automation")}
           tooltip="Delete"
           onClick={(event) => {
             event.stopPropagation();
@@ -209,7 +213,7 @@ export function automationRowSubtitle(
       return segments.join(" · ");
     }
     if (attention === null && automationLifecycleState(definition) === "done") {
-      segments.push("Done");
+      segments.push(m(msg("Done")));
     }
   }
   if (attention) segments.push(attention);
@@ -222,12 +226,16 @@ function stoppedReasonLabel(definition: AutomationDefinition): string | null {
   switch (definition.disabledReason) {
     case "failures":
       return definition.consecutiveFailureCount === 1
-        ? "Stopped after a failed run"
-        : `Stopped after ${definition.consecutiveFailureCount} failed runs`;
+        ? m(msg("Stopped after a failed run"))
+        : m(
+            msg("Stopped after {consecutiveFailureCount} failed runs", {
+              consecutiveFailureCount: definition.consecutiveFailureCount,
+            }),
+          );
     case "max-iterations":
-      return "Stopped at run limit";
+      return m(msg("Stopped at run limit"));
     case "completion":
-      return "Stop condition met";
+      return m(msg("Stop condition met"));
     default:
       return null;
   }
@@ -275,6 +283,8 @@ export function AutomationCreateDialog({
   readonly onManage?: (definition: AutomationDefinition) => void;
   readonly projectIds?: readonly string[];
 }) {
+  const gt = useGT();
+
   const accountBoundary = useMossImagesAccountBoundary();
   const accountBoundaryRef = useRef(accountBoundary);
   accountBoundaryRef.current = accountBoundary;
@@ -428,7 +438,7 @@ export function AutomationCreateDialog({
           }
         }
         setCreationError(
-          error instanceof Error ? error.message : "Could not confirm automation creation.",
+          error instanceof Error ? error.message : gt("Could not confirm automation creation."),
         );
         refreshCreation((value) => value + 1);
       }
@@ -449,11 +459,11 @@ export function AutomationCreateDialog({
           <DialogTitle>{saved.name}</DialogTitle>
           <Alert variant={completion.error ? "error" : "default"}>
             <AlertTitle>
-              {completion.error ? "Finish automation setup" : "Finishing setup"}
+              {completion.error ? gt("Finish automation setup") : gt("Finishing setup")}
             </AlertTitle>
             {completion.error || !saved.enabled ? (
               <AlertDescription>
-                {saved.enabled ? "" : "It stays paused until setup succeeds."}
+                {saved.enabled ? "" : gt("It stays paused until setup succeeds.")}
                 {completion.error ? ` ${completion.error}` : ""}
               </AlertDescription>
             ) : null}
@@ -465,7 +475,7 @@ export function AutomationCreateDialog({
                 disabled={completion.finishing}
                 onClick={() => onManage(saved)}
               >
-                Manage automation
+                <T>Manage automation</T>
               </Button>
             ) : null}
             <Button
@@ -473,10 +483,10 @@ export function AutomationCreateDialog({
               disabled={completion.finishing}
               onClick={() => onOpenChange(false)}
             >
-              Close
+              <T>Close</T>
             </Button>
             <Button disabled={completion.finishing} onClick={() => void completion.retry()}>
-              {completion.finishing ? "Finishing…" : "Retry setup"}
+              {completion.finishing ? gt("Finishing…") : gt("Retry setup")}
             </Button>
           </div>
         </DialogPopup>

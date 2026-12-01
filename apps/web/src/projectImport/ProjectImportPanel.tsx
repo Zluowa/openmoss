@@ -45,6 +45,7 @@ import {
   type ProjectImportQueueItem,
 } from "./logic";
 import { ProjectImportProjectCard } from "./ProjectImportProjectCard";
+import { useGT, T } from "gt-react";
 
 const SCAN_CAPACITY_WAIT_MS = 2 * 60_000;
 // The server registers one conversation at a time in a few milliseconds; keeping several
@@ -95,6 +96,8 @@ export function ProjectImportPanel(props: {
   /** Agents switched off on the agents list: not offered here, named in one quiet line. */
   readonly disabledProviders?: readonly string[] | undefined;
 }) {
+  const gt = useGT();
+
   const [providers, setProviders] = useState<readonly ProjectImportProvider[]>(
     props.initialProviders ?? IMPORT_PROVIDERS,
   );
@@ -217,8 +220,8 @@ export function ProjectImportPanel(props: {
       if (mountedRef.current)
         setError(
           isRpcCapacityExceededError(caught)
-            ? "Moss is still busy starting up. Scan again in a moment."
-            : "Could not look for conversations on this computer.",
+            ? gt("Moss is still busy starting up. Scan again in a moment.")
+            : gt("Could not look for conversations on this computer."),
         );
     } finally {
       if (mountedRef.current) setScanning(false);
@@ -292,7 +295,7 @@ export function ProjectImportPanel(props: {
         // A reconnect will hydrate the store; successful durable imports remain successful.
       }
     } catch {
-      if (mountedRef.current) setError("Could not start the import.");
+      if (mountedRef.current) setError(gt("Could not start the import."));
     } finally {
       if (mountedRef.current) setRunning(false);
     }
@@ -303,15 +306,18 @@ export function ProjectImportPanel(props: {
     : running
       ? {
           label: stopRequested
-            ? "Stopping…"
-            : `Importing ${progress?.current ?? 0} of ${progress?.total ?? queue.length}…`,
+            ? gt("Stopping…")
+            : gt("Importing {value} of {value2}…", {
+                value: progress?.current ?? 0,
+                value2: progress?.total ?? queue.length,
+              }),
           disabled: true,
           busy: true,
           run: () => undefined,
         }
       : retryQueue.length > 0
         ? {
-            label: `Retry ${retryQueue.length} failed`,
+            label: gt("Retry {retryQueueCount} failed", { retryQueueCount: retryQueue.length }),
             disabled: busy || scanning,
             busy: false,
             run: () => void run(retryQueue),
@@ -320,8 +326,13 @@ export function ProjectImportPanel(props: {
           ? {
               label:
                 conversationCount > 0
-                  ? `Import ${conversationCount} conversation${conversationCount === 1 ? "" : "s"}`
-                  : `Add ${queue.length} project${queue.length === 1 ? "" : "s"}`,
+                  ? gt(
+                      "Import {conversationCount, plural, one {# conversation} other {# conversations}}",
+                      { conversationCount },
+                    )
+                  : gt("Add {queueCount, plural, one {# project} other {# projects}}", {
+                      queueCount: queue.length,
+                    }),
               disabled: busy || scanning,
               busy: false,
               run: () => void run(queue),
@@ -358,7 +369,7 @@ export function ProjectImportPanel(props: {
       {scanning && !catalog ? (
         <p aria-live="polite" className="flex items-center gap-2 text-muted-foreground">
           <Spinner decorative className="size-4" />
-          Looking for conversations from your agents…
+          <T>Looking for conversations from your agents…</T>
         </p>
       ) : null}
       {error ? (
@@ -370,20 +381,20 @@ export function ProjectImportPanel(props: {
             disabled={scanning}
             onClick={() => void scan()}
           >
-            Scan again
+            <T>Scan again</T>
           </button>
         </p>
       ) : null}
       {catalog && catalog.projects.length === 0 ? (
         <p className="text-muted-foreground">
-          No conversations from other agents were found on this computer.
+          <T>No conversations from other agents were found on this computer.</T>
         </p>
       ) : null}
       {providerCounts.length > 0 ? (
         <div
           className="flex shrink-0 flex-wrap items-center gap-1.5"
           role="group"
-          aria-label="Agents found on this computer"
+          aria-label={gt("Agents found on this computer")}
         >
           {providerCounts.map(({ provider, count }) => (
             <label
@@ -435,15 +446,17 @@ export function ProjectImportPanel(props: {
             onClick={() => setListOpen((open) => !open)}
           >
             <DisclosureChevron open={listOpen} className="size-3.5" />
-            <span>Choose projects</span>
+            <span>
+              <T>Choose projects</T>
+            </span>
             <span className="tabular-nums">{projects.length}</span>
           </button>
           <DisclosureRegion open={listOpen}>
             <div className="flex flex-col gap-2 pt-2">
               <div className="flex flex-wrap items-center gap-3">
                 <Input
-                  aria-label="Search imported projects"
-                  placeholder="Search projects…"
+                  aria-label={gt("Search imported projects")}
+                  placeholder={gt("Search projects…")}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   className="h-8 min-w-40 flex-1 rounded-control text-ui sm:text-ui"
@@ -454,7 +467,7 @@ export function ProjectImportPanel(props: {
                     disabled={busy || scanning}
                     onCheckedChange={setIncludeArchived}
                   />
-                  Include archived
+                  <T>Include archived</T>
                 </label>
                 <Button
                   variant="outline"
@@ -463,14 +476,14 @@ export function ProjectImportPanel(props: {
                   disabled={busy || scanning || selectableKeys.length === 0}
                   onClick={() => select(selectableKeys, !allSelected)}
                 >
-                  {allSelected ? "Remove all" : "Select all"}
+                  {allSelected ? gt("Remove all") : gt("Select all")}
                 </Button>
               </div>
               <div className="-mr-2 max-h-64 overflow-y-auto pr-2">
                 {visibleProjects.length > 0 ? (
                   <div
                     className="divide-y divide-foreground/8 overflow-hidden rounded-card border border-foreground/10"
-                    aria-label="Projects available to import"
+                    aria-label={gt("Projects available to import")}
                   >
                     {visibleProjects.map((project) => (
                       <ProjectImportProjectCard
@@ -494,8 +507,8 @@ export function ProjectImportPanel(props: {
                 ) : (
                   <p className="py-4 text-center text-muted-foreground">
                     {projects.length === 0
-                      ? "Tick an agent above to import its conversations."
-                      : "No projects match your search."}
+                      ? gt("Tick an agent above to import its conversations.")
+                      : gt("No projects match your search.")}
                   </p>
                 )}
               </div>
@@ -506,7 +519,10 @@ export function ProjectImportPanel(props: {
       {running ? (
         <p role="status" aria-live="polite" className="flex items-center gap-2">
           <Spinner decorative className="size-4" />
-          {`Importing ${progress?.current ?? 0} of ${progress?.total ?? 0}`}
+          {gt("Importing {value} of {value2}", {
+            value: progress?.current ?? 0,
+            value2: progress?.total ?? 0,
+          })}
           <button
             type="button"
             className="ml-auto text-ui-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
@@ -516,15 +532,17 @@ export function ProjectImportPanel(props: {
               setStopRequested(true);
             }}
           >
-            Stop
+            <T>Stop</T>
           </button>
         </p>
       ) : progress ? (
         <p role="status" className="flex items-center gap-2">
           <CheckIcon className="size-4 text-success" aria-hidden />
           {stopRequested
-            ? `${importedCount} imported. Import stopped; the rest are still selected.`
-            : `${importedCount} imported or already present.`}
+            ? gt("{importedCount} imported. Import stopped; the rest are still selected.", {
+                importedCount,
+              })
+            : gt("{importedCount} imported or already present.", { importedCount })}
         </p>
       ) : null}
       {failures.length > 0 && !running ? (
@@ -537,10 +555,18 @@ export function ProjectImportPanel(props: {
             onClick={() => setFailuresOpen((open) => !open)}
           >
             <DisclosureChevron open={failuresOpen} className="size-3.5" />
-            <span>{`${failures.length} conversation${failures.length === 1 ? "" : "s"} couldn't be imported`}</span>
+            <span>
+              {gt(
+                "{failuresCount, plural, one {# conversation} other {# conversations}} couldn''t be imported",
+                { failuresCount: failures.length },
+              )}
+            </span>
           </button>
           <DisclosureRegion open={failuresOpen}>
-            <ul aria-label="Import failures" className="max-h-28 space-y-1 overflow-y-auto pt-1.5">
+            <ul
+              aria-label={gt("Import failures")}
+              className="max-h-28 space-y-1 overflow-y-auto pt-1.5"
+            >
               {failures.map(([key, failure]) => (
                 // Titles and reasons can be long; clamp both and keep the full text on hover.
                 <li key={key} className="min-w-0 break-words">

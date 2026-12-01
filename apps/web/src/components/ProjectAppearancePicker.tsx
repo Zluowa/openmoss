@@ -25,6 +25,7 @@ import { ProjectEmojiGlyph } from "./ProjectSidebarIcon";
 import { Input } from "./ui/input";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { Tabs } from "./ui/tabs";
+import { useGT, T, Var } from "gt-react";
 
 const PICKER_TABS = ["emoji", "icons"] as const;
 type PickerTab = (typeof PICKER_TABS)[number];
@@ -60,6 +61,8 @@ export function ProjectAppearancePicker({
   /** Called after an emoji is chosen: there is nothing else to pick on that tab. */
   onEmojiPicked: () => void;
 }) {
+  const gt = useGT();
+
   const [tab, setTab] = useState<PickerTab>(value?.kind === "emoji" ? "emoji" : "icons");
   const [query, setQuery] = useState("");
   // The palette tints the icon grid as a preview. It only lands on the project once an icon
@@ -120,12 +123,12 @@ export function ProjectAppearancePicker({
         }}
       >
         <Tabs
-          ariaLabel="Project icon type"
+          ariaLabel={gt("Project icon type")}
           selected={tab}
           onSelect={selectTab}
           tabs={PICKER_TABS.map((option) => ({
             id: option,
-            label: option === "emoji" ? "Emoji" : "Icons",
+            label: option === "emoji" ? gt("Emoji") : gt("Icons"),
             domId: `${fieldId}-${option}-tab`,
             controls: `${fieldId}-panel`,
           }))}
@@ -143,14 +146,14 @@ export function ProjectAppearancePicker({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={tab === "emoji" ? "Search emoji" : "Search icons"}
-          aria-label={tab === "emoji" ? "Search emoji" : "Search icons"}
+          placeholder={tab === "emoji" ? gt("Search emoji") : gt("Search icons")}
+          aria-label={tab === "emoji" ? gt("Search emoji") : gt("Search icons")}
         />
 
         {tab === "icons" ? (
           <div
             role="radiogroup"
-            aria-label="Color"
+            aria-label={gt("Color")}
             onKeyDown={(event) => handleRadioGridKeyDown(event, "[data-project-color]")}
             className="grid grid-cols-8 gap-1"
           >
@@ -163,7 +166,7 @@ export function ProjectAppearancePicker({
                   role="radio"
                   data-project-color
                   aria-checked={selected}
-                  aria-label={option ? PROJECT_COLOR_LABELS[option] : "Default color"}
+                  aria-label={option ? PROJECT_COLOR_LABELS[option] : gt("Default color")}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => pickColor(option)}
                   className={cn(
@@ -190,7 +193,7 @@ export function ProjectAppearancePicker({
             icons.length > 0 ? (
               <div
                 role="radiogroup"
-                aria-label="Icon"
+                aria-label={gt("Icon")}
                 onKeyDown={(event) =>
                   handleRadioGridKeyDown(event, "[data-project-icon]", { columns: GRID_COLUMNS })
                 }
@@ -232,13 +235,15 @@ export function ProjectAppearancePicker({
               </div>
             ) : (
               <p className="py-6 text-center text-ui-sm text-muted-foreground">
-                No icons match “{trimmedQuery}”.
+                <T>
+                  No icons match “<Var>{trimmedQuery}</Var>”.
+                </T>
               </p>
             )
           ) : emoji.length > 0 ? (
             <div
               role="radiogroup"
-              aria-label="Emoji"
+              aria-label={gt("Emoji")}
               onKeyDown={(event) =>
                 // Arrows only move focus here: choosing an emoji closes the picker, so it
                 // waits for Enter, Space, or a click.
@@ -273,7 +278,7 @@ export function ProjectAppearancePicker({
             </div>
           ) : (
             <p className="py-6 text-center text-ui-sm text-muted-foreground">
-              No emoji match. Paste any emoji to use it.
+              <T>No emoji match. Paste any emoji to use it.</T>
             </p>
           )}
         </div>

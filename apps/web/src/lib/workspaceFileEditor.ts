@@ -1,4 +1,6 @@
 import type { ProjectFileEncoding, ProjectFileLineEnding } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** On-disk format of a loaded buffer; every save re-encodes with it. */
 export interface WorkspaceFileEditorFormat {
@@ -57,16 +59,16 @@ export function resolveWorkspaceFileEditorReadOnlyReason(
   source: WorkspaceFileEditorSource,
 ): string | null {
   if (source.truncated) {
-    return "Large files are read-only.";
+    return m(msg("Large files are read-only."));
   }
   if (source.symlink) {
-    return "Symbolic links are read-only; edit the file they point to instead.";
+    return m(msg("Symbolic links are read-only; edit the file they point to instead."));
   }
   if (source.lineEnding === "mixed") {
-    return "Files with mixed line endings are read-only to preserve their exact format.";
+    return m(msg("Files with mixed line endings are read-only to preserve their exact format."));
   }
   if (source.version === null || source.encoding === null || source.lineEnding === null) {
-    return "This file format is read-only.";
+    return m(msg("This file format is read-only."));
   }
   return null;
 }

@@ -9,6 +9,8 @@ import {
   type SlideData,
 } from "@office-kit/pptx";
 import { renderSlideToSvg } from "@office-kit/pptx-preview";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const EMU_PER_CSS_PIXEL = 9525;
 
@@ -42,7 +44,7 @@ export class PresentationPreview {
     this.width = size.width / EMU_PER_CSS_PIXEL;
     this.height = size.height / EMU_PER_CSS_PIXEL;
     this.slides = sourceSlides.map((slide, index) => ({
-      title: getSlideTitle(slide) || `Slide ${index + 1}`,
+      title: getSlideTitle(slide) || m(msg("Slide {value}", { value: index + 1 })),
       notes: getSlideNotes(slide) ?? "",
       text: getSlideText(slide),
     }));

@@ -13,6 +13,7 @@ import type {
   RealtimeVoiceHandoffMotion,
 } from "./RealtimeVoiceHandoffTarget";
 import { RealtimeVoiceStage } from "./RealtimeVoiceStage";
+import { useGT, T } from "gt-react";
 
 export function isRealtimeVoiceSessionInteractive(
   phase: RealtimeVoiceState["phase"],
@@ -68,6 +69,8 @@ function submitRealtimeVoiceTextarea(event: KeyboardEvent<HTMLTextAreaElement>):
 }
 
 export function RealtimeVoiceSessionSurface(props: RealtimeVoiceSessionSurfaceProps) {
+  const gt = useGT();
+
   const composerLabelId = useId();
   const composerHintId = useId();
   const interactionDisabled = !isRealtimeVoiceSessionInteractive(props.state.phase, props.disabled);
@@ -86,7 +89,7 @@ export function RealtimeVoiceSessionSurface(props: RealtimeVoiceSessionSurfacePr
   return (
     <section
       className="relative isolate flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground"
-      aria-label="Realtime Voice session"
+      aria-label={gt("Realtime Voice session")}
       aria-busy={props.state.phase !== "active" && props.state.phase !== "failed"}
       role="region"
       data-moss-realtime-voice-session-surface="true"
@@ -123,12 +126,14 @@ export function RealtimeVoiceSessionSurface(props: RealtimeVoiceSessionSurfacePr
 
           <form
             className="mx-auto flex h-24 min-h-24 w-full max-w-[900px] shrink-0 items-end gap-3 rounded-composer border border-border bg-[var(--color-background-surface)] p-2 transition-[border-color,box-shadow] duration-150 focus-within:border-[color:var(--color-border-focus)] focus-within:ring-1 focus-within:ring-[color:var(--color-border-focus)]/40 motion-reduce:transition-none"
-            aria-label="Send a message during voice chat"
+            aria-label={gt("Send a message during voice chat")}
             data-moss-realtime-voice-session-composer="true"
             onSubmit={submit}
           >
             <label className="flex h-full min-w-0 flex-1" htmlFor={composerLabelId}>
-              <span className="sr-only">Message</span>
+              <span className="sr-only">
+                <T>Message</T>
+              </span>
               <textarea
                 id={composerLabelId}
                 className="h-full min-h-0 w-full resize-none overflow-y-auto border-0 bg-transparent px-2 py-2 text-ui-lg leading-5 text-foreground caret-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
@@ -137,7 +142,7 @@ export function RealtimeVoiceSessionSurface(props: RealtimeVoiceSessionSurfacePr
                 autoFocus={!interactionDisabled}
                 disabled={interactionDisabled}
                 enterKeyHint="send"
-                placeholder="Type anything"
+                placeholder={gt("Type anything")}
                 rows={2}
                 value={props.text}
                 onChange={(event) => props.onTextChange(event.currentTarget.value)}
@@ -154,7 +159,7 @@ export function RealtimeVoiceSessionSurface(props: RealtimeVoiceSessionSurfacePr
           </form>
 
           <p id={composerHintId} className="sr-only">
-            Press Enter to send. Press Shift and Enter for a new line.
+            <T>Press Enter to send. Press Shift and Enter for a new line.</T>
           </p>
         </div>
       </div>

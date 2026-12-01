@@ -1,4 +1,5 @@
 import { RenameDialog } from "./RenameDialog";
+import { useGT } from "gt-react";
 
 interface RenameThreadDialogProps {
   open: boolean;
@@ -13,11 +14,13 @@ export function RenameThreadDialog({
   onOpenChange,
   onSave,
 }: RenameThreadDialogProps) {
+  const gt = useGT();
+
   return (
     <RenameDialog
       open={open}
-      title="Rename chat"
-      description="Keep it short and recognizable."
+      title={gt("Rename chat")}
+      description={gt("Keep it short and recognizable.")}
       initialValue={currentTitle}
       onOpenChange={onOpenChange}
       onSave={onSave}

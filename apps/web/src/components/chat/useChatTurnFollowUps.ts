@@ -57,6 +57,7 @@ import type {
   LateComposerSendHandlers,
   PlanFollowUpSubmission,
 } from "./chatSendTypes";
+import { useGT } from "gt-react";
 interface ChatTurnFollowUpsInput {
   threadId: ThreadId;
   activeThread: Thread | undefined;
@@ -158,6 +159,8 @@ export function useChatTurnFollowUps({
   planSidebarOpenOnNextThreadRef,
   navigate,
 }: ChatTurnFollowUpsInput) {
+  const gt = useGT();
+
   async function onSubmitPlanFollowUp({
     text,
     interactionMode: nextInteractionMode,
@@ -341,7 +344,7 @@ export function useChatTurnFollowUps({
       );
       setThreadError(
         threadIdForSend,
-        err instanceof Error ? err.message : "Failed to send plan follow-up.",
+        err instanceof Error ? err.message : gt("Failed to send plan follow-up."),
       );
       sendInFlightRef.current = false;
       // The turn RPC failed, so no server turn exists for the watchdog to
@@ -373,16 +376,22 @@ export function useChatTurnFollowUps({
             : null,
       });
       if (!editTarget.editable) {
-        setThreadError(activeThread.id, "Only the latest rollbackable user message can be edited.");
+        setThreadError(
+          activeThread.id,
+          gt("Only the latest rollbackable user message can be edited."),
+        );
         return false;
       }
       const originalMessage = activeThread.messages[editTarget.messageIndex];
       if (!originalMessage || originalMessage.role !== "user") {
-        setThreadError(activeThread.id, "Only the latest rollbackable user message can be edited.");
+        setThreadError(
+          activeThread.id,
+          gt("Only the latest rollbackable user message can be edited."),
+        );
         return false;
       }
       if (isSendBusy || isConnecting || sendInFlightRef.current) {
-        setThreadError(activeThread.id, "Wait for the current send to start before editing.");
+        setThreadError(activeThread.id, gt("Wait for the current send to start before editing."));
         return false;
       }
 
@@ -428,7 +437,7 @@ export function useChatTurnFollowUps({
         .catch((err: unknown) => {
           setThreadError(
             activeThread.id,
-            err instanceof Error ? err.message : "Failed to edit message.",
+            err instanceof Error ? err.message : gt("Failed to edit message."),
           );
           return false;
         })
@@ -452,6 +461,7 @@ export function useChatTurnFollowUps({
       turnDispatchSettings,
       computerControlChangeSequence,
       setComposerDraftComputerControlMode,
+      gt,
     ],
   );
   // Resuming a workflow is a normal composer turn instructing the agent to
@@ -764,9 +774,11 @@ export function useChatTurnFollowUps({
         }
         toastManager.add({
           type: "error",
-          title: "Could not start implementation thread",
+          title: gt("Could not start implementation thread"),
           description:
-            err instanceof Error ? err.message : "An error occurred while creating the new thread.",
+            err instanceof Error
+              ? err.message
+              : gt("An error occurred while creating the new thread."),
         });
       })
       .then(finish, finish);
@@ -791,6 +803,7 @@ export function useChatTurnFollowUps({
     setComposerDraftComputerControlMode,
     syncServerShellSnapshot,
     turnDispatchSettings,
+    gt,
   ]);
   return {
     onSubmitPlanFollowUp,

@@ -7,6 +7,7 @@ import { ChatBubbleIcon } from "~/lib/icons";
 import type { QuickChatReference } from "~/lib/quickChatReference";
 
 import { AttachmentCard } from "./AttachmentCard";
+import { useGT } from "gt-react";
 
 export function ComposerQuickChatReferenceCard({
   reference,
@@ -15,16 +16,18 @@ export function ComposerQuickChatReferenceCard({
   readonly reference: QuickChatReference;
   readonly onRemove: () => void;
 }) {
+  const gt = useGT();
+
   return (
     <AttachmentCard
       size="sm"
       icon={<ChatBubbleIcon className="size-3" />}
       title={reference.title}
-      subtitle="Quick Chat reference"
+      subtitle={gt("Quick Chat reference")}
       onRemove={onRemove}
-      removeLabel={`Remove Quick Chat reference (${reference.title})`}
+      removeLabel={gt("Remove Quick Chat reference ({title})", { title: reference.title })}
       data-quick-chat-reference-id={reference.conversationId}
-      aria-label={`Quick Chat reference: ${reference.title}`}
+      aria-label={gt("Quick Chat reference: {title}", { title: reference.title })}
     />
   );
 }

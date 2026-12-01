@@ -11,12 +11,9 @@ import {
   type StatsGetRecapResult,
 } from "@moss/contracts";
 import { formatModelDisplayName } from "@moss/shared/model";
-import { pluralize } from "@moss/shared/text";
 
 import type { ProviderUsageProgressTrackProps } from "~/lib/providerUsageDisplay";
 import { formatClockDuration } from "../../session-logic";
-import { translateZhCnAccountSettingsText } from "../../localization/zhCNAccountSettings";
-import { formatWorkedDuration } from "../chat/workedForPresentation";
 import { formatCompact, formatNumber } from "../profile/profileFormatting";
 import {
   compareWithYesterday,
@@ -25,6 +22,9 @@ import {
   type InboxSlotSummary,
   type RecapTotals,
 } from "./inbox.logic";
+import { msg } from "gt-react";
+import { activeMossLocale, m } from "~/i18n/catalog";
+import { isMossLocaleCode, type MossLocaleCode } from "~/uiLocale";
 
 export type InboxIcon =
   | { readonly kind: "provider"; readonly provider: ProviderKind }
@@ -87,8 +87,30 @@ export interface InboxTaskCounts {
   readonly overdue: number;
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${formatNumber(count)} ${pluralize(count, one, many)}`;
+type Locale = MossLocaleCode;
+
+function uiLocale(locale: string | undefined): Locale {
+  return locale && isMossLocaleCode(locale) ? locale : activeMossLocale();
+}
+
+function prompts(count: number, locale: Locale): string {
+  return m(msg("{count, plural, one {# prompt} other {# prompts}}", { $locale: locale, count }));
+}
+
+function chats(count: number, locale: Locale): string {
+  return m(msg("{count, plural, one {# chat} other {# chats}}", { $locale: locale, count }));
+}
+
+function turns(count: number, locale: Locale): string {
+  return m(msg("{count, plural, one {# turn} other {# turns}}", { $locale: locale, count }));
+}
+
+function taskCount(count: number, locale: Locale): string {
+  return m(msg("{count, plural, one {# task} other {# tasks}}", { $locale: locale, count }));
+}
+
+function tokenAmount(tokens: number, locale: Locale): string {
+  return m(msg("{amount} tokens", { $locale: locale, amount: formatCompact(tokens, locale) }));
 }
 
 function modelName(model: string): string {
@@ -103,34 +125,55 @@ function modelIcon(model: {
   return provider ? { kind: "provider", provider } : undefined;
 }
 
-function text(value: string): DigestPart {
-  return { kind: "text", text: value };
+interface StrongRun {
+  readonly text: string;
+  readonly icon?: InboxIcon | undefined;
+  readonly tone?: InboxTone;
 }
 
-function strong(
-  value: string,
-  extra: { icon?: InboxIcon | undefined; tone?: InboxTone } = {},
-): DigestPart {
-  return {
-    kind: "strong",
-    text: value,
-    ...(extra.icon ? { icon: extra.icon } : {}),
-    ...(extra.tone ? { tone: extra.tone } : {}),
-  };
+const RUN_START = "";
+const RUN_END = "";
+const RUN_PATTERN = /(\w+)/u;
+
+/** Placeholder values that mark where each fact lands in a translated sentence. */
+function marks<const Key extends string>(...keys: Key[]): Record<Key, string> {
+  return Object.fromEntries(keys.map((key) => [key, `${RUN_START}${key}${RUN_END}`])) as Record<
+    Key,
+    string
+  >;
+}
+
+/** Splits a translated sentence at its marks into plain text and the facts it carries. */
+function sentenceParts(sentence: string, runs: Record<string, StrongRun>): DigestPart[] {
+  const parts: DigestPart[] = [];
+  sentence.split(RUN_PATTERN).forEach((piece, index) => {
+    if (index % 2 === 0) {
+      if (piece) parts.push({ kind: "text", text: piece });
+      return;
+    }
+    const run = runs[piece];
+    if (!run) return;
+    parts.push({
+      kind: "strong",
+      text: run.text,
+      ...(run.icon ? { icon: run.icon } : {}),
+      ...(run.tone ? { tone: run.tone } : {}),
+    });
+  });
+  return parts;
 }
 
 /** "17% more" / "20% fewer" against yesterday; null when there is nothing to compare. */
 function changeAmount(
   today: number,
   yesterday: number | null | undefined,
-  fewer: string,
-): { readonly words: string; readonly tone: InboxTone } | null {
+): { readonly amount: string; readonly tone: InboxTone } | null {
   const change = compareWithYesterday(today, yesterday);
   if (!change || change.trend === "flat") return null;
-  const amount = change.label.replace(/^[+-]/, "");
-  return change.trend === "up"
-    ? { words: `${amount} more`, tone: "good" }
-    : { words: `${amount} ${fewer}`, tone: "bad" };
+  return {
+    amount: change.label.replace(/^[+-]/, ""),
+    tone: change.trend === "up" ? "good" : "bad",
+  };
 }
 
 /** A model's share of every token in the window; null when there are no tokens to share. */
@@ -142,48 +185,113 @@ function tokenShare(
   return model.tokens > 0 && tokens > 0 ? Math.round((model.tokens / tokens) * 100) : null;
 }
 
-/** What the user did on a day: prompts when they sent any, otherwise their agents' turns. */
-function activityWords(totals: StatsGetRecapResult["totals"]): string | null {
-  if (totals.prompts > 0) return plural(totals.prompts, "prompt", "prompts");
-  return totals.turns > 0 ? plural(totals.turns, "turn", "turns") : null;
-}
-
 function busiestSlot(slots: readonly InboxSlotSummary[]): InboxSlotSummary | null {
   if (slots.length < 2) return null;
   return slots.reduce((best, slot) => (slot.agentWorkMs > best.agentWorkMs ? slot : best));
 }
 
 /** Today's to-dos as a digest sentence of their own, for when there is no recap to tell. */
-export function buildTaskDigest(tasks: InboxTaskCounts | undefined): DigestSentence | null {
-  const parts = tasks ? taskParts(tasks) : null;
+export function buildTaskDigest(
+  tasks: InboxTaskCounts | undefined,
+  locale?: string,
+): DigestSentence | null {
+  const parts = tasks ? taskParts(tasks, uiLocale(locale)) : null;
   return parts ? { id: "tasks", parts } : null;
 }
 
 /** Today's to-dos in one sentence; nothing when there are none to tell about. */
-function taskParts(tasks: InboxTaskCounts): DigestPart[] | null {
+function taskParts(tasks: InboxTaskCounts, locale: Locale): DigestPart[] | null {
   const { open, done, overdue } = tasks;
   if (open === 0 && done === 0) return null;
+  const vars = { $locale: locale, ...marks("done", "open", "left", "overdue") };
+  const runs: Record<string, StrongRun> = {
+    done: { text: taskCount(done, locale) },
+    open: { text: taskCount(open, locale) },
+    left: { text: m(msg("{count} to go", { $locale: locale, count: formatNumber(open) })) },
+    overdue: {
+      text: m(msg("{count} overdue", { $locale: locale, count: formatNumber(overdue) })),
+      tone: "bad",
+    },
+  };
   if (open === 0) {
-    return [
-      text(done === 1 ? "You finished your " : "You finished all "),
-      strong(plural(done, "task", "tasks")),
-      text(" for today."),
-    ];
+    return sentenceParts(
+      done === 1
+        ? m(msg("You finished your {done} for today.", vars))
+        : m(msg("You finished all {done} for today.", vars)),
+      runs,
+    );
   }
-  return [
-    ...(done > 0
-      ? [
-          text("You finished "),
-          strong(plural(done, "task", "tasks")),
-          text(" today, "),
-          strong(`${formatNumber(open)} to go`),
-        ]
-      : [text("You have "), strong(plural(open, "task", "tasks")), text(" to do today")]),
-    ...(overdue > 0
-      ? [text(", "), strong(`${formatNumber(overdue)} overdue`, { tone: "bad" })]
-      : []),
-    text("."),
-  ];
+  const sentence =
+    done > 0
+      ? overdue > 0
+        ? m(msg("You finished {done} today, {left}, {overdue}.", vars))
+        : m(msg("You finished {done} today, {left}.", vars))
+      : overdue > 0
+        ? m(msg("You have {open} to do today, {overdue}.", vars))
+        : m(msg("You have {open} to do today.", vars));
+  return sentenceParts(sentence, runs);
+}
+
+/** Where most of the day's work went and which model carried it, as one sentence. */
+function workSentence(recap: StatsGetRecapResult, locale: Locale): DigestPart[] | null {
+  const [topProject] = recap.projects;
+  const [bestModel, nextModel] = recap.models;
+  if (!topProject && !bestModel) return null;
+  const runs: Record<string, StrongRun> = {};
+  if (topProject) {
+    runs.project = {
+      text: topProject.title,
+      icon: { kind: "project", projectId: topProject.projectId },
+    };
+  }
+  if (bestModel) runs.model = { text: modelName(bestModel.model), icon: modelIcon(bestModel) };
+  if (nextModel) runs.next = { text: modelName(nextModel.model), icon: modelIcon(nextModel) };
+  const vars = { $locale: locale, ...marks("project", "model", "share", "next") };
+  if (!bestModel) return sentenceParts(m(msg("Most of it went into {project}.", vars)), runs);
+  const share = tokenShare(recap, bestModel);
+  // "The rest" is only true when a second model is all that is left.
+  const onlyTwo = recap.models.length === 2;
+  let sentence: string;
+  if (share !== null && share < 100) {
+    runs.share = { text: `${share}%` };
+    if (topProject) {
+      sentence = !nextModel
+        ? m(
+            msg(
+              "Most of it went into {project}, with {model} carrying {share} of the tokens.",
+              vars,
+            ),
+          )
+        : onlyTwo
+          ? m(
+              msg(
+                "Most of it went into {project}, with {model} carrying {share} of the tokens and {next} the rest.",
+                vars,
+              ),
+            )
+          : m(
+              msg(
+                "Most of it went into {project}, with {model} carrying {share} of the tokens, ahead of {next}.",
+                vars,
+              ),
+            );
+    } else {
+      sentence = !nextModel
+        ? m(msg("{model} carrying {share} of the tokens.", vars))
+        : onlyTwo
+          ? m(msg("{model} carrying {share} of the tokens and {next} the rest.", vars))
+          : m(msg("{model} carrying {share} of the tokens, ahead of {next}.", vars));
+    }
+  } else if (topProject) {
+    sentence = nextModel
+      ? m(msg("Most of it went into {project}, with {model} doing most of the work.", vars))
+      : m(msg("Most of it went into {project}, with {model} doing the work.", vars));
+  } else {
+    sentence = nextModel
+      ? m(msg("{model} did most of the work.", vars))
+      : m(msg("{model} did all the work.", vars));
+  }
+  return sentenceParts(sentence, runs);
 }
 
 /**
@@ -193,71 +301,7 @@ function taskParts(tasks: InboxTaskCounts): DigestPart[] | null {
  */
 export function buildInboxDigest(input: InboxRecapInput): DigestSentence[] {
   const { recap, previousRecap, yesterdaySoFar, slots, tasks } = input;
-  if (input.locale === "zh-CN") {
-    const totals = recap.totals;
-    const sentences: DigestSentence[] = [];
-    if (totals.prompts || totals.turns)
-      sentences.push({
-        id: "sent",
-        parts: [
-          text("今天已发送 "),
-          strong(`${formatNumber(totals.prompts)} 条消息`),
-          text("，进行了 "),
-          strong(`${formatNumber(totals.turns)} 轮运行`),
-          text("。"),
-        ],
-      });
-    const project = recap.projects[0];
-    const model = recap.models[0];
-    if (project || model)
-      sentences.push({
-        id: "work",
-        parts: [
-          ...(project
-            ? [
-                text("主要项目："),
-                strong(project.title, { icon: { kind: "project", projectId: project.projectId } }),
-              ]
-            : []),
-          ...(model
-            ? [
-                text(project ? "；主要模型：" : "主要模型："),
-                strong(modelName(model.model), { icon: modelIcon(model) }),
-              ]
-            : []),
-          text("。"),
-        ],
-      });
-    if (totals.agentWorkMs >= 1_000)
-      sentences.push({
-        id: "agents",
-        parts: [
-          text("智能体累计工作 "),
-          strong(formatWorkedDuration(totals.agentWorkMs, "zh-CN")),
-          text(`，失败 ${formatNumber(totals.failedTurns)} 次。`),
-        ],
-      });
-    if (!sentences.length && previousRecap)
-      sentences.push({
-        id: "yesterday",
-        parts: [
-          text("今天尚无运行。昨天使用 "),
-          strong(`${formatCompact(recapTokens(previousRecap.totals), "zh-CN")} tokens`),
-          text("。"),
-        ],
-      });
-    if (tasks && (tasks.open || tasks.done))
-      sentences.push({
-        id: "tasks",
-        parts: [
-          text(
-            `今日任务：已完成 ${tasks.done} 项，待办 ${tasks.open} 项，逾期 ${tasks.overdue} 项。`,
-          ),
-        ],
-      });
-    return sentences;
-  }
-
+  const locale = uiLocale(input.locale);
   const totals = recap.totals;
   const sentences: DigestSentence[] = [];
   const push = (id: DigestSentence["id"], parts: readonly DigestPart[]) => {
@@ -265,81 +309,89 @@ export function buildInboxDigest(input: InboxRecapInput): DigestSentence[] {
   };
 
   if (totals.prompts > 0) {
-    const change = changeAmount(totals.prompts, yesterdaySoFar?.prompts, "fewer");
-    push("sent", [
-      text("You sent "),
-      strong(plural(totals.prompts, "prompt", "prompts")),
-      text(" across "),
-      strong(plural(totals.chats, "chat", "chats")),
-      ...(change
-        ? [
-            text(", "),
-            strong(change.words, { tone: change.tone }),
-            text(" than this time yesterday."),
-          ]
-        : [text(".")]),
-    ]);
+    const change = changeAmount(totals.prompts, yesterdaySoFar?.prompts);
+    const vars = { $locale: locale, ...marks("prompts", "chats", "change") };
+    push(
+      "sent",
+      sentenceParts(
+        change
+          ? m(msg("You sent {prompts} across {chats}, {change} than this time yesterday.", vars))
+          : m(msg("You sent {prompts} across {chats}.", vars)),
+        {
+          prompts: { text: prompts(totals.prompts, locale) },
+          chats: { text: chats(totals.chats, locale) },
+          ...(change
+            ? {
+                change: {
+                  text:
+                    change.tone === "good"
+                      ? m(msg("{amount} more", { $locale: locale, amount: change.amount }))
+                      : m(msg("{amount} fewer", { $locale: locale, amount: change.amount })),
+                  tone: change.tone,
+                },
+              }
+            : {}),
+        },
+      ),
+    );
   } else if (totals.turns > 0) {
-    push("sent", [
-      text("Your automations and agents ran "),
-      strong(plural(totals.turns, "turn", "turns")),
-      text(" so far today."),
-    ]);
+    push(
+      "sent",
+      sentenceParts(
+        m(
+          msg("Your automations and agents ran {turns} so far today.", {
+            $locale: locale,
+            ...marks("turns"),
+          }),
+        ),
+        { turns: { text: turns(totals.turns, locale) } },
+      ),
+    );
   }
 
-  const [topProject] = recap.projects;
-  const [bestModel, nextModel] = recap.models;
-  if (topProject || bestModel) {
-    const parts: DigestPart[] = [];
-    if (topProject) {
-      parts.push(
-        text("Most of it went into "),
-        strong(topProject.title, { icon: { kind: "project", projectId: topProject.projectId } }),
-      );
-    }
-    if (bestModel) {
-      const model = strong(modelName(bestModel.model), { icon: modelIcon(bestModel) });
-      if (topProject) {
-        parts.push(text(", with "), model);
-      } else {
-        parts.push(model);
-      }
-      const share = tokenShare(recap, bestModel);
-      if (share !== null && share < 100) {
-        parts.push(text(" carrying "), strong(`${share}%`), text(" of the tokens"));
-        if (nextModel) {
-          // "The rest" is only true when a second model is all that is left.
-          const onlyTwo = recap.models.length === 2;
-          parts.push(
-            text(onlyTwo ? " and " : ", ahead of "),
-            strong(modelName(nextModel.model), { icon: modelIcon(nextModel) }),
-            ...(onlyTwo ? [text(" the rest")] : []),
-          );
-        }
-      } else if (nextModel) {
-        parts.push(text(topProject ? " doing most of the work" : " did most of the work"));
-      } else {
-        parts.push(text(topProject ? " doing the work" : " did all the work"));
-      }
-    }
-    parts.push(text("."));
-    push("work", parts);
-  }
+  const work = workSentence(recap, locale);
+  if (work) push("work", work);
 
   if (totals.agentWorkMs >= 1_000) {
     const busiest = busiestSlot(slots);
-    push("agents", [
-      text("Your agents ran for "),
-      strong(formatClockDuration(totals.agentWorkMs)),
-      ...(busiest ? [text(`, mostly in the ${busiest.label.toLowerCase()}`)] : []),
-      ...(totals.failedTurns > 0
-        ? [
-            text(", and "),
-            strong(`${plural(totals.failedTurns, "turn", "turns")} failed`, { tone: "bad" }),
-          ]
-        : []),
-      text("."),
-    ]);
+    const vars = {
+      $locale: locale,
+      ...marks("duration", "failed"),
+      slot: busiest?.id ?? "",
+    };
+    const failed = totals.failedTurns > 0;
+    const sentence = busiest
+      ? failed
+        ? m(
+            msg(
+              "Your agents ran for {duration}, mostly in the {slot, select, morning {morning} afternoon {afternoon} other {evening}}, and {failed}.",
+              vars,
+            ),
+          )
+        : m(
+            msg(
+              "Your agents ran for {duration}, mostly in the {slot, select, morning {morning} afternoon {afternoon} other {evening}}.",
+              vars,
+            ),
+          )
+      : failed
+        ? m(msg("Your agents ran for {duration}, and {failed}.", vars))
+        : m(msg("Your agents ran for {duration}.", vars));
+    push(
+      "agents",
+      sentenceParts(sentence, {
+        duration: { text: formatClockDuration(totals.agentWorkMs, locale) },
+        failed: {
+          text: m(
+            msg("{count, plural, one {# turn failed} other {# turns failed}}", {
+              $locale: locale,
+              count: totals.failedTurns,
+            }),
+          ),
+          tone: "bad",
+        },
+      }),
+    );
   }
 
   if (sentences.length === 0 && previousRecap) {
@@ -347,27 +399,39 @@ export function buildInboxDigest(input: InboxRecapInput): DigestSentence[] {
     const previousTokens = recapTokens(previous);
     if (previous.prompts > 0 || previousTokens > 0) {
       const [previousBest] = previousRecap.models;
-      push("yesterday", [
-        ...(previous.prompts > 0
-          ? [
-              text("Nothing ran yet today. Yesterday you sent "),
-              strong(plural(previous.prompts, "prompt", "prompts")),
-              text(" and used "),
-            ]
-          : [text("Nothing ran yet today. Yesterday your agents used ")]),
-        strong(`${formatCompact(previousTokens)} tokens`),
-        ...(previousBest
-          ? [
-              text(", mostly with "),
-              strong(modelName(previousBest.model), { icon: modelIcon(previousBest) }),
-            ]
-          : []),
-        text("."),
-      ]);
+      const vars = { $locale: locale, ...marks("prompts", "tokens", "model") };
+      const sentence =
+        previous.prompts > 0
+          ? previousBest
+            ? m(
+                msg(
+                  "Nothing ran yet today. Yesterday you sent {prompts} and used {tokens}, mostly with {model}.",
+                  vars,
+                ),
+              )
+            : m(msg("Nothing ran yet today. Yesterday you sent {prompts} and used {tokens}.", vars))
+          : previousBest
+            ? m(
+                msg(
+                  "Nothing ran yet today. Yesterday your agents used {tokens}, mostly with {model}.",
+                  vars,
+                ),
+              )
+            : m(msg("Nothing ran yet today. Yesterday your agents used {tokens}.", vars));
+      push(
+        "yesterday",
+        sentenceParts(sentence, {
+          prompts: { text: prompts(previous.prompts, locale) },
+          tokens: { text: tokenAmount(previousTokens, locale) },
+          ...(previousBest
+            ? { model: { text: modelName(previousBest.model), icon: modelIcon(previousBest) } }
+            : {}),
+        }),
+      );
     }
   }
 
-  const tasksToday = buildTaskDigest(tasks);
+  const tasksToday = buildTaskDigest(tasks, locale);
   if (tasksToday) sentences.push(tasksToday);
 
   return sentences;
@@ -378,6 +442,7 @@ export function buildInboxTiles(
   input: InboxRecapInput & { readonly quota: readonly InboxQuotaSummary[] },
 ): InboxTile[] {
   const { recap, previousRecap, yesterdaySoFar, slots } = input;
+  const locale = uiLocale(input.locale);
   const totals = recap.totals;
   const tokens = recapTokens(totals);
   const tiles: InboxTile[] = [];
@@ -386,18 +451,29 @@ export function buildInboxTiles(
   if (bestModel) {
     const share = tokenShare(recap, bestModel);
     const icon = modelIcon(bestModel);
+    const count = bestModel.turns;
     tiles.push({
       id: "model",
-      lead: "Your best model was",
+      lead: m(msg("Your best model was", { $locale: locale })),
       value: modelName(bestModel.model),
       detail:
         share !== null
-          ? `${share}% of tokens, ${plural(bestModel.turns, "turn", "turns")}`
-          : `${plural(bestModel.turns, "turn", "turns")}${
-              bestModel.provider === "unknown"
-                ? ""
-                : ` through ${PROVIDER_DISPLAY_NAMES[bestModel.provider]}`
-            }`,
+          ? m(
+              msg("{share}% of tokens, {count, plural, one {# turn} other {# turns}}", {
+                $locale: locale,
+                share,
+                count,
+              }),
+            )
+          : bestModel.provider === "unknown"
+            ? turns(count, locale)
+            : m(
+                msg("{count, plural, one {# turn} other {# turns}} through {provider}", {
+                  $locale: locale,
+                  count,
+                  provider: PROVIDER_DISPLAY_NAMES[bestModel.provider],
+                }),
+              ),
       ...(icon ? { icon } : {}),
     });
   }
@@ -406,37 +482,81 @@ export function buildInboxTiles(
   if (topProject) {
     tiles.push({
       id: "project",
-      lead: "You worked most on",
+      lead: m(msg("You worked most on", { $locale: locale })),
       value: topProject.title,
-      detail: `${plural(topProject.prompts, "prompt", "prompts")}${
-        nextProject ? `, then ${nextProject.title}` : `, ${formatCompact(topProject.tokens)} tokens`
-      }`,
+      detail: nextProject
+        ? m(
+            msg("{count, plural, one {# prompt} other {# prompts}}, then {project}", {
+              $locale: locale,
+              count: topProject.prompts,
+              project: nextProject.title,
+            }),
+          )
+        : m(
+            msg("{count, plural, one {# prompt} other {# prompts}}, {amount} tokens", {
+              $locale: locale,
+              count: topProject.prompts,
+              amount: formatCompact(topProject.tokens, locale),
+            }),
+          ),
       icon: { kind: "project", projectId: topProject.projectId },
     });
   }
 
   if (tokens > 0) {
-    const change = changeAmount(tokens, yesterdaySoFar?.tokens, "less");
+    const change = changeAmount(tokens, yesterdaySoFar?.tokens);
     tiles.push({
       id: "tokens",
-      lead: "You used",
-      value: `${formatCompact(tokens)} tokens`,
-      detail: change ? `${change.words} than this time yesterday` : "Cache reads included",
+      lead: m(msg("You used", { $locale: locale })),
+      value: tokenAmount(tokens, locale),
+      detail: !change
+        ? m(msg("Cache reads included", { $locale: locale }))
+        : change.tone === "good"
+          ? m(
+              msg("{amount} more than this time yesterday", {
+                $locale: locale,
+                amount: change.amount,
+              }),
+            )
+          : m(
+              msg("{amount} less than this time yesterday", {
+                $locale: locale,
+                amount: change.amount,
+              }),
+            ),
       ...(change?.tone === "good" ? { detailTone: "good" as const } : {}),
     });
   }
 
   if (totals.agentWorkMs >= 1_000) {
     const busiest = busiestSlot(slots);
-    const failed = totals.failedTurns > 0 ? `${formatNumber(totals.failedTurns)} failed` : null;
+    const failed = totals.failedTurns > 0;
+    const vars = {
+      $locale: locale,
+      slot: busiest?.id ?? "",
+      count: formatNumber(totals.failedTurns),
+    };
     tiles.push({
       id: "agents",
-      lead: "Your agents worked for",
-      value: formatClockDuration(totals.agentWorkMs),
-      detail:
-        [busiest ? `Mostly ${busiest.label.toLowerCase()}` : null, failed]
-          .filter(Boolean)
-          .join(", ") || "Nothing failed",
+      lead: m(msg("Your agents worked for", { $locale: locale })),
+      value: formatClockDuration(totals.agentWorkMs, locale),
+      detail: busiest
+        ? failed
+          ? m(
+              msg(
+                "Mostly {slot, select, morning {morning} afternoon {afternoon} other {evening}}, {count} failed",
+                vars,
+              ),
+            )
+          : m(
+              msg(
+                "Mostly {slot, select, morning {morning} afternoon {afternoon} other {evening}}",
+                vars,
+              ),
+            )
+        : failed
+          ? m(msg("{count} failed", vars))
+          : m(msg("Nothing failed", { $locale: locale })),
       ...(failed ? { detailTone: "bad" as const } : {}),
     });
   }
@@ -447,16 +567,35 @@ export function buildInboxTiles(
     const [previousBest] = previousRecap.models;
     if (previousTokens > 0 || previous.prompts > 0) {
       const icon = previousBest ? modelIcon(previousBest) : undefined;
-      const activity = activityWords(previous);
       const mostly = previousBest ? modelName(previousBest.model) : null;
+      const vars = { $locale: locale, mostly: mostly ?? "" };
+      const detail =
+        previous.prompts > 0
+          ? mostly
+            ? m(
+                msg("{count, plural, one {# prompt} other {# prompts}}, mostly {mostly}", {
+                  ...vars,
+                  count: previous.prompts,
+                }),
+              )
+            : prompts(previous.prompts, locale)
+          : previous.turns > 0
+            ? mostly
+              ? m(
+                  msg("{count, plural, one {# turn} other {# turns}}, mostly {mostly}", {
+                    ...vars,
+                    count: previous.turns,
+                  }),
+                )
+              : turns(previous.turns, locale)
+            : mostly
+              ? m(msg("Mostly {mostly}", vars))
+              : m(msg("Cache reads included", vars));
       tiles.push({
         id: "yesterday",
-        lead: "Yesterday you used",
-        value: `${formatCompact(previousTokens)} tokens`,
-        detail:
-          activity && mostly
-            ? `${activity}, mostly ${mostly}`
-            : (activity ?? (mostly ? `Mostly ${mostly}` : "Cache reads included")),
+        lead: m(msg("Yesterday you used", { $locale: locale })),
+        value: tokenAmount(previousTokens, locale),
+        detail,
         ...(icon ? { icon } : {}),
       });
     }
@@ -468,55 +607,19 @@ export function buildInboxTiles(
   if (tightest) {
     tiles.push({
       id: "quota",
-      lead: `Left on ${tightest.name}, ${tightest.window.toLowerCase()}`,
+      lead: m(
+        msg("Left on {name}, {window}", {
+          $locale: locale,
+          name: tightest.name,
+          window: tightest.window.toLowerCase(),
+        }),
+      ),
       value: `${Math.round(tightest.remainingPercent)}%`,
-      detail: tightest.resetText ?? "Your tightest limit",
+      detail: tightest.resetText ?? m(msg("Your tightest limit", { $locale: locale })),
       icon: { kind: "provider", provider: tightest.provider },
       track: tightest.track,
     });
   }
 
-  if (input.locale === "zh-CN") {
-    const leads: Record<InboxTileId, string> = {
-      model: "主要使用的模型",
-      project: "主要投入的项目",
-      tokens: "已用 tokens",
-      agents: "智能体累计工作时长",
-      yesterday: "昨天使用的 tokens",
-      quota: "剩余额度",
-    };
-    // Chinese numbers and units: 17.5万 tokens, 1 分钟 20 秒 (the 已工作 header's words).
-    const values: Partial<Record<InboxTileId, string>> = {
-      tokens: `${formatCompact(tokens, "zh-CN")} tokens`,
-      agents: formatWorkedDuration(totals.agentWorkMs, "zh-CN"),
-      ...(previousRecap
-        ? { yesterday: `${formatCompact(recapTokens(previousRecap.totals), "zh-CN")} tokens` }
-        : {}),
-    };
-    return tiles.map((tile) => ({
-      ...tile,
-      value: values[tile.id] ?? tile.value,
-      lead: leads[tile.id],
-      detail:
-        tile.id === "agents"
-          ? totals.failedTurns
-            ? `${totals.failedTurns} 次失败`
-            : "没有失败的运行"
-          : tile.id === "model"
-            ? `${bestModel?.turns ?? 0} 轮运行`
-            : tile.id === "project"
-              ? `${topProject?.prompts ?? 0} 条消息`
-              : tile.id === "tokens"
-                ? "包含缓存读取"
-                : tile.id === "yesterday"
-                  ? `${previousRecap?.totals.prompts ?? 0} 条消息`
-                  : // "Resets in 5d 11h" is the provider row's English: say it in Chinese too.
-                    `${tightest?.name ?? ""} · ${
-                      tightest?.resetText
-                        ? translateZhCnAccountSettingsText(tightest.resetText)
-                        : "当前额度"
-                    }`,
-    }));
-  }
   return tiles;
 }

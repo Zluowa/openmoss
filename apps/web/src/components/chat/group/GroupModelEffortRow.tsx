@@ -36,6 +36,7 @@ import {
   modelSelectionsEqual,
   resolveGroupModelCatalogPrefetchProviders,
 } from "./groupSettingsDialog.logic";
+import { useGT, T } from "gt-react";
 
 function useGroupModelCatalog(input: {
   readonly selection: ModelSelection;
@@ -129,7 +130,7 @@ function UseDefaultLink(props: { readonly disabled: boolean; readonly onClick: (
       )}
       onClick={props.onClick}
     >
-      Use default
+      <T>Use default</T>
     </button>
   );
 }
@@ -236,6 +237,8 @@ export function GroupEffortRow(props: {
   readonly projectCwd: string;
   readonly onChange: (next: ModelSelection) => void;
 }) {
+  const gt = useGT();
+
   const { settings } = useAppSettings();
   const selectedProviderInstanceId = useSelectionProviderInstanceId(settings, props.selection);
   const { runtimeModelsByProvider, selectedProviderModelsLoading } = useGroupModelCatalog({
@@ -273,8 +276,8 @@ export function GroupEffortRow(props: {
         status={
           <span className="text-muted-foreground">
             {selectedProviderModelsLoading
-              ? "Checking effort support…"
-              : `Not available for ${props.selection.model}.`}
+              ? gt("Checking effort support…")
+              : gt("Not available for {model}.", { model: props.selection.model })}
           </span>
         }
       />

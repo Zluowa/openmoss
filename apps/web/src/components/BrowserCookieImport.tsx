@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { BrowserCookieImportResult, BrowserVaultMethods, ThreadId } from "@moss/contracts";
 import { Button } from "./ui/button";
 import { DisclosureRegion } from "./ui/DisclosureRegion";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface BrowserCookieDestination {
   threadId: ThreadId;
@@ -16,28 +18,72 @@ function importFailure(
 ): string {
   if (result.code === "permission_denied") {
     if (result.platform === "macos" && browser === "safari")
-      return "macOS denied access to Safari's cookie files. Allow Moss in System Settings > Privacy & Security > Full Disk Access, then quit and reopen Moss before retrying. Revisit Safari import setup in Moss Settings > General for the correct app. You can sign in directly instead.";
+      return m(
+        msg(
+          "macOS denied access to Safari's cookie files. Allow Moss in System Settings > Privacy & Security > Full Disk Access, then quit and reopen Moss before retrying. Revisit Safari import setup in Moss Settings > General for the correct app. You can sign in directly instead.",
+        ),
+      );
     if (result.platform === "macos")
-      return "macOS denied access to this browser's cookie data. Review Moss's file access in Privacy & Security and any Keychain prompt, then retry.";
-    return "The operating system denied access to this browser's cookie data. Review its access permissions or sign in directly.";
+      return m(
+        msg(
+          "macOS denied access to this browser's cookie data. Review Moss's file access in Privacy & Security and any Keychain prompt, then retry.",
+        ),
+      );
+    return m(
+      msg(
+        "The operating system denied access to this browser's cookie data. Review its access permissions or sign in directly.",
+      ),
+    );
   }
   if (result.code === "timed_out")
-    return "The browser reader timed out. Close the source browser and retry.";
+    return m(msg("The browser reader timed out. Close the source browser and retry."));
   if (result.code === "source_missing")
-    return "The selected profile is no longer available. Choose another profile or open the source browser first.";
+    return m(
+      msg(
+        "The selected profile is no longer available. Choose another profile or open the source browser first.",
+      ),
+    );
   if (result.code === "reader_unavailable")
-    return "The native cookie reader is unavailable. Reinstall Moss with its optional native dependencies, or sign in directly.";
+    return m(
+      msg(
+        "The native cookie reader is unavailable. Reinstall Moss with its optional native dependencies, or sign in directly.",
+      ),
+    );
   if (result.code === "persistence_failed")
-    return "Cookies were imported, but secure storage could not save their session state for future launches. Existing sessions may have changed.";
+    return m(
+      msg(
+        "Cookies were imported, but secure storage could not save their session state for future launches. Existing sessions may have changed.",
+      ),
+    );
   if (result.code === "reader_failed" && result.stage === "acquisition")
-    return "The native reader could not open or acquire the source cookie store. A permission denial was not confirmed. Check that the source profile is available and Moss has access to it.";
+    return m(
+      msg(
+        "The native reader could not open or acquire the source cookie store. A permission denial was not confirmed. Check that the source profile is available and Moss has access to it.",
+      ),
+    );
   if (result.code === "reader_failed" && (result.stage === "parse" || result.stage === "decode"))
-    return "The native reader could not decode this profile's cookie data. This is a cookie-format failure, not a confirmed permission denial.";
+    return m(
+      msg(
+        "The native reader could not decode this profile's cookie data. This is a cookie-format failure, not a confirmed permission denial.",
+      ),
+    );
   if (result.code === "reader_failed" && result.stage === "decrypt")
-    return "The native reader could not decrypt this profile's cookies. Review any OS key-store prompt, or sign in directly.";
+    return m(
+      msg(
+        "The native reader could not decrypt this profile's cookies. Review any OS key-store prompt, or sign in directly.",
+      ),
+    );
   if (result.code === "reader_failed")
-    return "The native reader could not read this profile. A permission denial was not identified. Close the source browser and retry, or sign in directly.";
-  return "The cookie transfer could not be verified. Existing sessions may have changed; retry or sign in directly.";
+    return m(
+      msg(
+        "The native reader could not read this profile. A permission denial was not identified. Close the source browser and retry, or sign in directly.",
+      ),
+    );
+  return m(
+    msg(
+      "The cookie transfer could not be verified. Existing sessions may have changed; retry or sign in directly.",
+    ),
+  );
 }
 
 export function BrowserCookieImport({
@@ -47,6 +93,8 @@ export function BrowserCookieImport({
   api: BrowserVaultMethods;
   destination: BrowserCookieDestination;
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   const [sources, setSources] = useState<Choice[]>([]);
   const [profiles, setProfiles] = useState<Choice[]>([]);
@@ -77,10 +125,12 @@ export function BrowserCookieImport({
       if (request !== generation.current) return;
       setProfiles(choices);
       setProfile(choices[0]?.id ?? "");
-      if (!choices.length) setStatus("No available profiles found.");
+      if (!choices.length) setStatus(gt("No available profiles found."));
     } catch {
       if (request === generation.current)
-        setStatus("Profiles could not be read. Check browser installation and system permissions.");
+        setStatus(
+          gt("Profiles could not be read. Check browser installation and system permissions."),
+        );
     } finally {
       if (request === generation.current) setBusy(false);
     }
@@ -97,12 +147,12 @@ export function BrowserCookieImport({
       setSources(choices);
       if (choices[0]) await loadProfiles(choices[0].id);
       else {
-        setStatus("Cookie import is unavailable on this platform.");
+        setStatus(gt("Cookie import is unavailable on this platform."));
         setBusy(false);
       }
     } catch {
       if (request === generation.current) {
-        setStatus("Cookie import is unavailable. Sign in directly in the browser instead.");
+        setStatus(gt("Cookie import is unavailable. Sign in directly in the browser instead."));
         setBusy(false);
       }
     }
@@ -136,13 +186,23 @@ export function BrowserCookieImport({
       if (request === generation.current && result)
         setStatus(
           result.ok
-            ? `${result.imported} ${result.imported === 1 ? "cookie" : "cookies"} imported. ${result.skipped} skipped.${result.warnings.length ? " Some cookies could not be transferred; you may need to sign in again." : ""}`
+            ? result.warnings.length
+              ? gt(
+                  "{imported, plural, one {# cookie} other {# cookies}} imported. {skipped} skipped. Some cookies could not be transferred; you may need to sign in again.",
+                  { imported: result.imported, skipped: result.skipped },
+                )
+              : gt(
+                  "{imported, plural, one {# cookie} other {# cookies}} imported. {skipped} skipped.",
+                  { imported: result.imported, skipped: result.skipped },
+                )
             : importFailure(result, source),
         );
     } catch {
       if (request === generation.current)
         setStatus(
-          "Import stopped because the browser destination changed or the operation became unavailable. Select the destination and retry.",
+          gt(
+            "Import stopped because the browser destination changed or the operation became unavailable. Select the destination and retry.",
+          ),
         );
     } finally {
       if (request === generation.current) {
@@ -163,14 +223,16 @@ export function BrowserCookieImport({
           else void load();
         }}
       >
-        Import browser cookies
+        <T>Import browser cookies</T>
       </Button>
       <DisclosureRegion open={open}>
         <div className="space-y-3 pt-3 text-ui leading-snug">
           <label className="block space-y-1">
-            <span>Import scope</span>
+            <span>
+              <T>Import scope</T>
+            </span>
             <select
-              aria-label="Cookie import scope"
+              aria-label={gt("Cookie import scope")}
               className="h-8 w-full rounded-row border bg-background px-2"
               value={scope}
               disabled={busy}
@@ -181,16 +243,22 @@ export function BrowserCookieImport({
               }}
             >
               {destination.origin ? (
-                <option value="site">This site: {destination.origin}</option>
+                <option value="site">
+                  <T>This site:</T> {destination.origin}
+                </option>
               ) : null}
-              <option value="profile">All sites in this profile</option>
+              <option value="profile">
+                <T>All sites in this profile</T>
+              </option>
             </select>
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="min-w-0 space-y-1">
-              <span>Browser</span>
+              <span>
+                <T>Browser</T>
+              </span>
               <select
-                aria-label="Cookie source browser"
+                aria-label={gt("Cookie source browser")}
                 className="h-8 w-full rounded-row border bg-background px-2"
                 value={source}
                 disabled={busy}
@@ -206,9 +274,11 @@ export function BrowserCookieImport({
               </select>
             </label>
             <label className="min-w-0 space-y-1">
-              <span>Profile</span>
+              <span>
+                <T>Profile</T>
+              </span>
               <select
-                aria-label="Cookie source profile"
+                aria-label={gt("Cookie source profile")}
                 className="h-8 w-full rounded-row border bg-background px-2"
                 value={profile}
                 disabled={busy}
@@ -235,8 +305,10 @@ export function BrowserCookieImport({
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
               <span>
-                I allow Moss and its agents to use all imported signed-in sessions from this
-                profile.
+                <T>
+                  I allow Moss and its agents to use all imported signed-in sessions from this
+                  profile.
+                </T>
               </span>
             </label>
           </DisclosureRegion>
@@ -254,10 +326,10 @@ export function BrowserCookieImport({
               }}
             >
               {busy
-                ? "Working..."
+                ? gt("Working...")
                 : scope === "profile"
-                  ? "Import all sites"
-                  : "Import for this site"}
+                  ? gt("Import all sites")
+                  : gt("Import for this site")}
             </Button>
           </div>
         </div>

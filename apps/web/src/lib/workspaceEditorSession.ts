@@ -13,6 +13,8 @@ import {
   workspaceFileEditorReducer,
   type WorkspaceFileEditorAction,
 } from "./workspaceFileEditor";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const WORKSPACE_EDITOR_AUTOSAVE_MS = 400;
 
@@ -159,7 +161,7 @@ export class WorkspaceEditorSession {
           } catch (error) {
             this.dispatch({
               type: "saveFailed",
-              message: error instanceof Error ? error.message : "Could not save the file.",
+              message: error instanceof Error ? error.message : m(msg("Could not save the file.")),
               conflict: isWorkspaceFileWriteConflictError(error),
             });
             return false;
@@ -197,7 +199,7 @@ export class WorkspaceEditorSession {
     } catch (error) {
       this.dispatch({
         type: "saveFailed",
-        message: error instanceof Error ? error.message : "Could not reload the file.",
+        message: error instanceof Error ? error.message : m(msg("Could not reload the file.")),
         conflict: false,
       });
     } finally {

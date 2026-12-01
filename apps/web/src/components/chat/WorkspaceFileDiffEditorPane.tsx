@@ -18,6 +18,7 @@ import {
   WorkspaceFileEditorHeader,
   WorkspaceFileEditorHistoryActions,
 } from "./WorkspaceFileEditorChrome";
+import { useGT, T } from "gt-react";
 
 export interface WorkspaceFileDiffEditorPaneProps {
   workspaceRoot: string | null;
@@ -32,6 +33,8 @@ export interface WorkspaceFileDiffEditorPaneProps {
 }
 
 export function WorkspaceFileDiffEditorPane(props: WorkspaceFileDiffEditorPaneProps) {
+  const gt = useGT();
+
   const [renderSideBySide, setRenderSideBySide] = useState(true);
   const historyControlsRef = useRef<CodeEditHistoryControls | null>(null);
   const paneRef = useRef<HTMLDivElement | null>(null);
@@ -77,7 +80,7 @@ export function WorkspaceFileDiffEditorPane(props: WorkspaceFileDiffEditorPanePr
         title={
           originalQuery.data?.resolvedRev
             ? `vs ${originalQuery.data.resolvedRev.slice(0, 7)}`
-            : "Diff"
+            : gt("Diff")
         }
         dirty={session.dirty}
         saving={session.state.saving}
@@ -96,8 +99,12 @@ export function WorkspaceFileDiffEditorPane(props: WorkspaceFileDiffEditorPanePr
             <ChatHeaderIconButton
               type="button"
               tone="plain"
-              label={renderSideBySide ? "Switch to inline diff" : "Switch to side-by-side diff"}
-              title={renderSideBySide ? "Switch to inline diff" : "Switch to side-by-side diff"}
+              label={
+                renderSideBySide ? gt("Switch to inline diff") : gt("Switch to side-by-side diff")
+              }
+              title={
+                renderSideBySide ? gt("Switch to inline diff") : gt("Switch to side-by-side diff")
+              }
               onClick={() => setRenderSideBySide((previous) => !previous)}
             >
               {renderSideBySide ? (
@@ -118,7 +125,9 @@ export function WorkspaceFileDiffEditorPane(props: WorkspaceFileDiffEditorPanePr
         />
       ) : originalTruncated ? (
         <div className="shrink-0 border-b border-border bg-[var(--color-background-elevated-secondary)] px-3 py-1.5 text-ui-sm text-muted-foreground">
-          The base revision of this file is too large to load in full, so this diff is read-only.
+          <T>
+            The base revision of this file is too large to load in full, so this diff is read-only.
+          </T>
         </div>
       ) : null}
       {(session.loadError ?? originalError) ? (
@@ -133,7 +142,9 @@ export function WorkspaceFileDiffEditorPane(props: WorkspaceFileDiffEditorPanePr
         </PanelStateMessage>
       ) : session.loading || originalQuery.isLoading || !session.canEdit ? (
         <PanelStateMessage density="compact" fill="flex">
-          <p>Loading diff...</p>
+          <p>
+            <T>Loading diff...</T>
+          </p>
         </PanelStateMessage>
       ) : (
         <CodeDiffEditorPane
@@ -153,14 +164,14 @@ export function WorkspaceFileDiffEditorPane(props: WorkspaceFileDiffEditorPanePr
       )}
       <WorkspaceFileEditorDiscardDialog
         open={session.pendingDiscard !== null}
-        title="Discard unsaved changes?"
+        title={gt("Discard unsaved changes?")}
         description={
           session.pendingDiscard === "reload"
-            ? "Reloading replaces the editor contents with what is currently on disk."
-            : "Closing the diff editor drops the changes you have not saved yet."
+            ? gt("Reloading replaces the editor contents with what is currently on disk.")
+            : gt("Closing the diff editor drops the changes you have not saved yet.")
         }
         confirmLabel={
-          session.pendingDiscard === "reload" ? "Reload and discard" : "Discard changes"
+          session.pendingDiscard === "reload" ? gt("Reload and discard") : gt("Discard changes")
         }
         onOpenChange={(open) => {
           if (!open) {

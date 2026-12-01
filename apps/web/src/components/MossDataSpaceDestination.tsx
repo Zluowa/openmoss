@@ -69,7 +69,7 @@ import { SpaceTagDialog } from "./space/gallery/SpaceTagEditor";
 import { spaceItemDisplayTitle } from "./space/spaceItems";
 import { GalleryImageViewer } from "./space/gallery/GalleryImageViewer";
 import {
-  WELCOME_FOLDER_TITLE,
+  welcomeFolderTitle,
   markWelcomeOffered,
   seedWelcomeSpace,
   shouldOfferWelcomeSpace,
@@ -107,6 +107,7 @@ import {
 } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { toastManager } from "./ui/toast";
+import { useGT, T } from "gt-react";
 
 type LibraryProps = Parameters<typeof MossLibraryDestination>[0];
 type Props = LibraryProps & {
@@ -155,7 +156,9 @@ export function MossDataSpaceDestination(props: Props) {
   // The sidebar's Spaces were removed, so 资料空间 always opens the shared (unscoped) library.
   const scopeSpaceId: SpaceId | null = null;
   return boundary.transitioning ? (
-    <div role="status">正在切换账号…</div>
+    <div role="status">
+      <T>Switching account…</T>
+    </div>
   ) : (
     <DataSpaceWorkspace
       key={`${boundary.identityKey}:${scopeSpaceId}`}
@@ -175,6 +178,8 @@ function DataSpaceWorkspace({
   sidebarVisible = true,
   ...libraryProps
 }: Props & { account: string; scopeSpaceId: SpaceId | null; isCurrent: () => boolean }) {
+  const gt = useGT();
+
   const client = useQueryClient();
   const navigate = useNavigate();
   const [section, setSection] = useState<SpaceSection>({ type: "all" });
@@ -233,13 +238,13 @@ function DataSpaceWorkspace({
   const uploadInput = useRef<HTMLInputElement | null>(null);
   const [templatePicker, setTemplatePicker] = useState<{ kind?: "app" | "slides" } | null>(null);
   const createDeck = () =>
-    run("创建", async () => {
+    run(gt("Create"), async () => {
       const spaceId = section.type === "space" ? section.spaceId : null;
       const created = await createSpaceItem(ensureNativeApi(), {
         scopeSpaceId,
         kind: "slides",
         spaceId,
-        title: "未命名幻灯片",
+        title: gt("Untitled slides"),
       });
       if (section.type === "tag") addTag(`page:${created.page.id}`, section.tag);
       await refresh();
@@ -344,7 +349,7 @@ function DataSpaceWorkspace({
   const welcomeStarted = useRef(false);
   const addTag = useGalleryLocalStore((state) => state.addTag);
   const hasWelcomeSpace = useMemo(
-    () => spaces.some((space) => space.trashedAt === null && space.title === WELCOME_FOLDER_TITLE),
+    () => spaces.some((space) => space.trashedAt === null && space.title === welcomeFolderTitle()),
     [spaces],
   );
   useEffect(() => {
@@ -365,7 +370,10 @@ function DataSpaceWorkspace({
       })
       .catch((cause: unknown) => {
         welcomeStarted.current = false;
-        if (isCurrent()) setNotice(cause instanceof Error ? cause.message : "示例资料没有放好。");
+        if (isCurrent())
+          setNotice(
+            cause instanceof Error ? cause.message : gt("The sample content wasn't set up."),
+          );
       })
       .finally(() => void refresh());
   }, [
@@ -380,6 +388,7 @@ function DataSpaceWorkspace({
     addTag,
     isCurrent,
     refresh,
+    gt,
   ]);
   const leave = async () =>
     (await (leaveGuard.current?.() ?? Promise.resolve(true))) && isCurrent();
@@ -453,7 +462,7 @@ function DataSpaceWorkspace({
       return {
         kind: "page" as const,
         itemId: open.pageId,
-        title: page?.title ?? "未命名文档",
+        title: page?.title ?? gt("Untitled document"),
         sourceThreadId: page?.sourceThreadId ?? null,
         revision: page?.revision ?? null,
       };
@@ -556,7 +565,7 @@ function DataSpaceWorkspace({
   }, []);
 
   const loadWelcomeSamples = () =>
-    run("加载示例资料", async () => {
+    run(gt("Load samples"), async () => {
       try {
         await seedWelcomeSpace({
           api: ensureNativeApi(),
@@ -580,7 +589,10 @@ function DataSpaceWorkspace({
       await task();
       await refresh();
     } catch (cause) {
-      if (isCurrent()) setError(cause instanceof Error ? cause.message : `${label}失败，请重试。`);
+      if (isCurrent())
+        setError(
+          cause instanceof Error ? cause.message : gt("{label} failed. Try again.", { label }),
+        );
     } finally {
       setBusy(false);
     }
@@ -595,7 +607,7 @@ function DataSpaceWorkspace({
     } as PagesMutateInput);
 
   const trashItem = (item: SpaceItem) =>
-    run("移到回收站", async () => {
+    run(gt("Move to trash"), async () => {
       // 撤销 restores from the revision the trash produced, not the one the card showed.
       let trashed: SpaceItem = item;
       if (item.source.type === "page") {
@@ -613,13 +625,13 @@ function DataSpaceWorkspace({
       } else if (item.source.type === "library") {
         await ensureNativeApi().library.trash({ ids: [item.source.item.id] });
       } else {
-        throw new Error("应用页的删除会在这个版本中接入。");
+        throw new Error(gt("Deleting app pages arrives in a later version."));
       }
       if (open?.type === "item" && open.key === item.key) setOpen(null);
       toastManager.add({
         type: "success",
-        title: `已将「${spaceItemDisplayTitle(item)}」移到回收站`,
-        actionProps: { children: "撤销", onClick: () => void restoreItem(trashed) },
+        title: gt("Moved “{title}” to trash", { title: spaceItemDisplayTitle(item) }),
+        actionProps: { children: gt("Undo"), onClick: () => void restoreItem(trashed) },
       });
     });
   const trashItems = (targets: readonly SpaceItem[]) => {
@@ -628,7 +640,7 @@ function DataSpaceWorkspace({
       void trashItem(targets[0]!);
       return;
     }
-    void run("移到回收站", async () => {
+    void run(gt("Move to trash"), async () => {
       const api = ensureNativeApi();
       const trashed: SpaceItem[] = [];
       const libraryIds: string[] = [];
@@ -655,11 +667,11 @@ function DataSpaceWorkspace({
       if (open?.type === "item" && targets.some((entry) => entry.key === open.key)) setOpen(null);
       toastManager.add({
         type: "success",
-        title: `已将 ${trashed.length} 项移到回收站`,
+        title: gt("Moved {trashedCount} items to trash", { trashedCount: trashed.length }),
         actionProps: {
-          children: "撤销",
+          children: gt("Undo"),
           onClick: () =>
-            void run("恢复", async () => {
+            void run(gt("Restore"), async () => {
               const libRestore: string[] = [];
               for (const item of trashed) {
                 if (item.source.type === "page") {
@@ -684,7 +696,7 @@ function DataSpaceWorkspace({
   };
   const moveItemsToFolder = (targets: readonly SpaceItem[], destination: GalleryFolder | null) => {
     if (targets.length === 0) return;
-    void run(destination ? "移入文件夹" : "移出文件夹", async () => {
+    void run(destination ? gt("Move to folder") : gt("Remove from folder"), async () => {
       const api = ensureNativeApi();
       let targetSpaceId = (destination?.spaceId as PageSpace["id"] | null | undefined) ?? null;
       let targetRootPageId = targetSpaceId
@@ -788,21 +800,28 @@ function DataSpaceWorkspace({
         movedPages.length + libraryMoves.length + movedApps.length + outputPrev.size;
       if (movedCount === 0) return;
 
-      const label =
-        targets.length === 1
-          ? `已将“${spaceItemDisplayTitle(targets[0]!)}”`
-          : `已将 ${movedCount} 项`;
+      const title = targets.length === 1 ? spaceItemDisplayTitle(targets[0]!) : null;
       const actionTitle = destination
-        ? `${label}移入“${destination.title}”`
-        : `${label}移出到未归入文件夹`;
+        ? title !== null
+          ? gt("Moved “{title}” to “{folder}”", { title, folder: destination.title })
+          : gt(
+              "{count, plural, one {Moved # item to “{folder}”} other {Moved # items to “{folder}”}}",
+              { count: movedCount, folder: destination.title },
+            )
+        : title !== null
+          ? gt("Moved “{title}” out of its folder", { title })
+          : gt(
+              "{count, plural, one {Moved # item out of its folder} other {Moved # items out of their folders}}",
+              { count: movedCount },
+            );
 
       toastManager.add({
         type: "success",
         title: actionTitle,
         actionProps: {
-          children: "撤销",
+          children: gt("Undo"),
           onClick: () =>
-            void run("撤销移动", async () => {
+            void run(gt("Undo move"), async () => {
               for (const entry of movedPages) {
                 await pageMutation(entry.page, {
                   op: "move",
@@ -919,7 +938,7 @@ function DataSpaceWorkspace({
         setSection({ type: "collection", id: updated.id, tags: updated.tags });
       }
     }
-    toastManager.add({ type: "success", title: `已重命名为 #${renamed}` });
+    toastManager.add({ type: "success", title: gt("Renamed to #{renamed}", { renamed }) });
   };
   const handleDeleteTag = (tag: string) => {
     const clean = normalizeTag(tag);
@@ -941,9 +960,9 @@ function DataSpaceWorkspace({
     }
     toastManager.add({
       type: "success",
-      title: `已删除标签 #${clean}`,
+      title: gt("Deleted tag #{clean}", { clean }),
       actionProps: {
-        children: "撤销",
+        children: gt("Undo"),
         onClick: () => {
           useGalleryLocalStore.getState().restoreTagSnapshot(snapshot);
         },
@@ -957,9 +976,9 @@ function DataSpaceWorkspace({
     useGalleryLocalStore.getState().removeTag(item.key, clean, { suppressNoteTag: isNoteTag });
     toastManager.add({
       type: "success",
-      title: `已移出 #${clean}`,
+      title: gt("Removed from #{clean}", { clean }),
       actionProps: {
-        children: "撤销",
+        children: gt("Undo"),
         onClick: () => {
           useGalleryLocalStore.getState().addTag(item.key, clean);
         },
@@ -978,12 +997,15 @@ function DataSpaceWorkspace({
       type: "success",
       title:
         validKeys.length === 1
-          ? `已添加标签 #${clean}`
-          : `已为 ${validKeys.length} 项添加标签 #${clean}`,
+          ? gt("Added tag #{clean}", { clean })
+          : gt("Added tag #{clean} to {validKeysCount} items", {
+              validKeysCount: validKeys.length,
+              clean,
+            }),
     });
   };
   const restoreItem = (item: SpaceItem) =>
-    run("恢复", async () => {
+    run(gt("Restore"), async () => {
       if (item.source.type === "page") {
         const page = item.source.page;
         await pageMutation(page, { op: isSpaceRoot(page) ? "restore-space" : "restore" });
@@ -996,11 +1018,11 @@ function DataSpaceWorkspace({
       } else if (item.source.type === "library") {
         await ensureNativeApi().library.restore({ ids: [item.source.item.id] });
       } else {
-        throw new Error("应用页的恢复会在这个版本中接入。");
+        throw new Error(gt("Restoring app pages arrives in a later version."));
       }
     });
   const purgeItems = (targets: readonly SpaceItem[]) =>
-    run("永久删除", async () => {
+    run(gt("Delete forever"), async () => {
       const libraryIds: string[] = [];
       for (const item of targets) {
         if (item.source.type === "page") await pageMutation(item.source.page, { op: "purge" });
@@ -1015,7 +1037,7 @@ function DataSpaceWorkspace({
       if (libraryIds.length) await ensureNativeApi().library.deletePermanently({ ids: libraryIds });
     });
   const togglePin = (item: SpaceItem) =>
-    run("收藏", async () => {
+    run(gt("Favorite"), async () => {
       if (item.source.type === "page")
         await pageMutation(item.source.page, { op: "pin", pinned: !item.pinned });
       else if (item.source.type === "library")
@@ -1025,7 +1047,7 @@ function DataSpaceWorkspace({
         });
     });
   const renameItem = (item: SpaceItem, title: string) =>
-    run("重命名", async () => {
+    run(gt("Rename"), async () => {
       if (item.source.type === "page") {
         const pageId = item.source.page.id;
         await pageMutation(item.source.page, { op: "update", title });
@@ -1065,7 +1087,7 @@ function DataSpaceWorkspace({
     libraryProps.onClose?.();
   };
   const saveAsApp = (item: SpaceItem) =>
-    run("保存为应用页", async () => {
+    run(gt("Save as app page"), async () => {
       const html = await readOutputText(item);
       await promoteHtmlToPageApp({
         scopeSpaceId,
@@ -1075,7 +1097,7 @@ function DataSpaceWorkspace({
         // File it beside the output: the item's own space, else the space being viewed.
         spaceId: item.spaceId ?? (section.type === "space" ? section.spaceId : null),
       });
-      setNotice(`已把“${item.title}”保存为应用页。`);
+      setNotice(gt("Saved “{title}” as an app page.", { title: item.title }));
     });
 
   /** 文档 opens at once, untitled (as Claude's Docs do); it is named later in place. */
@@ -1094,7 +1116,7 @@ function DataSpaceWorkspace({
           op: "create",
           requestId: crypto.randomUUID(),
           scopeSpaceId,
-          title: "未命名文档",
+          title: gt("Untitled document"),
           spaceId,
           parentPageId,
         });
@@ -1110,7 +1132,8 @@ function DataSpaceWorkspace({
       await refresh();
     } catch (cause) {
       if (isPageMutationRejected(cause)) createIntent.clear();
-      if (isCurrent()) setError(cause instanceof Error ? cause.message : "创建失败，请重试。");
+      if (isCurrent())
+        setError(cause instanceof Error ? cause.message : gt("Couldn't create. Try again."));
     } finally {
       setBusy(false);
     }
@@ -1129,7 +1152,7 @@ function DataSpaceWorkspace({
             ? { mode: "space" }
             : { mode: "page", parent: null, spaceId: null },
         );
-        setError("上次创建的结果尚未确认，请核对同一次创建。");
+        setError(gt("The last creation hasn't been confirmed. Check that same creation."));
         return;
       }
       setName("");
@@ -1161,11 +1184,11 @@ function DataSpaceWorkspace({
     if (action === "dashboard") {
       // 数据看板: an empty dashboard; its empty state asks what to show and hands it to Moss.
       const spaceId = section.type === "space" ? section.spaceId : null;
-      await run("创建", async () => {
+      await run(gt("Create"), async () => {
         const created = await createSpaceItem(ensureNativeApi(), {
           scopeSpaceId,
           kind: "app",
-          title: "未命名数据看板",
+          title: gt("Untitled dashboard"),
           spaceId,
           data: JSON.stringify(createDashboard("")),
         });
@@ -1178,7 +1201,7 @@ function DataSpaceWorkspace({
     }
     if (action === "sheet" || action === "board" || action === "design") {
       const spaceId = section.type === "space" ? section.spaceId : null;
-      await run("创建", async () => {
+      await run(gt("Create"), async () => {
         // A 画布 cannot open signed out: never save an empty one (WALK-1 C-1).
         if (action === "board" && (await isMossCanvasAccountSignedOut()))
           throw new Error(MOSS_CANVAS_SIGN_IN_MESSAGE);
@@ -1207,7 +1230,7 @@ function DataSpaceWorkspace({
     if (dialog.mode === "rename") {
       const root = allPages.find((page) => page.id === dialog.space.rootPageId);
       if (!root) return;
-      await run("重命名", async () => {
+      await run(gt("Rename"), async () => {
         await pageMutation(root, { op: "update", title: name.trim() });
         setDialog(null);
       });
@@ -1262,14 +1285,15 @@ function DataSpaceWorkspace({
       await refresh();
     } catch (cause) {
       if (isPageMutationRejected(cause)) createIntent.clear();
-      if (isCurrent()) setError(cause instanceof Error ? cause.message : "创建失败，请重试。");
+      if (isCurrent())
+        setError(cause instanceof Error ? cause.message : gt("Couldn't create. Try again."));
     } finally {
       setBusy(false);
     }
   };
   const uploadFiles = (files: FileList | null) => {
     if (!files?.length) return;
-    void run("上传", async () => {
+    void run(gt("Upload"), async () => {
       const picked = [...files];
       // Raw bytes over HTTP: `library.import` goes through the 2 MiB-capped WebSocket.
       await uploadPickedLibraryFiles(picked);
@@ -1277,7 +1301,9 @@ function DataSpaceWorkspace({
         queryKey: [...pagesQueryKeys.scope(account, scopeSpaceId), "library"],
       });
       setNotice(
-        picked.length === 1 ? `已上传“${picked[0]!.name}”。` : `已上传 ${picked.length} 个文件。`,
+        picked.length === 1
+          ? gt("Uploaded “{name}”.", { name: picked[0]!.name })
+          : gt("Uploaded {pickedCount} files.", { pickedCount: picked.length }),
       );
     });
   };
@@ -1285,42 +1311,43 @@ function DataSpaceWorkspace({
   // Where an item lives: its folder first, else where it came from.
   const placeOf = (item: SpaceItem) => {
     if (item.spaceId) return spaceTitle(spaces, item.spaceId);
-    if (item.source.type === "output") return item.source.output.threadTitle || "对话";
-    if (item.source.type === "library") return item.sourceThreadId ? "对话生成" : "资料库";
+    if (item.source.type === "output") return item.source.output.threadTitle || gt("Chat");
+    if (item.source.type === "library")
+      return item.sourceThreadId ? gt("Generated in chat") : gt("Library");
     return spaceTitle(spaces, item.spaceId);
   };
   const failure = listQuery.error ?? spacesQuery.error;
   const sectionCopy = (() => {
     switch (section.type) {
       case "all":
-        return { title: "资料空间", description: "" };
+        return { title: gt("Space"), description: "" };
       case "kind": {
         const labels = {
-          page: "文档",
-          slides: "幻灯片",
-          site: "站点",
-          image: "图像",
-          app: "应用页",
+          page: gt("Document"),
+          slides: gt("Slides"),
+          site: gt("Sites"),
+          image: gt("Images"),
+          app: gt("App page"),
         } as const;
         return { title: labels[section.kind], description: "" };
       }
       case "space": {
         const space = spaces.find((entry) => entry.id === section.spaceId);
-        return { title: space?.title ?? "文件夹", description: "" };
+        return { title: space?.title ?? gt("Folders"), description: "" };
       }
       case "folder": {
         const folder = libraryFolders.find((entry) => entry.id === section.folderId);
-        return { title: folder?.title ?? "文件夹", description: "" };
+        return { title: folder?.title ?? gt("Folders"), description: "" };
       }
       case "tag":
         return { title: `#${section.tag}`, description: "" };
       case "collection":
         return {
-          title: openedCollection?.title ?? "合集",
+          title: openedCollection?.title ?? gt("Collection"),
           description: section.tags.map((tag) => `#${tag}`).join(" "),
         };
       default:
-        return { title: "回收站", description: "" };
+        return { title: gt("Trash"), description: "" };
     }
   })();
   const openKey =
@@ -1379,7 +1406,7 @@ function DataSpaceWorkspace({
   const trashSpace = (space: PageSpace) => {
     const root = allPages.find((page) => page.id === space.rootPageId);
     if (root)
-      void run("移到回收站", async () => {
+      void run(gt("Move to trash"), async () => {
         await pageMutation(root, { op: "trash-space" });
         // Its pictures (the 资料库 folder of the same name) are the same folder here.
         const pictures = items
@@ -1411,7 +1438,7 @@ function DataSpaceWorkspace({
           onSpaceIcon={(space, icon) => {
             const root = allPages.find((page) => page.id === space.rootPageId);
             if (root)
-              void run("更换图标", () =>
+              void run(gt("Change icon"), () =>
                 pageMutation(root, { op: "space-icon", icon }).then(() => undefined),
               );
           }}
@@ -1442,7 +1469,10 @@ function DataSpaceWorkspace({
           {(dock) => {
             dockControllerRef.current = dock;
             return (
-              <main className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="资料空间内容">
+              <main
+                className="flex min-h-0 min-w-0 flex-1 flex-col"
+                aria-label={gt("Space content")}
+              >
                 {(error && !dialog) || notice ? (
                   <div
                     role={error ? "alert" : "status"}
@@ -1456,7 +1486,7 @@ function DataSpaceWorkspace({
                       variant="ghost"
                       onClick={() => (setError(null), setNotice(null))}
                     >
-                      知道了
+                      <T>Got it</T>
                     </Button>
                   </div>
                 ) : null}
@@ -1491,7 +1521,12 @@ function DataSpaceWorkspace({
                     onOpenInNewWindow={(pageId) => {
                       const url = `${window.location.origin}${window.location.pathname}${SPACE_PAGE_HASH_PREFIX}${encodeURIComponent(pageId)}`;
                       const opened = window.open(url, "_blank", "noopener");
-                      if (!opened) setNotice("这个窗口不能再打开新窗口。页面仍在当前窗口中。");
+                      if (!opened)
+                        setNotice(
+                          gt(
+                            "This window can't open another new window. The page stays in the current window.",
+                          ),
+                        );
                     }}
                   />
                 ) : open?.type === "stub" ? (
@@ -1499,7 +1534,10 @@ function DataSpaceWorkspace({
                     kind={open.kind}
                     action={
                       open.kind === "image"
-                        ? { label: "在图像工作区创建", onClick: () => libraryProps.onClose?.() }
+                        ? {
+                            label: gt("Create in the image workspace"),
+                            onClick: () => libraryProps.onClose?.(),
+                          }
                         : undefined
                     }
                   />
@@ -1523,14 +1561,20 @@ function DataSpaceWorkspace({
                       onSaveAsApp={(item) => void saveAsApp(item)}
                       onTrash={(item) => void trashItem(item)}
                       onConvert={(file) =>
-                        void run("转换", async () => {
+                        void run(gt("Convert"), async () => {
                           const { item, skipped } = await convertSpaceFile({
                             scopeSpaceId,
                             ...file,
                           });
                           await refresh();
                           setOpen(openPageState(item.page));
-                          if (skipped) setNotice(`已转换。${skipped} 个图表、表格或组合未能转换。`);
+                          if (skipped)
+                            setNotice(
+                              gt(
+                                "Converted. {skipped} charts, tables or groups couldn't be converted.",
+                                { skipped },
+                              ),
+                            );
                         })
                       }
                     />
@@ -1567,7 +1611,7 @@ function DataSpaceWorkspace({
                   )
                 ) : open?.type === "item" ? (
                   <p role="status" className="p-8 text-ui text-muted-foreground">
-                    这个条目已不可用。
+                    <T>This item is no longer available.</T>
                   </p>
                 ) : section.type === "trash" ? (
                   <SpaceTrash
@@ -1614,7 +1658,7 @@ function DataSpaceWorkspace({
                             variant="ghost"
                             onClick={() => openRenameTagDialog(section.tag)}
                           >
-                            重命名
+                            <T>Rename</T>
                           </Button>
                           <Button
                             size="sm"
@@ -1622,7 +1666,7 @@ function DataSpaceWorkspace({
                             className="text-destructive hover:text-destructive"
                             onClick={() => handleDeleteTag(section.tag)}
                           >
-                            删除标签
+                            <T>Delete tag</T>
                           </Button>
                         </div>
                       ) : openedCollection ? (
@@ -1634,7 +1678,7 @@ function DataSpaceWorkspace({
                             void showSection({ type: "all" });
                           }}
                         >
-                          删除合集
+                          <T>Delete collection</T>
                         </Button>
                       ) : undefined
                     }
@@ -1725,12 +1769,12 @@ function DataSpaceWorkspace({
           <DialogHeader>
             <DialogTitle>
               {dialog?.mode === "space"
-                ? "新建文件夹"
+                ? gt("New folder")
                 : dialog?.mode === "rename"
-                  ? "重命名文件夹"
+                  ? gt("Rename folder")
                   : dialog?.mode === "page" && dialog.parent
-                    ? "新建子页面"
-                    : "新建页面"}
+                    ? gt("New subpage")
+                    : gt("New page")}
             </DialogTitle>
           </DialogHeader>
           <form
@@ -1742,14 +1786,16 @@ function DataSpaceWorkspace({
           >
             <DialogPanel className="flex flex-col gap-2">
               <label htmlFor={dialogNameInputId} className={cn("mt-2", dialogFieldLabelClassName)}>
-                {dialog?.mode === "page" ? "页面名称" : "文件夹名称"}
+                {dialog?.mode === "page" ? gt("Page name") : gt("Folder name")}
               </label>
               <Input
                 id={dialogNameInputId}
                 autoFocus
                 className={PROJECT_DIALOG_FIELD_CONTROL_CLASS_NAME}
                 maxLength={256}
-                placeholder={dialog?.mode === "page" ? "未命名文档" : "未命名文件夹"}
+                placeholder={
+                  dialog?.mode === "page" ? gt("Untitled document") : gt("Untitled folder")
+                }
                 value={name}
                 disabled={busy || (dialog?.mode !== "rename" && createIntent.pending !== null)}
                 onChange={(event) => setName(event.currentTarget.value)}
@@ -1757,22 +1803,22 @@ function DataSpaceWorkspace({
               {error || createIntent.error ? (
                 <p role="alert" className="text-ui-sm text-destructive">
                   {error ?? createIntent.error}
-                  {dialog?.mode === "rename" ? "" : " 重试会核对同一次创建。"}
+                  {dialog?.mode === "rename" ? "" : gt(" Retrying will check that same creation.")}
                 </p>
               ) : null}
             </DialogPanel>
             <DialogFooter>
               <Button variant="ghost" type="button" disabled={busy} onClick={() => setDialog(null)}>
-                取消
+                <T>Cancel</T>
               </Button>
               <Button type="submit" disabled={busy || !name.trim()}>
                 {busy
-                  ? "正在保存…"
+                  ? gt("Saving…")
                   : dialog?.mode === "rename"
-                    ? "保存"
+                    ? gt("Save")
                     : createIntent.pending
-                      ? "核对创建结果"
-                      : "创建"}
+                      ? gt("Check creation result")
+                      : gt("Create")}
               </Button>
             </DialogFooter>
           </form>
@@ -1786,7 +1832,9 @@ function DataSpaceWorkspace({
       >
         <DialogPopup className="max-w-sm" data-space-tag-name-dialog>
           <DialogHeader>
-            <DialogTitle>{tagDialog?.mode === "rename" ? "重命名标签" : "新建标签"}</DialogTitle>
+            <DialogTitle>
+              {tagDialog?.mode === "rename" ? gt("Rename tag") : gt("New tag")}
+            </DialogTitle>
           </DialogHeader>
           <form
             className="contents"
@@ -1797,14 +1845,14 @@ function DataSpaceWorkspace({
           >
             <DialogPanel className="flex flex-col gap-2">
               <label htmlFor={tagNameInputId} className={cn("mt-2", dialogFieldLabelClassName)}>
-                标签名称
+                <T>Tag name</T>
               </label>
               <Input
                 id={tagNameInputId}
                 autoFocus
                 className={PROJECT_DIALOG_FIELD_CONTROL_CLASS_NAME}
                 maxLength={64}
-                placeholder="输入标签名称"
+                placeholder={gt("Enter tag name")}
                 value={tagNameDraft}
                 onChange={(event) => setTagNameDraft(event.currentTarget.value)}
                 onKeyDown={(event) => {
@@ -1816,10 +1864,10 @@ function DataSpaceWorkspace({
             </DialogPanel>
             <DialogFooter>
               <Button variant="ghost" type="button" onClick={() => setTagDialog(null)}>
-                取消
+                <T>Cancel</T>
               </Button>
               <Button type="submit" disabled={!normalizeTag(tagNameDraft)}>
-                {tagDialog?.mode === "rename" ? "保存" : "创建"}
+                {tagDialog?.mode === "rename" ? gt("Save") : gt("Create")}
               </Button>
             </DialogFooter>
           </form>

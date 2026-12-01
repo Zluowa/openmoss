@@ -10,6 +10,7 @@ import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
 import { Dialog, DialogDescription, DialogPopup, DialogTitle } from "../../ui/dialog";
 import { Input } from "../../ui/input";
+import { useGT, T } from "gt-react";
 
 const SHOWN_AT_MOST = 500;
 
@@ -23,6 +24,8 @@ export function SheetReaderFilterDialog(props: {
   readonly onClear: () => void;
   readonly onCancel: () => void;
 }) {
+  const gt = useGT();
+
   const [keep, setKeep] = useState(() => new Set(props.keep));
   const [search, setSearch] = useState("");
   const shown = useMemo(() => {
@@ -43,13 +46,17 @@ export function SheetReaderFilterDialog(props: {
       <DialogPopup className="max-w-sm" showCloseButton>
         <div className="flex flex-col gap-3 p-5" data-sheet-reader-filter>
           <div className="flex flex-col gap-1">
-            <DialogTitle>筛选 {props.columnLabel}</DialogTitle>
-            <DialogDescription>只改变你看到的行，不会保存到表格里。</DialogDescription>
+            <DialogTitle>
+              <T>Filter</T> {props.columnLabel}
+            </DialogTitle>
+            <DialogDescription>
+              <T>Only changes the rows you see. It isn’t saved to the sheet.</T>
+            </DialogDescription>
           </div>
           <Input
             size="sm"
-            aria-label="搜索值"
-            placeholder="搜索"
+            aria-label={gt("Search values")}
+            placeholder={gt("Search")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => event.stopPropagation()}
@@ -61,7 +68,7 @@ export function SheetReaderFilterDialog(props: {
               variant="ghost"
               onClick={() => setKeep(new Set([...keep, ...shown]))}
             >
-              全选
+              <T>Select all</T>
             </Button>
             <Button
               type="button"
@@ -69,13 +76,13 @@ export function SheetReaderFilterDialog(props: {
               variant="ghost"
               onClick={() => setKeep(new Set([...keep].filter((v) => !shown.includes(v))))}
             >
-              全不选
+              <T>Select none</T>
             </Button>
           </div>
           <div
             className="flex max-h-72 flex-col gap-1 overflow-y-auto"
             role="group"
-            aria-label="值"
+            aria-label={gt("Value")}
           >
             {shown.map((value) => (
               <label key={value} className="flex cursor-interaction items-center gap-2 text-ui">
@@ -83,23 +90,23 @@ export function SheetReaderFilterDialog(props: {
                   checked={keep.has(value)}
                   onCheckedChange={(checked) => toggle(value, checked === true)}
                 />
-                <span className="truncate">{value === "" ? "（空白）" : value}</span>
+                <span className="truncate">{value === "" ? gt("(Blanks)") : value}</span>
               </label>
             ))}
           </div>
           <div className="flex items-center justify-end gap-2">
             <Button type="button" variant="ghost" className="me-auto" onClick={props.onClear}>
-              清除筛选
+              <T>Clear filters</T>
             </Button>
             <Button type="button" variant="ghost" onClick={props.onCancel}>
-              取消
+              <T>Cancel</T>
             </Button>
             <Button
               type="button"
               data-testid="sheet-reader-filter-apply"
               onClick={() => props.onApply([...keep])}
             >
-              确定
+              <T>OK</T>
             </Button>
           </div>
         </div>

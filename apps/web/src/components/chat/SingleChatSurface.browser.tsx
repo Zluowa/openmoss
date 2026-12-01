@@ -763,7 +763,9 @@ describe("SingleChatSurface right-dock host contract", () => {
       });
       // The exported host uses the complete Canvas app. This component fixture
       // deliberately omits its bundle; it must report that failure visibly.
-      await expect.element(page.getByText("画布工作区暂不可用", { exact: true })).toBeVisible();
+      await expect
+        .element(page.getByText("Canvas workspace is unavailable", { exact: true }))
+        .toBeVisible();
       expect(host.querySelector("[data-conversation-image-workspace]")).not.toBeNull();
       expect(host.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
       expect(host.querySelector('[data-testid="generated-image-playground"]')).toBeNull();
@@ -805,7 +807,9 @@ describe("SingleChatSurface right-dock host contract", () => {
       await vi.waitFor(() =>
         expect(reopened.getAttribute("data-generated-image-preview-view")).toBe("playground"),
       );
-      await expect.element(page.getByText("画布工作区暂不可用", { exact: true })).toBeVisible();
+      await expect
+        .element(page.getByText("Canvas workspace is unavailable", { exact: true }))
+        .toBeVisible();
       expect(imagePreview()?.images).toEqual(expectedImages);
       const focusedToggle = reopened.querySelector<HTMLButtonElement>(
         '[data-testid="generated-image-preview-view-single"]',
@@ -846,7 +850,9 @@ describe("SingleChatSurface right-dock host contract", () => {
             ?.getAttribute("data-app-shell-right-panel-full-width"),
         ).toBe("false");
       });
-      await expect.element(page.getByText("画布工作区暂不可用", { exact: true })).toBeVisible();
+      await expect
+        .element(page.getByText("Canvas workspace is unavailable", { exact: true }))
+        .toBeVisible();
       expect(imagePreview()).toMatchObject({
         activeImageId: "single-image-one",
         images: expectedImages,

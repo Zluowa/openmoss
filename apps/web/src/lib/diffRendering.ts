@@ -17,6 +17,8 @@ import {
   type DiffThemeName,
   type FileDiffStat,
 } from "./diffTheme";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export {
   compareDiffPaths,
@@ -314,13 +316,13 @@ export function getRenderablePatch(
     return {
       kind: "raw",
       text: normalizedPatch,
-      reason: "Unsupported diff format. Showing raw patch.",
+      reason: m(msg("Unsupported diff format. Showing raw patch.")),
     };
   } catch {
     return {
       kind: "raw",
       text: normalizedPatch,
-      reason: "Failed to parse patch. Showing raw patch.",
+      reason: m(msg("Failed to parse patch. Showing raw patch.")),
     };
   }
 }

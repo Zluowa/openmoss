@@ -74,7 +74,7 @@ function createMockDesktopBridge(initial: InstalledDesktopPageApp[]) {
   const bridge: DesktopPageAppsBridge = {
     isAvailable: vi.fn(async () => true),
     installFromPage: vi.fn<DesktopPageAppsBridge["installFromPage"]>(async (input) => {
-      const record = makeInstalled(input.appId, input.title ?? "应用页");
+      const record = makeInstalled(input.appId, input.title ?? "App page");
       emit([...installed.filter((item) => item.appId !== input.appId), record]);
       return { status: "installed", app: record, opened: true };
     }),
@@ -162,15 +162,15 @@ describe("PageAppList Desktop Page Apps", () => {
 
       const badge1 = page.getByTestId(`page-app-installed-badge-${APP_1}`);
       await expect.element(badge1).toBeVisible();
-      await expect.element(badge1).toHaveTextContent("已安装");
+      await expect.element(badge1).toHaveTextContent("Installed");
       await expect
         .element(page.getByTestId(`page-app-installed-badge-${APP_2}`))
         .not.toBeInTheDocument();
 
       const action1 = page.getByTestId(`page-app-card-desktop-action-${APP_1}`);
       const action2 = page.getByTestId(`page-app-card-desktop-action-${APP_2}`);
-      await expect.element(action1).toHaveTextContent("打开桌面应用");
-      await expect.element(action2).toHaveTextContent("安装为应用");
+      await expect.element(action1).toHaveTextContent("Open desktop app");
+      await expect.element(action2).toHaveTextContent("Install as app");
       expect(action1.element().getBoundingClientRect().height).toBeGreaterThan(20);
       expect(action2.element().getBoundingClientRect().width).toBeGreaterThan(60);
 
@@ -186,12 +186,14 @@ describe("PageAppList Desktop Page Apps", () => {
       const cardMenuTrigger = page.getByTestId(`page-app-card-desktop-menu-trigger-${APP_1}`);
       await expect.element(cardMenuTrigger).toBeVisible();
       await userEvent.click(cardMenuTrigger);
-      await expect.element(page.getByRole("menuitem", { name: "打开应用" })).toBeVisible();
-      await expect.element(page.getByRole("menuitem", { name: "桌面权限…" })).toBeVisible();
-      await expect.element(page.getByRole("menuitem", { name: "在文件夹中显示" })).toBeVisible();
-      await expect.element(page.getByRole("menuitem", { name: "卸载应用…" })).toBeVisible();
+      await expect.element(page.getByRole("menuitem", { name: "Open app" })).toBeVisible();
+      await expect
+        .element(page.getByRole("menuitem", { name: "Desktop permissions…" }))
+        .toBeVisible();
+      await expect.element(page.getByRole("menuitem", { name: "Show in folder" })).toBeVisible();
+      await expect.element(page.getByRole("menuitem", { name: "Uninstall app…" })).toBeVisible();
 
-      await userEvent.click(page.getByRole("menuitem", { name: "桌面权限…" }));
+      await userEvent.click(page.getByRole("menuitem", { name: "Desktop permissions…" }));
       expect(mock.bridge.openPermissions).toHaveBeenCalledWith(
         expect.objectContaining({
           appId: APP_1,
@@ -201,7 +203,7 @@ describe("PageAppList Desktop Page Apps", () => {
       );
 
       await userEvent.click(cardMenuTrigger);
-      await userEvent.click(page.getByRole("menuitem", { name: "在文件夹中显示" }));
+      await userEvent.click(page.getByRole("menuitem", { name: "Show in folder" }));
       expect(mock.bridge.showInFolder).toHaveBeenCalledWith({
         appId: APP_1,
         installId: "11111111111111111111111111111111",
@@ -217,10 +219,10 @@ describe("PageAppList Desktop Page Apps", () => {
         );
       });
       await expect.element(page.getByTestId(`page-app-installed-badge-${APP_2}`)).toBeVisible();
-      await expect.element(action2).toHaveTextContent("打开桌面应用");
+      await expect.element(action2).toHaveTextContent("Open desktop app");
 
       await userEvent.click(page.getByTestId(`page-app-card-desktop-menu-trigger-${APP_2}`));
-      await userEvent.click(page.getByRole("menuitem", { name: "卸载应用…" }));
+      await userEvent.click(page.getByRole("menuitem", { name: "Uninstall app…" }));
       await vi.waitFor(() => {
         expect(mock.bridge.uninstall).toHaveBeenCalledWith({
           appId: APP_2,
@@ -233,8 +235,8 @@ describe("PageAppList Desktop Page Apps", () => {
 
       mock.emit([]);
       await expect.element(badge1).not.toBeInTheDocument();
-      await expect.element(action1).toHaveTextContent("安装为应用");
-      await expect.element(action2).toHaveTextContent("安装为应用");
+      await expect.element(action1).toHaveTextContent("Install as app");
+      await expect.element(action2).toHaveTextContent("Install as app");
     } finally {
       await screen.unmount();
     }

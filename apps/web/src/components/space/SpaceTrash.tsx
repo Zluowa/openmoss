@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
 import { itemsForSection, trashDaysLeft, type SpaceItem } from "./spaceItems";
 import { spaceItemMeta } from "./spaceKinds";
+import { T, useGT } from "gt-react";
 
 export function SpaceTrash(props: {
   items: readonly SpaceItem[];
@@ -23,6 +24,8 @@ export function SpaceTrash(props: {
   canPurge: (item: SpaceItem) => boolean;
   onPurge: (items: readonly SpaceItem[]) => Promise<void>;
 }) {
+  const gt = useGT();
+
   const [confirm, setConfirm] = useState<readonly SpaceItem[] | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -43,7 +46,9 @@ export function SpaceTrash(props: {
       <header className="flex flex-col gap-3 px-6 pt-6 pb-3 md:px-10 md:pt-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className={PAGE_TITLE_CLASS_NAME}>回收站</h1>
+            <h1 className={PAGE_TITLE_CLASS_NAME}>
+              <T>Trash</T>
+            </h1>
           </div>
           <Button
             size="sm"
@@ -51,7 +56,7 @@ export function SpaceTrash(props: {
             disabled={props.busy || purgeable.length === 0}
             onClick={() => setConfirm(purgeable)}
           >
-            清空回收站
+            <T>Empty trash</T>
           </Button>
         </div>
       </header>
@@ -62,9 +67,11 @@ export function SpaceTrash(props: {
       ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8 md:px-10">
         {visible.length === 0 ? (
-          <p className="py-24 text-center text-ui text-muted-foreground">这里还没有内容</p>
+          <p className="py-24 text-center text-ui text-muted-foreground">
+            <T>Nothing here yet</T>
+          </p>
         ) : (
-          <ul className="flex flex-col gap-0.5" aria-label="回收站中的条目">
+          <ul className="flex flex-col gap-0.5" aria-label={gt("Items in Trash")}>
             {visible.map((item) => {
               const meta = spaceItemMeta(item);
               const Icon = meta.icon;
@@ -78,7 +85,9 @@ export function SpaceTrash(props: {
                   <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate text-ui">{item.title}</span>
                   <span className="shrink-0 text-ui-sm text-muted-foreground">
-                    {days === 0 ? "今天永久删除" : `${days} 天后永久删除`}
+                    {days === 0
+                      ? gt("Deletes permanently today")
+                      : gt("Deletes permanently in {days} days", { days })}
                   </span>
                   <Button
                     size="xs"
@@ -86,7 +95,7 @@ export function SpaceTrash(props: {
                     disabled={props.busy}
                     onClick={() => props.onRestore(item)}
                   >
-                    恢复
+                    <T>Restore</T>
                   </Button>
                   {props.canPurge(item) ? (
                     <Button
@@ -96,7 +105,7 @@ export function SpaceTrash(props: {
                       disabled={props.busy}
                       onClick={() => setConfirm([item])}
                     >
-                      永久删除
+                      <T>Delete forever</T>
                     </Button>
                   ) : null}
                 </li>
@@ -110,11 +119,19 @@ export function SpaceTrash(props: {
         onOpenChange={(open) => !open && !props.busy && setConfirm(null)}
       >
         <DialogPopup>
-          <DialogTitle>要永久删除吗？</DialogTitle>
+          <DialogTitle>
+            <T>Delete permanently?</T>
+          </DialogTitle>
           <p className="mt-3 text-ui text-muted-foreground">
             {confirm?.length === 1
-              ? `“${confirm[0]!.title}”会被永久删除，无法恢复。对话里的原文件不受影响。`
-              : `回收站中的 ${confirm?.length ?? 0} 个条目会被永久删除，无法恢复。对话里的原文件不受影响。`}
+              ? gt(
+                  "“{title}” will be permanently deleted and can’t be recovered. Original files in chats aren’t affected.",
+                  { title: confirm[0]!.title },
+                )
+              : gt(
+                  "{value} items in Trash will be permanently deleted and can’t be recovered. Original files in chats aren’t affected.",
+                  { value: confirm?.length ?? 0 },
+                )}
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <Button
@@ -123,7 +140,7 @@ export function SpaceTrash(props: {
               disabled={props.busy}
               onClick={() => setConfirm(null)}
             >
-              取消
+              <T>Cancel</T>
             </Button>
             <Button
               size="sm"
@@ -134,7 +151,7 @@ export function SpaceTrash(props: {
                 void props.onPurge(targets).then(() => setConfirm(null));
               }}
             >
-              永久删除
+              <T>Delete forever</T>
             </Button>
           </div>
         </DialogPopup>

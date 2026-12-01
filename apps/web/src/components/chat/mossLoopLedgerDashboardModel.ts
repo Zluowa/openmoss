@@ -4,6 +4,8 @@
 // Exports: current fallback snapshot, renderer props, and shared dashboard contract types
 
 import type { MossLoopLedgerDashboardSnapshot } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export { deriveMossLoopLedgerDashboardModel } from "@moss/contracts";
 export type {
@@ -29,7 +31,7 @@ export const MOSS_MOSS_LOOP_LEDGER_DASHBOARD_SNAPSHOT: MossLoopLedgerDashboardSn
   version: 1,
   generatedAt: "2026-07-01T00:00:00.000Z",
   mission: {
-    title: "Moss Shell Mission",
+    title: m(msg("Moss Shell Mission")),
     currentGoal:
       "Build a Codex Desktop-like general agent shell on Moss with a unified control plane, normalized events, and durable engineering loop.",
     branch: "moss/control-plane-v1",
@@ -45,7 +47,7 @@ export const MOSS_MOSS_LOOP_LEDGER_DASHBOARD_SNAPSHOT: MossLoopLedgerDashboardSn
     active: [
       {
         taskId: "moss-task-0019",
-        title: "Generate Loop Ledger Dashboard snapshot from .moss ledger",
+        title: m(msg("Generate Loop Ledger Dashboard snapshot from .moss ledger")),
         owner: "Runtime Adapter Engineer",
         status: "active",
         acceptanceCount: 4,
@@ -100,17 +102,19 @@ export const MOSS_MOSS_LOOP_LEDGER_DASHBOARD_SNAPSHOT: MossLoopLedgerDashboardSn
         status: "pass",
       },
       {
-        label: "bun --filter @moss/web test -- mossLoopLedgerDashboard MossControlPlanePanel",
+        label: m(
+          msg("bun --filter @moss/web test -- mossLoopLedgerDashboard MossControlPlanePanel"),
+        ),
         kind: "test",
         status: "pass",
       },
       {
-        label: "bun --filter @moss/web test:browser -- MossControlPlanePanel.browser.tsx",
+        label: m(msg("bun --filter @moss/web test:browser -- MossControlPlanePanel.browser.tsx")),
         kind: "test",
         status: "pass",
       },
       {
-        label: "bun --filter @moss/scripts test -- moss-iteration-packet moss-loop-status",
+        label: m(msg("bun --filter @moss/scripts test -- moss-iteration-packet moss-loop-status")),
         kind: "test",
         status: "pass",
       },
@@ -175,28 +179,29 @@ export const MOSS_MOSS_LOOP_LEDGER_DASHBOARD_SNAPSHOT: MossLoopLedgerDashboardSn
   releaseGate: {
     status: "pass",
     issueCount: 0,
-    summary:
-      "Ledger status is passing with 1 active task(s) and no completed task missing evidence.",
+    summary: m(
+      msg("Ledger status is passing with 1 active task(s) and no completed task missing evidence."),
+    ),
     checks: [
       {
         id: "completed-task-evidence",
-        label: "Completed Task Evidence",
+        label: m(msg("Completed Task Evidence")),
         status: "pass",
-        summary: "Every completed task has at least one evidence reference.",
+        summary: m(msg("Every completed task has at least one evidence reference.")),
         issueCount: 0,
       },
       {
         id: "unique-task-ids",
-        label: "Unique Task Ids",
+        label: m(msg("Unique Task Ids")),
         status: "pass",
-        summary: "Every task id is unique.",
+        summary: m(msg("Every task id is unique.")),
         issueCount: 0,
       },
       {
         id: "unique-event-ids",
-        label: "Unique Event Ids",
+        label: m(msg("Unique Event Ids")),
         status: "pass",
-        summary: "Every event id is unique.",
+        summary: m(msg("Every event id is unique.")),
         issueCount: 0,
       },
     ],

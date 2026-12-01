@@ -31,6 +31,8 @@ import { cn, getNavigatorPlatform, isMacPlatform, isWindowsPlatform } from "~/li
 import { Button } from "~/components/ui/button";
 import { Kbd, KbdGroup } from "~/components/ui/kbd";
 import { toastManager } from "~/components/ui/toast";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { failureSentence } from "~/lib/localizedError";
 
 type ShortcutCheckState =
@@ -89,6 +91,8 @@ export function AppSnapShortcutControl({
   keybindings: ResolvedKeybindingsConfig;
   onSaved: (shortcut: DesktopAppSnapShortcut, state: DesktopAppSnapState) => void;
 }) {
+  const gt = useGT();
+
   const platform = resolvePlatform(platformProp);
   const isWindows = platform === "windows";
   const defaultShortcut = defaultAppSnapShortcut(platform);
@@ -143,7 +147,7 @@ export function AppSnapShortcutControl({
     }
     const bridge = window.desktopBridge?.appSnap;
     if (!bridge) {
-      reportUnavailable("Requires the Moss desktop app.");
+      reportUnavailable(m(msg("Requires the Moss desktop app.")));
       return;
     }
     setCheckState({ status: "checking", availability: null });
@@ -154,7 +158,7 @@ export function AppSnapShortcutControl({
       }
     } catch (error) {
       if (checkId !== checkIdRef.current) return;
-      reportUnavailable(failureSentence(error, "Could not check this shortcut."));
+      reportUnavailable(failureSentence(error, m(msg("Could not check this shortcut."))));
     }
   }
 
@@ -189,25 +193,31 @@ export function AppSnapShortcutControl({
       return;
     }
     if (!isAppSnapShortcutKey(code)) {
-      setCapture((previous) => ({ ...previous, hint: "That key isn't supported — try another." }));
+      setCapture((previous) => ({
+        ...previous,
+        hint: gt("That key isn't supported — try another."),
+      }));
       return;
     }
     if (modifiers.length === 0) {
       setCapture((previous) => ({
         ...previous,
         hint: isWindows
-          ? "Hold Ctrl or Alt first, then press a key."
-          : "Hold ⌘, ⌃, ⌥ or ⇧ first, then press the other key.",
+          ? gt("Hold Ctrl or Alt first, then press a key.")
+          : gt("Hold ⌘, ⌃, ⌥ or ⇧ first, then press the other key."),
       }));
       return;
     }
     if (modifiers.length > 2) {
-      setCapture((previous) => ({ ...previous, hint: "Hold one or two modifiers." }));
+      setCapture((previous) => ({ ...previous, hint: gt("Hold one or two modifiers.") }));
       return;
     }
     const nextCandidate = createAppSnapKeyChord(modifiers, code);
     if (!nextCandidate) {
-      setCapture((previous) => ({ ...previous, hint: "That key isn't supported — try another." }));
+      setCapture((previous) => ({
+        ...previous,
+        hint: gt("That key isn't supported — try another."),
+      }));
       return;
     }
     stopCapture();
@@ -240,15 +250,15 @@ export function AppSnapShortcutControl({
     if (result.availability.available) {
       toastManager.add({
         type: "success",
-        title: "AppSnap shortcut saved",
+        title: gt("AppSnap shortcut saved"),
         description: enabled
-          ? "The shortcut is reserved while AppSnap is enabled."
-          : "The shortcut will be reserved when you enable AppSnap.",
+          ? gt("The shortcut is reserved while AppSnap is enabled.")
+          : gt("The shortcut will be reserved when you enable AppSnap."),
       });
     } else if (result.availability.reason) {
       toastManager.add({
         type: "error",
-        title: "AppSnap shortcut saved, but unavailable",
+        title: gt("AppSnap shortcut saved, but unavailable"),
         description: result.availability.reason,
       });
     }
@@ -259,20 +269,20 @@ export function AppSnapShortcutControl({
   const statusText = capture.capturing
     ? (capture.hint ??
       (capturedModifiers.length > 0
-        ? "Now press a key…"
+        ? m(msg("Now press a key…"))
         : isWindows
-          ? "Hold Ctrl or Alt, then press a key. Esc cancels."
-          : "Hold a modifier, then press one other key. Esc cancels."))
+          ? m(msg("Hold Ctrl or Alt, then press a key. Esc cancels."))
+          : m(msg("Hold a modifier, then press one other key. Esc cancels."))))
     : checkState.status === "checking"
       ? isWindows
-        ? "Checking Windows and other apps…"
-        : "Checking macOS and other apps…"
+        ? m(msg("Checking Windows and other apps…"))
+        : m(msg("Checking macOS and other apps…"))
       : checkState.availability
         ? checkState.availability.available
-          ? "Available — save to apply."
+          ? m(msg("Available — save to apply."))
           : checkState.availability.reason
         : changed
-          ? "Check a new combination before saving."
+          ? m(msg("Check a new combination before saving."))
           : activeError;
 
   const statusToneClassName =
@@ -289,7 +299,7 @@ export function AppSnapShortcutControl({
           type="button"
           size="sm"
           variant="outline"
-          aria-label="Record AppSnap shortcut"
+          aria-label={gt("Record AppSnap shortcut")}
           aria-pressed={capture.capturing}
           onClick={startCapture}
           onKeyDown={captureKeyDown}
@@ -319,7 +329,7 @@ export function AppSnapShortcutControl({
               </KbdGroup>
             ) : (
               <span className="animate-pulse px-1 text-ui-sm font-medium text-muted-foreground motion-reduce:animate-none">
-                {isWindows ? "Press shortcut…" : "Press two keys…"}
+                {isWindows ? gt("Press shortcut…") : gt("Press two keys…")}
               </span>
             )
           ) : (
@@ -335,11 +345,11 @@ export function AppSnapShortcutControl({
         </Button>
         {changed ? (
           <Button size="sm" disabled={!canSave} onClick={() => void saveShortcut(candidate)}>
-            Save
+            <T>Save</T>
           </Button>
         ) : canReset ? (
           <Button size="sm" variant="ghost" onClick={() => void saveShortcut(defaultShortcut)}>
-            Reset
+            <T>Reset</T>
           </Button>
         ) : null}
       </div>

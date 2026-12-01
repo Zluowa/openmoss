@@ -9,6 +9,8 @@
 import type { LibraryFolder, PageSpace } from "@moss/contracts";
 
 import type { SpaceItem } from "../spaceItems";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** What a card is drawn as. Everything that is not a note or a picture is an "other". */
 export type GalleryClass = "note" | "image" | "other";
@@ -179,16 +181,22 @@ export function sortForGallery(items: readonly SpaceItem[]): SpaceItem[] {
   );
 }
 
-/** 「2 篇文档 · 13 张图片 · 1 个其他」: what a folder holds, in the order cards show it. */
+/** "2 documents · 13 images · 1 other": what a folder holds, in the order cards show it. */
 export function folderSummary(folder: Pick<GalleryFolder, "items">): string {
   const counts = { note: 0, image: 0, other: 0 };
   for (const item of folder.items) counts[galleryClassOf(item)] += 1;
   const parts = [
-    counts.note ? `${counts.note} 篇文档` : null,
-    counts.image ? `${counts.image} 张图片` : null,
-    counts.other ? `${counts.other} 个其他` : null,
+    counts.note
+      ? m(msg("{count, plural, one {# document} other {# documents}}", { count: counts.note }))
+      : null,
+    counts.image
+      ? m(msg("{count, plural, one {# image} other {# images}}", { count: counts.image }))
+      : null,
+    counts.other
+      ? m(msg("{count, plural, one {# other} other {# others}}", { count: counts.other }))
+      : null,
   ].filter((part): part is string => part !== null);
-  return parts.length ? parts.join(" · ") : "空文件夹";
+  return parts.length ? parts.join(" · ") : m(msg("Empty folder"));
 }
 
 // ---------------------------------------------------------------------------------------------

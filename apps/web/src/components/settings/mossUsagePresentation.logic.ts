@@ -16,6 +16,8 @@ import {
   type UsageAnalyticsProvider,
   type UsageAnalyticsView,
 } from "./usageAnalytics.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type MossUsageLimitTone = "healthy" | "warning" | "critical" | "exhausted";
 
@@ -47,28 +49,26 @@ export function formatMossResetCountdown(
   if (!Number.isFinite(resetMs)) return null;
   const remainingSeconds = Math.ceil((resetMs - nowMs) / 1_000);
   if (remainingSeconds <= 0) {
-    return locale === "zh-CN" ? "即将重置" : "Resets soon";
+    return m(msg("Resets soon", { $locale: locale }));
   }
   const totalMinutes = Math.ceil(remainingSeconds / 60);
   if (totalMinutes < 60) {
-    return locale === "zh-CN" ? `${totalMinutes} 分钟后重置` : `Resets in ${totalMinutes}m`;
+    return m(msg("Resets in {totalMinutes}m", { $locale: locale, totalMinutes }));
   }
   const totalHours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   if (totalHours < 24) {
     if (minutes === 0) {
-      return locale === "zh-CN" ? `${totalHours} 小时后重置` : `Resets in ${totalHours}h`;
+      return m(msg("Resets in {totalHours}h", { $locale: locale, totalHours }));
     }
-    return locale === "zh-CN"
-      ? `${totalHours} 小时 ${minutes} 分钟后重置`
-      : `Resets in ${totalHours}h ${minutes}m`;
+    return m(msg("Resets in {totalHours}h {minutes}m", { $locale: locale, totalHours, minutes }));
   }
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
   if (hours === 0) {
-    return locale === "zh-CN" ? `${days} 天后重置` : `Resets in ${days}d`;
+    return m(msg("Resets in {days}d", { $locale: locale, days }));
   }
-  return locale === "zh-CN" ? `${days} 天 ${hours} 小时后重置` : `Resets in ${days}d ${hours}h`;
+  return m(msg("Resets in {days}d {hours}h", { $locale: locale, days, hours }));
 }
 
 export interface ExhaustedMossQuotaWindow {

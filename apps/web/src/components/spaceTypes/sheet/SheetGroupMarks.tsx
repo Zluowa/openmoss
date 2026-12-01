@@ -9,6 +9,7 @@ import type { CSSProperties } from "react";
 
 import { cn } from "~/lib/utils";
 import { Button } from "../../ui/button";
+import { useGT } from "gt-react";
 
 type Box = { left: number; top: number; width: number; height: number };
 
@@ -24,13 +25,18 @@ export function SheetGroupMarks(props: {
   readonly readOnly: boolean;
   readonly onFold: (axis: "row" | "column", group: SheetGroup) => void;
 }) {
+  const gt = useGT();
+
   const origin = props.origin;
   if (!origin || (!props.rowGroups.length && !props.columnGroups.length)) return null;
   const mark = (axis: "row" | "column", group: SheetGroup, style: CSSProperties) => {
     const span =
       axis === "row"
-        ? `第 ${group.start + 1}–${group.end + 1} 行`
-        : `${columnName(group.start)}–${columnName(group.end)} 列`;
+        ? gt("Rows {start}–{end}", { start: String(group.start + 1), end: String(group.end + 1) })
+        : gt("Columns {start}–{end}", {
+            start: columnName(group.start),
+            end: columnName(group.end),
+          });
     return (
       <Button
         key={`${axis}-${group.start}-${group.end}`}
@@ -38,7 +44,9 @@ export function SheetGroupMarks(props: {
         size="icon-xs"
         variant="outline"
         disabled={props.readOnly}
-        aria-label={group.collapsed ? `展开${span}` : `收起${span}`}
+        aria-label={
+          group.collapsed ? gt("Expand {span}", { span }) : gt("Collapse {span}", { span })
+        }
         aria-expanded={!group.collapsed}
         data-sheet-group-toggle={axis}
         className="pointer-events-auto absolute flex items-center justify-center rounded-inline bg-background p-0 text-ui-2xs leading-none text-muted-foreground"

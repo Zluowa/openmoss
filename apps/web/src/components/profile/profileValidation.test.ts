@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PROFILE_AVATAR_PRESET_ID,
   getProfileAvatarPreset,
+  getProfileAvatarPresetLabel,
   PROFILE_AVATAR_PRESETS,
   resolveProfileAvatarPresetSrc,
   resolveProfileAvatarSrc,
@@ -114,6 +115,9 @@ describe("profileFormatting extensions", () => {
     expect(formatMonthLabel(11, "zh-CN")).toBe("12月");
     expect(formatMonthLabel(0, "en")).toBe("Jan");
     expect(formatMonthLabel(12, "en")).toBeNull();
+    expect(formatCompact(1_320_000_000, "en")).toBe("1.3B");
+    expect(formatCompact(1_320_000_000, "de")).toBe("1,3\u00a0Mrd.");
+    expect(formatMonthLabel(2, "de")).toBe("Mär");
 
     expect(deriveProfileInitials("Milo charis")).toBe("MC");
     expect(deriveProfileInitials("小林同学")).toBe("小林");
@@ -134,8 +138,7 @@ describe("Notion-style Moss avatar preset catalog", () => {
       expect(ids.has(preset.id)).toBe(false);
       ids.add(preset.id);
       expect(preset.src).toBe(`/avatars/${preset.id}.svg`);
-      expect(preset.labelZh.length).toBeGreaterThan(0);
-      expect(preset.labelEn.length).toBeGreaterThan(0);
+      expect(getProfileAvatarPresetLabel(preset, "en").length).toBeGreaterThan(0);
 
       const svgPath = path.join(PUBLIC_AVATARS_DIR, `${preset.id}.svg`);
       expect(fs.existsSync(svgPath), `Missing SVG asset: ${preset.id}.svg`).toBe(true);

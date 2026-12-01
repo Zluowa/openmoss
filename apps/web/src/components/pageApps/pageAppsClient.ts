@@ -26,6 +26,8 @@ import type {
 import { PageAppCapabilityError } from "@moss/shared/pageAppCapabilityPlugin";
 
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
+import { msg as gtMsg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 async function post<T>(op: string, body: unknown, signal?: AbortSignal): Promise<T> {
   let response: Response;
@@ -38,7 +40,7 @@ async function post<T>(op: string, body: unknown, signal?: AbortSignal): Promise
       ...(signal ? { signal } : {}),
     });
   } catch {
-    throw new PageAppCapabilityError("unavailable", "无法连接到 Moss。");
+    throw new PageAppCapabilityError("unavailable", m(gtMsg("Can't connect to Moss.")));
   }
   const json = (await response.json().catch(() => null)) as
     | (T & { error?: undefined })
@@ -236,7 +238,10 @@ export class PageAppsWatchSocket {
         const err =
           msg.error && typeof msg.error.code === "string" && typeof msg.error.message === "string"
             ? msg.error
-            : ({ code: "unavailable", message: "连接中断。" } satisfies PageAppCallError);
+            : ({
+                code: "unavailable",
+                message: m(gtMsg("Connection lost.")),
+              } satisfies PageAppCallError);
         entry.sink.end(err);
       }
     });
@@ -308,7 +313,7 @@ export class PageAppsWatchSocket {
     for (const entry of pending) {
       if (entry.state !== "active") continue;
       entry.state = "closed";
-      entry.sink.end({ code: "unavailable", message: "连接中断。" });
+      entry.sink.end({ code: "unavailable", message: m(gtMsg("Connection lost.")) });
     }
   }
 }
@@ -346,7 +351,8 @@ export function watchPageAppSse(input: PageAppsCallInput, sink: PageAppsWatchSin
         signal: controller.signal,
       });
     } catch {
-      if (!controller.signal.aborted) finish({ code: "unavailable", message: "无法连接到 Moss。" });
+      if (!controller.signal.aborted)
+        finish({ code: "unavailable", message: m(gtMsg("Can't connect to Moss.")) });
       return;
     }
     if (!response.ok || !response.body) {
@@ -380,7 +386,8 @@ export function watchPageAppSse(input: PageAppsCallInput, sink: PageAppsWatchSin
       }
       finish();
     } catch {
-      if (!controller.signal.aborted) finish({ code: "unavailable", message: "连接中断。" });
+      if (!controller.signal.aborted)
+        finish({ code: "unavailable", message: m(gtMsg("Connection lost.")) });
     }
   })();
   return () => {

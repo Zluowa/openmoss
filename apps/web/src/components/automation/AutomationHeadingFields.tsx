@@ -11,6 +11,7 @@ import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { automationNameError, automationPromptError } from "~/lib/automationForm";
 import { useCommitDraft, useCommitDraftBlurHandlers } from "~/lib/automationInlineDraft";
 import { cn } from "~/lib/utils";
+import { useGT } from "gt-react";
 
 const HEADING_FIELD_CLASS =
   "-mx-2 w-full rounded-row bg-transparent px-2 outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.04] disabled:hover:bg-transparent";
@@ -29,6 +30,8 @@ export function AutomationNameField({
   readonly onCommit: (value: string) => void;
   readonly disabled?: boolean | undefined;
 }) {
+  const gt = useGT();
+
   const draft = useCommitDraft({
     value,
     onCommit,
@@ -40,9 +43,9 @@ export function AutomationNameField({
     <input
       value={draft.draft}
       disabled={disabled}
-      aria-label="Automation name"
+      aria-label={gt("Automation name")}
       aria-invalid={draft.error !== null || undefined}
-      placeholder="Automation name"
+      placeholder={gt("Automation name")}
       onChange={(event) => draft.setDraft(event.target.value)}
       onBlur={onBlur}
       onKeyDown={(event) => {
@@ -72,6 +75,8 @@ export function AutomationPromptField({
   readonly onCommit: (value: string) => void;
   readonly disabled?: boolean | undefined;
 }) {
+  const gt = useGT();
+
   const draft = useCommitDraft({
     value,
     onCommit,
@@ -83,9 +88,9 @@ export function AutomationPromptField({
     <textarea
       value={draft.draft}
       disabled={disabled}
-      aria-label="Automation prompt"
+      aria-label={gt("Automation prompt")}
       aria-invalid={draft.error !== null || undefined}
-      placeholder="What should this automation do on each run?"
+      placeholder={gt("What should this automation do on each run?")}
       rows={1}
       onChange={(event) => draft.setDraft(event.target.value)}
       onBlur={onBlur}
@@ -117,6 +122,8 @@ export function AutomationSaveStatus({
   readonly saving: boolean;
   readonly failed: boolean;
 }) {
+  const gt = useGT();
+
   const [showSaved, setShowSaved] = useState(false);
   const wasSaving = useRef(saving);
   useEffect(() => {
@@ -129,7 +136,7 @@ export function AutomationSaveStatus({
   }, [saving, failed]);
   return (
     <p aria-live="polite" className="h-4 text-ui leading-snug text-muted-foreground/70">
-      {saving ? "Saving…" : showSaved ? "Saved" : ""}
+      {saving ? gt("Saving…") : showSaved ? gt("Saved") : ""}
     </p>
   );
 }

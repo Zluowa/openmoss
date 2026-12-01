@@ -2,6 +2,8 @@
 // Purpose: Stable Codex-style action contract for the bottom-panel "+" launcher.
 // Layer: Pure terminal drawer UI model.
 
+import { msg } from "gt-react";
+
 export const BOTTOM_PANEL_LAUNCHER_ACTION_KINDS = [
   "explorer",
   "sidechat",
@@ -19,11 +21,11 @@ export interface BottomPanelLauncherAction {
 }
 
 export const BOTTOM_PANEL_LAUNCHER_ACTIONS: readonly BottomPanelLauncherAction[] = [
-  { kind: "explorer", label: "Files", shortcut: "⌘P" },
-  { kind: "sidechat", label: "Side task", shortcut: "⌘⌥S" },
-  { kind: "browser", label: "Browser", shortcut: "⌘T" },
-  { kind: "review", label: "Review", shortcut: "Ctrl+Shift+G" },
-  { kind: "terminal", label: "Terminal", shortcut: null },
+  { kind: "explorer", label: msg("Files"), shortcut: "⌘P" },
+  { kind: "sidechat", label: msg("Side task"), shortcut: "⌘⌥S" },
+  { kind: "browser", label: msg("Browser"), shortcut: "⌘T" },
+  { kind: "review", label: msg("Review"), shortcut: "Ctrl+Shift+G" },
+  { kind: "terminal", label: msg("Terminal"), shortcut: null },
 ];
 
 const BOTTOM_PANEL_LAUNCHER_ACTION_KIND_SET: ReadonlySet<string> = new Set(

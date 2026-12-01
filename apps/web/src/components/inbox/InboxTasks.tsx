@@ -16,6 +16,7 @@ import type { TaskRowModel } from "../tasks/tasks.logic";
 import type { useTodoMutations } from "../tasks/useTodos";
 import type { InboxTasks as InboxTaskRows } from "./inbox.logic";
 import { Group } from "./InboxTaskList";
+import { useGT, T } from "gt-react";
 
 export function InboxTasks({
   tasks,
@@ -33,6 +34,8 @@ export function InboxTasks({
   onUpdate: ReturnType<typeof useTodoMutations>["updateTodo"];
   onOpenTasks: () => void;
 }) {
+  const gt = useGT();
+
   const quickAddRef = useRef<HTMLInputElement>(null);
   const renderRow = (row: TaskRowModel) => (
     <TaskListItem
@@ -48,7 +51,7 @@ export function InboxTasks({
 
   return (
     <Group
-      label="Today’s tasks"
+      label={gt("Today’s tasks")}
       count={tasks.open.length}
       action={
         <Button
@@ -57,19 +60,23 @@ export function InboxTasks({
           onClick={onOpenTasks}
           className="px-0 font-normal text-muted-foreground hover:text-foreground"
         >
-          All tasks
+          <T>All tasks</T>
         </Button>
       }
     >
       {tasks.open.length + tasks.doneToday.length > 0 ? (
         <div className="flex max-h-80 flex-col gap-0.5 overflow-y-auto">
           {tasks.open.length > 0 ? (
-            <div role="list" aria-label="To do today" className="flex flex-col gap-0.5">
+            <div role="list" aria-label={gt("To do today")} className="flex flex-col gap-0.5">
               {tasks.open.map(renderRow)}
             </div>
           ) : null}
           {tasks.doneToday.length > 0 ? (
-            <div role="list" aria-label="Done today" className="flex flex-col gap-0.5 opacity-80">
+            <div
+              role="list"
+              aria-label={gt("Done today")}
+              className="flex flex-col gap-0.5 opacity-80"
+            >
               {tasks.doneToday.map(renderRow)}
             </div>
           ) : null}
@@ -77,7 +84,7 @@ export function InboxTasks({
       ) : null}
       <TaskQuickAdd
         inputRef={quickAddRef}
-        placeholder="Add a task"
+        placeholder={gt("Add a task")}
         onCreate={(title, options) => selection.addTask(title, options, { dueDate: today })}
       />
     </Group>

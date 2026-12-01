@@ -1,3 +1,5 @@
+import { desktopText, type LocalizedText } from "./nativeMenuLocalization";
+
 // The complete Open Moss Canvas renderer delegates account and media authority
 // to the running Moss backend. No gateway credentials cross into the renderer.
 export interface MossCanvasEndpoint {
@@ -8,8 +10,22 @@ export interface MossCanvasEndpoint {
 const failure = (code: string, status = 503) =>
   Response.json({ success: false, code, error: { code } }, { status });
 
+const ACCOUNT_MANAGED_IN_SETTINGS: LocalizedText = {
+  en: "Manage the current account in Moss account settings.",
+  "zh-CN": "请在 Moss 账号设置中管理当前账号。",
+  ja: "現在のアカウントは Moss のアカウント設定で管理してください。",
+  ko: "현재 계정은 Moss 계정 설정에서 관리하세요.",
+  de: "Verwalte das aktuelle Konto in den Kontoeinstellungen von Moss.",
+  fr: "Gérez le compte actuel dans les réglages de compte de Moss.",
+  es: "Gestiona la cuenta actual en los ajustes de cuenta de Moss.",
+  "pt-BR": "Gerencie a conta atual nas configurações de conta do Moss.",
+  ru: "Управляйте текущей учётной записью в настройках аккаунта Moss.",
+  pl: "Zarządzaj bieżącym kontem w ustawieniach konta Moss.",
+  sv: "Hantera det aktuella kontot i Moss kontoinställningar.",
+};
+
 const managedAccount = async (): Promise<never> => {
-  throw Object.assign(new Error("请在 Moss 账号设置中管理当前账号。"), {
+  throw Object.assign(new Error(desktopText(ACCOUNT_MANAGED_IN_SETTINGS)), {
     code: "MOSS_CANVAS_HOST_ACCOUNT_MANAGED",
   });
 };

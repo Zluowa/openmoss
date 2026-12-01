@@ -1,9 +1,10 @@
 // FILE: _chat.apps.$appId.tsx
-// Purpose: Full view of one 应用页, supporting standalone desktop window mode
+// Purpose: Full view of one app page, supporting standalone desktop window mode
 //          when `?standalone=1` or `?chrome=none` is set.
 // Layer: Routing
 
 import { createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
+import { useGT } from "gt-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CHAT_BACKGROUND_CLASS_NAME } from "~/components/chat/composerPickerStyles";
@@ -34,6 +35,7 @@ export function isTransparentAppPageSearch(search: Record<string, unknown> | und
 }
 
 function AppPageRoute() {
+  const gt = useGT();
   const { appId } = Route.useParams();
   const navigate = useNavigate();
   const search = useLocation({
@@ -47,7 +49,7 @@ function AppPageRoute() {
       Boolean((nativePane as { transparent?: boolean } | null)?.transparent)),
   );
   const [liveTransparent, setLiveTransparent] = useState(initialTransparent);
-  const [appTitle, setAppTitle] = useState("应用页");
+  const [appTitle, setAppTitle] = useState(() => gt("App page"));
   const dockHostRef = useRef<HTMLDivElement | null>(null);
   const isTransparent = Boolean(isStandalone && (initialTransparent || liveTransparent));
   const appArtifact = useMemo<SpaceCanvasActiveArtifact>(

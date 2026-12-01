@@ -1,5 +1,7 @@
 import type { PagesMutateInput, PagesMutateResult, PagesReadResult } from "@moss/contracts";
 import { WORKSPACE_EDITOR_AUTOSAVE_MS } from "./workspaceEditorSession";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type PageUpdate = Extract<PagesMutateInput, { op: "update" }>;
 export interface PageEditorSnapshot {
@@ -68,7 +70,11 @@ export class PageEditorSession {
             error:
               draft.revision === initial.page.revision
                 ? null
-                : "页面已有更新。你的未保存草稿已保留，请先比较后另存或重新载入。",
+                : m(
+                    msg(
+                      "The page has been updated. Your unsaved draft is kept. Compare, then save as a copy or reload.",
+                    ),
+                  ),
           };
           this.recoveredConflict = draft.revision !== initial.page.revision;
           if ("pending" in draft && draft.pending && typeof draft.pending === "object") {
@@ -88,7 +94,9 @@ export class PageEditorSession {
         }
       }
     } catch {
-      this.journalError = "本机草稿缓存暂不可用；关闭前请确认页面已保存。";
+      this.journalError = m(
+        msg("The local draft cache is unavailable. Make sure the page is saved before closing."),
+      );
     }
   }
 
@@ -138,13 +146,16 @@ export class PageEditorSession {
           : null,
       );
     } catch {
-      this.journalError = "本机草稿缓存暂不可用；关闭前请确认页面已保存。";
+      this.journalError = m(
+        msg("The local draft cache is unavailable. Make sure the page is saved before closing."),
+      );
     }
   }
   change = (patch: { title?: string; content?: string; richContent?: string | null }) => {
     this.publish({
       ...patch,
-      ...(this.state.error === "请填写页面标题。" && (patch.title ?? this.state.title).trim()
+      ...(this.state.error === m(msg("Enter a page title.")) &&
+      (patch.title ?? this.state.title).trim()
         ? { error: null }
         : {}),
     });
@@ -187,7 +198,7 @@ export class PageEditorSession {
     if (!this.dirty) return Promise.resolve(true);
     if (this.recoveredConflict) return Promise.resolve(false);
     if (!this.state.title.trim()) {
-      this.publish({ error: "请填写页面标题。" });
+      this.publish({ error: m(msg("Enter a page title.")) });
       return Promise.resolve(false);
     }
     this.writing = Promise.resolve()
@@ -228,7 +239,13 @@ export class PageEditorSession {
                 return true;
               }
               this.recoveredConflict = true;
-              this.publish({ error: "页面已有更新。未发送的草稿已保留，请比较后另存或重新载入。" });
+              this.publish({
+                error: m(
+                  msg(
+                    "The page has been updated. Your unsent draft is kept. Compare, then save as a copy or reload.",
+                  ),
+                ),
+              });
               this.persist();
               return false;
             }
@@ -250,7 +267,13 @@ export class PageEditorSession {
           } catch (error) {
             this.publish({
               error:
-                error instanceof Error ? error.message : "无法确认保存。草稿已保留，请重试或另存。",
+                error instanceof Error
+                  ? error.message
+                  : m(
+                      msg(
+                        "Couldn’t confirm the save. Your draft is kept. Try again or save as a copy.",
+                      ),
+                    ),
             });
             return false;
           }

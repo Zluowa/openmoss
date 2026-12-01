@@ -31,7 +31,7 @@ import { queueDesignGeneration } from "./designAiPrompt";
 
 const fixtureCanvas = parseDesignCanvas({
   version: 1,
-  pages: [{ id: "page-1", name: "页面 1" }],
+  pages: [{ id: "page-1", name: "Page 1" }],
   boards: [
     {
       id: "home",
@@ -170,7 +170,7 @@ describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
     window.nativeApi = fixture.api;
     const blankBoardCanvas = parseDesignCanvas({
       version: 1,
-      pages: [{ id: "page-1", name: "页面 1" }],
+      pages: [{ id: "page-1", name: "Page 1" }],
       boards: [
         {
           id: "board-1",

@@ -59,6 +59,8 @@ import {
   type QuickChatViewport,
 } from "./QuickChat.logic";
 import { QUICK_CHAT_TOGGLE_EVENT } from "../lib/quickChatEvents";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const QUICK_CHAT_FIRST_USE_STORAGE_KEY = "has-opened-quick-chat-v1";
 const QUICK_CHAT_PLACEMENT_STORAGE_KEY = "moss:quick-chat-placement-v1";
@@ -85,13 +87,14 @@ const DEFAULT_LABELS = {
   retry: "Retry",
   openInMain: "Open chat",
   resize: "Resize Quick Chat",
-  welcomeTitle: "Ask quick questions with Chat",
-  welcomeDescription: "Use the classic Chat experience to get answers and explore ideas.",
-  welcomeHint: "Start a new chat or pick up a past ChatGPT conversation here.",
+  welcomeTitle: m(msg("Ask quick questions with Chat")),
+  welcomeDescription: m(msg("Use the classic Chat experience to get answers and explore ideas.")),
+  welcomeHint: m(msg("Start a new chat or pick up a past ChatGPT conversation here.")),
   viewChatHistory: "View chat history",
-  coachmarkTitle: "Ask quick questions with Chat",
-  coachmarkDescription:
-    "Use the classic Chat experience and access your past ChatGPT conversations",
+  coachmarkTitle: m(msg("Ask quick questions with Chat")),
+  coachmarkDescription: m(
+    msg("Use the classic Chat experience and access your past ChatGPT conversations"),
+  ),
 } as const;
 
 export type SidebarQuickChatLabels = {
@@ -309,6 +312,8 @@ export function SidebarQuickChat({
   onMarkVisited,
   onOpenChange,
 }: SidebarQuickChatProps) {
+  const gt = useGT();
+
   const { state: sidebarState } = useSidebar();
   const { locale } = useTranslation();
   const labels = useMemo(() => ({ ...DEFAULT_LABELS, ...labelOverrides }), [labelOverrides]);
@@ -894,7 +899,7 @@ export function SidebarQuickChat({
                       )}
                       {thread.unread && !thread.streaming ? (
                         <span
-                          aria-label="Unread"
+                          aria-label={gt("Unread")}
                           className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-info"
                         />
                       ) : null}
@@ -1140,7 +1145,7 @@ export function SidebarQuickChat({
                           )}
                           {thread.unread && !thread.streaming ? (
                             <span
-                              aria-label="Unread"
+                              aria-label={gt("Unread")}
                               className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-info"
                             />
                           ) : null}

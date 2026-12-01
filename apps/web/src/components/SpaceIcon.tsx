@@ -6,6 +6,8 @@ import { SPACE_ICON_NAMES, type SpaceIconName } from "@moss/contracts";
 import { CentralIcon } from "~/lib/central-icons";
 import { DEFAULT_VOID_SPACE_ICON, type VoidSpaceIconName } from "~/lib/spaceGrouping";
 import { cn } from "~/lib/utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type SpaceIconValue = VoidSpaceIconName;
 
@@ -53,7 +55,7 @@ export const SPACE_ICON_OPTIONS: ReadonlyArray<SpaceIconOption> = SPACE_ICON_NAM
  * is filed here", so a stored Space wearing it would be lying about itself.
  */
 export const VOID_SPACE_ICON_OPTIONS: ReadonlyArray<SpaceIconOption> = [
-  { name: DEFAULT_VOID_SPACE_ICON, label: "Black hole" },
+  { name: DEFAULT_VOID_SPACE_ICON, label: m(msg("Black hole")) },
   ...SPACE_ICON_OPTIONS,
 ];
 

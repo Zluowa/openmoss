@@ -12,8 +12,10 @@ import { DataDashboardIcon } from "~/lib/icons";
 import { ensureNativeApi } from "~/nativeApi";
 import type { SpaceItem } from "../../space/spaceItems";
 import { spaceItemMeta, type SpaceKindMeta } from "../../space/spaceKinds";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
-const DASHBOARD_META: SpaceKindMeta = { label: "数据看板", icon: DataDashboardIcon };
+const DASHBOARD_META: SpaceKindMeta = { label: m(msg("Dashboard")), icon: DataDashboardIcon };
 
 export function useSpaceItemMeta(item: SpaceItem): SpaceKindMeta {
   const page = item.source.type === "page" && item.kind === "app" ? item.source.page : null;

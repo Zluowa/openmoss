@@ -18,6 +18,8 @@ import {
   type ThreadTerminalWorkspaceLayout,
   type ThreadTerminalWorkspaceTab,
 } from "./types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ThreadTerminalState {
   entryPoint: ThreadPrimarySurface;
@@ -132,7 +134,7 @@ function generatedTerminalTitleBase(cliKind: TerminalCliKind | null): string {
   if (cliKind === "codex") return "Codex";
   if (cliKind === "claude") return "Claude";
   if (cliKind === "antigravity") return "Antigravity";
-  return "Terminal";
+  return m(msg("Terminal"));
 }
 
 function resolveTerminalDisplayTitle(options: {

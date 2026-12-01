@@ -1,4 +1,6 @@
 import type { ComputerId } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import type { ComputerFrame } from "@moss/shared/computerFrame";
 import { useEffect, useRef, useState } from "react";
 
@@ -128,7 +130,9 @@ export function useComputerImageStream(input: {
         setCurrentStatus({
           kind: "error",
           message:
-            error instanceof Error ? error.message : "The computer frame could not be decoded.",
+            error instanceof Error
+              ? error.message
+              : m(msg("The computer frame could not be decoded.")),
         });
         source?.requestResync();
       } finally {
@@ -181,8 +185,8 @@ export function useComputerImageStream(input: {
         kind: "error",
         message:
           reason === "decode-failed"
-            ? "The computer stream sent a frame Moss could not read."
-            : "The computer stream disconnected.",
+            ? m(msg("The computer stream sent a frame Moss could not read."))
+            : m(msg("The computer stream disconnected.")),
       });
     };
 

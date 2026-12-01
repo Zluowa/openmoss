@@ -15,6 +15,7 @@ import { cn } from "~/lib/utils";
 
 import { FeatureSection } from "./FeatureSection";
 import type { WhatsNewEntry } from "./logic";
+import { T } from "gt-react";
 
 export interface ChangelogAccordionProps {
   readonly entries: readonly WhatsNewEntry[];
@@ -37,7 +38,7 @@ export function ChangelogAccordion({
   if (entries.length === 0) {
     return (
       <p className={cn("text-ui leading-snug text-muted-foreground", className)}>
-        No release notes yet — check back after the next update.
+        <T>No release notes yet — check back after the next update.</T>
       </p>
     );
   }
@@ -77,7 +78,9 @@ function ChangelogAccordionRow({
           <DisclosureChevron open={open} />
           <span className="flex flex-1 items-baseline gap-2">
             <span className="text-ui leading-snug text-muted-foreground">{entry.date}</span>
-            <span className="text-ui-lg font-medium text-foreground">Version {entry.version}</span>
+            <span className="text-ui-lg font-medium text-foreground">
+              <T>Version</T> {entry.version}
+            </span>
             <span className="text-ui leading-snug text-muted-foreground/70">({featureLabel})</span>
           </span>
         </CollapsibleTrigger>

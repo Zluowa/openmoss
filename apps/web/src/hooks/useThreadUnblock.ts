@@ -13,6 +13,7 @@ import {
   unblockThreadFromClient,
 } from "../lib/threadUnblock";
 import { readNativeApi } from "../nativeApi";
+import { useGT } from "gt-react";
 
 /**
  * Reconciles the blocking deliveries of `threadId` and reports the outcome.
@@ -28,6 +29,8 @@ export function useThreadUnblock(input: {
   readonly unblocking: boolean;
   readonly unblockingThreadId: ThreadId | null;
 } {
+  const gt = useGT();
+
   const { threadId, onUnblocked } = input;
   const [unblockingThreadId, setUnblockingThreadId] = useState<ThreadId | null>(null);
   const inFlightThreadIdRef = useRef<ThreadId | null>(null);
@@ -56,11 +59,11 @@ export function useThreadUnblock(input: {
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: "Could not unblock thread",
+            title: gt("Could not unblock thread"),
             description:
               error instanceof Error
                 ? error.message
-                : "An unexpected error occurred while clearing the provider failure.",
+                : gt("An unexpected error occurred while clearing the provider failure."),
           });
         } finally {
           inFlightThreadIdRef.current = null;
@@ -68,7 +71,7 @@ export function useThreadUnblock(input: {
         }
       })();
     },
-    [onUnblocked, threadId],
+    [onUnblocked, threadId, gt],
   );
 
   return {

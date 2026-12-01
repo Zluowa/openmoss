@@ -25,6 +25,8 @@ import {
   ZapIcon,
   type LucideIcon,
 } from "~/lib/icons";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface CoordinatorIconOption {
   readonly key: string;
@@ -42,22 +44,22 @@ export interface CoordinatorColorOption {
 }
 
 export const COORDINATOR_ICON_OPTIONS: ReadonlyArray<CoordinatorIconOption> = [
-  { key: "bot", label: "Bot", Icon: BotIcon },
-  { key: "brain", label: "Brain", Icon: BrainIcon },
-  { key: "lightbulb", label: "Lightbulb", Icon: LightbulbIcon },
-  { key: "flask", label: "Flask", Icon: FlaskConicalIcon },
-  { key: "target", label: "Target", Icon: GoalIcon },
-  { key: "agents", label: "Agents", Icon: WorkflowIcon },
-  { key: "zap", label: "Zap", Icon: ZapIcon },
-  { key: "fast", label: "Fast mode", Icon: FastModeIcon },
-  { key: "star", label: "Star", Icon: StarIcon },
-  { key: "globe", label: "Globe", Icon: GlobeIcon },
-  { key: "puzzle", label: "Puzzle", Icon: PluginIcon },
-  { key: "blocks", label: "Blocks", Icon: SkillCubeIcon },
-  { key: "gift", label: "Gift", Icon: GiftIcon },
-  { key: "book", label: "Book", Icon: BookIcon },
-  { key: "bug", label: "Bug", Icon: BugIcon },
-  { key: "flag", label: "Flag", Icon: FlagIcon },
+  { key: "bot", label: m(msg("Bot")), Icon: BotIcon },
+  { key: "brain", label: m(msg("Brain")), Icon: BrainIcon },
+  { key: "lightbulb", label: m(msg("Lightbulb")), Icon: LightbulbIcon },
+  { key: "flask", label: m(msg("Flask")), Icon: FlaskConicalIcon },
+  { key: "target", label: m(msg("Target")), Icon: GoalIcon },
+  { key: "agents", label: m(msg("Agents")), Icon: WorkflowIcon },
+  { key: "zap", label: m(msg("Zap")), Icon: ZapIcon },
+  { key: "fast", label: m(msg("Fast mode")), Icon: FastModeIcon },
+  { key: "star", label: m(msg("Star")), Icon: StarIcon },
+  { key: "globe", label: m(msg("Globe")), Icon: GlobeIcon },
+  { key: "puzzle", label: m(msg("Puzzle")), Icon: PluginIcon },
+  { key: "blocks", label: m(msg("Blocks")), Icon: SkillCubeIcon },
+  { key: "gift", label: m(msg("Gift")), Icon: GiftIcon },
+  { key: "book", label: m(msg("Book")), Icon: BookIcon },
+  { key: "bug", label: m(msg("Bug")), Icon: BugIcon },
+  { key: "flag", label: m(msg("Flag")), Icon: FlagIcon },
 ];
 
 // Mid-tone palette colors read against both light and dark surfaces without
@@ -65,34 +67,49 @@ export const COORDINATOR_ICON_OPTIONS: ReadonlyArray<CoordinatorIconOption> = [
 export const COORDINATOR_COLOR_OPTIONS: ReadonlyArray<CoordinatorColorOption> = [
   {
     key: "default",
-    label: "Default",
+    label: m(msg("Default")),
     iconClassName: "",
     swatchClassName: "bg-muted-foreground/60",
   },
-  { key: "blue", label: "Blue", iconClassName: "text-blue-500", swatchClassName: "bg-blue-500" },
+  {
+    key: "blue",
+    label: m(msg("Blue")),
+    iconClassName: "text-blue-500",
+    swatchClassName: "bg-blue-500",
+  },
   {
     key: "violet",
-    label: "Violet",
+    label: m(msg("Violet")),
     iconClassName: "text-violet-500",
     swatchClassName: "bg-violet-500",
   },
   {
     key: "green",
-    label: "Green",
+    label: m(msg("Green")),
     iconClassName: "text-emerald-500",
     swatchClassName: "bg-emerald-500",
   },
   {
     key: "amber",
-    label: "Amber",
+    label: m(msg("Amber")),
     iconClassName: "text-amber-500",
     swatchClassName: "bg-amber-500",
   },
-  { key: "rose", label: "Rose", iconClassName: "text-rose-500", swatchClassName: "bg-rose-500" },
-  { key: "cyan", label: "Cyan", iconClassName: "text-cyan-500", swatchClassName: "bg-cyan-500" },
+  {
+    key: "rose",
+    label: m(msg("Rose")),
+    iconClassName: "text-rose-500",
+    swatchClassName: "bg-rose-500",
+  },
+  {
+    key: "cyan",
+    label: m(msg("Cyan")),
+    iconClassName: "text-cyan-500",
+    swatchClassName: "bg-cyan-500",
+  },
   {
     key: "orange",
-    label: "Orange",
+    label: m(msg("Orange")),
     iconClassName: "text-orange-500",
     swatchClassName: "bg-orange-500",
   },

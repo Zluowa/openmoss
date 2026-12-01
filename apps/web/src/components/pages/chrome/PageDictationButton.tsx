@@ -15,6 +15,7 @@ import { useStore } from "~/store";
 import { createProjectSelector, createThreadSelector } from "~/storeSelectors";
 import { toastManager } from "../../ui/toast";
 import { IconButton } from "../../ui/icon-button";
+import { useGT } from "gt-react";
 
 /**
  * The folder transcription runs in: the page assistant's conversation when it has one, else the
@@ -35,6 +36,8 @@ export function PageDictationButton(props: {
   disabled: boolean;
   onText: (text: string) => void;
 }) {
+  const gt = useGT();
+
   const recorder = useVoiceRecorder();
   const [busy, setBusy] = useState(false);
   const toggle = () => {
@@ -46,14 +49,14 @@ export function PageDictationButton(props: {
         .stopRecording()
         .then((payload) => {
           if (!payload) {
-            toastManager.add({ type: "warning", title: "没有录到声音" });
+            toastManager.add({ type: "warning", title: gt("No sound recorded") });
             return null;
           }
           if (!api || !folder) {
             toastManager.add({
               type: "error",
-              title: "听写没有完成",
-              description: "先在 Moss 里打开一个项目，再试一次。",
+              title: gt("Dictation didn’t finish"),
+              description: gt("Open a project in Moss first, then try again."),
             });
             return null;
           }
@@ -65,8 +68,8 @@ export function PageDictationButton(props: {
         .catch((cause: unknown) =>
           toastManager.add({
             type: "error",
-            title: "听写没有完成",
-            description: cause instanceof Error ? cause.message : "请再试一次。",
+            title: gt("Dictation didn’t finish"),
+            description: cause instanceof Error ? cause.message : gt("Try again."),
           }),
         )
         .finally(() => setBusy(false));
@@ -75,12 +78,16 @@ export function PageDictationButton(props: {
     void recorder.startRecording().catch(() =>
       toastManager.add({
         type: "error",
-        title: "无法使用麦克风",
-        description: "请在系统设置里允许 Moss 使用麦克风。",
+        title: gt("Can’t use the microphone"),
+        description: gt("Allow Moss to use the microphone in system settings."),
       }),
     );
   };
-  const label = recorder.isRecording ? "停止听写" : busy ? "正在转成文字…" : "听写";
+  const label = recorder.isRecording
+    ? gt("Stop dictation")
+    : busy
+      ? gt("Transcribing…")
+      : gt("Dictate");
   return (
     <IconButton
       size="icon-xs"

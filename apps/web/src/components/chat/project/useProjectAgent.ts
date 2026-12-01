@@ -23,11 +23,14 @@ import {
   projectAgentOverviewConfigured,
 } from "./projectAgentOverview.logic";
 import { useProjectAgentSummariesStore } from "./useProjectAgentSummaries";
+import { useGT } from "gt-react";
 
 export function useProjectAgent(input: {
   readonly projectId: ProjectId | null;
   readonly enabled: boolean;
 }) {
+  const gt = useGT();
+
   const [overview, setOverview] = useState<ProjectAgentOverview | null>(null);
   const workItemsRef = useRef<{ projectId: ProjectId | null; items: readonly HubWorkItem[] }>({
     projectId: null,
@@ -112,9 +115,11 @@ export function useProjectAgent(input: {
       reportError(null);
     } catch (cause) {
       if (!stillCurrent(projectId, generation)) return;
-      reportError(cause instanceof Error ? cause.message : "Failed to load project coordinator.");
+      reportError(
+        cause instanceof Error ? cause.message : gt("Failed to load project coordinator."),
+      );
     }
-  }, [reportError, applyOverview]);
+  }, [reportError, applyOverview, gt]);
 
   // `thread-index-upserted` events patch membership directly; a full re-list
   // still runs when config links/unlinks or task upserts could change it.
@@ -303,14 +308,14 @@ export function useProjectAgent(input: {
         return true;
       } catch (cause) {
         if (projectIdRef.current === projectId) {
-          reportError(cause instanceof Error ? cause.message : "Project action failed.");
+          reportError(cause instanceof Error ? cause.message : gt("Project action failed."));
         }
         return false;
       } finally {
         if (projectIdRef.current === projectId) setBusy(false);
       }
     },
-    [load, reportError],
+    [load, reportError, gt],
   );
 
   const configure = useCallback(
@@ -417,14 +422,14 @@ export function useProjectAgent(input: {
         return overview;
       } catch (cause) {
         if (projectIdRef.current === projectId) {
-          setError(cause instanceof Error ? cause.message : "Hub action failed.");
+          setError(cause instanceof Error ? cause.message : gt("Hub action failed."));
         }
         return null;
       } finally {
         if (projectIdRef.current === projectId) setBusy(false);
       }
     },
-    [load],
+    [load, gt],
   );
 
   const pauseGroup = useCallback(
@@ -482,14 +487,14 @@ export function useProjectAgent(input: {
         return result;
       } catch (cause) {
         if (projectIdRef.current === projectId) {
-          setError(cause instanceof Error ? cause.message : "Hub action failed.");
+          setError(cause instanceof Error ? cause.message : gt("Hub action failed."));
         }
         return null;
       } finally {
         if (projectIdRef.current === projectId) setBusy(false);
       }
     },
-    [],
+    [gt],
   );
 
   const startGoal = useCallback(

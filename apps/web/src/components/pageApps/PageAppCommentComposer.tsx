@@ -26,6 +26,7 @@ import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { IconButton } from "../ui/icon-button";
 import { TooltipProvider } from "../ui/tooltip";
+import { useGT, T } from "gt-react";
 
 const UI_FONT = { fontFamily: "var(--font-ui-family)" } as const;
 
@@ -63,6 +64,8 @@ export function PageAppSelectionBubble(props: {
   readonly onComment: () => void;
   readonly onAskMoss: () => void;
 }) {
+  const gt = useGT();
+
   const bubbleWidth = 156;
   const rawLeft = props.rect.x + props.rect.width / 2 - bubbleWidth / 2;
   const left = Math.max(8, Math.min(Math.max(8, props.containerWidth - bubbleWidth - 8), rawLeft));
@@ -74,7 +77,7 @@ export function PageAppSelectionBubble(props: {
   return (
     <div
       role="toolbar"
-      aria-label="选区操作"
+      aria-label={gt("Selection actions")}
       data-testid="page-app-selection-bubble"
       className={cn(
         "pointer-events-auto absolute z-30 flex items-center gap-0.5 rounded-full border border-[color:var(--color-border)] bg-popover px-1.5 py-1 text-popover-foreground shadow-xl",
@@ -90,7 +93,9 @@ export function PageAppSelectionBubble(props: {
         onClick={props.onComment}
       >
         <PageCommentIcon className="size-3.5 shrink-0" aria-hidden />
-        <span>评论</span>
+        <span>
+          <T>Comments</T>
+        </span>
       </Button>
       <Button
         size="xs"
@@ -100,7 +105,9 @@ export function PageAppSelectionBubble(props: {
         onClick={props.onAskMoss}
       >
         <SparklesIcon className="size-3.5 shrink-0 text-[var(--color-text-accent)]" aria-hidden />
-        <span>问 Moss</span>
+        <span>
+          <T>Ask Moss</T>
+        </span>
       </Button>
     </div>
   );
@@ -116,6 +123,8 @@ function Composer(props: {
   readonly onPost: (body: string, options: { readonly sendToAgent: boolean }) => Promise<void>;
   readonly onCancel: () => void;
 }) {
+  const gt = useGT();
+
   const [body, setBody] = useState("");
   const [sendToAgent, setSendToAgent] = useState(
     Boolean(props.canSendToMoss && props.defaultSendToAgent),
@@ -132,13 +141,13 @@ function Composer(props: {
     setError(null);
     props.onPost(text, { sendToAgent: effectiveSendToAgent }).catch((cause: unknown) => {
       setBusy(false);
-      setError(cause instanceof Error ? cause.message : "评论没有发出去，请重试。");
+      setError(cause instanceof Error ? cause.message : gt("The comment wasn't sent. Try again."));
     });
   };
   return (
     <div
       role="dialog"
-      aria-label="添加评论"
+      aria-label={gt("Add comment")}
       data-testid="page-app-comment-composer"
       className="pointer-events-auto fixed z-[60] flex flex-col overflow-hidden rounded-panel border border-[color:var(--color-border)] bg-popover text-popover-foreground shadow-xl motion-safe:animate-[moss-comment-card-in_280ms_cubic-bezier(.4,0,.2,1)]"
       style={{
@@ -157,7 +166,7 @@ function Composer(props: {
             </>
           ) : null}
           <IconButton
-            label="取消"
+            label={gt("Cancel")}
             variant="ghost"
             className="ms-auto size-6 text-muted-foreground"
             onClick={props.onCancel}
@@ -181,11 +190,15 @@ function Composer(props: {
           ) : null}
           <textarea
             ref={fieldRef}
-            aria-label="评论内容"
+            aria-label={gt("Comment text")}
             rows={2}
             maxLength={PAGE_APP_COMMENT_MAX_CHARS}
             value={body}
-            placeholder={props.canSendToMoss ? "使用 @ 提及 Moss，或提出修改建议…" : "添加评论…"}
+            placeholder={
+              props.canSendToMoss
+                ? gt("Use @ to mention Moss, or suggest an edit…")
+                : gt("Add a comment…")
+            }
             style={UI_FONT}
             className="max-h-36 min-h-10 min-w-24 flex-1 resize-none bg-transparent text-ui leading-6 text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
             onChange={(event) => {
@@ -218,7 +231,9 @@ function Composer(props: {
                 data-testid="page-app-comment-send-to-moss"
               />
               <MossLogoMark className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">发送给 Moss</span>
+              <span className="truncate">
+                <T>Send to Moss</T>
+              </span>
             </label>
           ) : (
             <span className="flex-1" />
@@ -231,7 +246,7 @@ function Composer(props: {
             />
           </div>
           <IconButton
-            label="发布评论"
+            label={gt("Post comment")}
             variant="default"
             className="size-7 rounded-full"
             disabled={!text || busy}

@@ -508,8 +508,8 @@ export function DashboardItemView(props: {
       identity.kind === "authenticated" || identity.kind === "saved"
         ? { name: identity.label, initials: identity.initials }
         : {
-            name: copy.historyBy.me ?? "我",
-            initials: pageCommentInitials(copy.historyBy.me ?? "我"),
+            name: copy.historyBy.me,
+            initials: pageCommentInitials(copy.historyBy.me),
           },
     [copy, identity],
   );
@@ -800,7 +800,9 @@ export function DashboardItemView(props: {
           label={copy.sources}
           tooltip={
             attention > 0
-              ? `${panel === "sources" ? copy.sourcesHide : copy.sourcesTip}（${copy.needsAttention(attention)}）`
+              ? panel === "sources"
+                ? copy.sourcesHideAttention(attention)
+                : copy.sourcesTipAttention(attention)
               : panel === "sources"
                 ? copy.sourcesHide
                 : copy.sourcesTip
@@ -944,10 +946,12 @@ export function DashboardItemView(props: {
                 ];
                 if (
                   askDockWithPrompt(
-                    `${copy.askFix}：${faults
-                      .map((f) => `${f.where} (${f.message})`)
-                      .join("；")
-                      .slice(0, 280)}`,
+                    copy.askFixRequest(
+                      faults
+                        .map((f) => `${f.where} (${f.message})`)
+                        .join("; ")
+                        .slice(0, 280),
+                    ),
                     "inline-card",
                   )
                 )
@@ -1250,7 +1254,10 @@ export function DashboardItemView(props: {
                 onTest={testDataset}
                 onAskFix={(id, message) => {
                   if (
-                    askDockWithPrompt(`${copy.askFix}：datasets/${id} (${message})`, "inline-card")
+                    askDockWithPrompt(
+                      copy.askFixRequest(`datasets/${id} (${message})`),
+                      "inline-card",
+                    )
                   )
                     return;
                   void startTurn({
@@ -1275,7 +1282,9 @@ export function DashboardItemView(props: {
                   props.onChange(look ? { ...rest, look } : rest);
                 }}
                 onRemake={(form: DashboardForm) => {
-                  if (askDockWithPrompt(`${copy.remake}：${copy.forms[form]}`, "inline-card"))
+                  if (
+                    askDockWithPrompt(copy.remakeRequest(copy.forms[form] ?? form), "inline-card")
+                  )
                     return;
                   props.onChange({
                     ...props.dashboard,
@@ -1283,7 +1292,7 @@ export function DashboardItemView(props: {
                   });
                   void startTurn({
                     kind: "reshape",
-                    request: `${copy.remake}：${copy.forms[form]}`,
+                    request: copy.remakeRequest(copy.forms[form] ?? form),
                     form,
                   });
                 }}

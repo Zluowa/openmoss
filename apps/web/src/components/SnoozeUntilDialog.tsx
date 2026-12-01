@@ -5,6 +5,7 @@
 
 import { parseFutureDateTimeLocalValue, toDateTimeLocalValue } from "../lib/threadSnooze";
 import { RenameDialog } from "./RenameDialog";
+import { useGT } from "gt-react";
 
 export function SnoozeUntilDialog({
   open,
@@ -17,6 +18,8 @@ export function SnoozeUntilDialog({
   onOpenChange: (open: boolean) => void;
   onSnooze: (deadline: Date) => void;
 }) {
+  const gt = useGT();
+
   const initialValue = toDateTimeLocalValue(
     currentSnoozedUntil !== null
       ? new Date(currentSnoozedUntil)
@@ -25,11 +28,11 @@ export function SnoozeUntilDialog({
   return (
     <RenameDialog
       open={open}
-      title="Snooze until"
-      description="The chat returns with a reminder at this time."
+      title={gt("Snooze until")}
+      description={gt("The chat returns with a reminder at this time.")}
       initialValue={initialValue}
       inputType="datetime-local"
-      saveLabel="Snooze"
+      saveLabel={gt("Snooze")}
       isValueValid={(value) => parseFutureDateTimeLocalValue(value, Date.now()) !== null}
       onOpenChange={onOpenChange}
       onSave={(value) => {

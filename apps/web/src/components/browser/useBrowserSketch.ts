@@ -5,6 +5,8 @@
 // Layer: BrowserPanel hook
 // Spec: docs/design/annotate-and-comment/SPEC.md, "Browser annotation".
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import type { BrowserCaptureScreenshotResult } from "@moss/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -271,7 +273,7 @@ export function useBrowserSketch(input: UseBrowserSketchInput): BrowserSketchCon
         setTool("select");
       } catch (cause) {
         inputRef.current.onError(
-          cause instanceof Error ? cause.message : "The marked page could not be added.",
+          cause instanceof Error ? cause.message : m(msg("The marked page could not be added.")),
         );
       } finally {
         setAdding(false);

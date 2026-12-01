@@ -6,6 +6,11 @@ import {
   resolvePageAppsWatchWsUrl,
   watchPageApp,
 } from "./pageAppsClient";
+import { setActiveLocale } from "~/i18n/catalog";
+
+// These cases read the Chinese copy.
+beforeEach(() => setActiveLocale("zh-CN"));
+afterEach(() => setActiveLocale("en"));
 
 interface SentWatchMessage {
   type: "watch" | "unwatch";

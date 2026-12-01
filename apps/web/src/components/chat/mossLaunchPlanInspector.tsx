@@ -14,6 +14,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 
 import { readNativeApi } from "../../nativeApi";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type MossLaunchPlanLoadStatus = "idle" | "loading" | "ready" | "missing" | "error";
 type NativeProviderApi = NonNullable<ReturnType<typeof readNativeApi>>["provider"];
@@ -149,21 +151,21 @@ export function deriveMossLaunchPlanInspectorModel({
     error: error ?? null,
     summaryRows: resolvedPlan
       ? [
-          { label: "Provider", value: resolvedPlan.provider },
-          { label: "Model", value: resolvedPlan.model ?? "not specified", tone: "muted" },
+          { label: m(msg("Provider")), value: resolvedPlan.provider },
+          { label: m(msg("Model")), value: resolvedPlan.model ?? "not specified", tone: "muted" },
           { label: "CWD", value: resolvedPlan.workspace.cwd },
-          { label: "Created", value: resolvedPlan.createdAt },
-          { label: "Plan ID", value: resolvedPlan.planId },
-          { label: "Plan hash", value: resolvedPlan.planHash },
+          { label: m(msg("Created")), value: resolvedPlan.createdAt },
+          { label: m(msg("Plan ID")), value: resolvedPlan.planId },
+          { label: m(msg("Plan hash")), value: resolvedPlan.planHash },
           {
-            label: "Workspace thread",
+            label: m(msg("Workspace thread")),
             value: resolvedPlan.workspace.threadId
               ? String(resolvedPlan.workspace.threadId)
               : "not specified",
             tone: resolvedPlan.workspace.threadId ? "default" : "muted",
           },
           {
-            label: "Project",
+            label: m(msg("Project")),
             value: resolvedPlan.workspace.projectId ?? "not specified",
             tone: resolvedPlan.workspace.projectId ? "default" : "muted",
           },
@@ -172,9 +174,9 @@ export function deriveMossLaunchPlanInspectorModel({
     environmentRows: resolvedPlan ? rowsForEnvironment(resolvedPlan.environment.variables) : [],
     permissionRows: resolvedPlan
       ? [
-          { label: "Runtime mode", value: resolvedPlan.permissions.runtimeMode },
-          { label: "Approval policy", value: resolvedPlan.permissions.approvalPolicy },
-          { label: "Sandbox mode", value: resolvedPlan.permissions.sandboxMode },
+          { label: m(msg("Runtime mode")), value: resolvedPlan.permissions.runtimeMode },
+          { label: m(msg("Approval policy")), value: resolvedPlan.permissions.approvalPolicy },
+          { label: m(msg("Sandbox mode")), value: resolvedPlan.permissions.sandboxMode },
         ]
       : [],
     configSourceRows: resolvedPlan ? rowsForConfigSources(resolvedPlan.configSources) : [],
@@ -185,12 +187,12 @@ export function deriveMossLaunchPlanInspectorModel({
     toolRows: resolvedPlan
       ? [
           {
-            label: "Allow",
+            label: m(msg("Allow")),
             value: formatStringList(resolvedPlan.tools.allow, "none"),
             tone: resolvedPlan.tools.allow.length > 0 ? "default" : "muted",
           },
           {
-            label: "Deny",
+            label: m(msg("Deny")),
             value: formatStringList(resolvedPlan.tools.deny, "none"),
             tone: resolvedPlan.tools.deny.length > 0 ? "warning" : "muted",
           },
@@ -206,12 +208,14 @@ export function deriveMossLaunchPlanInspectorModel({
 }
 
 export function MossLaunchPlanInspector(props: MossLaunchPlanInspectorProps) {
+  const gt = useGT();
+
   const model = useMemo(() => deriveMossLaunchPlanInspectorModel(props), [props]);
 
   if (model.status === "loading") {
     return (
       <div className="px-3 py-2 text-ui-lg text-muted-foreground" data-moss-launch-plan-loading="">
-        Loading launch plan
+        <T>Loading launch plan</T>
       </div>
     );
   }
@@ -219,7 +223,8 @@ export function MossLaunchPlanInspector(props: MossLaunchPlanInspectorProps) {
   if (model.status === "error") {
     return (
       <div className="px-3 py-2 text-ui-lg text-destructive" data-moss-launch-plan-error="">
-        Launch plan unavailable{model.error ? `: ${model.error}` : ""}
+        <T>Launch plan unavailable</T>
+        {model.error ? `: ${model.error}` : ""}
       </div>
     );
   }
@@ -227,10 +232,14 @@ export function MossLaunchPlanInspector(props: MossLaunchPlanInspectorProps) {
   if (!model.launchPlan) {
     return (
       <div className="space-y-1 px-3 py-2 text-ui-lg" data-moss-launch-plan-missing="">
-        <div className="font-medium text-foreground">No launch plan for this session</div>
+        <div className="font-medium text-foreground">
+          <T>No launch plan for this session</T>
+        </div>
         <div className="text-muted-foreground">
-          {model.threadId ? `Thread ${model.threadId}` : "No active thread"}
-          {model.planHash ? ` - hash ${model.planHash}` : ""}
+          {model.threadId
+            ? gt("Thread {threadId}", { threadId: model.threadId })
+            : gt("No active thread")}
+          {model.planHash ? gt(" - hash {planHash}", { planHash: model.planHash }) : ""}
         </div>
       </div>
     );
@@ -240,34 +249,40 @@ export function MossLaunchPlanInspector(props: MossLaunchPlanInspectorProps) {
     <div className="space-y-3 px-3 py-2 text-ui-lg" data-moss-launch-plan-inspector="">
       <header className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-medium text-foreground">Launch Plan</div>
+          <div className="font-medium text-foreground">
+            <T>Launch Plan</T>
+          </div>
           <code className="rounded border border-border/60 px-1.5 py-0.5 text-ui-sm text-muted-foreground">
             {model.planHash}
           </code>
         </div>
         <div className="text-ui-sm text-muted-foreground">
-          {model.launchPlan.provider} / {model.launchPlan.model ?? "default model"}
+          {model.launchPlan.provider} / {model.launchPlan.model ?? gt("default model")}
         </div>
       </header>
 
-      <InspectorSection title="Summary" rows={model.summaryRows} />
-      <InspectorSection title="Permissions" rows={model.permissionRows} />
-      <InspectorSection title="Environment" rows={model.environmentRows} />
-      <InspectorSection title="Config Sources" rows={model.configSourceRows} />
-      <InspectorSection title="MCP" rows={model.mcpRows} emptyLabel="No MCP servers" />
-      <InspectorSection title="Skills" rows={model.skillRows} emptyLabel="No skills" />
-      <InspectorSection title="Memory" rows={model.memoryRows} emptyLabel="No memory entries" />
-      <InspectorSection title="Hooks" rows={model.hookRows} emptyLabel="No hooks" />
-      <InspectorSection title="Tool Policy" rows={model.toolRows} />
+      <InspectorSection title={gt("Summary")} rows={model.summaryRows} />
+      <InspectorSection title={gt("Permissions")} rows={model.permissionRows} />
+      <InspectorSection title={gt("Environment")} rows={model.environmentRows} />
+      <InspectorSection title={gt("Config Sources")} rows={model.configSourceRows} />
+      <InspectorSection title="MCP" rows={model.mcpRows} emptyLabel={gt("No MCP servers")} />
+      <InspectorSection title={gt("Skills")} rows={model.skillRows} emptyLabel={gt("No skills")} />
       <InspectorSection
-        title="Start Options"
+        title={gt("Memory")}
+        rows={model.memoryRows}
+        emptyLabel={gt("No memory entries")}
+      />
+      <InspectorSection title={gt("Hooks")} rows={model.hookRows} emptyLabel={gt("No hooks")} />
+      <InspectorSection title={gt("Tool Policy")} rows={model.toolRows} />
+      <InspectorSection
+        title={gt("Start Options")}
         rows={model.providerStartOptionRows}
-        emptyLabel="No provider start options"
+        emptyLabel={gt("No provider start options")}
       />
       <InspectorSection
-        title="Projection Warnings"
+        title={gt("Projection Warnings")}
         rows={model.projectionWarningRows}
-        emptyLabel="No projection warnings"
+        emptyLabel={gt("No projection warnings")}
       />
     </div>
   );
@@ -292,7 +307,7 @@ export function MossLaunchPlanInspectorForThread({
 function InspectorSection({
   title,
   rows,
-  emptyLabel = "None",
+  emptyLabel = m(msg("None")),
 }: {
   title: string;
   rows: ReadonlyArray<InspectorRow>;
@@ -390,7 +405,7 @@ function rowsForConfigEntries(entries: ReadonlyArray<MossConfigEntry>): Inspecto
 
 function rowsForProjectionWarnings(warnings: ReadonlyArray<string>): InspectorRow[] {
   return warnings.map((warning, index) => ({
-    label: `Warning ${index + 1}`,
+    label: m(msg("Warning {value}", { value: index + 1 })),
     value: warning,
     tone: "warning",
   }));
@@ -399,7 +414,7 @@ function rowsForProjectionWarnings(warnings: ReadonlyArray<string>): InspectorRo
 function rowsForProviderStartOptions(options: unknown): InspectorRow[] {
   const paths = summarizeObjectShape(options);
   return paths.map((path, index) => ({
-    label: `Field ${index + 1}`,
+    label: m(msg("Field {value}", { value: index + 1 })),
     value: path,
     tone: "muted",
   }));

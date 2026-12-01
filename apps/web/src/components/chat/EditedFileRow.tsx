@@ -16,6 +16,7 @@ import { DiffStatLabel } from "./DiffStatLabel";
 import { FileEntryIcon } from "./FileEntryIcon";
 import { OpenInPicker } from "./OpenInPicker";
 import { formatEditedFileDisplay, resolveEditedFilePathTargets } from "./editedFilePathActions";
+import { useGT, T } from "gt-react";
 
 interface EditedFileRowProps {
   filePath: string;
@@ -42,6 +43,8 @@ const EDITED_FILE_EDITOR_ORDER: ReadonlyArray<EditorId> = [
 ];
 
 export function EditedFileRow(props: EditedFileRowProps) {
+  const gt = useGT();
+
   const copyPathToClipboard = useCopyPathToClipboard();
   const { format } = useTranslation();
   const { absolutePath, relativePath } = resolveEditedFilePathTargets(
@@ -63,7 +66,7 @@ export function EditedFileRow(props: EditedFileRowProps) {
     >
       <button
         type="button"
-        aria-label={`Review changes to ${props.filePath}`}
+        aria-label={gt("Review changes to {filePath}", { filePath: props.filePath })}
         title={props.filePath}
         className="group/file-row flex min-w-0 flex-1 items-center gap-2 self-stretch bg-transparent py-1.5 pl-3 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60 focus-visible:ring-inset"
         onClick={props.onReview}
@@ -118,7 +121,9 @@ export function EditedFileRow(props: EditedFileRowProps) {
               }}
             >
               <CopyIcon className={MENU_ICON_CLASS_NAME} />
-              <span>Copy absolute path</span>
+              <span>
+                <T>Copy absolute path</T>
+              </span>
             </MenuItem>
             <MenuItem
               disabled={relativePath === null}
@@ -127,7 +132,9 @@ export function EditedFileRow(props: EditedFileRowProps) {
               }}
             >
               <CopyIcon className={MENU_ICON_CLASS_NAME} />
-              <span>Copy relative path</span>
+              <span>
+                <T>Copy relative path</T>
+              </span>
             </MenuItem>
           </>
         }

@@ -45,6 +45,7 @@ import {
   resolveVisibleToastThreadIds,
   shouldRenderToastForVisibleThreads,
 } from "./toastRouteVisibility";
+import { useGT } from "gt-react";
 
 type ThreadToastData = {
   allowCrossThreadVisibility?: boolean;
@@ -322,6 +323,8 @@ function ToastActions({
   diagnosticId: string | undefined;
   secondaryActionProps: ThreadToastData["secondaryActionProps"];
 }) {
+  const gt = useGT();
+
   const { copyToClipboard, isCopied } = useCopyToClipboard();
 
   if (!actionProps && !copyText && !secondaryActionProps && !copyItems?.length && !diagnosticId)
@@ -332,17 +335,17 @@ function ToastActions({
       {diagnosticId ? <DiagnosticReportAction id={diagnosticId} /> : null}
       {copyText && (
         <Button
-          aria-label={isCopied ? "Copied error message" : "Copy error message"}
+          aria-label={isCopied ? gt("Copied error message") : gt("Copy error message")}
           className={TOAST_ACTION_BUTTON_CLASS_NAME}
           onClick={() => {
             copyToClipboard(copyText, undefined);
           }}
           size={TOAST_ACTION_BUTTON_SIZE}
-          title={isCopied ? "Copied error message" : "Copy error message"}
+          title={isCopied ? gt("Copied error message") : gt("Copy error message")}
           variant={TOAST_ACTION_BUTTON_VARIANT}
         >
           {isCopied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
-          <span>{isCopied ? "Copied" : "Copy"}</span>
+          <span>{isCopied ? gt("Copied") : gt("Copy")}</span>
         </Button>
       )}
       {copyItems?.map((item) => (
@@ -384,10 +387,12 @@ function ToastCloseButton({
   disabled?: boolean;
   onClose?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   const compact = compactProp ?? false;
   return (
     <Toast.Close
-      aria-label="Dismiss toast"
+      aria-label={gt("Dismiss toast")}
       className={cn(
         // pointer-events-auto keeps the X clickable even when a stacked/collapsed
         // toast still gates its content with pointer-events-none.
@@ -399,7 +404,7 @@ function ToastCloseButton({
       onClick={() => {
         onClose?.();
       }}
-      title="Dismiss toast"
+      title={gt("Dismiss toast")}
     >
       <XIcon className={compact ? "size-3" : "size-4"} />
     </Toast.Close>
@@ -475,7 +480,7 @@ function ArchiveUndoToastSurface({
           data-slot="toast-title"
           render={<div />}
         >
-          {/* One line, one action: 「已归档 · 撤销」 (W2-10). */}
+          {/* One line, one action: "Archived · Undo" (W2-10). */}
           {archiveUndo.message ?? t("toast.archive.archived")}
           <span aria-hidden> · </span>
           <button

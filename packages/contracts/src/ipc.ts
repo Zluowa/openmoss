@@ -1202,7 +1202,19 @@ export interface DesktopWindowState {
 export const DESKTOP_DOCK_ICON_PREFERENCES = ["app-default", "moss-black", "moss-coral"] as const;
 export type DesktopDockIconPreference = (typeof DESKTOP_DOCK_ICON_PREFERENCES)[number];
 
-export const DESKTOP_UI_LOCALES = ["en", "zh-CN"] as const;
+export const DESKTOP_UI_LOCALES = [
+  "en",
+  "zh-CN",
+  "ja",
+  "ko",
+  "de",
+  "fr",
+  "es",
+  "pt-BR",
+  "ru",
+  "pl",
+  "sv",
+] as const;
 export type DesktopUiLocale = (typeof DESKTOP_UI_LOCALES)[number];
 
 /** Main → renderer: ask whether quit should proceed while work is running. */

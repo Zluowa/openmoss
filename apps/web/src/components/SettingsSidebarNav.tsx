@@ -48,6 +48,7 @@ import {
   SETTINGS_SIDEBAR_SECTION_CLASS_NAME,
 } from "../settingsSidebarNavStyles";
 import { SectionLabel } from "./ui/section-label";
+import { useGT, T } from "gt-react";
 
 // Cap the result list so a broad query stays a quick scan rather than a wall of rows.
 const SETTINGS_SEARCH_RESULTS_LIMIT = 12;
@@ -107,6 +108,8 @@ export function SettingsSidebarNav(props: {
    */
   searchContext?: SettingsSearchContext | undefined;
 }) {
+  const gt = useGT();
+
   const { onSelectSection } = props;
   const { t } = useTranslation();
   const phoneQuery = useQuery(serverMossAccountSessionQueryOptions());
@@ -167,10 +170,12 @@ export function SettingsSidebarNav(props: {
 
       {isSearching ? (
         results.length === 0 ? (
-          <SectionLabel as="p">No matching settings.</SectionLabel>
+          <SectionLabel as="p">
+            <T>No matching settings.</T>
+          </SectionLabel>
         ) : (
           <ul
-            aria-label="Settings search results"
+            aria-label={gt("Settings search results")}
             className={cn("flex flex-col", SETTINGS_SIDEBAR_LIST_GAP_CLASS_NAME)}
           >
             {results.map((entry) => (
@@ -179,7 +184,7 @@ export function SettingsSidebarNav(props: {
           </ul>
         )
       ) : (
-        <nav aria-label="Settings sections" className="flex flex-col">
+        <nav aria-label={gt("Settings sections")} className="flex flex-col">
           {SETTINGS_NAV_GROUPS.map((group) => {
             const items = SETTINGS_NAV_ITEMS.filter(
               (item) => item.group === group.id && !(enterpriseOnly && item.id === "developer"),

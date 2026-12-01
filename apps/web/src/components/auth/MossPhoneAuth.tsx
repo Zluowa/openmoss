@@ -31,6 +31,7 @@ import {
   resolveMossPhoneAuthenticatedSurface,
 } from "./mossPhoneLogin.logic";
 import { MOSS_POST_AUTH_CHAT_SEARCH } from "./mossPostAuthLanding";
+import { useGT, T } from "gt-react";
 
 const fieldClassName = "flex min-w-0 flex-col gap-2";
 
@@ -64,6 +65,8 @@ export function MossPhoneLoginForm({
   }) => Promise<void>;
   readonly resendCooldownMs?: number | undefined;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [code, setCode] = useState("");
@@ -157,7 +160,9 @@ export function MossPhoneLoginForm({
     >
       {!challenge ? (
         <div className={fieldClassName}>
-          <Label htmlFor="moss-phone-number">手机号</Label>
+          <Label htmlFor="moss-phone-number">
+            <T>Phone number</T>
+          </Label>
           <div className={PHONE_FIELD_FRAME_CLASS_NAME}>
             <span className="shrink-0 border-r border-border px-3 text-ui-lg text-muted-foreground">
               +86
@@ -178,7 +183,7 @@ export function MossPhoneLoginForm({
                 setPhoneNumber(event.target.value);
                 setFieldError(null);
               }}
-              placeholder="请输入中国大陆手机号"
+              placeholder={gt("Enter a mainland China phone number")}
               unstyled
               value={phoneNumber}
             />
@@ -190,12 +195,14 @@ export function MossPhoneLoginForm({
           <div className="flex min-h-10 items-center justify-between gap-3 rounded-control border border-border bg-background px-3 py-2">
             <span className="text-ui-lg text-foreground">{challenge.phoneNumber}</span>
             <Button disabled={pending} onClick={changePhone} size="xs" type="button" variant="link">
-              更换手机号
+              <T>Change phone number</T>
             </Button>
           </div>
           <div className={fieldClassName}>
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="moss-phone-code">短信验证码</Label>
+              <Label htmlFor="moss-phone-code">
+                <T>SMS code</T>
+              </Label>
               <Button
                 className="h-auto min-h-0 px-0 py-0"
                 disabled={pending || cooldownSeconds > 0}
@@ -204,7 +211,9 @@ export function MossPhoneLoginForm({
                 type="button"
                 variant="link"
               >
-                {cooldownSeconds > 0 ? `${cooldownSeconds} 秒后重发` : "重新获取"}
+                {cooldownSeconds > 0
+                  ? gt("Resend in {cooldownSeconds}s", { cooldownSeconds })
+                  : gt("Resend")}
               </Button>
             </div>
             <MossOtpInput
@@ -241,7 +250,13 @@ export function MossPhoneLoginForm({
       )}
 
       <Button className="w-full" disabled={pending} size="lg" type="submit">
-        {pending ? (challenge ? "正在登录…" : "正在发送…") : challenge ? "登录" : "获取验证码"}
+        {pending
+          ? challenge
+            ? gt("Signing in…")
+            : gt("Sending…")
+          : challenge
+            ? gt("Sign in")
+            : gt("Get code")}
       </Button>
     </form>
   );
@@ -252,6 +267,8 @@ export function MossPhoneLoginPage({
 }: {
   readonly addPhoneLane?: boolean | undefined;
 } = {}) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -289,11 +306,11 @@ export function MossPhoneLoginPage({
     })
       .then((completed) => {
         if (active && !completed) {
-          setRestorationError("无法进入 Moss，请重试。");
+          setRestorationError(gt("Can't enter Moss. Try again."));
         }
       })
       .catch(() => {
-        if (active) setRestorationError("无法进入 Moss，请重试。");
+        if (active) setRestorationError(gt("Can't enter Moss. Try again."));
       });
     return () => {
       active = false;
@@ -304,6 +321,7 @@ export function MossPhoneLoginPage({
     phoneAuthenticated,
     queryClient,
     sessionAuthenticated,
+    gt,
   ]);
 
   const error = mutation.error
@@ -316,22 +334,24 @@ export function MossPhoneLoginPage({
     : restorationError;
 
   return (
-    <MossAuthShell backToApp title="登录 Moss">
+    <MossAuthShell backToApp title={gt("Sign in to Moss")}>
       <div className="flex min-w-0 flex-col gap-5">
         {authenticatedSurface === "preparing" ? (
-          <MossAuthLoading label="正在进入 Moss…" />
+          <MossAuthLoading label={gt("Entering Moss…")} />
         ) : authenticatedSurface === "recovery" ? (
           <div className="flex flex-col gap-3">
             <Alert variant="error">
               <AlertDescription>{restorationError}</AlertDescription>
             </Alert>
             <Button onClick={() => void navigate({ to: "/account", replace: true })}>
-              前往账号页重试
+              <T>Go to account page and retry</T>
             </Button>
           </div>
         ) : !accountQuery.isError && accountQuery.data?.configured === false ? (
           <Alert variant="error">
-            <AlertDescription>手机号登录服务尚未配置。</AlertDescription>
+            <AlertDescription>
+              <T>Phone sign-in isn't configured yet.</T>
+            </AlertDescription>
           </Alert>
         ) : (
           <MossPhoneLoginForm
@@ -340,7 +360,8 @@ export function MossPhoneLoginPage({
             onSendCode={async (phoneNumber) => {
               setGoogleError(null);
               const result = await mutation.mutateAsync({ phoneNumber });
-              if (!("challengeId" in result)) throw new Error("验证码请求失败，请重试。");
+              if (!("challengeId" in result))
+                throw new Error("The verification code request returned no challenge.");
               return result;
             }}
             onVerifyCode={async ({ challenge, code }) => {
@@ -360,7 +381,9 @@ export function MossPhoneLoginPage({
                     synchronize: () => synchronizeMossPhoneLoginSettings(queryClient),
                   });
                 } catch {
-                  setRestorationError("账号已登录，但暂时无法进入 Moss。请重试。");
+                  setRestorationError(
+                    gt("You're signed in, but can't enter Moss right now. Try again."),
+                  );
                 }
               }
             }}
@@ -398,7 +421,7 @@ export function MossOtherLoginOptions({
         size="lg"
         variant="outline"
       >
-        使用企业密钥登录
+        <T>Sign in with an enterprise key</T>
       </Button>
     </div>
   );

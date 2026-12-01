@@ -120,6 +120,7 @@ import {
   extractWebFetchUrl,
   isHtmlPageToolCall,
   localizeToolHeading,
+  sharedCommandLocale,
   isMossBrowserToolCall,
   isMossUserAnswerToolCall,
   isGenericToolTitle,
@@ -153,6 +154,8 @@ import { commandActivitySummary } from "./commandActivitySummary";
 import { toolActivityBodyClassName } from "./toolActivityLayout";
 import { MossKineticIcon } from "../kineticIcons/MossKineticIcon";
 import { resolveWorkEntryKineticIcon } from "../kineticIcons/workEntryKineticIcon";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Rest tone is the shared quiet-label gray (same one the composer pickers use for
 // their effort/thinking labels) so a tool row and the picker below it read as one
@@ -224,19 +227,47 @@ function extractFilePathFromDetail(detail: string): string | null {
 }
 
 function localizeGeneratedWorkPreview(value: string, locale: MossLocaleCode): string {
-  if (locale !== "zh-CN") return value;
-  const filesFound = /^(\d+) files? found(?: \(truncated\))?$/iu.exec(value.trim());
+  const trimmed = value.trim();
+  const filesFound = /^(\d+) files? found( \(truncated\))?$/iu.exec(trimmed);
   if (filesFound?.[1]) {
-    const truncated = /\(truncated\)$/iu.test(value.trim()) ? "（已截断）" : "";
-    return `${filesFound[1]} 个文件${truncated}`;
+    const count = Number(filesFound[1]);
+    return filesFound[2]
+      ? m(
+          msg("{count, plural, one {# file found (truncated)} other {# files found (truncated)}}", {
+            $locale: locale,
+            count,
+          }),
+        )
+      : m(
+          msg("{count, plural, one {# file found} other {# files found}}", {
+            $locale: locale,
+            count,
+          }),
+        );
   }
   const filesMatch = /^(\d+) files$/u.exec(value);
-  if (filesMatch?.[1]) return `${filesMatch[1]} 个文件`;
+  if (filesMatch?.[1]) return filesCountLabel(Number(filesMatch[1]), locale);
   const linesMatch = /^(\d+)\s+lines?$/iu.exec(value);
-  if (linesMatch?.[1]) return `${linesMatch[1]} 行`;
+  if (linesMatch?.[1])
+    return m(
+      msg("{count, plural, one {# line} other {# lines}}", {
+        $locale: locale,
+        count: Number(linesMatch[1]),
+      }),
+    );
   const subagentsMatch = /^(\d+) subagents$/u.exec(value);
-  if (subagentsMatch?.[1]) return `${subagentsMatch[1]} 个子智能体`;
+  if (subagentsMatch?.[1]) return subagentsCountLabel(Number(subagentsMatch[1]), locale);
   return value;
+}
+
+function filesCountLabel(count: number, locale: MossLocaleCode): string {
+  return m(msg("{count, plural, one {# file} other {# files}}", { $locale: locale, count }));
+}
+
+function subagentsCountLabel(count: number, locale: MossLocaleCode): string {
+  return m(
+    msg("{count, plural, one {# subagent} other {# subagents}}", { $locale: locale, count }),
+  );
 }
 
 function localizeKnownRuntimeMessage(value: string, locale: MossLocaleCode): string {
@@ -260,7 +291,8 @@ function workEntryPreview(
 
   if (workEntry.itemType === "command_execution" || workEntry.command || workEntry.rawCommand) {
     const command = workEntry.command ?? workEntry.rawCommand;
-    if (command) return deriveReadableCommandDisplay(command, false, locale).target;
+    if (command)
+      return deriveReadableCommandDisplay(command, false, sharedCommandLocale(locale)).target;
   }
 
   if (workEntry.preview) {
@@ -288,7 +320,7 @@ function workEntryPreview(
   if (workEntry.changedFiles && workEntry.changedFiles.length > 0) {
     const names = workEntry.changedFiles.map((p) => basenameOfPath(p));
     if (names.length === 1) return names[0]!;
-    return localizeGeneratedWorkPreview(`${names.length} files`, locale);
+    return filesCountLabel(names.length, locale);
   }
 
   if (workEntry.itemType === "collab_agent_tool_call" && (workEntry.subagents?.length ?? 0) > 0) {
@@ -301,9 +333,7 @@ function workEntryPreview(
         presentation.nickname ?? presentation.primaryLabel ?? basenameOfPath(subagent.threadId)
       );
     });
-    return labels.length === 1
-      ? labels[0]!
-      : localizeGeneratedWorkPreview(`${labels.length} subagents`, locale);
+    return labels.length === 1 ? labels[0]! : subagentsCountLabel(labels.length, locale);
   }
 
   if (workEntry.itemType === "collab_agent_tool_call") {
@@ -599,7 +629,8 @@ function commandRowDisplay(
   }
   const running = toolWorkEntryStatus(workEntry) === "running";
   // The words are shared with the phone (packages/shared/src/commandDisplay.ts).
-  return commandRowParts(command, running, locale);
+  const parts = commandRowParts(command, running, sharedCommandLocale(locale));
+  return parts && { ...parts, heading: localizeToolHeading(parts.heading, locale) };
 }
 
 // A search tool's row (Claude `Grep`/`Glob`, any agent whose search call
@@ -622,7 +653,7 @@ function searchToolRowDisplay(
     detail ? extractToolArgumentField(detail, keys, { fallbackScan: "whenUnparsed" }) : null;
   const pattern = field(["pattern", "query", "regex"]);
   const path = field(["path", "directory", "dir"]);
-  const object = describeSearchToolTarget({ pattern, path }, locale);
+  const object = describeSearchToolTarget({ pattern, path }, sharedCommandLocale(locale));
   if (!object) return null;
   const running = toolWorkEntryStatus(workEntry) === "running";
   return { heading: localizeToolHeading(running ? "Searching" : "Searched", locale), object };
@@ -1619,7 +1650,7 @@ export function EditedFileRowContent(props: {
     compact,
     editedLabel: editedLabelProp,
   } = props;
-  const editedLabel = editedLabelProp ?? "Edited";
+  const editedLabel = editedLabelProp ?? m(msg("Edited"));
   const hasStat = (additions ?? 0) + (deletions ?? 0) > 0;
   return (
     <>
@@ -1697,74 +1728,64 @@ function AgentActivityOpenSurface(props: {
 
 function providerContextLifecycleReasonLabel(
   reason: NonNullable<TimelineWorkEntry["providerContextLifecycle"]>["restartReason"],
-  zh: boolean,
 ): string {
   // Upstream contracts may omit newer Moss lifecycle reasons; string-based
   // dispatch keeps this renderer forward compatible with those payloads.
   switch (reason as string) {
     case "conversation-rebuilt":
-      return zh ? "根据摘要重建了对话" : "Conversation rebuilt from a summary";
+      return m(msg("Conversation rebuilt from a summary"));
     case "fork-from-earlier-turn":
-      return zh ? "分支重建到所选的一轮" : "Fork rebuilt up to the chosen turn";
+      return m(msg("Fork rebuilt up to the chosen turn"));
     case "fresh-session":
-      return zh ? "开始了新会话" : "New session started";
+      return m(msg("New session started"));
     case "interrupt-escalation":
-      return zh ? "停止这一轮时重启了会话" : "Turn stop escalated to a session restart";
+      return m(msg("Turn stop escalated to a session restart"));
     case "native-history-unavailable":
-      return zh ? "之前的历史记录不可用" : "Previous history unavailable";
+      return m(msg("Previous history unavailable"));
     case "native-resume-failed":
-      return zh ? "没能恢复之前的会话" : "Could not resume the previous session";
+      return m(msg("Could not resume the previous session"));
     default:
-      return zh ? "服务商的上下文已重新开始" : "Provider context restarted";
+      return m(msg("Provider context restarted"));
   }
 }
 
 function ProviderContextLifecycleDetails(props: {
   info: NonNullable<TimelineWorkEntry["providerContextLifecycle"]>;
 }) {
+  const gt = useGT();
+
   const { info } = props;
-  const zh = useTranslation().locale === "zh-CN";
   const provider =
     PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.kind === info.provider)?.displayName ??
     info.provider;
   return (
     <div className="space-y-3" data-provider-context-lifecycle-details="true">
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-card border border-border/45 bg-background/60 px-3 py-2.5 text-ui-sm">
-        <dt className="text-muted-foreground/56">{zh ? "服务商" : "Provider"}</dt>
+        <dt className="text-muted-foreground/56">{gt("Provider")}</dt>
         <dd className="text-foreground/84">{provider}</dd>
-        <dt className="text-muted-foreground/56">{zh ? "之前的历史记录" : "Previous history"}</dt>
+        <dt className="text-muted-foreground/56">{gt("Previous history")}</dt>
         <dd className="text-foreground/84">
-          {info.nativeHistory === "available"
-            ? zh
-              ? "可用"
-              : "Available"
-            : zh
-              ? "已丢失"
-              : "Lost"}
+          {info.nativeHistory === "available" ? gt("Available") : gt("Lost")}
         </dd>
-        <dt className="text-muted-foreground/56">{zh ? "会话已重启" : "Session restarted"}</dt>
+        <dt className="text-muted-foreground/56">{gt("Session restarted")}</dt>
+        <dd className="text-foreground/84">{info.sessionRestarted ? gt("Yes") : gt("No")}</dd>
+        <dt className="text-muted-foreground/56">{gt("Why")}</dt>
         <dd className="text-foreground/84">
-          {info.sessionRestarted ? (zh ? "是" : "Yes") : zh ? "否" : "No"}
+          {providerContextLifecycleReasonLabel(info.restartReason)}
         </dd>
-        <dt className="text-muted-foreground/56">{zh ? "原因" : "Why"}</dt>
-        <dd className="text-foreground/84">
-          {providerContextLifecycleReasonLabel(info.restartReason, zh)}
-        </dd>
-        <dt className="text-muted-foreground/56">{zh ? "附带摘要" : "Summary included"}</dt>
+        <dt className="text-muted-foreground/56">{gt("Summary included")}</dt>
         <dd className="text-foreground/84">
           {info.recapInjected
-            ? zh
-              ? `${info.recapCharacters.toLocaleString()} 个字符`
-              : `${info.recapCharacters.toLocaleString()} characters`
-            : zh
-              ? "否"
-              : "No"}
+            ? gt("{count, plural, one {# character} other {# characters}}", {
+                count: info.recapCharacters,
+              })
+            : gt("No")}
         </dd>
       </dl>
       {info.recapPreview ? (
         <section className="space-y-2">
           <h3 className="text-ui-sm font-medium text-muted-foreground/56">
-            {zh ? "摘要预览" : "Summary preview"}
+            {gt("Summary preview")}
           </h3>
           <pre
             className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-card border border-border/45 bg-background/60 px-3 py-2.5 font-chat-code text-chat-code leading-relaxed text-foreground/84"
@@ -1774,9 +1795,7 @@ function ProviderContextLifecycleDetails(props: {
           </pre>
           {info.recapPreviewTruncated ? (
             <p className="text-ui-xs text-muted-foreground/56">
-              {zh
-                ? "这里只显示随你的消息发送的摘要的一小部分。"
-                : "Showing a short preview of the summary sent with your message."}
+              {gt("Showing a short preview of the summary sent with your message.")}
             </p>
           ) : null}
         </section>
@@ -1794,7 +1813,7 @@ function providerModelLabel(
       ?.displayName ?? selection.provider;
   const summary = resolveThreadModelSummary(selection);
   const modelLabel = summary
-    ? `${formatThreadModelSummaryLabel(summary)}${summary.fastMode ? ` · ${fastModeNotice?.label ?? "Fast"}` : ""}`
+    ? `${formatThreadModelSummaryLabel(summary)}${summary.fastMode ? ` · ${fastModeNotice?.label ?? m(msg("Fast"))}` : ""}`
     : selection.model;
   return `${displayName} · ${modelLabel}`;
 }
@@ -1802,37 +1821,51 @@ function providerModelLabel(
 export function ProviderHandoffDetails(props: {
   info: NonNullable<TimelineWorkEntry["providerHandoff"]>;
 }) {
+  const gt = useGT();
+
   const { info } = props;
   return (
     <div className="space-y-3" data-provider-handoff-details="true">
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-card border border-border/45 bg-background/60 px-3 py-2.5 text-ui-sm">
-        <dt className="text-muted-foreground/56">From</dt>
+        <dt className="text-muted-foreground/56">
+          <T>From</T>
+        </dt>
         <dd className="text-foreground/84">
           {providerModelLabel(info.sourceModelSelection, info.sourceFastModeNotice)}
         </dd>
-        <dt className="text-muted-foreground/56">To</dt>
+        <dt className="text-muted-foreground/56">
+          <T>To</T>
+        </dt>
         <dd className="text-foreground/84">
           {providerModelLabel(info.targetModelSelection, info.targetFastModeNotice)}
         </dd>
         {info.status === "failed" ? (
           <>
-            <dt className="text-muted-foreground/56">Error</dt>
+            <dt className="text-muted-foreground/56">
+              <T>Error</T>
+            </dt>
             <dd className="text-foreground/84">
-              {info.failureDetail ?? "The session did not start."}
+              {info.failureDetail ?? gt("The session did not start.")}
             </dd>
           </>
         ) : (
           <>
-            <dt className="text-muted-foreground/56">Context</dt>
+            <dt className="text-muted-foreground/56">
+              <T>Context</T>
+            </dt>
             <dd className="text-foreground/84">
-              {info.contextText ? `${info.contextText.length.toLocaleString()} characters` : "None"}
+              {info.contextText
+                ? `${info.contextText.length.toLocaleString()} characters`
+                : gt("None")}
             </dd>
           </>
         )}
       </dl>
       {info.status === "completed" && info.contextText ? (
         <section className="space-y-2">
-          <h3 className="text-ui-sm font-medium text-muted-foreground/56">Transferred context</h3>
+          <h3 className="text-ui-sm font-medium text-muted-foreground/56">
+            <T>Transferred context</T>
+          </h3>
           <pre
             className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-card border border-border/45 bg-background/60 px-3 py-2.5 font-chat-code text-chat-code leading-relaxed text-foreground/84"
             data-provider-handoff-context="true"
@@ -1840,7 +1873,7 @@ export function ProviderHandoffDetails(props: {
             {info.contextText}
           </pre>
           <p className="text-ui-xs text-muted-foreground/56">
-            Sent ahead of your next message so the new model can continue this thread.
+            <T>Sent ahead of your next message so the new model can continue this thread.</T>
           </p>
         </section>
       ) : null}

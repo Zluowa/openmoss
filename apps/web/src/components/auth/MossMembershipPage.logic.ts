@@ -4,6 +4,8 @@
 import type { MossPayCatalog, MossPayPlan } from "@moss/contracts";
 
 import type { MossLocaleCode } from "~/uiLocale";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** A catalog that says plans can't be sold wins over the rail implied by the signed-in account. */
 export function mossPlansPurchasable(
@@ -82,7 +84,7 @@ export function mossMembershipAgentUsageMultiplier(
 }
 
 export function safeMossPayOrderErrorMessage(_error: unknown, locale: MossLocaleCode): string {
-  return locale === "zh-CN"
-    ? "支付服务暂时不可用，请稍后重试。"
-    : "The payment service is temporarily unavailable. Try again shortly.";
+  return m(
+    msg("The payment service is temporarily unavailable. Try again shortly.", { $locale: locale }),
+  );
 }

@@ -10,9 +10,11 @@
 import type { SheetChart, SheetScalar } from "@moss/shared/spaceItems/sheetWorkbook";
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
+import { activeMossLocale, m } from "~/i18n/catalog";
 import { cn } from "~/lib/utils";
 import { SHEET_CHART_FALLBACKS } from "~/theme/sheetPalette";
 import { SheetCustomChart } from "./SheetCustomChart";
+import { T, msg } from "gt-react";
 
 export interface ChartCell {
   readonly value: SheetScalar;
@@ -27,7 +29,7 @@ export function chartSeries(rows: readonly (readonly ChartCell[])[]) {
   const [head = [], ...below] = rows;
   const body = below.filter((row) => (row[0]?.text ?? "") !== "");
   const series = head
-    .map((cell, i) => ({ name: cell.text || `系列 ${i}`, i }))
+    .map((cell, i) => ({ name: cell.text || m(msg("Series {number}", { number: i })), i }))
     .filter((s) => s.i > 0 && body.some((row) => typeof row[s.i]?.value === "number"));
   return { body, series };
 }
@@ -41,7 +43,7 @@ function niceTicks(least: number, most: number) {
   return Array.from({ length: Math.max(2, count) }, (_, n) => (n + first) * step);
 }
 const short = (n: number, span: number) =>
-  new Intl.NumberFormat("zh-CN", {
+  new Intl.NumberFormat(activeMossLocale(), {
     notation: span < 10_000 ? "standard" : "compact",
     maximumSignificantDigits: 3,
   }).format(n);
@@ -67,7 +69,7 @@ function ChartDrawing(props: {
   if (body.length === 0 || all.length === 0)
     return (
       <div className="flex h-full items-center justify-center p-4 text-center text-ui-sm text-muted-foreground">
-        这些单元格里没有能画成图表的数字。
+        <T>These cells have no numbers that can be charted.</T>
       </div>
     );
   const legendRow = legend ? (

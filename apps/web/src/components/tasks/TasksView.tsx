@@ -48,6 +48,7 @@ import { TaskQuickAdd } from "./TaskQuickAdd";
 import { TasksPageHeader } from "./TasksPageHeader";
 import { buildTaskSections, type TaskRowModel } from "./tasks.logic";
 import { useTaskRows, useTodoList, useTodoMutations } from "./useTodos";
+import { useGT, T } from "gt-react";
 
 /** The list's one centred column; the page header row lines up with it. */
 const TASKS_LIST_COLUMN_CLASS_NAME = "mx-auto w-full max-w-[40rem] px-ui-pad-xl";
@@ -189,6 +190,8 @@ function BoardTaskListItem({
 }
 
 export default function TasksView() {
+  const gt = useGT();
+
   const navigate = useNavigate();
   // The connected server may not offer Tasks (an older server): back to Kanban.
   const tasksSurfaceEnabled = useTasksSurfaceEnabled();
@@ -306,15 +309,17 @@ export default function TasksView() {
                 className="flex items-center gap-2 px-3 text-ui-sm text-muted-foreground"
               >
                 <Spinner decorative className="size-4" />
-                Loading…
+                <T>Loading…</T>
               </p>
             ) : null}
 
             {isError && hasNoVisibleTasks ? (
               <div className="flex items-center gap-3 px-3">
-                <p className="text-ui text-foreground">Couldn't load your tasks.</p>
+                <p className="text-ui text-foreground">
+                  <T>Couldn't load your tasks.</T>
+                </p>
                 <Button size="sm" shape="capsule" variant="subtle" onClick={() => void refetch()}>
-                  Try again
+                  <T>Try again</T>
                 </Button>
               </div>
             ) : null}
@@ -322,7 +327,7 @@ export default function TasksView() {
             <div className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
               <div
                 role="list"
-                aria-label="To do"
+                aria-label={gt("To do")}
                 className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}
               >
                 {openRows.map(renderRow)}
@@ -335,7 +340,7 @@ export default function TasksView() {
               <div className={cn("flex flex-col opacity-80", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
                 <div
                   role="list"
-                  aria-label="Done"
+                  aria-label={gt("Done")}
                   className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}
                 >
                   {shownDoneTodos.map(renderRow)}
@@ -349,7 +354,9 @@ export default function TasksView() {
                     onClick={() => setShowsAllDone((current) => !current)}
                     className="self-start"
                   >
-                    {showsAllDone ? "Show less" : `Show all ${totalDoneCount} done`}
+                    {showsAllDone
+                      ? gt("Show less")
+                      : gt("Show all {totalDoneCount} done", { totalDoneCount })}
                   </Button>
                 ) : null}
               </div>

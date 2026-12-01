@@ -16,6 +16,8 @@ import {
   type GroupThreadSectionId,
   type GroupThreadStateThread,
 } from "@moss/shared/groupThreadState";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type { GroupThreadSectionId };
 
@@ -33,35 +35,35 @@ export interface GroupThreadSectionSpec {
 export const GROUP_THREAD_SECTIONS: readonly GroupThreadSectionSpec[] = [
   {
     id: "waiting",
-    label: "Waiting on you",
+    label: m(msg("Waiting on you")),
     dotClass: "bg-amber-500 dark:bg-amber-300/90",
     pulse: false,
     defaultOpen: true,
   },
   {
     id: "working",
-    label: "Working",
+    label: m(msg("Working")),
     dotClass: "bg-sky-500 dark:bg-sky-300/80",
     pulse: true,
     defaultOpen: true,
   },
   {
     id: "review",
-    label: "Ready for review",
+    label: m(msg("Ready for review")),
     dotClass: "bg-emerald-500 dark:bg-emerald-300/90",
     pulse: false,
     defaultOpen: true,
   },
   {
     id: "idle",
-    label: "Idle",
+    label: m(msg("Idle")),
     dotClass: "bg-muted-foreground/50",
     pulse: false,
     defaultOpen: true,
   },
   {
     id: "resolved",
-    label: "Resolved",
+    label: m(msg("Resolved")),
     dotClass: "bg-muted-foreground/40",
     pulse: false,
     defaultOpen: false,

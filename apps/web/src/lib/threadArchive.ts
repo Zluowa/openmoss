@@ -12,6 +12,8 @@ import {
 
 import { newCommandId } from "./utils";
 import { useStore } from "../store";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ThreadCommandDispatcher = Pick<NativeApi["orchestration"], "dispatchCommand"> &
   Partial<Pick<NativeApi["orchestration"], "getShellSnapshot">>;
@@ -110,8 +112,8 @@ export function formatThreadArchiveErrorMessage(
     errorText.includes("SIDEBAR_ORDER_MIGRATION_REQUIRED")
   ) {
     return action === "archive"
-      ? "The sidebar list changed. Please try archiving again."
-      : "The sidebar list changed. Please try restoring again.";
+      ? m(msg("The sidebar list changed. Please try archiving again."))
+      : m(msg("The sidebar list changed. Please try restoring again."));
   }
 
   if (
@@ -120,11 +122,11 @@ export function formatThreadArchiveErrorMessage(
     lower.includes("no longer exists") ||
     lower.includes("not found")
   ) {
-    return "The thread no longer exists.";
+    return m(msg("The thread no longer exists."));
   }
 
   if (lower.includes("exceeding its item limit") || lower.includes("at capacity")) {
-    return "The original sidebar section is full. Remove an item from it and try again.";
+    return m(msg("The original sidebar section is full. Remove an item from it and try again."));
   }
 
   if (
@@ -136,10 +138,12 @@ export function formatThreadArchiveErrorMessage(
     lower.includes("disconnect") ||
     lower.includes("network")
   ) {
-    return "Unable to connect to the app server.";
+    return m(msg("Unable to connect to the app server."));
   }
 
-  return action === "archive" ? "Unable to archive the thread." : "Unable to restore the thread.";
+  return action === "archive"
+    ? m(msg("Unable to archive the thread."))
+    : m(msg("Unable to restore the thread."));
 }
 
 // Restores a previously archived thread back into the sidebar.

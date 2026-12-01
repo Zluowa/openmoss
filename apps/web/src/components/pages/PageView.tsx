@@ -67,16 +67,19 @@ import {
   PageHistoryPanel,
   PageNavigationPanel,
 } from "./PageSidePanels";
+import { useGT, T, msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
 
 type Panel = PageSidePanel | "move";
 
 const PANEL_TITLES: Record<Panel, string> = {
-  history: "历史",
-  comments: "评论",
-  activity: "页面动态",
-  files: "文件列表",
-  navigation: "页面导航",
-  move: "移动页面",
+  history: m(msg("History")),
+  comments: m(msg("Comments")),
+  activity: m(msg("Page activity")),
+  files: m(msg("Files")),
+  navigation: m(msg("Page navigation")),
+  move: m(msg("Move page")),
 };
 
 export interface PageViewProps {
@@ -106,12 +109,12 @@ export function PageView(props: PageViewProps) {
     <div role="alert" className="flex items-center gap-2 p-8 text-ui">
       {read.error.message}
       <Button size="sm" variant="ghost" onClick={() => void read.refetch()}>
-        重新加载
+        <T>Retry</T>
       </Button>
     </div>
   ) : !read.data ? (
     <p role="status" className="p-8 text-ui text-muted-foreground">
-      正在打开页面…
+      <T>Opening page…</T>
     </p>
   ) : (
     <>
@@ -120,7 +123,7 @@ export function PageView(props: PageViewProps) {
           role="alert"
           className="border-b border-border px-4 py-2 text-ui-sm text-muted-foreground"
         >
-          页面刷新失败，已保留当前内容和草稿。
+          <T>Page refresh failed. Your current content and draft are kept.</T>
         </div>
       ) : null}
       <PageEditor {...props} document={read.data} />
@@ -129,6 +132,8 @@ export function PageView(props: PageViewProps) {
 }
 
 function PageEditor({ document, ...props }: PageViewProps & { document: PagesReadResult }) {
+  const gt = useGT();
+
   const client = useQueryClient();
   const navigate = useNavigate();
   const { resolvedTheme } = useTheme();
@@ -154,7 +159,8 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
     const editor = new PageEditorSession(
       document,
       (input) => {
-        if (!current.current()) return Promise.reject(new Error("账号已变化，请重新打开页面。"));
+        if (!current.current())
+          return Promise.reject(new Error(gt("The account changed. Reopen the page.")));
         return ensureNativeApi().pages.mutate(input);
       },
       (saved) => {
@@ -210,10 +216,14 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
       new Blob([draft.richContent ?? draft.content], {
         type: draft.richContent !== null ? "application/json" : "text/markdown;charset=utf-8",
       }),
-      `${draft.title || "文档"}${draft.richContent !== null ? ".page.json" : ".md"}`,
+      `${draft.title || gt("Document")}${draft.richContent !== null ? ".page.json" : ".md"}`,
     );
     if (!captured)
-      setActionError("无法确认编辑器最新内容，已下载当前保留的草稿。请重试编辑器并再次备份。");
+      setActionError(
+        gt(
+          "Couldn't confirm the editor's latest content. The draft that was kept has been downloaded. Retry the editor and back up again.",
+        ),
+      );
   };
   const backupDrafts = () => {
     try {
@@ -222,10 +232,10 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
           new Blob([draft.richContent ?? draft.content], {
             type: draft.richContent ? "application/json" : "text/markdown;charset=utf-8",
           }),
-          `${draft.title || "未保存草稿"}${draft.richContent ? ".page.json" : ".md"}`,
+          `${draft.title || gt("Unsaved draft")}${draft.richContent ? ".page.json" : ".md"}`,
         );
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "无法读取本机草稿。");
+      setActionError(cause instanceof Error ? cause.message : gt("Couldn't read the local draft."));
     }
   };
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -360,14 +370,14 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
       return true;
     } catch (cause) {
       if (current.current())
-        setActionError(cause instanceof Error ? cause.message : "操作失败，请重试。");
+        setActionError(cause instanceof Error ? cause.message : gt("Action failed. Try again."));
       return false;
     } finally {
       setBusy(false);
     }
   };
   const mutate = async (saved: PagesReadResult, operation: Record<string, unknown>) => {
-    if (!current.current()) throw new Error("账号已变化，请重新打开页面。");
+    if (!current.current()) throw new Error(gt("The account changed. Reopen the page."));
     const input = actionIntent.remember({
       ...operation,
       requestId: crypto.randomUUID(),
@@ -417,7 +427,11 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
         session.resume();
       }
       if (current.current())
-        setActionError(cause instanceof Error ? cause.message : "无法确认上次操作，请稍后核对。");
+        setActionError(
+          cause instanceof Error
+            ? cause.message
+            : gt("Couldn't confirm the last action. Check it later."),
+        );
     } finally {
       setBusy(false);
     }
@@ -459,7 +473,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
         op: "create",
         requestId: crypto.randomUUID(),
         scopeSpaceId: props.scopeSpaceId,
-        title: `${saved.page.title}（副本）`.slice(0, 256),
+        title: gt("{title} (copy)", { title: saved.page.title }).slice(0, 256),
         ...(saved.richContent !== undefined
           ? { richContent: saved.richContent }
           : { content: saved.content }),
@@ -474,7 +488,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
       props.onOpenCreated(copy);
     } catch (cause) {
       if (current.current())
-        setActionError(cause instanceof Error ? cause.message : "复制失败，请重试。");
+        setActionError(cause instanceof Error ? cause.message : gt("Copy failed. Try again."));
     } finally {
       setBusy(false);
     }
@@ -485,9 +499,14 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
     const snapshot = session.getSnapshot();
     try {
       await exportPage(format, { title: snapshot.title || page.title, markdown: snapshot.content });
-      if (!captured) setActionError("无法确认编辑器最新内容，已按最近保存的内容下载。");
+      if (!captured)
+        setActionError(
+          gt(
+            "Couldn't confirm the editor's latest content. Downloaded the most recently saved content.",
+          ),
+        );
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "下载失败，请重试。");
+      setActionError(cause instanceof Error ? cause.message : gt("Download failed. Try again."));
     }
   };
 
@@ -537,18 +556,20 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
     editorHeaderSupport && !(sourceEditing && !readOnly && !state.richContent);
   const editorHeader = {
     title: state.title,
-    placeholder: "未命名文档",
+    placeholder: gt("Untitled document"),
     editable: !readOnly,
     crumbs: ancestors.map((ancestor) => ({ id: `page:${ancestor.id}`, label: ancestor.title })),
     links: [
-      ...(page.sourceThreadId ? [{ id: "thread", label: "来自对话 · 在对话中继续" }] : []),
+      ...(page.sourceThreadId ? [{ id: "thread", label: gt("From chat · continue in chat") }] : []),
       ...page.assetIds.map((id) => ({
         id: `file:${id}`,
-        label: assets.data?.items.find((item) => item.id === id)?.title ?? "关联文件",
+        label: assets.data?.items.find((item) => item.id === id)?.title ?? gt("Linked files"),
       })),
       ...attachedAutomations.map((definition: AutomationDefinition) => ({
         id: `automation:${definition.id}`,
-        label: `${definition.enabled ? "定时" : "已暂停"} · ${definition.name}`,
+        label: definition.enabled
+          ? gt("Scheduled · {name}", { name: definition.name })
+          : gt("Paused · {name}", { name: definition.name }),
       })),
     ],
     icon: page.icon ?? null,
@@ -556,7 +577,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
     subpages: props.pages
       .filter((item) => item.parentPageId === page.id && item.trashedAt === null)
       .slice(0, 50)
-      .map((item) => ({ id: `page:${item.id}`, label: item.title || "未命名文档" })),
+      .map((item) => ({ id: `page:${item.id}`, label: item.title || gt("Untitled document") })),
     onTitleChange: (title: string) => session.change({ title }),
     onAppearanceChange: (change: { icon?: string | null; cover?: PageCover | null }) =>
       void perform((saved) => mutate(saved, { op: "page-appearance", ...change })),
@@ -602,12 +623,12 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-page-id={page.id}>
       <SpaceUnifiedTopChrome
-        ariaLabel="页面工具栏"
+        ariaLabel={gt("Page toolbar")}
         onBack={props.onBack}
         leadingActions={
           <SpaceToolbarButton
             icon={Rows3Icon}
-            label="目录大纲"
+            label={gt("Table of contents")}
             pressed={tocOpen}
             onClick={onToggleToc}
             testId="page-toc-button"
@@ -615,10 +636,10 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
         }
         title={{
           value: state.title,
-          untitled: "未命名文档",
+          untitled: gt("Untitled document"),
           icon: kindMeta.icon,
           readOnly,
-          label: "文档名称",
+          label: gt("Document name"),
           onRename: (title) => session.change({ title }),
         }}
         history={{
@@ -715,7 +736,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
             className="shrink-0 truncate text-ui-xs text-muted-foreground"
             data-page-save-state={saveState}
           >
-            {saveState === "saving" ? "正在保存…" : saveState === "dirty" ? "未保存" : ""}
+            {saveState === "saving" ? gt("Saving…") : saveState === "dirty" ? gt("Unsaved") : ""}
           </span>
         }
         dock={props.dock ?? null}
@@ -734,7 +755,9 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
               actionError ??
               actionIntent.error ??
               session.warning ??
-              "上次操作的结果尚未确认。已保留原操作，请先核对。"}
+              gt(
+                "The result of the last action is unconfirmed. The original action is kept. Check it first.",
+              )}
           </span>
           {actionIntent.pending ? (
             <Button
@@ -743,11 +766,11 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
               disabled={busy}
               onClick={() => void reconcileAction()}
             >
-              核对操作结果
+              <T>Check action result</T>
             </Button>
           ) : (
             <Button size="xs" variant="ghost" onClick={() => void flushPage()}>
-              重试保存
+              <T>Retry save</T>
             </Button>
           )}
           <Button
@@ -756,23 +779,26 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
             disabled={actionIntent.pending !== null}
             onClick={() => setReloadConfirm(true)}
           >
-            重新载入
+            <T>Reload</T>
           </Button>
           <Button size="xs" variant="ghost" onClick={() => void downloadDraft()}>
-            下载草稿
+            <T>Download draft</T>
           </Button>
         </div>
       ) : null}
       {readOnly ? (
         <div className="flex items-center gap-3 border-b border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] px-4 py-2 text-ui-sm">
-          <span className="flex-1">这个页面在回收站中，恢复后才能编辑。</span>
+          <span className="flex-1">
+            <T>This page is in the trash. Restore it to edit.</T>
+          </span>
           <Button
             size="xs"
             onClick={() =>
               void perform((saved) => mutate(saved, { op: isRoot ? "restore-space" : "restore" }))
             }
           >
-            恢复{isRoot ? "文件夹" : "文档"}
+            <T>Restore</T>
+            {isRoot ? gt("Folders") : gt("Document")}
           </Button>
         </div>
       ) : null}
@@ -785,7 +811,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
               <div className="mx-auto w-full max-w-[848px] px-14 pt-14 pb-1">
                 {ancestors.length ? (
                   <nav
-                    aria-label="上级页面"
+                    aria-label={gt("Parent page")}
                     className="mb-2 flex flex-wrap items-center gap-1 text-ui-sm text-muted-foreground"
                   >
                     {ancestors.map((ancestor) => (
@@ -805,8 +831,8 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                 <input
                   ref={titleInput}
                   className="w-full bg-transparent text-3xl font-semibold outline-none"
-                  aria-label="页面标题"
-                  placeholder="未命名文档"
+                  aria-label={gt("Page title")}
+                  placeholder={gt("Untitled document")}
                   maxLength={256}
                   value={state.title}
                   disabled={readOnly}
@@ -818,7 +844,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                     className="mt-2 text-ui-sm text-muted-foreground hover:text-foreground"
                     onClick={openSourceThread}
                   >
-                    来自对话 · 在对话中继续
+                    <T>From chat · continue in chat</T>
                   </button>
                 ) : null}
                 {page.assetIds.length ? (
@@ -831,7 +857,8 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                         type="button"
                         onClick={() => setPanel("files")}
                       >
-                        {assets.data?.items.find((item) => item.id === id)?.title ?? "关联文件"}
+                        {assets.data?.items.find((item) => item.id === id)?.title ??
+                          gt("Linked files")}
                       </Button>
                     ))}
                   </div>
@@ -845,7 +872,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                         className="self-start text-ui-sm text-muted-foreground hover:text-foreground"
                         onClick={() => openAutomation(definition.id)}
                       >
-                        {definition.enabled ? "定时" : "已暂停"} · {definition.name}
+                        {definition.enabled ? gt("Scheduled") : gt("Paused")} · {definition.name}
                       </button>
                     ))}
                   </div>
@@ -887,7 +914,9 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                       op: "create",
                       requestId: crypto.randomUUID(),
                       scopeSpaceId: props.scopeSpaceId,
-                      title: `${page.title}（本机恢复的修改）`.slice(0, 256),
+                      title: gt("{title} (changes recovered on this device)", {
+                        title: page.title,
+                      }).slice(0, 256),
                       richContent,
                       spaceId: page.spaceId,
                       parentPageId: page.parentPageId ?? (page.spaceId ? page.id : null),
@@ -899,7 +928,9 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                     })
                     .catch((cause: unknown) =>
                       setActionError(
-                        cause instanceof Error ? cause.message : "恢复的修改未能保存，请重试。",
+                        cause instanceof Error
+                          ? cause.message
+                          : gt("The restored changes couldn't be saved. Try again."),
                       ),
                     );
                 }}
@@ -926,7 +957,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
               <h2 className="text-ui-lg font-semibold">{PANEL_TITLES[panel]}</h2>
               <SidebarIconButton
                 icon={XIcon}
-                label={`关闭${PANEL_TITLES[panel]}`}
+                label={gt("Close {value}", { value: PANEL_TITLES[panel] })}
                 size="header"
                 onClick={() => setPanel(null)}
               />
@@ -952,11 +983,10 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                         op: "create",
                         requestId: crypto.randomUUID(),
                         scopeSpaceId: props.scopeSpaceId,
-                        title:
-                          `${version.page.title || "未命名文档"}（版本 ${revision} 副本）`.slice(
-                            0,
-                            256,
-                          ),
+                        title: gt("{title} (copy of version {revision})", {
+                          title: version.page.title || gt("Untitled document"),
+                          revision,
+                        }).slice(0, 256),
                         ...(version.richContent
                           ? { richContent: version.richContent }
                           : { content: version.content }),
@@ -968,7 +998,9 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                       props.onOpenCreated(copy);
                     } catch (cause) {
                       setActionError(
-                        cause instanceof Error ? cause.message : "没能复制这个版本，请重试。",
+                        cause instanceof Error
+                          ? cause.message
+                          : gt("Couldn't copy this version. Try again."),
                       );
                     }
                   }}
@@ -1056,13 +1088,17 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                   }}
                 >
                   <label className="flex flex-col gap-2 text-ui">
-                    移动到
+                    <T>Move to</T>
                     <select
                       className="h-7 w-full rounded-control border border-border bg-transparent px-2 text-ui outline-none focus:ring-2 focus:ring-ring"
                       value={targetParent}
                       onChange={(event) => setTargetParent(event.target.value)}
                     >
-                      {page.spaceId === null ? <option value="">个人页面顶层</option> : null}
+                      {page.spaceId === null ? (
+                        <option value="">
+                          <T>Personal pages top level</T>
+                        </option>
+                      ) : null}
                       {props.pages
                         .filter(
                           (item) =>
@@ -1076,7 +1112,7 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                     </select>
                   </label>
                   <Button type="submit" size="sm" className="self-start" disabled={busy}>
-                    移动
+                    <T>Move</T>
                   </Button>
                 </form>
               )}
@@ -1094,15 +1130,18 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
         projectIds={scopedProjects.map((project) => project.id)}
         initialDraft={{
           projectId: scopedProjects[0]?.id ?? "",
-          name: `更新 ${page.title}`,
-          prompt: `请读取资料空间页面 ${page.id} 的最新内容，再按页面中的要求执行并更新同一页面。请使用已连接的资料空间工具读写，不创建重复页面。`,
+          name: gt("Update {title}", { title: page.title }),
+          prompt: gt(
+            "Read the latest content of Space page {pageId}, then follow what the page asks and update the same page. Read and write it with the connected Space tools, and don't create a duplicate page.",
+            { pageId: page.id },
+          ),
           enabled: true,
           mode: "dedicated",
         }}
         sourceThreadId={page.sourceThreadId}
         createAutomation={(input, complete, onError) => {
           if (!current.current()) {
-            const error = new Error("账号已变化，请重新打开页面。");
+            const error = new Error(gt("The account changed. Reopen the page."));
             setActionError(error.message);
             onError?.(error);
             return;
@@ -1116,25 +1155,29 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
               onError?.(
                 cause instanceof Error
                   ? cause
-                  : new Error("Could not confirm automation creation."),
+                  : new Error(gt("Couldn't confirm that the automation was created.")),
               ),
             );
         }}
         onCreated={async (definition: AutomationDefinition) => {
           if (!current.current())
-            throw new Error("账号已变化，任务已暂停。请在定时任务中继续处理。");
+            throw new Error(
+              gt("The account changed, so the automation is paused. Continue in Automations."),
+            );
           const latest = await ensureNativeApi().pages.read({
             scopeSpaceId: props.scopeSpaceId,
             pageId: page.id,
           });
-          if (!current.current()) throw new Error("账号已变化，任务保持暂停。");
-          if (latest.page.trashedAt) throw new Error("页面已在回收站中，任务保持暂停。");
+          if (!current.current())
+            throw new Error(gt("The account changed. The automation stays paused."));
+          if (latest.page.trashedAt)
+            throw new Error(gt("The page is in the trash. The automation stays paused."));
           const pendingAttach = actionIntent.pending;
           if (
             pendingAttach &&
             (pendingAttach.op !== "update" || !pendingAttach.automationIds?.includes(definition.id))
           )
-            throw new Error("请先核对页面的上次操作。");
+            throw new Error(gt("Check the page's last action first."));
           const linked =
             pendingAttach?.op === "update"
               ? await mutate(latest, { op: "update", automationIds: pendingAttach.automationIds })
@@ -1144,7 +1187,8 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                     op: "update",
                     automationIds: [...latest.page.automationIds, definition.id],
                   });
-          if (!current.current()) throw new Error("账号已变化，任务保持暂停。");
+          if (!current.current())
+            throw new Error(gt("The account changed. The automation stays paused."));
           session.load(linked);
           client.setQueryData(
             pagesQueryKeys.read(props.account, props.scopeSpaceId, page.id),
@@ -1152,11 +1196,15 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
           );
           if (requestedEnabled.current) {
             const latestAutomations = await ensureNativeApi().automation.list({});
-            if (!current.current()) throw new Error("账号已变化，任务保持暂停。");
+            if (!current.current())
+              throw new Error(gt("The account changed. The automation stays paused."));
             const latestDefinition = latestAutomations.definitions.find(
               (entry) => entry.id === definition.id,
             );
-            if (!latestDefinition) throw new Error("任务已不可用，请在定时任务中检查。");
+            if (!latestDefinition)
+              throw new Error(
+                gt("The automation is no longer available. Check it in Automations."),
+              );
             if (!latestDefinition.enabled)
               await automation.updateMutation.mutateAsync({ id: definition.id, enabled: true });
           }
@@ -1172,13 +1220,18 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
       />
       <Dialog open={reloadConfirm} onOpenChange={setReloadConfirm}>
         <DialogPopup>
-          <DialogTitle>重新载入页面？</DialogTitle>
+          <DialogTitle>
+            <T>Reload page?</T>
+          </DialogTitle>
           <p className="my-4 text-ui text-muted-foreground">
-            这会放弃当前草稿，读取已保存的最新版本。你也可以先下载草稿。
+            <T>
+              This discards your current draft and loads the latest saved version. You can download
+              the draft first.
+            </T>
           </p>
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => void downloadDraft()}>
-              下载草稿
+              <T>Download draft</T>
             </Button>
             <Button
               size="sm"
@@ -1192,11 +1245,11 @@ function PageEditor({ document, ...props }: PageViewProps & { document: PagesRea
                     setReloadConfirm(false);
                   })
                   .catch((cause: unknown) =>
-                    setActionError(cause instanceof Error ? cause.message : "载入失败"),
+                    setActionError(cause instanceof Error ? cause.message : gt("Couldn’t load")),
                   );
               }}
             >
-              放弃草稿并载入
+              <T>Discard draft and load</T>
             </Button>
           </div>
         </DialogPopup>

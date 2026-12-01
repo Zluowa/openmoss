@@ -5,6 +5,7 @@ import type { ProviderAppInfo, ProviderAppTool } from "@moss/contracts";
 import { useEffect, useMemo, useState } from "react";
 
 import {
+  appToolSectionTitleText,
   appToolsSummary,
   buildAppManageUrl,
   groupAppTools,
@@ -27,6 +28,7 @@ import {
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from "./ui/menu";
 import { Switch } from "./ui/switch";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+import { useGT, T } from "gt-react";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -70,7 +72,7 @@ function AppToolRow({ tool }: { readonly tool: ProviderAppTool }) {
         {disabledByAdmin ? (
           <div className="mt-1 flex items-center gap-1 text-ui-xs text-muted-foreground">
             <LockIcon className="size-3 shrink-0" />
-            Disabled by admin
+            <T>Disabled by admin</T>
           </div>
         ) : null}
       </div>
@@ -101,7 +103,7 @@ function AppToolSections({ tools }: { readonly tools: ReadonlyArray<ProviderAppT
               }
             >
               <span>
-                {section.title}
+                {appToolSectionTitleText(section.title)}
                 <span className="ml-2 text-muted-foreground">{section.tools.length}</span>
               </span>
               <ChevronRightIcon
@@ -146,6 +148,8 @@ export function AppToolsDialog({
   onTryNow,
   updatingAppId,
 }: AppToolsDialogProps) {
+  const gt = useGT();
+
   const [tools, setTools] = useState<ReadonlyArray<ProviderAppTool>>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,13 +204,15 @@ export function AppToolsDialog({
                 <DialogTitle className="truncate text-base">{app.name}</DialogTitle>
                 {app.isAccessible && !app.isEnabled ? (
                   <Badge variant="outline" className="bg-transparent text-muted-foreground">
-                    Disabled
+                    <T>Disabled</T>
                   </Badge>
                 ) : null}
-                <span className="text-ui-xs text-muted-foreground">App</span>
+                <span className="text-ui-xs text-muted-foreground">
+                  <T>App</T>
+                </span>
               </div>
               <DialogDescription className="mt-0.5">
-                {app.description ?? "Tools for this app"}
+                {app.description ?? gt("Tools for this app")}
               </DialogDescription>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -216,17 +222,19 @@ export function AppToolsDialog({
                     <Switch
                       checked={app.isEnabled}
                       disabled={updating}
-                      aria-label={app.isEnabled ? "Disable app" : "Enable app"}
+                      aria-label={app.isEnabled ? gt("Disable app") : gt("Enable app")}
                       onCheckedChange={(checked) => onSetAppEnabled(app, Boolean(checked))}
                     />
                   </TooltipTrigger>
-                  <TooltipPopup>{app.isEnabled ? "Disable app" : "Enable app"}</TooltipPopup>
+                  <TooltipPopup>
+                    {app.isEnabled ? gt("Disable app") : gt("Enable app")}
+                  </TooltipPopup>
                 </Tooltip>
               ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button variant="ghost" size="icon-sm" aria-label="More actions">
+                    <Button variant="ghost" size="icon-sm" aria-label={gt("More actions")}>
                       <EllipsisIcon className="size-4" />
                     </Button>
                   }
@@ -238,7 +246,7 @@ export function AppToolsDialog({
                       if (manageUrl) void onOpenAppUrl(manageUrl);
                     }}
                   >
-                    Manage on ChatGPT
+                    <T>Manage on ChatGPT</T>
                   </DropdownMenuItem>
                 </ComposerPickerMenuPopup>
               </DropdownMenu>
@@ -252,18 +260,20 @@ export function AppToolsDialog({
           </div>
           {loading ? (
             <div className="flex min-h-32 items-center justify-center text-ui text-muted-foreground">
-              Loading tools…
+              <T>Loading tools…</T>
             </div>
           ) : error ? (
             <div className="flex min-h-32 items-center justify-center text-ui text-muted-foreground">
               <div>
-                <div>Unable to load tools for this app.</div>
+                <div>
+                  <T>Unable to load tools for this app.</T>
+                </div>
                 <div>{error}</div>
               </div>
             </div>
           ) : tools.length === 0 ? (
             <div className="flex min-h-32 items-center justify-center text-ui text-muted-foreground">
-              No tools available for this app.
+              <T>No tools available for this app.</T>
             </div>
           ) : (
             <AppToolSections tools={tools} />
@@ -274,7 +284,7 @@ export function AppToolsDialog({
           {canTryNow ? (
             <Button size="sm" onClick={() => onTryNow(app)}>
               <MessageCircleIcon className="size-4" />
-              Try now
+              <T>Try now</T>
             </Button>
           ) : (
             <Tooltip>
@@ -288,10 +298,12 @@ export function AppToolsDialog({
               >
                 <Button size="sm" disabled>
                   <MessageCircleIcon className="size-4" />
-                  Try now
+                  <T>Try now</T>
                 </Button>
               </TooltipTrigger>
-              <TooltipPopup>Enable and connect this app to try it now</TooltipPopup>
+              <TooltipPopup>
+                <T>Enable and connect this app to try it now</T>
+              </TooltipPopup>
             </Tooltip>
           )}
         </DialogFooter>

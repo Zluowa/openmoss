@@ -41,13 +41,14 @@ import { ProjectStep, type OnboardingProjectResult } from "./steps/ProjectStep";
 import { OnboardingAgentLine, ProvidersStep, useOnboardingAgentRows } from "./steps/ProvidersStep";
 import { ThemeStep } from "./steps/ThemeStep";
 import { useProviderDetection } from "./useProviderDetection";
+import { msg, useGT, useMessages } from "gt-react";
 
 const STEP_TITLES: Record<OnboardingStep, string> = {
-  welcome: `Welcome to ${APP_BASE_NAME}`,
-  providers: "Choose your agents",
-  theme: "Pick an appearance",
-  project: "Add your first project",
-  done: "You're all set",
+  welcome: msg("Welcome to {APP_BASE_NAME}", { APP_BASE_NAME }),
+  providers: msg("Choose your agents"),
+  theme: msg("Pick an appearance"),
+  project: msg("Add your first project"),
+  done: msg("You're all set"),
 };
 
 /** Welcome and Done are hero steps: a centered header and no body. */
@@ -61,6 +62,9 @@ function OnboardingFlow(props: {
   onProjectBusyChange: (busy: boolean) => void;
   primaryRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const gt = useGT();
+  const m = useMessages();
+
   const [step, setStep] = useState<OnboardingStep>("welcome");
   // Keyboard focus starts on each step's primary action, so Enter moves forward. It used to
   // land on "Skip setup", the first focusable control, and one Enter skipped the whole tour.
@@ -100,7 +104,9 @@ function OnboardingFlow(props: {
   }, [markEngaged, step]);
 
   const title =
-    step === "done" && readiness !== "ready" ? t("onboarding.done.almostReady") : STEP_TITLES[step];
+    step === "done" && readiness !== "ready"
+      ? t("onboarding.done.almostReady")
+      : m(STEP_TITLES[step]);
   const description =
     step !== "done"
       ? null
@@ -121,10 +127,10 @@ function OnboardingFlow(props: {
             onPrimary: () => void navigate({ to: "/login" }).then(closeTour),
           };
         }
-        return { label: "Get started", onPrimary: goNext };
+        return { label: gt("Get started"), onPrimary: goNext };
       case "providers":
       case "theme":
-        return { label: "Continue", onPrimary: goNext };
+        return { label: gt("Continue"), onPrimary: goNext };
       case "project":
         // Skipping lives only in the footer's 「跳过设置」; this step moves on with Continue.
         if (importAction) {
@@ -135,9 +141,12 @@ function OnboardingFlow(props: {
             secondary: "Continue",
           };
         }
-        return { label: "Continue", onPrimary: goNext };
+        return { label: gt("Continue"), onPrimary: goNext };
       case "done":
-        return { label: `Start using ${APP_BASE_NAME}`, onPrimary: props.onComplete };
+        return {
+          label: gt("Start using {APP_BASE_NAME}", { APP_BASE_NAME }),
+          onPrimary: props.onComplete,
+        };
     }
   })();
 

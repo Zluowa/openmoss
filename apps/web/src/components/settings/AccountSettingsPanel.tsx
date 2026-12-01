@@ -1,8 +1,8 @@
 // FILE: AccountSettingsPanel.tsx
-// Purpose: Settings → 账号 panel. Houses all functionality moved from the removed
+// Purpose: Settings → Account panel. Houses all functionality moved from the removed
 //          full-page `/account` screen: phone/Google/enterprise account status,
-//          登录方式 (`MossAccessLanesPanel`), saved Google accounts,
-//          会员与用量 (`MossPayPanel`), 用量与会员 shortcut, and 退出登录.
+//          sign-in methods (`MossAccessLanesPanel`), saved Google accounts,
+//          membership and usage (`MossPayPanel`), the usage and plan shortcut, and sign-out.
 // Layer: Settings UI components
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,11 +41,13 @@ import {
   SettingsListRow,
   SettingsSectionShell,
 } from "./SettingsPanelPrimitives";
+import { useGT, msg, T } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function formatSessionDate(value: string, locale: string): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) {
-    return locale === "zh-CN" ? "未知" : "Unknown";
+    return m(msg("Unknown", { $locale: locale }));
   }
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
@@ -197,6 +199,8 @@ function MossPhoneAccountSettingsBody({
   readonly onOpenProfile: () => void;
   readonly onOpenUsage: () => void;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const copy = getProfileCopy(locale);
   const navigate = useNavigate();
@@ -211,7 +215,9 @@ function MossPhoneAccountSettingsBody({
   if (accountQuery.isError) {
     return (
       <Alert variant="error">
-        <AlertDescription>无法加载手机号账号，请重试。</AlertDescription>
+        <AlertDescription>
+          <T>Couldn’t load the phone number account. Try again.</T>
+        </AlertDescription>
       </Alert>
     );
   }
@@ -233,9 +239,11 @@ function MossPhoneAccountSettingsBody({
   return (
     <div className="flex min-w-0 flex-col *:not-first:mt-4" data-testid="settings-account-phone">
       <AccountIdentityBanner
-        eyebrow="Moss 账号"
+        eyebrow={gt("Moss account")}
         title={session.user.displayName ?? session.user.phoneNumber}
-        subtitle={`${session.user.phoneNumber} · 手机号已验证`}
+        subtitle={gt("{phoneNumber} · Phone number verified", {
+          phoneNumber: session.user.phoneNumber,
+        })}
         onOpenProfile={onOpenProfile}
       />
 
@@ -291,6 +299,8 @@ function MossCloudAccountSettingsBody({
   readonly onOpenProfile: () => void;
   readonly onOpenUsage: () => void;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const copy = getProfileCopy(locale);
   const queryClient = useQueryClient();
@@ -442,7 +452,7 @@ function MossCloudAccountSettingsBody({
                       {saved.selected ? (
                         <Button
                           type="button"
-                          aria-label={`Use ${saved.email}`}
+                          aria-label={gt("Use {email}", { email: saved.email })}
                           disabled
                           size="xs"
                           variant="outline"
@@ -452,7 +462,7 @@ function MossCloudAccountSettingsBody({
                       ) : saved.sessionAvailable ? (
                         <Button
                           type="button"
-                          aria-label={`Use ${saved.email}`}
+                          aria-label={gt("Use {email}", { email: saved.email })}
                           disabled={busy || selectMutation.isPending || removeMutation.isPending}
                           onClick={() => selectMutation.mutate({ accountId: saved.id })}
                           size="xs"
@@ -465,7 +475,7 @@ function MossCloudAccountSettingsBody({
                         </Button>
                       ) : (
                         <Link
-                          aria-label={`Use ${saved.email}`}
+                          aria-label={gt("Use {email}", { email: saved.email })}
                           className={buttonVariants({ size: "xs", variant: "outline" })}
                           onClick={closeSettings}
                           search={{ add: true }}
@@ -476,7 +486,7 @@ function MossCloudAccountSettingsBody({
                       )}
                       <Button
                         type="button"
-                        aria-label={`Remove ${saved.email}`}
+                        aria-label={gt("Remove {email}", { email: saved.email })}
                         disabled={busy || selectMutation.isPending || removeMutation.isPending}
                         onClick={() => removeMutation.mutate({ accountId: saved.id })}
                         size="xs"
@@ -544,6 +554,7 @@ function MossEnterpriseAccountSettingsBody({
   readonly onOpenLogin: () => void;
   readonly onOpenProfile: () => void;
 }) {
+  const gt = useGT();
   const { format, locale } = useTranslation();
   const copy = getProfileCopy(locale);
   const navigate = useNavigate();
@@ -577,7 +588,7 @@ function MossEnterpriseAccountSettingsBody({
       data-testid="settings-account-enterprise"
     >
       <AccountIdentityBanner
-        eyebrow="Moss 企业账号"
+        eyebrow={gt("Moss enterprise account")}
         title={ENTERPRISE_KEY_ACCOUNT_NAME}
         subtitle={
           state.modelCount > 0

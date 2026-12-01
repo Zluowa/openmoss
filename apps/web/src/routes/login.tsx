@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { MossCloudLoginPage } from "~/components/auth/MossCloudAuthPages";
 import { MossPhoneLoginPage } from "~/components/auth/MossPhoneAuth";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): { readonly add?: true | "phone" } =>
@@ -11,7 +13,7 @@ export const Route = createFileRoute("/login")({
         ? { add: "phone" }
         : {},
   component: LoginRoute,
-  head: () => ({ meta: [{ title: "Sign in · Moss" }] }),
+  head: () => ({ meta: [{ title: m(msg("Sign in · Moss")) }] }),
 });
 
 function LoginRoute() {

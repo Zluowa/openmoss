@@ -42,6 +42,7 @@ import { InlineVisualSurface, toneColor, toneTextClassName } from "./InlineVisua
 import { InlineVisualTable } from "./InlineVisualTable";
 import { decodeInlineVisualSpec, useInlineVisualState } from "./inlineVisualBlocks.logic";
 import { InlineVisualEmbedContext } from "./inlineVisualEmbedContext";
+import { useGT, T } from "gt-react";
 
 export interface InlineVisualBlocksActions {
   /** Markdown links and file paths resolve against this. */
@@ -59,6 +60,8 @@ export function InlineVisualBlocks({
   readonly visual: InlineVisualActivityPayload;
   readonly actions: InlineVisualBlocksActions;
 }) {
+  const gt = useGT();
+
   const { resolvedTheme } = useTheme();
   const source = useQuery(inlineVisualQueryOptions({ threadId, visualId: visual.visualId }));
   const spec = useMemo(
@@ -80,7 +83,7 @@ export function InlineVisualBlocks({
     return source.isError ? (
       <BlocksNotice
         title={visual.title}
-        message="Visual unavailable."
+        message={gt("Visual unavailable.")}
         {...((source.error as { retryable?: boolean } | null)?.retryable === false
           ? {}
           : { onRetry: () => void source.refetch() })}
@@ -88,14 +91,14 @@ export function InlineVisualBlocks({
     ) : (
       <div
         role="status"
-        aria-label={`Loading ${visual.title}`}
+        aria-label={gt("Loading {title}", { title: visual.title })}
         className="animate-pulse rounded-card bg-[color:color-mix(in_srgb,var(--foreground)_4%,transparent)]"
         style={{ height: visual.height || INLINE_VISUAL_DEFAULT_HEIGHT }}
       />
     );
   }
   if (spec === null) {
-    return <BlocksNotice title={visual.title} message="This visual needs a newer Moss." />;
+    return <BlocksNotice title={visual.title} message={gt("This visual needs a newer Moss.")} />;
   }
   return (
     <figure
@@ -133,7 +136,7 @@ function BlocksNotice(props: {
       <span className="min-w-0 flex-1">{props.message}</span>
       {props.onRetry ? (
         <Button size="xs" variant="outline" onClick={props.onRetry}>
-          Retry
+          <T>Retry</T>
         </Button>
       ) : null}
     </div>
@@ -443,7 +446,7 @@ function CompareBlock({ block }: { readonly block: BlockOf<"compare"> }) {
               <span className="truncate font-medium">{option.title}</span>
               {option.highlight ? (
                 <span className="shrink-0 rounded-full bg-[color:color-mix(in_srgb,var(--chart-accent)_14%,transparent)] px-2 py-px text-chat-sm font-medium text-[color:color-mix(in_srgb,var(--chart-accent)_80%,var(--foreground))]">
-                  Recommended
+                  <T>Recommended</T>
                 </span>
               ) : null}
             </div>
@@ -513,6 +516,8 @@ function TabsBlock({
   readonly stateKey: string;
   readonly actions: InlineVisualBlocksActions;
 }) {
+  const gt = useGT();
+
   const [active, setActive] = useInlineVisualState(stateKey, "0");
   const tab = block.tabs[Number(active)] ?? block.tabs[0]!;
   return (
@@ -521,7 +526,7 @@ function TabsBlock({
         value={active}
         options={block.tabs.map((entry, index) => ({ value: String(index), label: entry.label }))}
         onValueChange={setActive}
-        ariaLabel="Views"
+        ariaLabel={gt("Views")}
         className="-mx-1 w-full max-w-md"
       />
       <div className="flex min-w-0 flex-col gap-4">

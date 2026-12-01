@@ -14,6 +14,7 @@ import type { SidebarRowContextMenuPosition } from "./sidebarThreadRowGestures";
 import { SidebarSectionToolbar } from "./SidebarSectionToolbar";
 import { DisclosureChevron } from "./ui/DisclosureChevron";
 import { DisclosureRegion } from "./ui/DisclosureRegion";
+import { T } from "gt-react";
 
 /** A section's title where the section cannot fold (Pinned, date buckets, project blocks). */
 export function SidebarSectionLabel({
@@ -180,7 +181,7 @@ export function SidebarShowMoreRow({
     <div className="flex w-full items-center gap-1">
       {canShowMore ? (
         <button type="button" className={cn(buttonClassName, "flex-1")} onClick={onShowMore}>
-          Show more
+          <T>Show more</T>
         </button>
       ) : null}
       {canShowLess ? (
@@ -189,7 +190,7 @@ export function SidebarShowMoreRow({
           className={cn(buttonClassName, canShowMore ? "flex-none" : "flex-1")}
           onClick={onShowLess}
         >
-          Show less
+          <T>Show less</T>
         </button>
       ) : null}
     </div>

@@ -5,14 +5,16 @@
 
 import { toastManager } from "~/components/ui/toast";
 import { readNativeApi } from "~/nativeApi";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function revealFolderInShell(input: { path: string; onRevealed?: () => void }): void {
   const api = readNativeApi();
   if (!api) {
     toastManager.add({
       type: "error",
-      title: "Unable to open folder",
-      description: "The desktop connection is not available yet.",
+      title: m(msg("Unable to open folder")),
+      description: m(msg("The desktop connection is not available yet.")),
     });
     return;
   }
@@ -22,8 +24,8 @@ export function revealFolderInShell(input: { path: string; onRevealed?: () => vo
     .catch((error) => {
       toastManager.add({
         type: "error",
-        title: "Unable to open folder",
-        description: error instanceof Error ? error.message : "An unknown error occurred.",
+        title: m(msg("Unable to open folder")),
+        description: error instanceof Error ? error.message : m(msg("An unknown error occurred.")),
       });
     });
 }

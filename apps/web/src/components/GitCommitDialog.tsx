@@ -26,6 +26,8 @@ import {
   GitDialogShell,
 } from "./GitDialogChrome";
 import { cn } from "~/lib/utils";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface GitCommitDialogSubmission {
   action: GitCommitDialogAction["action"];
@@ -56,6 +58,8 @@ export function GitCommitDialog({
   onSubmit,
   onOpenFile,
 }: GitCommitDialogProps) {
+  const gt = useGT();
+
   const [message, setMessage] = useState("");
   const [excludedFiles, setExcludedFiles] = useState<ReadonlySet<string>>(new Set());
   const [isEditingFiles, setIsEditingFiles] = useState(false);
@@ -115,17 +119,21 @@ export function GitCommitDialog({
       <GitDialogHeading
         eyebrow="Commit"
         eyebrowTrailing={
-          context.isDefaultBranch ? <span className="text-warning">Default branch</span> : null
+          context.isDefaultBranch ? (
+            <span className="text-warning">
+              <T>Default branch</T>
+            </span>
+          ) : null
         }
-        subject={gitStatus?.branch ?? "(detached HEAD)"}
+        subject={gitStatus?.branch ?? m(msg("(detached HEAD)"))}
       />
       <GitDialogBody>
         <textarea
           autoFocus
-          aria-label="Commit message"
+          aria-label={gt("Commit message")}
           className={cn(GIT_DIALOG_FIELD_CLASS, "resize-none")}
           maxLength={20_000}
-          placeholder="Message (leave empty to generate)"
+          placeholder={gt("Message (leave empty to generate)")}
           rows={2}
           value={message}
           onChange={(event) => setMessage(event.target.value)}
@@ -158,7 +166,7 @@ export function GitCommitDialog({
                 className="shrink-0"
                 onClick={() => setIsEditingFiles((prev) => !prev)}
               >
-                {isEditingFiles ? "Done" : "Edit"}
+                {isEditingFiles ? gt("Done") : gt("Edit")}
               </Button>
             ) : null}
           </div>
@@ -204,7 +212,7 @@ export function GitCommitDialog({
 }
 
 function summarizeSelection(total: number, selected: number, allSelected: boolean): string {
-  if (total === 0) return "No local changes";
+  if (total === 0) return m(msg("No local changes"));
   if (allSelected) return `${total} ${total === 1 ? "file" : "files"}`;
   return `${selected} of ${total} files`;
 }
@@ -241,7 +249,9 @@ function ChangedFileRow({
         </span>
         <span className="shrink-0">
           {excluded ? (
-            <span className="text-muted-foreground">Excluded</span>
+            <span className="text-muted-foreground">
+              <T>Excluded</T>
+            </span>
           ) : (
             <DiffStat
               insertions={file.insertions}

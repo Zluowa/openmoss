@@ -15,6 +15,8 @@ import { createActivityRefreshThrottle } from "./activityRefreshThrottle";
 import { EXPENSIVE_READ_RETRY_OPTIONS, isRpcCapacityExceededError } from "./expensiveReadRetry";
 import { preserveActivePullRequestActionGitFields } from "./pullRequestGitCache";
 import { capturePullRequestActionReadFence } from "./pullRequestMutationCoordinator";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const GIT_STATUS_STALE_TIME_MS = 30_000;
 // Freshness is driven primarily by event-based invalidation (turn lifecycle +
@@ -815,7 +817,7 @@ export function gitInitMutationOptions(input: { cwd: string | null; queryClient:
     cwd: input.cwd,
     queryClient: input.queryClient,
     mutationKey: gitMutationKeys.init(input.cwd),
-    unavailableMessage: "Git init is unavailable.",
+    unavailableMessage: m(msg("Git init is unavailable.")),
     invalidateOn: "success",
     run: (api, cwd) => api.git.init({ cwd }),
   });
@@ -829,7 +831,7 @@ export function gitStageFilesMutationOptions(input: {
     cwd: input.cwd,
     queryClient: input.queryClient,
     mutationKey: gitMutationKeys.stageFiles(input.cwd),
-    unavailableMessage: "Staging is unavailable.",
+    unavailableMessage: m(msg("Staging is unavailable.")),
     invalidate: "cwd",
     run: (api, cwd, paths) => {
       if (paths.length === 0) throw new Error("No files selected to stage.");
@@ -846,7 +848,7 @@ export function gitUnstageFilesMutationOptions(input: {
     cwd: input.cwd,
     queryClient: input.queryClient,
     mutationKey: gitMutationKeys.unstageFiles(input.cwd),
-    unavailableMessage: "Unstaging is unavailable.",
+    unavailableMessage: m(msg("Unstaging is unavailable.")),
     invalidate: "cwd",
     run: (api, cwd, paths) => {
       if (paths.length === 0) throw new Error("No files selected to unstage.");
@@ -882,7 +884,7 @@ export function gitRunStackedActionMutationOptions(input: {
     cwd: input.cwd,
     queryClient: input.queryClient,
     mutationKey: gitMutationKeys.runStackedAction(input.cwd),
-    unavailableMessage: "Git action is unavailable.",
+    unavailableMessage: m(msg("Git action is unavailable.")),
     invalidate: "cwd",
     awaitInvalidation: false,
     run: (
@@ -926,7 +928,7 @@ export function gitPullMutationOptions(input: { cwd: string | null; queryClient:
     cwd: input.cwd,
     queryClient: input.queryClient,
     mutationKey: gitMutationKeys.pull(input.cwd),
-    unavailableMessage: "Git pull is unavailable.",
+    unavailableMessage: m(msg("Git pull is unavailable.")),
     invalidate: "cwd",
     awaitInvalidation: false,
     run: (api, cwd) => api.git.pull({ cwd }),
@@ -1006,7 +1008,7 @@ export function gitPreparePullRequestThreadMutationOptions(input: {
     cwd: input.cwd,
     queryClient: input.queryClient,
     mutationKey: gitMutationKeys.preparePullRequestThread(input.cwd),
-    unavailableMessage: "Pull request thread preparation is unavailable.",
+    unavailableMessage: m(msg("Pull request thread preparation is unavailable.")),
     // The result already identifies the prepared checkout. Opening its draft must not
     // wait for status/diff refreshes in every cached project and worktree.
     awaitInvalidation: false,
@@ -1026,7 +1028,7 @@ export function gitHandoffThreadMutationOptions(input: {
     cwd: input.cwd,
     queryClient: input.queryClient,
     mutationKey: gitMutationKeys.handoffThread(input.cwd),
-    unavailableMessage: "Git handoff is unavailable.",
+    unavailableMessage: m(msg("Git handoff is unavailable.")),
     run: (api, cwd, request) => api.git.handoffThread({ cwd, ...request }),
   });
 }

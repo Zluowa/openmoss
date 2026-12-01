@@ -68,7 +68,7 @@ describe("Canvas draft conversation promotion", () => {
         { ...input, creation: { ...input.creation, envMode: "worktree" } },
         api(),
       ),
-    ).rejects.toThrow("工作文件夹尚未就绪");
+    ).rejects.toThrow("working folder isn't ready yet");
     expect(promoteThreadCreate).not.toHaveBeenCalled();
   });
   it("does not retry an unknown creation result or send the unsent draft", async () => {

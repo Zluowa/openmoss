@@ -20,6 +20,8 @@ import {
   waitForRecoverableProjectInReadModel,
 } from "./projectCreateRecovery";
 import { newCommandId, newProjectId } from "./utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const DEFAULT_PROJECT_CREATE_RECOVERY_MAX_ATTEMPTS = 6;
 const DEFAULT_PROJECT_CREATE_RECOVERY_DELAY_MS = 50;
@@ -121,7 +123,9 @@ export async function createOrRecoverProjectFromPath(input: {
     };
   } catch (error) {
     const description =
-      error instanceof Error ? error.message : "An error occurred while adding the project.";
+      error instanceof Error
+        ? error.message
+        : m(msg("An error occurred while adding the project."));
     if (!isDuplicateProjectCreateError(description)) {
       throw error instanceof Error ? error : new Error(description);
     }

@@ -4,6 +4,8 @@
 // Depends on: Desktop update IPC contracts.
 
 import type { DesktopUpdateActionResult, DesktopUpdateState } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type DesktopUpdateButtonAction = "check" | "download" | "install" | "none";
 
@@ -150,21 +152,37 @@ export function getDesktopUpdateDownloadPercent(state: DesktopUpdateState | null
 
 export function getArm64IntelBuildWarningDescription(state: DesktopUpdateState): string {
   if (!shouldShowArm64IntelBuildWarning(state)) {
-    return "This install is using the correct architecture.";
+    return m(msg("This install is using the correct architecture."));
   }
 
   if (state.status === "downloading") {
-    return "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. Moss is preparing the native Apple Silicon update.";
+    return m(
+      msg(
+        "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. Moss is preparing the native Apple Silicon update.",
+      ),
+    );
   }
 
   const action = resolveDesktopUpdateButtonAction(state);
   if (action === "download") {
-    return "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. Click Update to download the native Apple Silicon update.";
+    return m(
+      msg(
+        "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. Click Update to download the native Apple Silicon update.",
+      ),
+    );
   }
   if (action === "install") {
-    return "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. Click Update to restart into the native Apple Silicon build.";
+    return m(
+      msg(
+        "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. Click Update to restart into the native Apple Silicon build.",
+      ),
+    );
   }
-  return "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.";
+  return m(
+    msg(
+      "This Mac has Apple Silicon, but Moss is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
+    ),
+  );
 }
 
 export function getDesktopUpdateButtonTooltip(
@@ -172,57 +190,90 @@ export function getDesktopUpdateButtonTooltip(
   options?: { installing?: boolean },
 ): string {
   if (options?.installing) {
-    return "Applying update...";
+    return m(msg("Applying update..."));
   }
   if (isDesktopUpdateDownloadNotice(state)) {
-    return `Moss ${state.availableVersion} is available`;
+    return m(
+      msg("Moss {availableVersion} is available", { availableVersion: state.availableVersion }),
+    );
   }
   if (state.status === "idle") {
-    return "Check for updates";
+    return m(msg("Check for updates"));
   }
   if (state.status === "checking") {
-    return "Checking for updates...";
+    return m(msg("Checking for updates..."));
   }
   if (state.status === "up-to-date") {
-    return `You're up to date on ${state.currentVersion}. Click to check again.`;
+    return m(
+      msg("You're up to date on {currentVersion}. Click to check again.", {
+        currentVersion: state.currentVersion,
+      }),
+    );
   }
   if (state.errorContext === "install" && !state.downloadedVersion && state.availableVersion) {
-    return `Moss restarted, but update ${state.availableVersion} was not installed. Click to try again.`;
+    return m(
+      msg("Moss restarted, but update {availableVersion} was not installed. Click to try again.", {
+        availableVersion: state.availableVersion,
+      }),
+    );
   }
   if (state.errorContext === "download" && state.availableVersion) {
-    return `Could not prepare update ${state.availableVersion}. Click to retry.`;
+    return m(
+      msg("Could not prepare update {availableVersion}. Click to retry.", {
+        availableVersion: state.availableVersion,
+      }),
+    );
   }
   if (state.errorContext === "install" && (state.downloadedVersion || state.availableVersion)) {
-    return `Could not install update ${state.downloadedVersion ?? state.availableVersion}. Click to retry.`;
+    return m(
+      msg("Could not install update {value}. Click to retry.", {
+        value: state.downloadedVersion ?? state.availableVersion,
+      }),
+    );
   }
   if (state.status === "available") {
     return state.availableVersion
-      ? `Update ${state.availableVersion} is available. Click to download.`
-      : "Update available. Click to download.";
+      ? m(
+          msg("Update {availableVersion} is available. Click to download.", {
+            availableVersion: state.availableVersion,
+          }),
+        )
+      : m(msg("Update available. Click to download."));
   }
   if (state.status === "downloading") {
     const progress =
       typeof state.downloadPercent === "number" ? ` (${Math.floor(state.downloadPercent)}%)` : "";
-    return `Preparing update${progress}`;
+    return m(msg("Preparing update{progress}", { progress }));
   }
   if (state.status === "downloaded") {
-    return `Update ${state.downloadedVersion ?? state.availableVersion ?? "ready"} is ready. Click to restart and install.`;
+    const version = state.downloadedVersion ?? state.availableVersion;
+    return version
+      ? m(msg("Update {value} is ready. Click to restart and install.", { value: version }))
+      : m(msg("Update is ready. Click to restart and install."));
   }
   if (state.status === "error") {
     if (state.errorContext === "check") {
       return state.message
-        ? `${state.message}. Click to check again.`
-        : "Update check failed. Click to try again.";
+        ? m(msg("{message}. Click to check again.", { message: state.message }))
+        : m(msg("Update check failed. Click to try again."));
     }
     if (state.errorContext === "download" && state.availableVersion) {
-      return `Could not prepare update ${state.availableVersion}. Click to retry.`;
+      return m(
+        msg("Could not prepare update {availableVersion}. Click to retry.", {
+          availableVersion: state.availableVersion,
+        }),
+      );
     }
     if (state.errorContext === "install" && state.downloadedVersion) {
-      return `Could not install update ${state.downloadedVersion}. Click to retry.`;
+      return m(
+        msg("Could not install update {downloadedVersion}. Click to retry.", {
+          downloadedVersion: state.downloadedVersion,
+        }),
+      );
     }
-    return state.message ?? "Update failed";
+    return state.message ?? m(msg("Update failed"));
   }
-  return "Update available";
+  return m(msg("Update available"));
 }
 
 export function getDesktopUpdateActionError(result: DesktopUpdateActionResult): string | null {
@@ -257,7 +308,11 @@ export function getDesktopUpdateAlreadyCurrentNotice(
   if (result.completed || result.state.status !== "up-to-date") {
     return null;
   }
-  return `You're already on the latest version (${result.state.currentVersion}).`;
+  return m(
+    msg("You're already on the latest version ({currentVersion}).", {
+      currentVersion: result.state.currentVersion,
+    }),
+  );
 }
 
 export function shouldRecommendManualDesktopDownload(state: DesktopUpdateState | null): boolean {

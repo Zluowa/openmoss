@@ -10,6 +10,8 @@ import {
   prepareComposerImageAttachmentsFromFiles,
   type ComposerImageBuildResult,
 } from "../lib/composerSend";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const ATTACHMENT_LIMIT_ERROR = `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.`;
 
@@ -73,7 +75,9 @@ export class ComposerImageIntakeQueue {
       })
       .catch((cause) => {
         if (this.#isStale(generation)) return;
-        job.onError(cause instanceof Error ? cause.message : "Moss could not prepare image.");
+        job.onError(
+          cause instanceof Error ? cause.message : m(msg("Moss could not prepare image.")),
+        );
       })
       .finally(() => {
         if (this.#isStale(generation)) return;

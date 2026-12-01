@@ -39,6 +39,8 @@ import {
 } from "./capabilities/desktop";
 import type { PageAppsClient } from "./pageAppsClient";
 import { TokenBucket } from "./rateLimit";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function hasDesktopHostRuntime(): boolean {
   if (typeof window === "undefined") return false;
@@ -425,7 +427,10 @@ export class PageAppBroker {
       this.send({
         kind: "end",
         id,
-        error: { code: "resource_exhausted", message: "Too many subscriptions on this page." },
+        error: {
+          code: "resource_exhausted",
+          message: m(msg("Too many subscriptions on this page.")),
+        },
       });
       return;
     }

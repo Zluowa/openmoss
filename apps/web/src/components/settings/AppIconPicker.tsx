@@ -10,6 +10,8 @@ import type { MossDesktopFlavor } from "@moss/shared/desktopIdentity";
 import { Spinner } from "~/components/ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn, isMacPlatform } from "~/lib/utils";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface AppIconOption {
   readonly label: string;
@@ -17,10 +19,10 @@ interface AppIconOption {
 }
 
 const APP_ICON_OPTIONS = {
-  default: { label: "Default icon", src: "/app-icons/default.png" },
-  icon: { label: "Icon", src: "/app-icons/icon-group-600-macos.png" },
-  dark: { label: "Dark icon", src: "/app-icons/dark.png" },
-  beta: { label: "Beta icon", src: "/app-icons/beta.png" },
+  default: { label: m(msg("Default icon")), src: "/app-icons/default.png" },
+  icon: { label: m(msg("Icon")), src: "/app-icons/icon-group-600-macos.png" },
+  dark: { label: m(msg("Dark icon")), src: "/app-icons/dark.png" },
+  beta: { label: m(msg("Beta icon")), src: "/app-icons/beta.png" },
 } as const satisfies Record<DesktopAppIcon, AppIconOption>;
 
 const MAC_DESKTOP_APP_ICONS = ["default", "icon", "dark"] as const;
@@ -47,11 +49,18 @@ export function AppIconPicker({
   readonly value: DesktopAppIcon;
   readonly onValueChange: (value: DesktopAppIcon) => void | Promise<void>;
 }) {
+  const gt = useGT();
+
   const [pendingIcon, setPendingIcon] = useState<DesktopAppIcon | null>(null);
   const busy = pendingIcon !== null;
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="App icon" aria-busy={busy}>
+    <div
+      className="flex items-center gap-1"
+      role="group"
+      aria-label={gt("App icon")}
+      aria-busy={busy}
+    >
       {desktopAppIconsForPlatform(
         platform,
         desktopFlavorFromProtocol(
@@ -106,7 +115,7 @@ export function AppIconPicker({
               />
               {applying ? (
                 <Spinner
-                  aria-label="Updating app icon"
+                  aria-label={gt("Updating app icon")}
                   className="absolute size-4 text-foreground motion-reduce:animate-none"
                 />
               ) : null}

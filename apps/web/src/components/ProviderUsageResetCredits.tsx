@@ -18,16 +18,20 @@ import {
 } from "~/lib/codexResetAttempt";
 import { consumeCodexResetCredit, serverQueryKeys } from "~/lib/serverReactQuery";
 import { readNativeApi } from "~/nativeApi";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function formatExpiry(expiresAt: string | undefined, now: number): string {
-  if (!expiresAt) return "No expiry listed";
+  if (!expiresAt) return m(msg("No expiry listed"));
   const ms = Date.parse(expiresAt) - now;
-  if (!Number.isFinite(ms) || ms <= 0) return "Expired";
+  if (!Number.isFinite(ms) || ms <= 0) return m(msg("Expired"));
   const mins = Math.floor(ms / 60_000);
-  if (mins < 60) return `Expires in ${mins}m`;
+  if (mins < 60) return m(msg("Expires in {mins}m", { mins }));
   const hours = Math.floor(mins / 60);
-  if (hours < 48) return `Expires in ${hours}h ${mins % 60}m`;
-  return `Expires in ${Math.floor(hours / 24)}d ${hours % 24}h`;
+  if (hours < 48) return m(msg("Expires in {hours}h {value}m", { hours, value: mins % 60 }));
+  return m(
+    msg("Expires in {value}d {value2}h", { value: Math.floor(hours / 24), value2: hours % 24 }),
+  );
 }
 
 export function ProviderUsageResetCredits({
@@ -37,6 +41,8 @@ export function ProviderUsageResetCredits({
   resetCredits: ServerCodexResetCredits;
   surface?: "settings" | "popover";
 }) {
+  const gt = useGT();
+
   const { accountId, availableCount, canUse, credits } = resetCredits;
   const queryClient = useQueryClient();
   const locked = useRef(false);
@@ -86,9 +92,11 @@ export function ProviderUsageResetCredits({
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Reset result not confirmed",
+        title: gt("Reset result not confirmed"),
         description:
-          error instanceof Error ? error.message : "Retry this reset to check the same attempt.",
+          error instanceof Error
+            ? error.message
+            : gt("Retry this reset to check the same attempt."),
       });
     } finally {
       void queryClient.invalidateQueries({ queryKey: serverQueryKeys.allProviderUsage() });
@@ -117,15 +125,17 @@ export function ProviderUsageResetCredits({
       className={`space-y-0.5 border-t border-[color:var(--color-border)] ${compact ? "pt-2" : "pt-3"}`}
     >
       <div className={rowClass}>
-        <span className="font-medium text-foreground">Banked resets</span>
+        <span className="font-medium text-foreground">
+          <T>Banked resets</T>
+        </span>
         <span className="text-right tabular-nums text-muted-foreground">
           {availableCount} available
         </span>
       </div>
       <p className={subtitleClass}>
         {pendingAttempt
-          ? "A previous reset is unconfirmed. Retry checks the same attempt."
-          : "Use when your 5-hour or weekly limit has 10% or less remaining."}
+          ? gt("A previous reset is unconfirmed. Retry checks the same attempt.")
+          : gt("Use when your 5-hour or weekly limit has 10% or less remaining.")}
       </p>
       {rows.length > 0 ? (
         <div className="mt-1.5 space-y-1.5">
@@ -135,7 +145,9 @@ export function ProviderUsageResetCredits({
               <div key={credit?.id ?? "next-available"}>
                 <div className={rowClass}>
                   <span className="font-medium text-foreground">
-                    {credit ? `Reset ${index + 1}` : "Next available reset"}
+                    {credit
+                      ? gt("Reset {value}", { value: index + 1 })
+                      : gt("Next available reset")}
                   </span>
                   <Button
                     size="xs"
@@ -149,7 +161,7 @@ export function ProviderUsageResetCredits({
                     }
                     onClick={() => void confirmAndConsume(credit?.id)}
                   >
-                    {busy ? "Applying…" : isRetry ? "Retry reset" : "Use reset"}
+                    {busy ? gt("Applying…") : isRetry ? gt("Retry reset") : gt("Use reset")}
                   </Button>
                 </div>
                 {credit ? (

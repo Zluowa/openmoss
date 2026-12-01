@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { activeMossLocale, m } from "~/i18n/catalog";
 // FILE: pageVersionDiff.ts
 // Purpose: 显示更改 in a page's version history: the lines a version added and removed against
 //          the version before it, as one list in reading order (a longest-common-subsequence
@@ -68,15 +70,17 @@ export function diffPageLines(before: string, after: string): PageDiffLine[] {
   return result;
 }
 
-/** "今天", "昨天", or the date, for the history list's group headings. */
+/** "Today", "Yesterday", or the date, for the history list's group headings. */
 export function historyDayLabel(iso: string, now = new Date()): string {
   const date = new Date(iso);
   const day = (value: Date) =>
     new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
   const days = Math.round((day(now) - day(date)) / 86_400_000);
-  if (days === 0) return "今天";
-  if (days === 1) return "昨天";
-  return date.getFullYear() === now.getFullYear()
-    ? `${date.getMonth() + 1}月${date.getDate()}日`
-    : `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+  if (days === 0) return m(msg("Today"));
+  if (days === 1) return m(msg("Yesterday"));
+  return date.toLocaleDateString(activeMossLocale(), {
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+    month: "long",
+    day: "numeric",
+  });
 }

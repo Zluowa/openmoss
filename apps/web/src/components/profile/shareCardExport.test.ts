@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { setActiveLocale } from "~/i18n/catalog";
 
 import { shareIntentUrl } from "./shareCardExport";
 
 describe("shareIntentUrl", () => {
+  beforeEach(() => setActiveLocale("zh-CN"));
+  afterEach(() => setActiveLocale("en"));
+
   it("localizes curated social copy without changing the Moss handle or URL", () => {
     const zhTweet = new URL(shareIntentUrl("x", "zh-CN"));
     expect(zhTweet.searchParams.get("text")).toBe(

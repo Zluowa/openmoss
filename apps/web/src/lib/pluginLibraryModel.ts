@@ -37,6 +37,8 @@ import {
   inferLegacyProviderKindFromModelSelection,
   resolveModelSelectionInstanceId,
 } from "@moss/shared/providerInstances";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type LibraryTab = "plugins" | "mcp" | "skills";
 
@@ -125,7 +127,7 @@ const ORIGIN_LABELS: Record<string, string> = {
 
 export function originLabel(origin: string | undefined | null): string {
   const key = (origin ?? "").trim();
-  if (key.length === 0) return "Other";
+  if (key.length === 0) return m(msg("Other"));
   return ORIGIN_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
 }
 
@@ -141,8 +143,8 @@ export type LibraryBucket = "moss" | "workspace" | "personal";
 
 export const LIBRARY_BUCKETS: ReadonlyArray<{ id: LibraryBucket; label: string }> = [
   { id: "moss", label: "Moss" },
-  { id: "workspace", label: "By your workspace" },
-  { id: "personal", label: "Personal" },
+  { id: "workspace", label: m(msg("By your workspace")) },
+  { id: "personal", label: m(msg("Personal")) },
 ];
 
 const DEFAULT_FEATURED_PLUGIN_IDS = [
@@ -518,7 +520,7 @@ export function sectionCodexPluginDirectory<TEntry extends CodexPluginDirectoryE
           {
             id: "plugins-created-by-you",
             kind: "created" as const,
-            title: "Created by you",
+            title: m(msg("Created by you")),
             entries: createdByYou,
           },
         ]
@@ -528,7 +530,7 @@ export function sectionCodexPluginDirectory<TEntry extends CodexPluginDirectoryE
           {
             id: "plugins-shared-with-you",
             kind: "shared" as const,
-            title: "Shared with you",
+            title: m(msg("Shared with you")),
             entries: sharedWithYou,
           },
         ]
@@ -572,11 +574,21 @@ export function sectionCodexPluginDirectory<TEntry extends CodexPluginDirectoryE
         ]
       : []),
     ...(apps.length > 0
-      ? [{ id: "plugins-moss-apps", kind: "apps" as const, title: "Moss Apps", entries: apps }]
+      ? [
+          {
+            id: "plugins-moss-apps",
+            kind: "apps" as const,
+            title: m(msg("Moss Apps")),
+            entries: apps,
+          },
+        ]
       : []),
   ];
   const featured = selectFeaturedPlugins(catalog, input.featuredPluginIds ?? []);
-  const byCategory = groupEntries(catalog, (entry) => entry.plugin.interface?.category ?? "Other");
+  const byCategory = groupEntries(
+    catalog,
+    (entry) => entry.plugin.interface?.category ?? m(msg("Other")),
+  );
 
   const categoryOrder = input.categoryOrder ?? [...byCategory.keys()];
   const categoryRank = new Map(
@@ -605,7 +617,7 @@ export function sectionCodexPluginDirectory<TEntry extends CodexPluginDirectoryE
           {
             id: "plugins-featured",
             kind: "featured" as const,
-            title: "Featured",
+            title: m(msg("Featured")),
             entries: featured,
           },
         ]
@@ -686,12 +698,12 @@ export function pluginSource(input: {
   readonly marketplacePath: string | null;
 }): LibrarySource {
   if (input.marketplacePath?.includes("/.agents/plugins/")) {
-    return { key: "plugin:personal", label: "Personal" };
+    return { key: "plugin:personal", label: m(msg("Personal")) };
   }
   const name = input.marketplaceName.trim();
   return {
     key: `plugin:${input.marketplacePath ?? `remote:${name}`}`,
-    label: name.length > 0 ? name : "Marketplace",
+    label: name.length > 0 ? name : m(msg("Marketplace")),
   };
 }
 

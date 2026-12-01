@@ -43,6 +43,7 @@ import {
 } from "~/lib/serverReactQuery";
 import { useTranslation } from "~/localization";
 import { closeSettings, navigateSettings } from "~/settingsDialogStore";
+import type { MossLocaleCode } from "~/uiLocale";
 import { ActivityHeatmap, type ProfileActivityView } from "../profile/ActivityHeatmap";
 import { AvatarPickerDialog } from "../profile/AvatarPickerDialog";
 import { resolveProfileAvatarSrc } from "../profile/profileAvatarPresets";
@@ -717,18 +718,15 @@ export function ProfileContent({
 
 // ── Small pieces ───────────────────────────────────────────────────────
 
-function formatHour(hour: number, locale: "zh-CN" | "en"): string {
-  const normalized = ((hour % 24) + 24) % 24;
-  if (locale === "zh-CN") {
-    return `${String(normalized).padStart(2, "0")}:00`;
-  }
-  if (normalized === 0) return "12 AM";
-  if (normalized === 12) return "12 PM";
-  return normalized < 12 ? `${normalized} AM` : `${normalized - 12} PM`;
-}
-
-function formatPeakHourLabel(startHour: number | null, locale: "zh-CN" | "en"): string {
-  return startHour === null ? "—" : formatHour(startHour, locale);
+function formatPeakHourLabel(startHour: number | null, locale: MossLocaleCode): string {
+  if (startHour === null) return "—";
+  const hour = new Date(2000, 0, 1, ((startHour % 24) + 24) % 24);
+  return new Intl.DateTimeFormat(
+    locale,
+    locale === "zh-CN"
+      ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+      : { hour: "numeric" },
+  ).format(hour);
 }
 
 export function ProfileSkeleton() {

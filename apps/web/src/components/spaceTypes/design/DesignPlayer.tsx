@@ -14,6 +14,7 @@ import { Button } from "../../ui/button";
 import { IconButton } from "../../ui/icon-button";
 import { DesignBoardFrame } from "./DesignBoardFrame";
 import { observeSize } from "./designSize";
+import { T, useGT } from "gt-react";
 
 export function DesignPlayer(props: {
   canvas: DesignCanvas;
@@ -23,6 +24,8 @@ export function DesignPlayer(props: {
   /** Asks Moss to fix an artboard whose script threw; absent when no agent is available. */
   onFix?: (boardId: string, message: string) => void;
 }) {
+  const gt = useGT();
+
   const board = props.canvas.boards.find((entry) => entry.id === props.boardId);
   const [error, setError] = useState<{ boardId: string; message: string } | null>(null);
   const onError = useCallback(
@@ -67,7 +70,7 @@ export function DesignPlayer(props: {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`播放“${board.name}”`}
+      aria-label={gt("Play “{name}”", { name: board.name })}
       className="fixed inset-0 z-50 flex flex-col bg-neutral-950"
       data-design-player=""
     >
@@ -79,8 +82,8 @@ export function DesignPlayer(props: {
         <IconButton
           size="icon-xs"
           variant="ghost"
-          label="上一个画板"
-          tooltip="上一个画板"
+          label={gt("Previous artboard")}
+          tooltip={gt("Previous artboard")}
           className="text-white/80 hover:text-white"
           disabled={index <= 0}
           onClick={() => index > 0 && props.onBoard(order[index - 1]!.id)}
@@ -90,8 +93,8 @@ export function DesignPlayer(props: {
         <IconButton
           size="icon-xs"
           variant="ghost"
-          label="下一个画板"
-          tooltip="下一个画板"
+          label={gt("Next artboard")}
+          tooltip={gt("Next artboard")}
           className="text-white/80 hover:text-white"
           disabled={index < 0 || index >= order.length - 1}
           onClick={() => index < order.length - 1 && props.onBoard(order[index + 1]!.id)}
@@ -101,8 +104,8 @@ export function DesignPlayer(props: {
         <IconButton
           size="icon-xs"
           variant="ghost"
-          label="退出播放"
-          tooltip="退出播放（Esc）"
+          label={gt("Exit playback")}
+          tooltip={gt("Exit playback (Esc)")}
           className="text-white/80 hover:text-white"
           onClick={props.onClose}
         >
@@ -154,7 +157,10 @@ export function DesignPlayer(props: {
             data-design-play-error=""
             className="absolute bottom-4 left-1/2 flex max-w-[min(560px,calc(100%-32px))] -translate-x-1/2 items-center gap-3 rounded-control border border-border bg-popover px-3 py-2 text-ui text-foreground shadow-xl"
           >
-            <span className="min-w-0 flex-1 truncate">这个画板的脚本出错了：{error.message}</span>
+            <span className="min-w-0 flex-1 truncate">
+              <T>This artboard’s script hit an error:</T>
+              {error.message}
+            </span>
             {props.onFix ? (
               <Button
                 size="xs"
@@ -163,11 +169,11 @@ export function DesignPlayer(props: {
                   setError(null);
                 }}
               >
-                让 Moss 修复
+                <T>Ask Moss to fix</T>
               </Button>
             ) : null}
             <Button size="xs" variant="ghost" onClick={() => setError(null)}>
-              关闭
+              <T>Close</T>
             </Button>
           </div>
         ) : null}

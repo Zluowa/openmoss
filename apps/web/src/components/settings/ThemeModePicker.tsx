@@ -7,6 +7,8 @@
 import { cn } from "~/lib/utils";
 import type { ThemeMode, ThemeVariant } from "~/hooks/useTheme";
 import { useRadioGroupKeyboardNav } from "~/hooks/useRadioGroupKeyboardNav";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // The mockups always show a fixed grayscale rendering of each appearance — they must
 // look "light" and "dark" regardless of the app's current theme or chrome overrides,
@@ -65,9 +67,9 @@ const MOCKUP_LAYOUT = {
 } as const;
 
 const THEME_MODE_CHOICES = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+  { value: "system", label: m(msg("System")) },
+  { value: "light", label: m(msg("Light")) },
+  { value: "dark", label: m(msg("Dark")) },
 ] as const satisfies ReadonlyArray<{ value: ThemeMode; label: string }>;
 
 const THEME_MODE_VALUES = THEME_MODE_CHOICES.map((choice) => choice.value);

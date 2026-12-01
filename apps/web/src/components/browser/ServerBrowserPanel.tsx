@@ -40,7 +40,7 @@ import {
   type ServerBrowserStreamClient,
 } from "~/lib/serverBrowserStream";
 import { cn } from "~/lib/utils";
-import { useTranslation } from "~/localization";
+import { formatMossNameTranslation, useTranslation } from "~/localization";
 
 import {
   CHAT_SURFACE_HEADER_ROW_CLASS_NAME,
@@ -90,7 +90,7 @@ export function ServerBrowserPanel({
   onClosePanel,
   layout,
 }: ServerBrowserPanelProps) {
-  const { t, format } = useTranslation();
+  const { locale, t, format } = useTranslation();
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const clientRef = useRef<ServerBrowserStreamClient | null>(null);
@@ -464,7 +464,7 @@ export function ServerBrowserPanel({
               }
               onSelect={() => send({ type: "selectTab", tabId: tab.tabId })}
               closePlacement="trailing"
-              closeLabel={format("browser.tabs.close", { title })}
+              closeLabel={formatMossNameTranslation(locale, "browser.tabs.close", { title })}
               onClose={
                 control?.canOperate === false
                   ? undefined

@@ -8,6 +8,7 @@ import { cn, isMacNavigatorPlatform } from "~/lib/utils";
 import { MossLogo } from "~/components/MossLogo";
 import { Button } from "~/components/ui/button";
 import { ArrowLeftIcon, ChevronLeftIcon } from "~/lib/icons";
+import { T } from "gt-react";
 
 const OPAQUE_SURFACE_CLASS = "moss-opaque-surface";
 let opaqueSurfaceMountCount = 0;
@@ -173,7 +174,7 @@ function MossAuthBackBar() {
     >
       <Button type="button" variant="ghost" size="sm" onClick={goBack}>
         <ChevronLeftIcon className="size-4" />
-        返回
+        <T>Back</T>
       </Button>
     </div>
   );

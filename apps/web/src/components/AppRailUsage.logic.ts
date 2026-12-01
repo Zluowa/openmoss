@@ -9,6 +9,8 @@ import type { RailUsageWindow } from "~/appSettings";
 import { isMossManagedSourceInstanceId } from "~/components/chat/providerAccountSources";
 import { providerAccountQualifiedLabel } from "~/lib/providerInstancePresentation";
 import type { ProviderUsageDisplayRow } from "~/lib/providerUsageDisplay";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface RailUsageAccount {
   readonly instance: ResolvedProviderInstance;
@@ -49,7 +51,7 @@ export function migrateRailUsageSelection(
 export function getRailUsageAccounts(
   instances: ReadonlyArray<ResolvedProviderInstance>,
   disabledProviders: ReadonlyArray<ProviderKind> = [],
-  localAccountName = "Local account",
+  localAccountName = m(msg("Local account")),
 ): ReadonlyArray<RailUsageAccount> {
   return PROVIDER_USAGE_PROVIDERS.flatMap((provider) => {
     const accounts = instances.filter(

@@ -10,6 +10,7 @@ import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { type KeyboardEvent, useState } from "react";
 
 import { cn } from "~/lib/utils";
+import { useGT } from "gt-react";
 
 export function useTaskRename(
   todo: Pick<Todo, "id" | "title">,
@@ -54,12 +55,14 @@ export function TaskRowTitle({
   isDone: boolean;
   rename: ReturnType<typeof useTaskRename>;
 }) {
+  const gt = useGT();
+
   const { isEditing, draftTitle, setDraftTitle, startEditing, commitTitle, handleTitleKeyDown } =
     rename;
   if (isEditing) {
     return (
       <input
-        aria-label="Task title"
+        aria-label={gt("Task title")}
         value={draftTitle}
         autoFocus
         onFocus={(event) => event.currentTarget.select()}

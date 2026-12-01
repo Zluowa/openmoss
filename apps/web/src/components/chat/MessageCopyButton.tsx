@@ -4,6 +4,7 @@ import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useTranslation } from "../../localization";
 import { anchoredToastManager } from "../ui/toast";
 import { MessageActionButton, MESSAGE_ACTION_ICON_CLASS_NAME } from "./MessageActionButton";
+import { useGT } from "gt-react";
 
 // How long the check mark and the 「已复制」 tooltip stay after a copy.
 const COPIED_MS = 1000;
@@ -29,6 +30,8 @@ function showCopyFailedToast(ref: RefObject<HTMLButtonElement | null>, title: st
  * (walk N6-2: an English 「Copied!」 bubble covered the edited-files card).
  */
 export function MessageCopyButton({ text, className }: { text: string; className?: string }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const ref = useRef<HTMLButtonElement>(null);
   const { copyToClipboard, isCopied } = useCopyToClipboard<void>({
@@ -39,8 +42,8 @@ export function MessageCopyButton({ text, className }: { text: string; className
   return (
     <MessageActionButton
       ref={ref}
-      label="Copy message"
-      tooltip={isCopied ? t("chat.markdown.code.copied") : "Copy to clipboard"}
+      label={gt("Copy message")}
+      tooltip={isCopied ? t("chat.markdown.code.copied") : gt("Copy to clipboard")}
       tooltipCloseOnClick={false}
       className={className}
       onClick={() => copyToClipboard(text)}

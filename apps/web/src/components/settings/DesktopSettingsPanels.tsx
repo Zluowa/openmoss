@@ -64,6 +64,8 @@ import {
 import { useTranslation } from "~/localization";
 import { persistAppStateNow } from "~/store";
 import { MossReleaseHistory } from "./MossReleaseHistory";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * A few words under the AppSnap switch, only when the user has something to do:
@@ -72,10 +74,10 @@ import { MossReleaseHistory } from "./MossReleaseHistory";
  */
 function appSnapStatusText(state: DesktopAppSnapState | null): string | null {
   if (!window.desktopBridge?.appSnap || state?.supported === false) {
-    return "Works in the Moss desktop app";
+    return m(msg("Works in the Moss desktop app"));
   }
-  if (state?.status === "permission-required") return "Needs your permission";
-  if (state?.status === "error") return state.message?.trim() || "AppSnap needs attention";
+  if (state?.status === "permission-required") return m(msg("Needs your permission"));
+  if (state?.status === "error") return state.message?.trim() || m(msg("AppSnap needs attention"));
   return null;
 }
 
@@ -95,6 +97,8 @@ export function NotificationsSettingsPanel({
   updateSettings,
   active,
 }: AppSettingsBinding & { readonly active: boolean }) {
+  const gt = useGT();
+
   const [browserNotificationPermission, setBrowserNotificationPermission] = useState(
     readBrowserNotificationPermissionState(),
   );
@@ -128,23 +132,23 @@ export function NotificationsSettingsPanel({
     updateSettings({ enableSystemTaskCompletionNotifications: false });
     toastManager.add({
       type: permission === "denied" ? "warning" : "error",
-      title: "Desktop notifications unavailable",
+      title: gt("Desktop notifications unavailable"),
       description: buildNotificationSettingsSupportText(permission),
     });
   }
 
   async function sendTestNotification() {
-    const title = "Activity notification";
+    const title = m(msg("Activity notification"));
     const body = "Notification test for chats and terminal agents.";
 
     if (window.desktopBridge) {
       const shown = await window.desktopBridge.notifications.show({ title, body, silent: false });
       toastManager.add({
         type: shown ? "success" : "warning",
-        title: shown ? "Test notification sent" : "Notifications unavailable",
+        title: shown ? gt("Test notification sent") : gt("Notifications unavailable"),
         description: shown
-          ? "Your operating system should show the notification."
-          : "Desktop notifications are not supported on this device.",
+          ? gt("Your operating system should show the notification.")
+          : gt("Desktop notifications are not supported on this device."),
       });
       return;
     }
@@ -154,7 +158,7 @@ export function NotificationsSettingsPanel({
     if (permission !== "granted") {
       toastManager.add({
         type: permission === "denied" ? "warning" : "error",
-        title: "Desktop notifications unavailable",
+        title: gt("Desktop notifications unavailable"),
         description: buildNotificationSettingsSupportText(permission),
       });
       return;
@@ -166,8 +170,8 @@ export function NotificationsSettingsPanel({
     });
     toastManager.add({
       type: "success",
-      title: "Test notification sent",
-      description: "Your browser should show the notification.",
+      title: gt("Test notification sent"),
+      description: gt("Your browser should show the notification."),
     });
   }
 
@@ -175,13 +179,13 @@ export function NotificationsSettingsPanel({
 
   return (
     <div className="space-y-6">
-      <SettingsSection title="Activity alerts">
+      <SettingsSection title={gt("Activity alerts")}>
         <SettingsRow
-          title="Activity toasts"
+          title={gt("Activity toasts")}
           resetAction={
             settings.enableTaskCompletionToasts !== defaults.enableTaskCompletionToasts ? (
               <SettingResetButton
-                label="activity toasts"
+                label={gt("activity toasts")}
                 onClick={() =>
                   updateSettings({
                     enableTaskCompletionToasts: defaults.enableTaskCompletionToasts,
@@ -196,19 +200,19 @@ export function NotificationsSettingsPanel({
               onCheckedChange={(checked) =>
                 updateSettings({ enableTaskCompletionToasts: Boolean(checked) })
               }
-              aria-label="Activity toast notifications"
+              aria-label={gt("Activity toast notifications")}
             />
           }
         />
 
         <SettingsRow
-          title="Desktop notifications"
+          title={gt("Desktop notifications")}
           status={buildNotificationSettingsSupportText(browserNotificationPermission)}
           resetAction={
             settings.enableSystemTaskCompletionNotifications !==
             defaults.enableSystemTaskCompletionNotifications ? (
               <SettingResetButton
-                label="desktop notifications"
+                label={gt("desktop notifications")}
                 onClick={() =>
                   updateSettings({
                     enableSystemTaskCompletionNotifications:
@@ -221,25 +225,25 @@ export function NotificationsSettingsPanel({
           control={
             <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
               <Button size="xs" variant="outline" onClick={() => void sendTestNotification()}>
-                Test
+                <T>Test</T>
               </Button>
               <Switch
                 checked={settings.enableSystemTaskCompletionNotifications}
                 onCheckedChange={(checked) => {
                   void setSystemNotificationsEnabled(Boolean(checked));
                 }}
-                aria-label="Desktop activity notifications"
+                aria-label={gt("Desktop activity notifications")}
               />
             </div>
           }
         />
 
         <SettingsRow
-          title="Wait for subagents"
+          title={gt("Wait for subagents")}
           resetAction={
             settings.notifyAfterSubagentsFinish !== defaults.notifyAfterSubagentsFinish ? (
               <SettingResetButton
-                label="wait for subagents"
+                label={gt("wait for subagents")}
                 onClick={() =>
                   updateSettings({
                     notifyAfterSubagentsFinish: defaults.notifyAfterSubagentsFinish,
@@ -254,7 +258,7 @@ export function NotificationsSettingsPanel({
               onCheckedChange={(checked) =>
                 updateSettings({ notifyAfterSubagentsFinish: Boolean(checked) })
               }
-              aria-label="Wait for subagents before alerting"
+              aria-label={gt("Wait for subagents before alerting")}
             />
           }
         />
@@ -269,6 +273,8 @@ export function AppSnapSettingsPanel({
   updateSettings,
   active,
 }: AppSettingsBinding & { readonly active: boolean }) {
+  const gt = useGT();
+
   const [appSnapState, setAppSnapState] = useState<DesktopAppSnapState | null>(null);
   const [openGuidePane, setOpenGuidePane] = useState<DesktopAppSnapSettingsPane | null>(null);
   const appSnapRequestGuardRef = useRef(createLatestAppSnapRequestGuard());
@@ -313,8 +319,8 @@ export function AppSnapSettingsPanel({
     if (!bridge) {
       toastManager.add({
         type: "warning",
-        title: "AppSnap unavailable",
-        description: "AppSnap requires the Moss desktop app.",
+        title: gt("AppSnap unavailable"),
+        description: gt("AppSnap requires the Moss desktop app."),
       });
       return;
     }
@@ -339,18 +345,18 @@ export function AppSnapSettingsPanel({
       } else if (nextEnabled && state.status === "error") {
         toastManager.add({
           type: "warning",
-          title: "Finish AppSnap setup",
+          title: gt("Finish AppSnap setup"),
           description:
             state.message ??
             (state.platform === "windows"
-              ? "Choose an available shortcut in Settings, then try again."
-              : "Allow the required macOS permissions, then try again."),
+              ? gt("Choose an available shortcut in Settings, then try again.")
+              : gt("Allow the required macOS permissions, then try again.")),
         });
       }
     } catch {
       if (!requestGuard.isCurrent(requestId)) return;
       updateSettings({ enableAppSnap: false });
-      toastManager.add({ type: "error", title: "AppSnap setup failed" });
+      toastManager.add({ type: "error", title: gt("AppSnap setup failed") });
     }
   }
 
@@ -368,7 +374,7 @@ export function AppSnapSettingsPanel({
     <div className="space-y-4">
       <SettingsCard>
         <SettingsRow
-          title="Turn on AppSnap"
+          title={gt("Turn on AppSnap")}
           status={
             statusText ? (
               <span
@@ -394,14 +400,16 @@ export function AppSnapSettingsPanel({
               checked={enabled}
               disabled={!supported}
               onCheckedChange={(checked) => void setAppSnapEnabled(Boolean(checked))}
-              aria-label="Enable AppSnap"
+              aria-label={gt("Enable AppSnap")}
             />
           }
         />
         <SettingsRow
-          title="Shortcut"
+          title={gt("Shortcut")}
           description={
-            effectiveShortcut.kind === "both-option-keys" ? "Press both keys at once" : undefined
+            effectiveShortcut.kind === "both-option-keys"
+              ? gt("Press both keys at once")
+              : undefined
           }
           control={
             <AppSnapShortcutControl
@@ -421,19 +429,19 @@ export function AppSnapSettingsPanel({
           }
         />
         <SettingsRow
-          title="Send to"
+          title={gt("Send to")}
           control={
             <span className="text-ui leading-snug font-medium text-muted-foreground">
-              Automatic
+              <T>Automatic</T>
             </span>
           }
         />
         <SettingsRow
-          title="Play sound"
+          title={gt("Play sound")}
           resetAction={
             settings.appSnapPlaySound !== defaults.appSnapPlaySound ? (
               <SettingResetButton
-                label="capture sound"
+                label={gt("capture sound")}
                 onClick={() => updateSettings({ appSnapPlaySound: defaults.appSnapPlaySound })}
               />
             ) : null
@@ -446,14 +454,14 @@ export function AppSnapSettingsPanel({
                 className="text-muted-foreground"
                 onClick={() => void playAppSnapCaptureSound()}
               >
-                Preview
+                <T>Preview</T>
               </Button>
               <Switch
                 checked={settings.appSnapPlaySound}
                 onCheckedChange={(checked) =>
                   updateSettings({ appSnapPlaySound: Boolean(checked) })
                 }
-                aria-label="Play a sound when an AppSnap is captured"
+                aria-label={gt("Play a sound when an AppSnap is captured")}
               />
             </div>
           }
@@ -489,6 +497,8 @@ function LeaveBetaDialog({
   readonly onOpenChange: (open: boolean) => void;
   readonly onLeave: (moveToTrash: boolean) => Promise<DesktopBetaActionResult>;
 }) {
+  const gt = useGT();
+
   const [moveToTrash, setMoveToTrash] = useState(true);
   const [pending, setPending] = useState(false);
   const trashCheckboxId = useId();
@@ -502,8 +512,8 @@ function LeaveBetaDialog({
       if (!result.ok) {
         toastManager.add({
           type: "warning",
-          title: "Could not switch back to Moss",
-          description: "Open Moss from your Applications folder.",
+          title: gt("Could not switch back to Moss"),
+          description: gt("Open Moss from your Applications folder."),
         });
         onOpenChange(false);
       }
@@ -516,14 +526,20 @@ function LeaveBetaDialog({
     <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <AlertDialogPopup>
         <AlertDialogHeader>
-          <AlertDialogTitle>Switch back to Moss?</AlertDialogTitle>
+          <AlertDialogTitle>
+            <T>Switch back to Moss?</T>
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Moss opens with the chats and settings it had before you tried Beta. Beta closes, and
-            any chats still running in Beta stop.
+            <T>
+              Moss opens with the chats and settings it had before you tried Beta. Beta closes, and
+              any chats still running in Beta stop.
+            </T>
           </AlertDialogDescription>
           <AlertDialogDescription>
-            Anything you did in Beta stays in Beta. It can't be moved into Moss, because Beta can
-            include features Moss doesn't have yet.
+            <T>
+              Anything you did in Beta stays in Beta. It can't be moved into Moss, because Beta can
+              include features Moss doesn't have yet.
+            </T>
           </AlertDialogDescription>
           {canMoveToTrash ? (
             <label
@@ -538,9 +554,13 @@ function LeaveBetaDialog({
                 onCheckedChange={(checked) => setMoveToTrash(checked === true)}
               />
               <span className="space-y-0.5">
-                <span className="block">Move Moss Beta to the Trash</span>
+                <span className="block">
+                  <T>Move Moss Beta to the Trash</T>
+                </span>
                 <span className="block text-ui-sm text-muted-foreground">
-                  Your Beta data is kept, so you can pick up where you left off if you come back.
+                  <T>
+                    Your Beta data is kept, so you can pick up where you left off if you come back.
+                  </T>
                 </span>
               </span>
             </label>
@@ -548,10 +568,10 @@ function LeaveBetaDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose disabled={pending} render={<Button variant="outline" size="sm" />}>
-            Stay on Beta
+            <T>Stay on Beta</T>
           </AlertDialogClose>
           <Button size="sm" disabled={pending} onClick={() => void leave()}>
-            {pending ? "Switching…" : "Switch to Moss"}
+            {pending ? gt("Switching…") : gt("Switch to Moss")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
@@ -560,7 +580,9 @@ function LeaveBetaDialog({
 }
 
 function BetaChannelMark() {
-  return <MossLogo alt="Moss Beta" className="mt-0.5 size-9 shrink-0" />;
+  const gt = useGT();
+
+  return <MossLogo alt={gt("Moss Beta")} className="mt-0.5 size-9 shrink-0" />;
 }
 
 /**
@@ -569,6 +591,8 @@ function BetaChannelMark() {
  * (plus diagnostics disclosure) on beta.
  */
 export function BetaChannelSettingsPanel({ active }: { readonly active: boolean }) {
+  const gt = useGT();
+
   const betaBridge = isElectron ? window.desktopBridge?.beta : undefined;
   const betaStateQuery = useQuery({
     queryKey: ["desktop-beta-channel-state"],
@@ -594,14 +618,14 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
       if (!result.ok) {
         toastManager.add({
           type: "warning",
-          title: "Could not start the beta handoff",
-          description: "Try again from Settings → General.",
+          title: gt("Could not start the beta handoff"),
+          description: gt("Try again from Settings → General."),
         });
         return;
       }
       toastManager.add({
         type: "success",
-        title: "Opening Moss Beta",
+        title: gt("Opening Moss Beta"),
       });
       refresh();
     } finally {
@@ -616,8 +640,8 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
       if (!result.ok) {
         toastManager.add({
           type: "warning",
-          title: "Could not open Moss Beta",
-          description: "The beta install was not found.",
+          title: gt("Could not open Moss Beta"),
+          description: gt("The beta install was not found."),
         });
       }
       refresh();
@@ -633,8 +657,8 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
       if (!result.ok) {
         toastManager.add({
           type: "warning",
-          title: "Could not install Moss Beta",
-          description: "Try again from Settings → General.",
+          title: gt("Could not install Moss Beta"),
+          description: gt("Try again from Settings → General."),
         });
       }
       refresh();
@@ -660,15 +684,17 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
       <SettingsCard divided={false} className="flex items-start gap-3 px-4 py-3.5">
         <BetaChannelMark />
         <div className="min-w-0 flex-1 space-y-1">
-          <p className={SETTINGS_CARD_ROW_TITLE_CLASS_NAME}>You're on Moss Beta</p>
+          <p className={SETTINGS_CARD_ROW_TITLE_CLASS_NAME}>
+            <T>You're on Moss Beta</T>
+          </p>
           <div className="flex flex-wrap items-center gap-2 pt-1.5">
             {state.stableInstalled ? (
               <Button size="xs" variant="outline" onClick={() => setLeaveDialogOpen(true)}>
-                Switch back to Moss
+                <T>Switch back to Moss</T>
               </Button>
             ) : (
               <Button size="xs" variant="outline" onClick={() => void openStableDownloadPage()}>
-                Get Moss
+                <T>Get Moss</T>
               </Button>
             )}
           </div>
@@ -693,32 +719,44 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
         <BetaChannelMark />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
-            <p className={SETTINGS_CARD_ROW_TITLE_CLASS_NAME}>Moss Beta</p>
+            <p className={SETTINGS_CARD_ROW_TITLE_CLASS_NAME}>
+              <T>Moss Beta</T>
+            </p>
             {state.installed && state.version ? (
               <span className="text-ui-xs text-muted-foreground">v{state.version} installed</span>
             ) : state.installed ? (
-              <span className="text-ui-xs text-muted-foreground">Installed</span>
+              <span className="text-ui-xs text-muted-foreground">
+                <T>Installed</T>
+              </span>
             ) : null}
           </div>
           {state.lastImportAt ? (
             <p className="text-ui-xs text-muted-foreground">
-              Last copied your data {new Date(state.lastImportAt).toLocaleString()}.
+              <T>
+                Last copied your data <Var>{new Date(state.lastImportAt).toLocaleString()}</Var>.
+              </T>
             </p>
           ) : null}
           {state.lastImportError ? (
-            <p className="text-ui-xs text-destructive">Last import failed.</p>
+            <p className="text-ui-xs text-destructive">
+              <T>Last import failed.</T>
+            </p>
           ) : null}
           {state.install?.phase === "error" ? (
-            <p className="text-ui-xs text-destructive">Install failed.</p>
+            <p className="text-ui-xs text-destructive">
+              <T>Install failed.</T>
+            </p>
           ) : state.install ? (
             <p className="text-ui-xs text-muted-foreground">
               {state.install.phase === "downloading"
-                ? `Downloading Moss Beta${state.install.percent !== null ? ` — ${state.install.percent}%` : "…"}`
+                ? gt("Downloading Moss Beta{value}", {
+                    value: state.install.percent !== null ? ` — ${state.install.percent}%` : "…",
+                  })
                 : state.install.phase === "verifying"
-                  ? "Verifying the download…"
+                  ? gt("Verifying the download…")
                   : state.install.phase === "installing"
-                    ? "Installing Moss Beta…"
-                    : "Opening Moss Beta…"}
+                    ? gt("Installing Moss Beta…")
+                    : gt("Opening Moss Beta…")}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2 pt-1.5">
@@ -730,7 +768,7 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
                     disabled={actionPending !== null}
                     onClick={() => void installBeta()}
                   >
-                    {actionPending === "install" ? "Installing…" : "Install Moss Beta"}
+                    {actionPending === "install" ? gt("Installing…") : gt("Install Moss Beta")}
                   </Button>
                   <Button
                     size="xs"
@@ -738,7 +776,7 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
                     disabled={actionPending !== null}
                     onClick={() => setCopyDialogOpen(true)}
                   >
-                    {actionPending === "copy" ? "Installing…" : "Copy my data and open"}
+                    {actionPending === "copy" ? gt("Installing…") : gt("Copy my data and open")}
                   </Button>
                   <Button
                     size="xs"
@@ -746,12 +784,12 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
                     disabled={actionPending !== null}
                     onClick={() => void openDownloadPage()}
                   >
-                    Download page
+                    <T>Download page</T>
                   </Button>
                 </>
               ) : (
                 <Button size="xs" onClick={() => void openDownloadPage()}>
-                  Get Moss Beta
+                  <T>Get Moss Beta</T>
                 </Button>
               )
             ) : (
@@ -762,16 +800,16 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
                   disabled={actionPending !== null || state.running}
                   title={
                     state.running
-                      ? "Quit Moss Beta first so it can pick up the import on its next launch."
+                      ? gt("Quit Moss Beta first so it can pick up the import on its next launch.")
                       : undefined
                   }
                   onClick={() => setCopyDialogOpen(true)}
                 >
                   {actionPending === "copy"
-                    ? "Copying…"
+                    ? gt("Copying…")
                     : state.lastImportAt
-                      ? "Re-copy my data and open"
-                      : "Copy my data and open"}
+                      ? gt("Re-copy my data and open")
+                      : gt("Copy my data and open")}
                 </Button>
                 <Button
                   size="xs"
@@ -779,7 +817,7 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
                   disabled={actionPending !== null}
                   onClick={() => void launchBeta()}
                 >
-                  {actionPending === "open" ? "Opening…" : "Open Beta"}
+                  {actionPending === "open" ? gt("Opening…") : gt("Open Beta")}
                 </Button>
               </>
             )}
@@ -789,14 +827,16 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
       <AlertDialog open={copyDialogOpen} onOpenChange={setCopyDialogOpen}>
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>Replace Moss Beta data?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>Replace Moss Beta data?</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Chats and projects created only in Beta will be lost.
+              <T>Chats and projects created only in Beta will be lost.</T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" size="sm" />}>
-              Keep Beta data
+              <T>Keep Beta data</T>
             </AlertDialogClose>
             <Button
               size="sm"
@@ -806,7 +846,7 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
                 void copyDataAndLaunch();
               }}
             >
-              Replace Beta data and open
+              <T>Replace Beta data and open</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
@@ -823,6 +863,8 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
  * change takes effect the next time Moss starts. Packaged Windows builds only.
  */
 export function UpdatesSettingsSection({ active }: { readonly active: boolean }) {
+  const gt = useGT();
+
   const { t, format } = useTranslation();
   const previewBridge = isElectron ? window.desktopBridge?.previewChannel : undefined;
   const previewQuery = useQuery({
@@ -843,7 +885,10 @@ export function UpdatesSettingsSection({ active }: { readonly active: boolean })
       await previewBridge.set(on);
       await previewQuery.refetch();
     } catch {
-      toastManager.add({ type: "error", title: "Couldn't change the preview channel. Try again." });
+      toastManager.add({
+        type: "error",
+        title: gt("Couldn't change the preview channel. Try again."),
+      });
     } finally {
       setPreviewPending(false);
     }
@@ -852,8 +897,8 @@ export function UpdatesSettingsSection({ active }: { readonly active: boolean })
     !preview || preview.on === preview.activeNow
       ? null
       : preview.on
-        ? "Starts the next time Moss opens."
-        : "Stops the next time Moss opens.";
+        ? m(msg("Starts the next time Moss opens."))
+        : m(msg("Stops the next time Moss opens."));
 
   const state = update.state;
   const action = state?.enabled ? resolveDesktopUpdateButtonAction(state) : "none";
@@ -877,9 +922,9 @@ export function UpdatesSettingsSection({ active }: { readonly active: boolean })
                 : undefined;
 
   return (
-    <SettingsSection title="Updates">
+    <SettingsSection title={gt("Updates")}>
       <SettingsRow
-        title="Version"
+        title={gt("Version")}
         status={updateStatus}
         control={
           <>
@@ -907,20 +952,20 @@ export function UpdatesSettingsSection({ active }: { readonly active: boolean })
       />
       {previewBridge && preview?.supported ? (
         <SettingsRow
-          title="Preview channel: get updates sooner"
+          title={gt("Preview channel: get updates sooner")}
           status={previewStatus}
           control={
             <Switch
               checked={preview.on}
               disabled={previewPending}
               onCheckedChange={(next) => void changePreview(Boolean(next))}
-              aria-label="Preview channel: get updates sooner"
+              aria-label={gt("Preview channel: get updates sooner")}
             />
           }
         />
       ) : null}
       <SettingsRow
-        title="Release notes"
+        title={gt("Release notes")}
         control={
           <Button
             size="xs"
@@ -928,7 +973,7 @@ export function UpdatesSettingsSection({ active }: { readonly active: boolean })
             aria-expanded={releaseNotesOpen}
             onClick={() => setReleaseNotesOpen((open) => !open)}
           >
-            {releaseNotesOpen ? "Hide" : "View"}
+            {releaseNotesOpen ? gt("Hide") : gt("View")}
           </Button>
         }
       >

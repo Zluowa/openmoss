@@ -10,6 +10,8 @@ import {
 } from "@moss/contracts";
 import { isMossManagedCliAuthorized } from "@moss/shared/providerInstances";
 import { isProviderKind } from "../providerOrdering";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const CUSTOM_BINARY_CONFIRMATION_SUFFIX =
   "Availability will be confirmed when you start a session.";
@@ -73,7 +75,7 @@ export function normalizeProviderStatusForLocalConfig(input: {
       available: false,
       authStatus: "unknown",
       checkedAt: status.checkedAt,
-      message: "Provider is disabled in Moss settings.",
+      message: m(msg("Provider is disabled in Moss settings.")),
     };
   }
 
@@ -118,7 +120,12 @@ export function normalizeProviderStatusForLocalConfig(input: {
     available: true,
     ...(_staleAvailability !== undefined ? { availability: "available" as const } : {}),
     status: "warning",
-    message: `${PROVIDER_DISPLAY_NAMES[input.provider]} uses a custom local binary path in this app. ${CUSTOM_BINARY_CONFIRMATION_SUFFIX}`,
+    message: m(
+      msg(
+        "{value} uses a custom local binary path in this app. {CUSTOM_BINARY_CONFIRMATION_SUFFIX}",
+        { value: PROVIDER_DISPLAY_NAMES[input.provider], CUSTOM_BINARY_CONFIRMATION_SUFFIX },
+      ),
+    ),
   };
 }
 
@@ -174,12 +181,12 @@ export function providerUnavailableReason(status: ServerProviderStatus | null | 
       return (
         providerStatusActionMessage(status) ??
         (isMossManagedProviderStatus(status)
-          ? "Moss is temporarily unavailable."
+          ? m(msg("Moss is temporarily unavailable."))
           : `${providerLabel} is unavailable right now.`)
       );
     case "transient":
       return isMossManagedProviderStatus(status)
-        ? "Moss is getting ready."
+        ? m(msg("Moss is getting ready."))
         : `${providerLabel} has limited availability right now.`;
   }
 }
@@ -319,7 +326,7 @@ export function providerStatusDisplayLabel(
   const provider = status?.driver ?? status?.provider ?? fallbackProvider;
   const providerLabelFallback =
     provider && isProviderKind(provider) ? PROVIDER_DISPLAY_NAMES[provider] : provider;
-  return status?.displayName?.trim() || providerLabelFallback || "Provider";
+  return status?.displayName?.trim() || providerLabelFallback || m(msg("Provider"));
 }
 
 export function isProviderDisabledStatus(status: ServerProviderStatus | null | undefined): boolean {

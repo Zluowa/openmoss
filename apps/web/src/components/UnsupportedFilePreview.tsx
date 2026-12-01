@@ -13,6 +13,7 @@ import { buildLocalImageUrl } from "~/lib/localImageUrls";
 import { cn } from "~/lib/utils";
 
 import { FileEntryIcon } from "./chat/FileEntryIcon";
+import { useGT, T } from "gt-react";
 
 export function UnsupportedFilePreview(props: {
   filePath: string;
@@ -22,6 +23,8 @@ export function UnsupportedFilePreview(props: {
   className?: string | undefined;
   onAttachToChat?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   const fileName = basenameOfPath(props.filePath);
   const downloadUrl = buildLocalImageUrl({
     src: props.filePath,
@@ -47,14 +50,18 @@ export function UnsupportedFilePreview(props: {
           <p className="truncate text-base font-medium text-foreground" title={props.filePath}>
             {fileName}
           </p>
-          <p className="text-ui-lg text-muted-foreground">Preview not available</p>
           <p className="text-ui-lg text-muted-foreground">
-            {`This file type can be downloaded${props.onAttachToChat ? " or attached to chat" : ""}.`}
+            <T>Preview not available</T>
+          </p>
+          <p className="text-ui-lg text-muted-foreground">
+            {props.onAttachToChat
+              ? gt("This file type can be downloaded or attached to chat.")
+              : gt("This file type can be downloaded.")}
           </p>
         </div>
         {props.onAttachToChat ? (
           <Button variant="outline" size="sm" type="button" onClick={props.onAttachToChat}>
-            <PlusIcon className="size-4" aria-hidden="true" /> Attach to chat
+            <PlusIcon className="size-4" aria-hidden="true" /> <T>Attach to chat</T>
           </Button>
         ) : null}
         <a
@@ -63,7 +70,7 @@ export function UnsupportedFilePreview(props: {
           className="inline-flex items-center gap-1.5 rounded-control border border-border bg-[var(--color-background-surface)] px-3 py-1.5 text-ui-sm font-medium text-foreground transition-colors hover:bg-foreground/8"
         >
           <DownloadIcon className="size-4" aria-hidden="true" />
-          Download file
+          <T>Download file</T>
         </a>
       </div>
     </div>

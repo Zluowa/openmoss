@@ -9,14 +9,17 @@ import { useEffect, useRef, useState } from "react";
 import { attachAppSnapCapture } from "~/appSnapAttach";
 import { markAppSnapCaptureArrived } from "~/lib/appSnapArrival";
 import { toastManager } from "../ui/toast";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const APP_SNAP_WINDOW_LIST_ATTEMPT_LIMIT = 2;
 
 export function appSnapUnavailableMessage(state: DesktopAppSnapState): string {
-  if (!state.enabled || state.status === "disabled") return "Enable AppSnap in Settings";
-  if (state.status === "permission-required") return "Finish AppSnap permissions in Settings";
-  if (state.status === "starting") return "AppSnap is starting…";
-  return state.message?.trim() || "AppSnap is unavailable.";
+  if (!state.enabled || state.status === "disabled") return m(msg("Enable AppSnap in Settings"));
+  if (state.status === "permission-required")
+    return m(msg("Finish AppSnap permissions in Settings"));
+  if (state.status === "starting") return m(msg("AppSnap is starting…"));
+  return state.message?.trim() || m(msg("AppSnap is unavailable."));
 }
 
 export type AppSnapWindowPicker = {
@@ -39,6 +42,8 @@ export function useAppSnapWindows(input: {
   open: boolean;
   threadId?: ThreadId;
 }): AppSnapWindowPicker {
+  const gt = useGT();
+
   const requestIdRef = useRef(0);
   const mountedRef = useRef(false);
   const [windows, setWindows] = useState<DesktopAppSnapWindowEntry[] | null>(null);
@@ -104,7 +109,9 @@ export function useAppSnapWindows(input: {
         .catch((listError) => {
           if (!disposed && requestIdRef.current === requestId) {
             listedForReadyState = false;
-            setError(listError instanceof Error ? listError.message : "Could not list windows.");
+            setError(
+              listError instanceof Error ? listError.message : gt("Could not list windows."),
+            );
           }
         });
     };
@@ -118,7 +125,9 @@ export function useAppSnapWindows(input: {
       })
       .catch((stateError) => {
         if (!disposed && requestIdRef.current === requestId) {
-          setError(stateError instanceof Error ? stateError.message : "Could not list windows.");
+          setError(
+            stateError instanceof Error ? stateError.message : gt("Could not list windows."),
+          );
         }
       });
 
@@ -127,7 +136,7 @@ export function useAppSnapWindows(input: {
       requestIdRef.current += 1;
       unsubscribe();
     };
-  }, [bridge, input.open]);
+  }, [bridge, input.open, gt]);
 
   const captureWindow = (windowId: number) => {
     const activeBridge = window.desktopBridge?.appSnap;
@@ -144,9 +153,11 @@ export function useAppSnapWindows(input: {
       .catch((captureError) => {
         toastManager.add({
           type: "error",
-          title: "AppSnap failed",
+          title: gt("AppSnap failed"),
           description:
-            captureError instanceof Error ? captureError.message : "Could not capture the window.",
+            captureError instanceof Error
+              ? captureError.message
+              : gt("Could not capture the window."),
           data: { allowCrossThreadVisibility: true },
         });
       })

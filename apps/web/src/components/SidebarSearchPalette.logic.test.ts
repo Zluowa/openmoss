@@ -1,7 +1,6 @@
 import { INTERRUPTED_TASK_CONTINUATION_PROMPT } from "@moss/shared/turnResume";
 import { assert, describe, it } from "vitest";
 import { translateMoss } from "../localization";
-import { translateZhCnPresentationText } from "../localization/zhCN";
 
 import {
   areSidebarSearchThreadListsEqual,
@@ -265,44 +264,18 @@ describe("SidebarSearchPalette.logic", () => {
   });
 
   it.each([
-    ["zh-CN", "导入项目", "import-projects"],
-    ["zh-CN", "项目和对话导入", "import-projects"],
-    ["zh-CN", "导入 codex", "import-projects"],
-    ["zh-CN", "Import projects", "import-projects"],
-    ["zh-CN", "folders", "import-projects"],
-    ["zh-CN", "添加项目", "add-project"],
-    ["zh-CN", "侧边栏打开仓库", "add-project"],
     ["en", "Import projects", "import-projects"],
     ["en", "folders", "import-projects"],
   ] as const)(
     "matches actions in %s by visible copy and English terms: %s",
-    (locale, query, id) => {
-      const result = matchSidebarSearchActions(
-        localizedActions,
-        query,
-        locale === "zh-CN" ? translateZhCnPresentationText : undefined,
-      );
+    (_locale, query, id) => {
+      const result = matchSidebarSearchActions(localizedActions, query);
       assert.deepEqual(
         result.map((action) => action.id),
         [id],
       );
     },
   );
-
-  it("uses the active language without changing source actions or admitting missing tokens", () => {
-    assert.deepEqual(matchSidebarSearchActions(localizedActions, "导入项目"), []);
-    assert.deepEqual(
-      matchSidebarSearchActions(localizedActions, "导入 missing", translateZhCnPresentationText),
-      [],
-    );
-    const result = matchSidebarSearchActions(
-      localizedActions,
-      "导入项目",
-      translateZhCnPresentationText,
-    );
-    assert.strictEqual(result[0], localizedActions[0]);
-    assert.equal(localizedActions[0]?.label, "Import projects from…");
-  });
 
   it("matches themes by query relevance", () => {
     const result = matchSidebarSearchThemes(themes, "dark");

@@ -7,6 +7,8 @@
 import type { ContextMenuItem } from "@moss/contracts";
 
 import { THREAD_CONTEXT_MENU_ICONS } from "~/lib/contextMenuIcons";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type TaskRowMenuAction =
   | "rename"
@@ -27,24 +29,30 @@ export function buildTaskRowContextMenu(input: {
 }): ContextMenuItem<TaskRowMenuAction>[] {
   const { isDelegated, isDone, hasLink, canUnlink } = input;
   return [
-    { id: "rename", label: "Rename", icon: THREAD_CONTEXT_MENU_ICONS.rename },
+    { id: "rename", label: m(msg("Rename")), icon: THREAD_CONTEXT_MENU_ICONS.rename },
     ...(isDelegated
       ? [
-          { id: "open-chat" as const, label: "Open chat", separatorBefore: true },
-          ...(canUnlink ? [{ id: "unlink-chat" as const, label: "Unlink chat" }] : []),
+          { id: "open-chat" as const, label: m(msg("Open chat")), separatorBefore: true },
+          ...(canUnlink ? [{ id: "unlink-chat" as const, label: m(msg("Unlink chat")) }] : []),
         ]
       : [
           ...(isDone
             ? []
-            : [{ id: "delegate" as const, label: "Delegate…", separatorBefore: true }]),
+            : [{ id: "delegate" as const, label: m(msg("Delegate…")), separatorBefore: true }]),
           // A link to a chat that was deleted can still be cleared.
           ...(hasLink && canUnlink
-            ? [{ id: "unlink-chat" as const, label: "Unlink chat", separatorBefore: isDone }]
+            ? [
+                {
+                  id: "unlink-chat" as const,
+                  label: m(msg("Unlink chat")),
+                  separatorBefore: isDone,
+                },
+              ]
             : []),
         ]),
     {
       id: "toggle-done",
-      label: isDone ? "Mark as not done" : "Mark as done",
+      label: isDone ? m(msg("Mark as not done")) : m(msg("Mark as done")),
       separatorBefore: true,
     },
     {

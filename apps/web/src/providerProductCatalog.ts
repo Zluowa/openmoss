@@ -6,6 +6,8 @@
 // The product offers every supported driver; optional CLIs still require opt-in.
 
 import type { ProviderKind, SupportedProviderKind } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const MOSS_RETIRED_PROVIDER_KINDS = [
   "gemini",
@@ -41,7 +43,7 @@ export const MOSS_ACTIVE_PROVIDER_KINDS = [
 export type MossActiveProviderKind = (typeof MOSS_ACTIVE_PROVIDER_KINDS)[number];
 
 export const MOSS_UPCOMING_PROVIDERS = [
-  { id: "deepseek-harness", title: "DeepSeek Harness", status: "in-development" },
+  { id: "deepseek-harness", title: m(msg("DeepSeek Harness")), status: "in-development" },
 ] as const;
 
 const ACTIVE_PROVIDER_SET: ReadonlySet<string> = new Set(MOSS_ACTIVE_PROVIDER_KINDS);

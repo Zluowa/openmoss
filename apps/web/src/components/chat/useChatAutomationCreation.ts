@@ -44,6 +44,7 @@ import { useChatAutomationSetup } from "./useChatAutomationSetup";
 import { toastManager } from "../ui/toast";
 import { AutomationCreateIntent, isAutomationCreateRejected } from "~/lib/automationCreateIntent";
 import { useMossImagesAccountBoundary } from "~/lib/mossImagesAccountBoundary";
+import { useGT } from "gt-react";
 function automationScheduleActivityPayload(schedule: AutomationSchedule) {
   switch (schedule.type) {
     case "manual":
@@ -130,6 +131,8 @@ export function useChatAutomationCreation({
   automationDraftWarnings,
   acknowledgedAutomationWarnings,
 }: ChatAutomationCreationInput) {
+  const gt = useGT();
+
   const { identityKey: accountIdentityKey, isCurrent: isAccountCurrent } =
     useMossImagesAccountBoundary();
   const creationKey = JSON.stringify([accountIdentityKey, threadId]);
@@ -198,7 +201,10 @@ export function useChatAutomationCreation({
                   id: EventId.makeUnsafe(`automation-created:${definition.id}:note`),
                   tone: "info",
                   kind: "automation.created",
-                  summary: `Created automation: ${definition.name} - ${formatCadence(definition.schedule)}`,
+                  summary: gt("Created automation: {name} - {cadence}", {
+                    name: definition.name,
+                    cadence: formatCadence(definition.schedule),
+                  }),
                   payload: {
                     source: "chat-composer",
                     automationId: definition.id,
@@ -216,9 +222,10 @@ export function useChatAutomationCreation({
               if (isCurrent())
                 toastManager.add({
                   type: "warning",
-                  title: "Thread note not added",
-                  description:
+                  title: gt("Thread note not added"),
+                  description: gt(
                     "The automation was created, but Moss could not add the activity note.",
+                  ),
                 });
             }
           })();
@@ -228,7 +235,7 @@ export function useChatAutomationCreation({
         resetAutomationDraftState();
         toastManager.add({
           type: "success",
-          title: "Automation created",
+          title: gt("Automation created"),
           description: `${definition.name} - ${formatCadence(definition.schedule)}`,
         });
         return true;
@@ -253,7 +260,7 @@ export function useChatAutomationCreation({
             refreshCreation((value) => value + 1);
             toastManager.add({
               type: "error",
-              title: "Could not create automation",
+              title: gt("Could not create automation"),
               description: message,
             });
           }
@@ -277,6 +284,7 @@ export function useChatAutomationCreation({
       resetAutomationDraftState,
       setIsAutomationDraftSubmitting,
       threadId,
+      gt,
     ],
   );
 
@@ -339,8 +347,8 @@ export function useChatAutomationCreation({
       if (!api || !activeProject || !activeThread) {
         toastManager.add({
           type: "warning",
-          title: "Chat required",
-          description: "Open a chat before creating a chat-bound automation.",
+          title: gt("Chat required"),
+          description: gt("Open a chat before creating a chat-bound automation."),
         });
         return null;
       }
@@ -382,8 +390,8 @@ export function useChatAutomationCreation({
         if (result === "unavailable") {
           toastManager.add({
             type: "error",
-            title: "Could not create chat",
-            description: "Moss could not promote this draft before saving the automation.",
+            title: gt("Could not create chat"),
+            description: gt("Moss could not promote this draft before saving the automation."),
           });
           return null;
         }
@@ -408,11 +416,11 @@ export function useChatAutomationCreation({
         if (!isCurrent()) return null;
         toastManager.add({
           type: "error",
-          title: "Could not create chat",
+          title: gt("Could not create chat"),
           description:
             error instanceof Error
               ? error.message
-              : "Moss could not promote this draft before saving the automation.",
+              : gt("Moss could not promote this draft before saving the automation."),
         });
         return null;
       }
@@ -425,6 +433,7 @@ export function useChatAutomationCreation({
       activeThreadAssociatedWorktree,
       isServerThread,
       threadNotes,
+      gt,
     ],
   );
 

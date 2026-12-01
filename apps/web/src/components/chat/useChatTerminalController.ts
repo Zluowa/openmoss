@@ -13,6 +13,7 @@ import { useTranslation } from "../../localization";
 import { shouldAutoDeleteTerminalThreadOnLastClose } from "../ChatView.logic";
 import { toastManager } from "../ui/toast";
 import { disposeAndCloseTerminalSession } from "../terminal/terminalSession";
+import { useGT } from "gt-react";
 
 type AutoDeleteCandidateThread = Pick<
   Thread,
@@ -40,6 +41,8 @@ export function useChatTerminalController({
   confirmTerminalClose,
   onDeletePlaceholderThread,
 }: UseChatTerminalControllerInput) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const terminalState = useTerminalStateStore((state) =>
     selectThreadTerminalState(state.terminalStateByThreadId, threadId),
@@ -182,8 +185,8 @@ export function useChatTerminalController({
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Unable to close terminal",
-          description: error instanceof Error ? error.message : "Please try again.",
+          title: gt("Unable to close terminal"),
+          description: error instanceof Error ? error.message : gt("Please try again."),
         });
         return;
       }

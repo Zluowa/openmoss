@@ -63,6 +63,8 @@ import {
 } from "./projectPanel.logic";
 import { useProjectAgent } from "./useProjectAgent";
 import { useProjectAgentSummaries } from "./useProjectAgentSummaries";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const EMPTY_SIDEBAR_THREADS: readonly SidebarThreadSummary[] = [];
 const EMPTY_GROUP_THREAD_ROWS: readonly GroupThreadRowData[] = [];
@@ -73,11 +75,15 @@ const GROUP_PANEL_STATUS_DOT: Record<
   "waiting" | "working" | "paused" | "stopped" | "idle",
   { readonly dotClassName: string; readonly label: string; readonly pulse: boolean }
 > = {
-  waiting: { dotClassName: "bg-amber-500 dark:bg-amber-300/90", label: "Needs you", pulse: false },
-  working: { dotClassName: "bg-sky-500 dark:bg-sky-300/80", label: "Working", pulse: true },
-  paused: { dotClassName: "bg-muted-foreground/50", label: "Paused", pulse: false },
-  stopped: { dotClassName: "bg-muted-foreground/40", label: "Stopped", pulse: false },
-  idle: { dotClassName: "bg-muted-foreground/40", label: "Idle", pulse: false },
+  waiting: {
+    dotClassName: "bg-amber-500 dark:bg-amber-300/90",
+    label: m(msg("Needs you")),
+    pulse: false,
+  },
+  working: { dotClassName: "bg-sky-500 dark:bg-sky-300/80", label: m(msg("Working")), pulse: true },
+  paused: { dotClassName: "bg-muted-foreground/50", label: m(msg("Paused")), pulse: false },
+  stopped: { dotClassName: "bg-muted-foreground/40", label: m(msg("Stopped")), pulse: false },
+  idle: { dotClassName: "bg-muted-foreground/40", label: m(msg("Idle")), pulse: false },
 };
 
 export interface ProjectPanelProps {
@@ -115,6 +121,8 @@ export function ProjectPanel({
   settingsInitialSection,
   onSettingsDialogOpenChange,
 }: ProjectPanelProps) {
+  const gt = useGT();
+
   const { format } = useTranslation();
   const [internalDialogOpen, setInternalDialogOpen] = useState(false);
   const agentDialogOpen = settingsDialogOpen ?? internalDialogOpen;
@@ -340,19 +348,25 @@ export function ProjectPanel({
   const content = (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 px-3 pb-0.5 pt-1">
-        <EnvironmentPanelTitle>{personal ? "Mossbot overview" : "Hubs"}</EnvironmentPanelTitle>
+        <EnvironmentPanelTitle>
+          {personal ? gt("Mossbot overview") : gt("Hubs")}
+        </EnvironmentPanelTitle>
         <div className="flex items-center gap-0.5">
           {configured ? (
             <>
               {agent.overview?.goal?.status === "active" ? (
-                <IconButton type="button" label="Pause goal" onClick={() => void agent.pauseGoal()}>
+                <IconButton
+                  type="button"
+                  label={gt("Pause goal")}
+                  onClick={() => void agent.pauseGoal()}
+                >
                   <PauseIcon className="size-4" />
                 </IconButton>
               ) : null}
               {agent.overview?.goal?.status === "paused" ? (
                 <IconButton
                   type="button"
-                  label="Resume goal"
+                  label={gt("Resume goal")}
                   onClick={() => void agent.resumeGoal()}
                 >
                   <PlayIcon className="size-4" />
@@ -360,8 +374,8 @@ export function ProjectPanel({
               ) : null}
               <IconButton
                 type="button"
-                label={personal ? "Assistant settings" : "Hub settings"}
-                tooltip={personal ? "Assistant settings" : "Hub settings"}
+                label={personal ? gt("Assistant settings") : gt("Hub settings")}
+                tooltip={personal ? gt("Assistant settings") : gt("Hub settings")}
                 onClick={() => setAgentDialogOpen(true)}
               >
                 <SettingsIcon className="size-4" />
@@ -370,8 +384,8 @@ export function ProjectPanel({
           ) : null}
           <IconButton
             type="button"
-            label={personal ? "Close assistant overview" : "Close hub panel"}
-            tooltip="Close"
+            label={personal ? gt("Close assistant overview") : gt("Close hub panel")}
+            tooltip={gt("Close")}
             onClick={onClose}
           >
             <XIcon className="size-4" />
@@ -401,7 +415,7 @@ export function ProjectPanel({
                   <BotIcon className={ENVIRONMENT_ROW_ICON_CLASS_NAME} aria-hidden />
                 )
               }
-              label={personal ? "Assistant" : "Coordinator"}
+              label={personal ? gt("Assistant") : gt("Coordinator")}
               aria-label={format("chat.projectPanel.openCoordinatorAria", {
                 name: coordinatorDisplayName,
               })}
@@ -441,7 +455,9 @@ export function ProjectPanel({
                 {focusSummary}
               </p>
             ) : focusUpdating ? (
-              <p className="px-2 pb-1.5 text-ui-xs text-muted-foreground">Updating…</p>
+              <p className="px-2 pb-1.5 text-ui-xs text-muted-foreground">
+                <T>Updating…</T>
+              </p>
             ) : null}
             {digestFocus.length > 0 ? (
               <ul className="flex flex-col gap-1 px-2 pb-1.5">
@@ -461,7 +477,7 @@ export function ProjectPanel({
           <div className={GROUP_PANEL_TILE_CLASS_NAME}>
             <EnvironmentRow
               icon={<BotIcon className={ENVIRONMENT_ROW_ICON_CLASS_NAME} aria-hidden />}
-              label="Set up coordinator"
+              label={gt("Set up coordinator")}
               onClick={() => setAgentDialogOpen(true)}
             />
           </div>
@@ -471,14 +487,19 @@ export function ProjectPanel({
           <>
             {agent.overview?.blockers.map((blocker) => (
               <p key={blocker.taskId} className="px-2 text-ui-sm text-destructive">
-                {`Blocked: ${blocker.title} — ${blocker.reason}`}
+                {gt("Blocked: {title} — {reason}", {
+                  title: blocker.title,
+                  reason: blocker.reason,
+                })}
               </p>
             ))}
 
             {queuedWorkItems.length > 0 ? (
-              <section aria-label="Queued work" className="space-y-2 px-2">
+              <section aria-label={gt("Queued work")} className="space-y-2 px-2">
                 <p className="text-ui-sm font-medium text-muted-foreground">
-                  Queued work ({queuedWorkItems.length})
+                  <T>
+                    Queued work (<Var>{queuedWorkItems.length}</Var>)
+                  </T>
                 </p>
                 <HubWorkItemCards items={queuedWorkItems} onOpenThread={onOpenThread} />
               </section>
@@ -556,8 +577,10 @@ export function ProjectPanel({
           </>
         ) : (
           <p className="px-2 py-1 text-ui text-muted-foreground">
-            Threads, context, and memory for the hub live in this folder after you set up the
-            coordinator. Setup does not launch a model.
+            <T>
+              Threads, context, and memory for the hub live in this folder after you set up the
+              coordinator. Setup does not launch a model.
+            </T>
           </p>
         )}
       </div>
@@ -641,6 +664,8 @@ function ProjectContextFile({
   projectId: ProjectId | null;
   agent: ReturnType<typeof useProjectAgent>;
 }) {
+  const gt = useGT();
+
   const [body, setBody] = useState("");
   const [revision, setRevision] = useState(0);
   const [conflict, setConflict] = useState<string | null>(null);
@@ -726,7 +751,7 @@ function ProjectContextFile({
           className={CONTEXT_TEXTAREA_CLASS_NAME}
           value={body}
           aria-label={logicalPath}
-          placeholder="Type here"
+          placeholder={gt("Type here")}
           onFocus={() => {
             focusedRef.current = true;
           }}
@@ -756,7 +781,9 @@ function ProjectContextFile({
           className={cn(ENVIRONMENT_PANEL_RECAP_MARKDOWN_CLASS_NAME, "pull-request-prose")}
         />
       ) : (
-        <p className="text-ui text-muted-foreground">Nothing here yet.</p>
+        <p className="text-ui text-muted-foreground">
+          <T>Nothing here yet.</T>
+        </p>
       )}
     </div>
   );

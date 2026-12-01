@@ -1,10 +1,13 @@
 // FILE: voiceTranscriptionErrorPresentation.ts
 // Purpose: Turn a failed voice-note transcription into one plain sentence for the toast.
 // Layer: Chat composer presentation helper
-// Exports: describeVoiceTranscriptionFailure, resolveVoiceUiLocale
+// Exports: describeVoiceTranscriptionFailure
 // Depends on: the shared stable voice failure codes.
 
 import { resolveSafeVoiceTranscriptionFailure } from "@moss/shared/voiceTranscriptionFailure";
+
+import { sharedCopy } from "~/lib/sharedCopy";
+import { isMossLocaleCode } from "~/uiLocale";
 
 /** Codes whose fix is signing in again (to Moss or to the personal provider). */
 const SIGN_IN_FAILURE_CODES: ReadonlySet<string> = new Set([
@@ -28,31 +31,28 @@ function readFailureCode(error: unknown): string | null {
   return typeof code === "string" && code.trim() ? code.trim() : null;
 }
 
-/** The app's UI language: the explicit option first, then the document's declared locale. */
-export function resolveVoiceUiLocale(locale: string | undefined): string {
-  if (locale && /^zh(?:-|$)/iu.test(locale)) return locale;
-  if (typeof document !== "undefined") {
-    const declared = document.documentElement.dataset.mossLocale;
-    if (declared) return declared;
-    if (document.documentElement.lang) return document.documentElement.lang;
-  }
-  return locale ?? "en";
-}
-
 /**
  * Server failures carry a stable code; only that code decides the wording. Provider text such as
  * "Provider adapter request failed (codex) for voice/transcribe" is never shown to a person.
  */
 export function describeVoiceTranscriptionFailure(
   error: unknown,
-  locale: string,
+  locale?: string,
 ): VoiceTranscriptionFailurePresentation {
   const code = readFailureCode(error);
   if (!code) return { code: null, message: null, needsSignIn: false };
-  const safe = resolveSafeVoiceTranscriptionFailure({ code, locale });
+  const en = resolveSafeVoiceTranscriptionFailure({ code, locale: "en" });
+  const zh = resolveSafeVoiceTranscriptionFailure({ code, locale: "zh-CN" });
   return {
     code,
-    message: safe?.message ?? null,
+    message:
+      en && zh
+        ? sharedCopy(
+            en.message,
+            zh.message,
+            locale && isMossLocaleCode(locale) ? locale : undefined,
+          )
+        : null,
     needsSignIn: SIGN_IN_FAILURE_CODES.has(code),
   };
 }

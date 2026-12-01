@@ -11,6 +11,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "~/lib/icons";
 import { subagentStatusTextToneClassName } from "~/lib/subagentPresentation";
 import { cn } from "~/lib/utils";
 import { LiveStatusSpinner } from "../ui/spinner";
+import { useGT } from "gt-react";
 
 export function SubagentRunningChip({
   runningCount,
@@ -24,6 +25,8 @@ export function SubagentRunningChip({
   visible: boolean;
   onClick: () => void;
 }) {
+  const gt = useGT();
+
   const Arrow = direction === "below" ? ArrowDownIcon : ArrowUpIcon;
   return (
     <button
@@ -32,7 +35,14 @@ export function SubagentRunningChip({
       data-scroll-anchor-ignore
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
-      aria-label={`${runningCount} ${pluralize(runningCount, "subagent")} running, show ${pluralize(runningCount, "it", "them")}`}
+      aria-label={gt(
+        "{runningCount} {value, plural, one {subagent} other {subagents}} running, show {value2, plural, one {it} other {them}}",
+        {
+          runningCount,
+          value: runningCount,
+          value2: runningCount,
+        },
+      )}
       onClick={onClick}
       className={cn(
         "flex items-center gap-1.5 rounded-full border border-[color:var(--color-border)] bg-[var(--color-background-elevated-primary-opaque)] py-1 pr-2 pl-2.5 text-ui-sm text-foreground/85 backdrop-blur-md hover:cursor-interaction",

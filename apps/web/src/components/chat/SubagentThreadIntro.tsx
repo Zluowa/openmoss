@@ -22,6 +22,8 @@ import { formatClockDuration } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
 import { ProviderIcon } from "../ProviderIcon";
 import { localizedModelLabel } from "./effortLabels";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface SubagentThreadPresentation {
   parentThreadId: ThreadId;
@@ -40,42 +42,33 @@ function durationMs(startedAt: string | null, endedAt: string | null, nowMs: num
   return Number.isNaN(start) || Number.isNaN(end) || end < start ? null : end - start;
 }
 
-// "Running · 12s", "Done in 8s", "Failed after 3s", "Stopped after 4s"; in Chinese
-// "运行中 · 12 秒", "已完成 · 用时 8 秒" … with the 已工作 header's units.
+// "Running · 12s", "Done in 8s", "Failed after 3s", "Stopped after 4s", with the
+// "Worked for" header's units.
 export function subagentThreadStateLabel(
   statusKind: SubagentStatusKind | null,
   elapsedMs: number | null,
   locale = "en",
 ): string | null {
   const elapsed = elapsedMs === null ? null : formatClockDuration(elapsedMs, locale);
-  if (locale === "zh-CN") {
-    const took = elapsed ? ` · 用时 ${elapsed}` : "";
-    switch (statusKind) {
-      case "running":
-        return elapsed ? `运行中 · ${elapsed}` : "运行中";
-      case "queued":
-        return "正在启动";
-      case "completed":
-        return `已完成${took}`;
-      case "failed":
-        return `失败${took}`;
-      case "stopped":
-        return `已停止${took}`;
-      default:
-        return null;
-    }
-  }
   switch (statusKind) {
     case "running":
-      return elapsed ? `Running · ${elapsed}` : "Running";
+      return elapsed
+        ? m(msg("Running · {elapsed}", { $locale: locale, elapsed }))
+        : m(msg("Running", { $locale: locale }));
     case "queued":
-      return "Starting";
+      return m(msg("Starting", { $locale: locale }));
     case "completed":
-      return elapsed ? `Done in ${elapsed}` : "Done";
+      return elapsed
+        ? m(msg("Done in {elapsed}", { $locale: locale, elapsed }))
+        : m(msg("Done", { $locale: locale }));
     case "failed":
-      return elapsed ? `Failed after ${elapsed}` : "Failed";
+      return elapsed
+        ? m(msg("Failed after {elapsed}", { $locale: locale, elapsed }))
+        : m(msg("Failed", { $locale: locale }));
     case "stopped":
-      return elapsed ? `Stopped after ${elapsed}` : "Stopped";
+      return elapsed
+        ? m(msg("Stopped after {elapsed}", { $locale: locale, elapsed }))
+        : m(msg("Stopped", { $locale: locale }));
     default:
       return null;
   }
@@ -88,6 +81,8 @@ export function SubagentThreadIntro({
   subagent: SubagentThreadPresentation;
   onOpenThread?: ((threadId: ThreadId) => void) | undefined;
 }) {
+  const gt = useGT();
+
   const live = subagent.statusKind === "running";
   const nowMs = useNowMs(live);
   const { locale, t } = useTranslation();
@@ -108,10 +103,12 @@ export function SubagentThreadIntro({
         className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[color:var(--color-border)] px-3 py-1 text-muted-foreground transition-colors hover:bg-[var(--color-background-button-secondary-hover)] hover:text-foreground"
         onClick={() => onOpenThread?.(subagent.parentThreadId)}
         disabled={!onOpenThread}
-        aria-label={`Open parent thread ${subagent.parentTitle}`}
+        aria-label={gt("Open parent thread {parentTitle}", { parentTitle: subagent.parentTitle })}
       >
         <BackToParentIcon className="size-3 shrink-0" />
-        <span className="shrink-0">Subagent of</span>
+        <span className="shrink-0">
+          <T>Subagent of</T>
+        </span>
         <span className="min-w-0 truncate font-medium text-foreground/85">
           {subagent.parentTitle}
         </span>
@@ -163,7 +160,9 @@ export function SubagentBriefCard({
     >
       <div className="mb-1 flex min-w-0 items-center gap-1.5 font-system-ui text-ui-sm text-muted-foreground">
         <BotIcon className="size-4 shrink-0" />
-        <span className="shrink-0">Brief from</span>
+        <span className="shrink-0">
+          <T>Brief from</T>
+        </span>
         <span className="min-w-0 truncate font-medium text-foreground/80">{parentTitle}</span>
         {timestamp ? <span className="ml-auto shrink-0 tabular-nums">{timestamp}</span> : null}
       </div>
@@ -173,14 +172,18 @@ export function SubagentBriefCard({
 }
 
 export function SubagentDeliveredNote({ parentTitle }: { parentTitle: string }) {
+  const gt = useGT();
+
   return (
     <span
       data-testid="subagent-delivered-note"
       className="ml-auto inline-flex min-w-0 items-center gap-1.5"
-      title={`This answer went back to ${parentTitle}`}
+      title={gt("This answer went back to {parentTitle}", { parentTitle })}
     >
       <BackToParentIcon className="size-3 shrink-0" />
-      <span className="truncate">Delivered to {parentTitle}</span>
+      <span className="truncate">
+        <T>Delivered to</T> {parentTitle}
+      </span>
     </span>
   );
 }

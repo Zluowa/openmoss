@@ -27,6 +27,8 @@ import {
 
 import { computerStatusNeedsSetup } from "~/components/ComputerPanel.logic";
 import { isLoopbackHostname } from "~/components/Sidebar.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** The desktop bridge identifies its live server; remote servers own their own grants. */
 export function readLocalComputerPermissionBridge(): DesktopBridge["appSnap"] | null {
@@ -105,11 +107,15 @@ export function computerProvisionStartToast(
   const labels = listComputerPermissions(missing);
   return {
     type: "info",
-    title: "Setting up computer control",
+    title: m(msg("Setting up computer control")),
     description:
       labels.length > 0
-        ? `macOS may ask to allow ${labels} for Moss.`
-        : "Setting up the desktop may require installing a helper or allowing the permissions Moss needs.",
+        ? m(msg("macOS may ask to allow {labels} for Moss.", { labels }))
+        : m(
+            msg(
+              "Setting up the desktop may require installing a helper or allowing the permissions Moss needs.",
+            ),
+          ),
   };
 }
 
@@ -118,10 +124,10 @@ export function computerProvisionResultToast(
   result: ComputerProvisionResult,
 ): ComputerProvisionToast {
   return computerProvisionOutcome(result) === "ready"
-    ? { type: "success", title: "Computer control is ready", description: result.summary }
+    ? { type: "success", title: m(msg("Computer control is ready")), description: result.summary }
     : {
         type: "warning",
-        title: "Computer control still needs setup",
+        title: m(msg("Computer control still needs setup")),
         description: result.summary,
       };
 }
@@ -129,7 +135,7 @@ export function computerProvisionResultToast(
 export function computerProvisionErrorToast(error: unknown): ComputerProvisionToast {
   return {
     type: "error",
-    title: "Couldn't set up computer control",
+    title: m(msg("Couldn't set up computer control")),
     description: provisionErrorMessage(error),
   };
 }
@@ -137,7 +143,7 @@ export function computerProvisionErrorToast(error: unknown): ComputerProvisionTo
 export function provisionErrorMessage(error: unknown): string {
   return error instanceof Error && error.message.length > 0
     ? error.message
-    : "The server gave no reason.";
+    : m(msg("The server gave no reason."));
 }
 
 /**
@@ -152,7 +158,12 @@ export function computerProvisionNote(state: {
 }): string | undefined {
   if (state.isPending) {
     if (state.missing?.length) {
-      return `Checking ${listComputerPermissions(state.missing)}. Allow access in the macOS prompt or System Settings, then return to Moss.`;
+      return m(
+        msg(
+          "Checking {value}. Allow access in the macOS prompt or System Settings, then return to Moss.",
+          { value: listComputerPermissions(state.missing) },
+        ),
+      );
     }
     return (
       "Setting up the agent's desktop. This installs or builds whatever this machine still needs, " +
@@ -160,7 +171,7 @@ export function computerProvisionNote(state: {
     );
   }
   if (state.error !== undefined && state.error !== null) {
-    return `Setting up failed. ${provisionErrorMessage(state.error)}`;
+    return m(msg("Setting up failed. {value}", { value: provisionErrorMessage(state.error) }));
   }
   return state.result?.summary;
 }

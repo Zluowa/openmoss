@@ -103,6 +103,8 @@ import {
   providerAccountQualifiedLabel,
 } from "../../lib/providerInstancePresentation";
 import { ProviderAccountDot } from "../ProviderAccountMark";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function isAvailableProviderOption(option: (typeof PROVIDER_OPTIONS)[number]): option is {
   value: ProviderKind;
@@ -122,28 +124,28 @@ export function resolveLiveProviderAvailability(
   if (!provider) {
     return {
       disabled: true,
-      label: providerStatusesResolved ? "Unavailable" : "Checking",
+      label: providerStatusesResolved ? m(msg("Unavailable")) : m(msg("Checking")),
     };
   }
 
   if (!provider.available) {
     return {
       disabled: true,
-      label: provider.authStatus === "unauthenticated" ? "Sign in" : "Unavailable",
+      label: provider.authStatus === "unauthenticated" ? m(msg("Sign in")) : m(msg("Unavailable")),
     };
   }
 
   if (provider.authStatus === "unauthenticated") {
     return {
       disabled: true,
-      label: "Sign in",
+      label: m(msg("Sign in")),
     };
   }
 
   if (!isProviderUsable(provider)) {
     return {
       disabled: true,
-      label: provider.status === "warning" ? "Check" : "Unavailable",
+      label: provider.status === "warning" ? m(msg("Check")) : m(msg("Unavailable")),
     };
   }
 
@@ -456,7 +458,7 @@ function resolveSelectedModelLabel(input: {
   options: ReadonlyArray<ProviderModelOption>;
 }): string {
   if (input.provider === "omp" && getOmpModelSelectionIssue(input.model, input.options)) {
-    return "Select OMP model";
+    return m(msg("Select OMP model"));
   }
   const resolvedSlug = resolveSelectableModel(input.provider, input.model, input.options);
   if (resolvedSlug) {
@@ -578,6 +580,8 @@ function UnavailableProviderMenuRow(props: {
 export const ProviderModelMenuItems = function ProviderModelMenuItems(
   props: ProviderModelMenuItemsProps,
 ) {
+  const gt = useGT();
+
   const { format, t } = useTranslation();
   const { onAfterSelection } = props;
   const [modelSearchQuery, setModelSearchQuery] = useState("");
@@ -830,7 +834,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
   const resolveInstanceAvailability = useCallback(
     (instance: ProviderModelPickerInstance): { disabled: boolean; label: string | null } => {
       if (!instance.enabled) {
-        return { disabled: true, label: "Disabled" };
+        return { disabled: true, label: gt("Disabled") };
       }
       return resolveLiveProviderAvailability(
         findProviderStatusForInstance({
@@ -841,7 +845,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
         props.providerStatusesResolved,
       );
     },
-    [props.providerStatusesResolved, props.providers],
+    [props.providerStatusesResolved, props.providers, gt],
   );
 
   // What a row that cannot be picked says, from the server's readiness, and where it leads:
@@ -903,7 +907,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
         );
         return targetInstance
           ? resolveInstanceAvailability(targetInstance)
-          : { disabled: true, label: "Unavailable" };
+          : { disabled: true, label: gt("Unavailable") };
       }
       const instanceAvailabilities = getProviderInstances(provider).map(
         resolveInstanceAvailability,
@@ -911,9 +915,15 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
       if (instanceAvailabilities.some((availability) => !availability.disabled)) {
         return { disabled: false, label: null };
       }
-      return instanceAvailabilities[0] ?? { disabled: true, label: "Unavailable" };
+      return instanceAvailabilities[0] ?? { disabled: true, label: gt("Unavailable") };
     },
-    [activeProvider, getProviderInstances, resolveInstanceAvailability, selectedProviderInstanceId],
+    [
+      activeProvider,
+      getProviderInstances,
+      resolveInstanceAvailability,
+      selectedProviderInstanceId,
+      gt,
+    ],
   );
 
   const canSignInToInstance = useCallback(
@@ -1117,7 +1127,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
   const renderModelRadioGroup = (provider: ProviderKind, instanceId?: ProviderInstanceId) => {
     if (props.loadingModelProviders?.[provider]) {
       return (
-        <div className="space-y-2 px-2 py-2" aria-label="Loading models">
+        <div className="space-y-2 px-2 py-2" aria-label={gt("Loading models")}>
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="flex items-center gap-2 rounded-control px-2 py-1.5">
               <Skeleton className="size-4 rounded-full" />
@@ -1274,18 +1284,22 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
         <div
           role="status"
           aria-live="polite"
-          aria-label="Couldn’t load OMP models. Check that omp is installed and authenticated."
+          aria-label={gt(
+            "Couldn’t load OMP models. Check that omp is installed and authenticated.",
+          )}
           tabIndex={-1}
           className="text-ui-sm flex items-start gap-1.5 px-2 py-2 text-amber-600 dark:text-amber-300/90"
         >
           <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>Couldn’t load OMP models — check that omp is installed and authenticated</span>
+          <span>
+            <T>Couldn’t load OMP models — check that omp is installed and authenticated</T>
+          </span>
         </div>
       ) : (
         <div className="px-2 py-2 text-muted-foreground text-ui leading-snug">
           {provider === "pi" && normalizedModelSearchQuery.length === 0
-            ? "No Pi models found"
-            : "No matches"}
+            ? gt("No Pi models found")
+            : gt("No matches")}
         </div>
       );
 
@@ -1331,7 +1345,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
 
     return (
       <PickerPanelShell
-        searchPlaceholder="Search models or providers"
+        searchPlaceholder={gt("Search models or providers")}
         query={modelSearchQuery}
         onQueryChange={setModelSearchQuery}
         stopSearchKeyPropagation
@@ -1363,7 +1377,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
       : t("chat.provider.missingAccount");
     const selectedSourceAvailability = selectedSource
       ? resolveInstanceAvailability(selectedSource)
-      : { disabled: true, label: "Unavailable" };
+      : { disabled: true, label: gt("Unavailable") };
     const selectedSourceModelOptions = selectedSource
       ? props.modelOptionsByProviderInstance?.[selectedSource.instanceId]
       : undefined;
@@ -1586,7 +1600,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
     if (status?.enabled === false) {
       return (
         <MenuItem onClick={() => appHistory.push("/settings?section=providers")}>
-          Enable a provider in Settings
+          <T>Enable a provider in Settings</T>
         </MenuItem>
       );
     }
@@ -1784,7 +1798,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
               providerStatus.provider}
           </span>
           <span className="ms-auto text-ui-xs text-muted-foreground/80 uppercase tracking-[0.08em]">
-            Missing driver
+            <T>Missing driver</T>
           </span>
         </MenuItem>
       ))}
@@ -2013,7 +2027,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(
           {!isMenuOpen ? (
             <TooltipPopup side="top" sideOffset={6} variant="picker">
               <span className="inline-flex items-center gap-2 px-1 py-0.5">
-                <span>Change model</span>
+                <span>
+                  <T>Change model</T>
+                </span>
                 <ShortcutKbd
                   shortcutLabel={props.shortcutLabel}
                   className="h-4 min-w-4 text-ui-2xs"

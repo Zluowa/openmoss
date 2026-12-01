@@ -25,6 +25,8 @@ import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
 import { formatShortTimestamp } from "~/timestampFormat";
 import { PR_FINE_TEXT_CLASS_NAME, PR_META_TEXT_CLASS_NAME } from "./pullRequestText";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function isPullRequestsUnavailableError(error: unknown): error is {
   _tag: "PullRequestsUnavailableError";
@@ -42,7 +44,7 @@ export function isPullRequestsUnavailableError(error: unknown): error is {
 
 function githubCliInstallCommand(platform: string): string | null {
   if (/mac/i.test(platform)) return "brew install gh";
-  if (/win/i.test(platform)) return "winget install --id GitHub.cli";
+  if (/win/i.test(platform)) return m(msg("winget install --id GitHub.cli"));
   return null;
 }
 

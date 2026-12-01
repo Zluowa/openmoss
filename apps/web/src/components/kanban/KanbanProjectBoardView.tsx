@@ -55,6 +55,7 @@ import {
   routeKanbanDraftColumnDrop,
 } from "./KanbanProjectBoardView.logic";
 import type { KanbanCardContextMenuController } from "./useKanbanCardContextMenu";
+import { useGT } from "gt-react";
 
 function resolveDropColumn(board: KanbanProjectBoard, overId: string): KanbanColumnKey | null {
   const columnDrop = parseKanbanColumnDropId(overId);
@@ -93,6 +94,8 @@ export function KanbanProjectBoardView({
   prByThreadId: KanbanCardPrLookup;
   nowMs?: number;
 }) {
+  const gt = useGT();
+
   const { locale, t } = useTranslation();
   const { settings } = useAppSettings();
   const assistantDeliveryMode = resolveAssistantDeliveryMode(settings);
@@ -188,7 +191,7 @@ export function KanbanProjectBoardView({
       if (result.kind === "dispatched" && result.deferred) {
         toastManager.add({
           type: "info",
-          title: "Chat send in progress",
+          title: gt("Chat send in progress"),
         });
         return;
       }
@@ -324,7 +327,7 @@ export function KanbanProjectBoardView({
     if (targetColumn === "awaitingYou") {
       toastManager.add({
         type: "info",
-        title: "Awaiting you is derived automatically",
+        title: gt("Awaiting you is derived automatically"),
       });
     }
   };

@@ -43,7 +43,9 @@ import {
   type WebFrameMain,
 } from "electron";
 
+import { desktopText } from "../nativeMenuLocalization";
 import { type PageAppDialogHost } from "./dialogs";
+import { PAGE_APP_TEXT } from "./pageAppText";
 import { DesktopPageAppPermissionEngine, isDesktopPageAppPermission } from "./permissions";
 import { DesktopPageAppStore } from "./store";
 import {
@@ -335,18 +337,21 @@ export function validateGlobalShortcutAccelerator(
   readonly reason?: string;
 } {
   if (typeof accelerator !== "string" || accelerator.trim().length === 0) {
-    return { ok: false, reason: "快捷键不能为空。" };
+    return { ok: false, reason: desktopText(PAGE_APP_TEXT.shortcutEmpty) };
   }
   const trimmed = accelerator.trim();
   if (trimmed.length > SHORTCUT_MAX_CHARS) {
-    return { ok: false, reason: `快捷键长度不能超过 ${SHORTCUT_MAX_CHARS} 个字符。` };
+    return {
+      ok: false,
+      reason: desktopText(PAGE_APP_TEXT.shortcutTooLong, { max: SHORTCUT_MAX_CHARS }),
+    };
   }
   const tokens = trimmed
     .split("+")
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
   if (tokens.length < 3) {
-    return { ok: false, reason: "全局快捷键至少需要 2 个修饰键和 1 个主键。" };
+    return { ok: false, reason: desktopText(PAGE_APP_TEXT.shortcutNeedsModifiers) };
   }
 
   const modifiers: string[] = [];
@@ -354,11 +359,17 @@ export function validateGlobalShortcutAccelerator(
   for (const token of tokens) {
     const lower = token.toLowerCase();
     if (BANNED_MODIFIERS.has(lower)) {
-      return { ok: false, reason: `禁止使用系统保留修饰键: ${token}` };
+      return {
+        ok: false,
+        reason: desktopText(PAGE_APP_TEXT.shortcutReservedModifier, { key: token }),
+      };
     }
     if (CMD_MODIFIERS.has(lower)) {
       if (platform !== "darwin") {
-        return { ok: false, reason: `当前平台禁止使用系统保留修饰键: ${token}` };
+        return {
+          ok: false,
+          reason: desktopText(PAGE_APP_TEXT.shortcutPlatformReservedModifier, { key: token }),
+        };
       }
       if (!modifiers.includes("command")) modifiers.push("command");
       continue;
@@ -372,15 +383,18 @@ export function validateGlobalShortcutAccelerator(
   }
 
   if (modifiers.length < 2 || primaryKeys.length !== 1) {
-    return { ok: false, reason: "全局快捷键必须包含至少 2 个修饰键和 1 个主键。" };
+    return { ok: false, reason: desktopText(PAGE_APP_TEXT.shortcutMustHaveModifiers) };
   }
   if (modifiers.includes("control") && modifiers.includes("alt")) {
-    return { ok: false, reason: "禁止注册 Ctrl+Alt+* 组合快捷键。" };
+    return { ok: false, reason: desktopText(PAGE_APP_TEXT.shortcutCtrlAltBlocked) };
   }
 
   const primaryLower = primaryKeys[0]!.toLowerCase();
   if (BANNED_SHORTCUT_PRIMARY_KEYS.has(primaryLower)) {
-    return { ok: false, reason: `禁止使用系统保留主键: ${primaryKeys[0]}` };
+    return {
+      ok: false,
+      reason: desktopText(PAGE_APP_TEXT.shortcutReservedKey, { key: primaryKeys[0]! }),
+    };
   }
 
   return { ok: true };
@@ -389,12 +403,15 @@ export function validateGlobalShortcutAccelerator(
 /** Sanitizes notification body to 1..300 Unicode code points without control sequences. */
 export function sanitizeNotificationBody(rawBody: unknown): string {
   if (typeof rawBody !== "string") {
-    throw new PageAppNodeApiError("invalid_argument", "通知内容必须是字符串。");
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.notificationNotString),
+    );
   }
   if (rawBody.length > NOTIFICATION_RAW_MAX_CHARS) {
     throw new PageAppNodeApiError(
       "invalid_argument",
-      `通知原始内容不能超过 ${NOTIFICATION_RAW_MAX_CHARS} 个字符。`,
+      desktopText(PAGE_APP_TEXT.notificationTooLong, { max: NOTIFICATION_RAW_MAX_CHARS }),
     );
   }
   let stripped = "";
@@ -405,7 +422,7 @@ export function sanitizeNotificationBody(rawBody: unknown): string {
   const cleaned = stripped.replace(/\s+/gu, " ").trim();
   const codepoints = Array.from(cleaned);
   if (codepoints.length === 0) {
-    throw new PageAppNodeApiError("invalid_argument", "通知内容不能为空。");
+    throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.notificationEmpty));
   }
   return codepoints.slice(0, NOTIFICATION_BODY_MAX_CODEPOINTS).join("");
 }
@@ -417,20 +434,20 @@ export function validateTrayPngDataUrl(dataUrl: string): {
   readonly height: number;
 } {
   if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/png;base64,")) {
-    throw new PageAppNodeApiError("invalid_argument", "托盘图标必须是 PNG DataURL。");
+    throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.trayIconNotPng));
   }
   const base64 = dataUrl.slice("data:image/png;base64,".length);
   const buffer = Buffer.from(base64, "base64");
   if (buffer.length === 0 || buffer.length > 256 * 1024) {
-    throw new PageAppNodeApiError("invalid_argument", "托盘图标大小不能超过 256 KB。");
+    throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.trayIconTooLarge));
   }
   const image = nativeImage.createFromBuffer(buffer);
   if (image.isEmpty()) {
-    throw new PageAppNodeApiError("invalid_argument", "无效的 PNG 图标数据。");
+    throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.trayIconInvalid));
   }
   const { width, height } = image.getSize();
   if (width !== height || width < 16 || width > 1024) {
-    throw new PageAppNodeApiError("invalid_argument", "托盘图标必须是 16–1024px 的正方形 PNG。");
+    throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.trayIconBadSize));
   }
   const maybeResized =
     typeof (image as { resize?: unknown }).resize === "function"
@@ -444,7 +461,10 @@ export function validateTrayPngDataUrl(dataUrl: string): {
     if ((bitmap[i] ?? 0) >= 128) opaquePixels += 1;
   }
   if (totalPixels > 0 && opaquePixels / totalPixels < 0.04) {
-    throw new PageAppNodeApiError("invalid_argument", "托盘图标可见像素比例需不少于 4%。");
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.trayIconTooTransparent),
+    );
   }
   return { buffer, width, height };
 }
@@ -473,12 +493,12 @@ export function sanitizePageAppMenuTemplate(
   counter = { count: 0 },
 ): MenuItemConstructorOptions[] {
   if (!Array.isArray(rawItems)) {
-    throw new PageAppNodeApiError("invalid_argument", "菜单模板必须是数组。");
+    throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.menuNotArray));
   }
   if (depth > PAGE_APP_MAX_MENU_DEPTH) {
     throw new PageAppNodeApiError(
       "invalid_argument",
-      `菜单嵌套深度不能超过 ${PAGE_APP_MAX_MENU_DEPTH} 层。`,
+      desktopText(PAGE_APP_TEXT.menuTooDeep, { max: PAGE_APP_MAX_MENU_DEPTH }),
     );
   }
   const result: MenuItemConstructorOptions[] = [];
@@ -486,13 +506,13 @@ export function sanitizePageAppMenuTemplate(
     if (!rawItem || typeof rawItem !== "object") continue;
     const item = rawItem as Record<string, unknown>;
     if (item.role !== undefined) {
-      throw new PageAppNodeApiError("invalid_argument", "应用菜单禁止指定系统 role。");
+      throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.menuRoleBlocked));
     }
     counter.count += 1;
     if (counter.count > PAGE_APP_MAX_MENU_ITEMS) {
       throw new PageAppNodeApiError(
         "invalid_argument",
-        `菜单项总数不能超过 ${PAGE_APP_MAX_MENU_ITEMS}。`,
+        desktopText(PAGE_APP_TEXT.menuTooManyItems, { max: PAGE_APP_MAX_MENU_ITEMS }),
       );
     }
     if (item.type === "separator") {
@@ -507,7 +527,10 @@ export function sanitizePageAppMenuTemplate(
     const checked = typeof item.checked === "boolean" ? item.checked : undefined;
     const accelerator = typeof item.accelerator === "string" ? item.accelerator : undefined;
     if (accelerator && isForbiddenMenuAccelerator(accelerator)) {
-      throw new PageAppNodeApiError("invalid_argument", `菜单项禁止使用系统快捷键: ${accelerator}`);
+      throw new PageAppNodeApiError(
+        "invalid_argument",
+        desktopText(PAGE_APP_TEXT.menuReservedAccelerator, { accelerator }),
+      );
     }
 
     if (Array.isArray(item.submenu)) {
@@ -597,12 +620,15 @@ export function normalizeDraggableRegions(rawRegions: unknown): DraggableRegion[
 /** Resolves and validates a user filesystem path (rejects control chars, expands `~`, anchors to homedir). */
 export function resolveSafeFsPath(rawPath: unknown): string {
   if (typeof rawPath !== "string" || rawPath.trim().length === 0) {
-    throw new PageAppNodeApiError("invalid_argument", "路径不能为空。");
+    throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.pathEmpty));
   }
   for (let i = 0; i < rawPath.length; i += 1) {
     const code = rawPath.charCodeAt(i);
     if (code <= 0x1f || code === 0x7f) {
-      throw new PageAppNodeApiError("invalid_argument", "路径包含非法控制字符。");
+      throw new PageAppNodeApiError(
+        "invalid_argument",
+        desktopText(PAGE_APP_TEXT.pathControlChars),
+      );
     }
   }
   const home = OS.homedir();
@@ -872,11 +898,14 @@ export class PageAppNodeApiExecutor {
   /** Verifies that the IPC sender is a live, non-detached direct child iframe matching expected origin. */
   verifyCaller(event: IpcMainInvokeEvent): NodeApiWindowSession {
     if (event.sender.isDestroyed?.() === true) {
-      throw new PageAppNodeApiError("unavailable", "调用方窗口已销毁。");
+      throw new PageAppNodeApiError(
+        "unavailable",
+        desktopText(PAGE_APP_TEXT.callerWindowDestroyed),
+      );
     }
     const session = this.sessionsByWebContentsId.get(event.sender.id);
     if (!session) {
-      throw new PageAppNodeApiError("unavailable", "当前上下文不是独立桌面应用窗口。");
+      throw new PageAppNodeApiError("unavailable", desktopText(PAGE_APP_TEXT.notStandaloneWindow));
     }
     const frame = event.senderFrame as (WebFrameMain & { detached?: boolean }) | null;
     if (
@@ -885,24 +914,18 @@ export class PageAppNodeApiExecutor {
       frame.detached === true ||
       frame.parent !== event.sender.mainFrame
     ) {
-      throw new PageAppNodeApiError(
-        "not_granted",
-        "仅允许独立应用顶层壳的直接子框架调用桌面接口。",
-      );
+      throw new PageAppNodeApiError("not_granted", desktopText(PAGE_APP_TEXT.notDirectChildFrame));
     }
     if (
       !session.expectedFrameOrigin ||
       session.expectedFrameOrigin === "null" ||
       frame.origin !== session.expectedFrameOrigin
     ) {
-      throw new PageAppNodeApiError("not_granted", "调用来源域与已登记应用页不匹配。");
+      throw new PageAppNodeApiError("not_granted", desktopText(PAGE_APP_TEXT.originMismatch));
     }
     if (session.hasMixedVersions) {
       teardownSessionPrivilegedResources(session);
-      throw new PageAppNodeApiError(
-        "version_mismatch",
-        "应用页运行期间发生版本更新混跑，特权桌面能力已立即冻结。",
-      );
+      throw new PageAppNodeApiError("version_mismatch", desktopText(PAGE_APP_TEXT.revisionMixed));
     }
     session.activeFrame = frame;
     return session;
@@ -942,10 +965,16 @@ export class PageAppNodeApiExecutor {
     });
     if (evalResult.state === "granted") return;
     if (evalResult.state === "unavailable") {
-      throw new PageAppNodeApiError("unavailable", `权限 ${permission} 不可用。`);
+      throw new PageAppNodeApiError(
+        "unavailable",
+        desktopText(PAGE_APP_TEXT.permissionUnavailable, { permission }),
+      );
     }
     if (evalResult.state === "denied" || !promptIfNeeded) {
-      throw new PageAppNodeApiError("not_granted", `权限 ${permission} 未被授予。`);
+      throw new PageAppNodeApiError(
+        "not_granted",
+        desktopText(PAGE_APP_TEXT.permissionNotGranted, { permission }),
+      );
     }
     session.hasActiveDialog = true;
     let granted = false;
@@ -973,7 +1002,10 @@ export class PageAppNodeApiExecutor {
       declaredPermissions: session.declaredPermissions,
     });
     if (!granted) {
-      throw new PageAppNodeApiError("not_granted", `用户拒绝授予权限 ${permission}。`);
+      throw new PageAppNodeApiError(
+        "not_granted",
+        desktopText(PAGE_APP_TEXT.permissionDenied, { permission }),
+      );
     }
   }
 
@@ -1019,7 +1051,10 @@ export class PageAppNodeApiExecutor {
     },
   ): Promise<unknown> {
     if (!mainWindow || mainWindow.isDestroyed()) {
-      throw new PageAppNodeApiError("unavailable", "主窗口不可用。");
+      throw new PageAppNodeApiError(
+        "unavailable",
+        desktopText(PAGE_APP_TEXT.mainWindowUnavailable),
+      );
     }
     const wc = mainWindow.webContents;
     const key = `${wc.id}|${input.appId}`;
@@ -1107,7 +1142,7 @@ export class PageAppNodeApiExecutor {
   ): Promise<unknown> {
     const policy = this.permissions.getPolicyState();
     if (!policy.enabled) {
-      throw new PageAppNodeApiError("policy_blocked", "当前组织策略已禁用独立桌面应用功能。");
+      throw new PageAppNodeApiError("policy_blocked", desktopText(PAGE_APP_TEXT.policyDisabled));
     }
 
     switch (namespace) {
@@ -1145,7 +1180,10 @@ export class PageAppNodeApiExecutor {
       case "permissions":
         return this.handlePermissions(session, method, args);
       default:
-        throw new PageAppNodeApiError("invalid_argument", `未知桌面能力域: ${namespace}`);
+        throw new PageAppNodeApiError(
+          "invalid_argument",
+          desktopText(PAGE_APP_TEXT.unknownNamespace, { namespace }),
+        );
     }
   }
 
@@ -1156,7 +1194,8 @@ export class PageAppNodeApiExecutor {
     rawArgs: unknown,
   ): Promise<unknown> {
     const win = session.browserWindow;
-    if (win.isDestroyed()) throw new PageAppNodeApiError("unavailable", "窗口已关闭。");
+    if (win.isDestroyed())
+      throw new PageAppNodeApiError("unavailable", desktopText(PAGE_APP_TEXT.windowClosed));
     const opts = asObj(rawArgs);
     const styleKey = session.installId ?? session.appId;
 
@@ -1198,14 +1237,20 @@ export class PageAppNodeApiExecutor {
       }
       case "setOptions": {
         if (opts.opacity !== undefined) {
-          throw new PageAppNodeApiError("invalid_argument", "不支持设置整体窗口透明度 opacity。");
+          throw new PageAppNodeApiError(
+            "invalid_argument",
+            desktopText(PAGE_APP_TEXT.opacityUnsupported),
+          );
         }
         if (
           typeof opts.alwaysOnTopLevel === "string" &&
           opts.alwaysOnTopLevel !== "normal" &&
           opts.alwaysOnTopLevel !== "floating"
         ) {
-          throw new PageAppNodeApiError("invalid_argument", "置顶层级不得高于 floating。");
+          throw new PageAppNodeApiError(
+            "invalid_argument",
+            desktopText(PAGE_APP_TEXT.alwaysOnTopLevel),
+          );
         }
         if (
           opts.backgroundColor !== undefined &&
@@ -1214,7 +1259,7 @@ export class PageAppNodeApiExecutor {
         ) {
           throw new PageAppNodeApiError(
             "invalid_argument",
-            "backgroundColor 必须是 #RRGGBB 格式。",
+            desktopText(PAGE_APP_TEXT.backgroundColorFormat),
           );
         }
         if (
@@ -1222,20 +1267,29 @@ export class PageAppNodeApiExecutor {
           (typeof opts.titleBarStyle !== "string" ||
             !ALLOWED_TITLE_BAR_STYLES.has(opts.titleBarStyle))
         ) {
-          throw new PageAppNodeApiError("invalid_argument", "无效的 titleBarStyle。");
+          throw new PageAppNodeApiError(
+            "invalid_argument",
+            desktopText(PAGE_APP_TEXT.invalidTitleBarStyle),
+          );
         }
         if (
           opts.vibrancy !== undefined &&
           (typeof opts.vibrancy !== "string" || !ALLOWED_VIBRANCY_VALUES.has(opts.vibrancy))
         ) {
-          throw new PageAppNodeApiError("invalid_argument", "无效的 vibrancy 值。");
+          throw new PageAppNodeApiError(
+            "invalid_argument",
+            desktopText(PAGE_APP_TEXT.invalidVibrancy),
+          );
         }
         if (
           opts.visualEffectState !== undefined &&
           (typeof opts.visualEffectState !== "string" ||
             !ALLOWED_VISUAL_EFFECT_STATES.has(opts.visualEffectState))
         ) {
-          throw new PageAppNodeApiError("invalid_argument", "无效的 visualEffectState 值。");
+          throw new PageAppNodeApiError(
+            "invalid_argument",
+            desktopText(PAGE_APP_TEXT.invalidVisualEffectState),
+          );
         }
 
         const existingStyle = this.store.getWindowStyle(styleKey);
@@ -1244,7 +1298,7 @@ export class PageAppNodeApiExecutor {
         if (opts.transparent === true && effectiveFrame !== false) {
           throw new PageAppNodeApiError(
             "invalid_argument",
-            "启用透明窗口 transparent 时必须设置 frame: false。",
+            desktopText(PAGE_APP_TEXT.transparentNeedsFrameless),
           );
         }
         if (
@@ -1254,7 +1308,7 @@ export class PageAppNodeApiExecutor {
         ) {
           throw new PageAppNodeApiError(
             "invalid_argument",
-            "设置 visualEffectState 需同时指定 vibrancy。",
+            desktopText(PAGE_APP_TEXT.visualEffectNeedsVibrancy),
           );
         }
 
@@ -1268,7 +1322,7 @@ export class PageAppNodeApiExecutor {
         ) {
           throw new PageAppNodeApiError(
             "ENOTSUP",
-            "Windows 平台需先安装为独立应用后方可使用无边框、透明或毛玻璃窗口。",
+            desktopText(PAGE_APP_TEXT.windowsStyleNeedsInstall),
           );
         }
 
@@ -1460,10 +1514,7 @@ export class PageAppNodeApiExecutor {
       }
       case "place": {
         if (win.isMinimized?.() || win.isFullScreen?.() || session.hasActiveDialog) {
-          throw new PageAppNodeApiError(
-            "unavailable",
-            "当前窗口处于最小化、全屏或模态对话框状态，无法重定位。",
-          );
+          throw new PageAppNodeApiError("unavailable", desktopText(PAGE_APP_TEXT.cannotReposition));
         }
         const position = (
           typeof rawArgs === "string"
@@ -1553,7 +1604,7 @@ export class PageAppNodeApiExecutor {
         return win.getBounds();
       case "setBounds": {
         if (win.isMinimized?.() || win.isFullScreen?.()) {
-          throw new PageAppNodeApiError("EBUSY", "窗口处于最小化或全屏动画状态，暂不可修改边界。");
+          throw new PageAppNodeApiError("EBUSY", desktopText(PAGE_APP_TEXT.boundsBusy));
         }
         const current = win.getBounds();
         const clamped = clampBoundsToWorkArea(
@@ -1610,7 +1661,7 @@ export class PageAppNodeApiExecutor {
         if (process.platform === "win32" && !session.isInstalled) {
           throw new PageAppNodeApiError(
             "ENOTSUP",
-            "Windows 平台需先安装为独立应用后方可使用鼠标穿透。",
+            desktopText(PAGE_APP_TEXT.clickThroughNeedsInstall),
           );
         }
         const ignore = Boolean(opts.ignore);
@@ -1663,7 +1714,10 @@ export class PageAppNodeApiExecutor {
         return false;
       }
       default:
-        throw new PageAppNodeApiError("invalid_argument", `未知 window 方法: ${method}`);
+        throw new PageAppNodeApiError(
+          "invalid_argument",
+          desktopText(PAGE_APP_TEXT.unknownMethod, { api: "window", method }),
+        );
     }
   }
 
@@ -1703,10 +1757,13 @@ export class PageAppNodeApiExecutor {
 
     if (method === "popup") {
       if (session.hasActiveDialog) {
-        throw new PageAppNodeApiError("unavailable", "模态对话框打开期间无法弹出上下文菜单。");
+        throw new PageAppNodeApiError("unavailable", desktopText(PAGE_APP_TEXT.contextMenuModal));
       }
       if (typeof win.isFocused === "function" && !win.isFocused()) {
-        throw new PageAppNodeApiError("unavailable", "仅当应用窗口处于聚焦状态时才可弹出菜单。");
+        throw new PageAppNodeApiError(
+          "unavailable",
+          desktopText(PAGE_APP_TEXT.contextMenuUnfocused),
+        );
       }
       let selectedId: string | null = null;
       const template = sanitizePageAppMenuTemplate(opts.template, (id) => {
@@ -1733,7 +1790,10 @@ export class PageAppNodeApiExecutor {
       return selectedId;
     }
 
-    throw new PageAppNodeApiError("invalid_argument", `未知 Menu 方法: ${method}`);
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.unknownMethod, { api: "Menu", method }),
+    );
   }
 
   private handleDock(method: string, rawArgs: unknown): unknown {
@@ -1758,7 +1818,10 @@ export class PageAppNodeApiExecutor {
       app.dock.setIcon(image);
       return true;
     }
-    throw new PageAppNodeApiError("invalid_argument", `未知 app.dock 方法: ${method}`);
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.unknownMethod, { api: "app.dock", method }),
+    );
   }
 
   private async handleTray(
@@ -1772,7 +1835,10 @@ export class PageAppNodeApiExecutor {
       return true;
     }
     if (method !== "set") {
-      throw new PageAppNodeApiError("invalid_argument", `未知 tray 方法: ${method}`);
+      throw new PageAppNodeApiError(
+        "invalid_argument",
+        desktopText(PAGE_APP_TEXT.unknownMethod, { api: "tray", method }),
+      );
     }
 
     await this.ensurePermission(session, "menu-bar", true);
@@ -1796,7 +1862,7 @@ export class PageAppNodeApiExecutor {
     } else {
       throw new PageAppNodeApiError(
         "invalid_argument",
-        "托盘设置需提供有效 PNG 图标或 macOS 标题。",
+        desktopText(PAGE_APP_TEXT.traySetupInvalid),
       );
     }
 
@@ -1841,7 +1907,7 @@ export class PageAppNodeApiExecutor {
         customItems = [
           ...sanitized.slice(0, PAGE_APP_TRAY_FOLD_THRESHOLD),
           {
-            label: session.appName || "更多",
+            label: session.appName || desktopText(PAGE_APP_TEXT.more),
             submenu: sanitized.slice(PAGE_APP_TRAY_FOLD_THRESHOLD),
           },
         ];
@@ -1853,7 +1919,7 @@ export class PageAppNodeApiExecutor {
     const hostFooter: MenuItemConstructorOptions[] = [
       ...(customItems.length > 0 ? [{ type: "separator" as const }] : []),
       {
-        label: "显示应用",
+        label: desktopText(PAGE_APP_TEXT.showApp),
         click: () => {
           if (session.onShowAppWindow) session.onShowAppWindow();
           else if (!session.browserWindow.isDestroyed()) {
@@ -1863,13 +1929,13 @@ export class PageAppNodeApiExecutor {
         },
       },
       {
-        label: "权限…",
+        label: desktopText(PAGE_APP_TEXT.permissions),
         click: () => {
           void session.onOpenPermissionsWindow?.();
         },
       },
       {
-        label: "退出",
+        label: desktopText(PAGE_APP_TEXT.quit),
         click: () => {
           if (session.onRequestExitApp) session.onRequestExitApp();
           else if (!session.browserWindow.isDestroyed()) session.browserWindow.destroy();
@@ -1886,7 +1952,10 @@ export class PageAppNodeApiExecutor {
     rawArgs: unknown,
   ): Promise<unknown> {
     if (method !== "show") {
-      throw new PageAppNodeApiError("invalid_argument", `未知 notification 方法: ${method}`);
+      throw new PageAppNodeApiError(
+        "invalid_argument",
+        desktopText(PAGE_APP_TEXT.unknownMethod, { api: "notification", method }),
+      );
     }
     await this.ensurePermission(session, "notifications", true);
     const input = asObj(rawArgs);
@@ -1955,21 +2024,27 @@ export class PageAppNodeApiExecutor {
       return true;
     }
     if (method !== "register") {
-      throw new PageAppNodeApiError("invalid_argument", `未知 globalShortcut 方法: ${method}`);
+      throw new PageAppNodeApiError(
+        "invalid_argument",
+        desktopText(PAGE_APP_TEXT.unknownMethod, { api: "globalShortcut", method }),
+      );
     }
 
     await this.ensurePermission(session, "shortcuts", true);
     const accelerator = typeof opts.accelerator === "string" ? opts.accelerator.trim() : "";
     const validation = validateGlobalShortcutAccelerator(accelerator);
     if (!validation.ok) {
-      throw new PageAppNodeApiError("invalid_argument", validation.reason ?? "无效的全局快捷键。");
+      throw new PageAppNodeApiError(
+        "invalid_argument",
+        validation.reason ?? desktopText(PAGE_APP_TEXT.invalidGlobalShortcut),
+      );
     }
 
     const currentOwner = GLOBAL_SHORTCUT_OWNERS.get(accelerator);
     if (currentOwner && currentOwner !== session.appId) {
       throw new PageAppNodeApiError(
         "resource_exhausted",
-        `快捷键 ${accelerator} 已被其他桌面应用占用。`,
+        desktopText(PAGE_APP_TEXT.shortcutTaken, { accelerator }),
       );
     }
 
@@ -2030,7 +2105,10 @@ export class PageAppNodeApiExecutor {
           }) as unknown as DesktopPageAppScreenDisplay,
         );
       default:
-        throw new PageAppNodeApiError("invalid_argument", `未知 screen 方法: ${method}`);
+        throw new PageAppNodeApiError(
+          "invalid_argument",
+          desktopText(PAGE_APP_TEXT.unknownMethod, { api: "screen", method }),
+        );
     }
   }
 
@@ -2038,7 +2116,10 @@ export class PageAppNodeApiExecutor {
     if (method === "platform") return process.platform;
     if (method === "arch") return process.arch;
     if (method !== "info") {
-      throw new PageAppNodeApiError("invalid_argument", `未知 os 方法: ${method}`);
+      throw new PageAppNodeApiError(
+        "invalid_argument",
+        desktopText(PAGE_APP_TEXT.unknownMethod, { api: "os", method }),
+      );
     }
     await this.ensurePermission(session, "full-access", true);
     return {
@@ -2069,15 +2150,18 @@ export class PageAppNodeApiExecutor {
         const target = resolveSafeFsPath(opts.path);
         const stat = await FS.stat(target);
         if (!stat.isFile()) {
-          throw new PageAppNodeApiError("invalid_argument", "目标路径不是普通文件。");
+          throw new PageAppNodeApiError(
+            "invalid_argument",
+            desktopText(PAGE_APP_TEXT.notRegularFile),
+          );
         }
         if (stat.size > PAGE_APP_MAX_FS_READ_BYTES) {
-          throw new PageAppNodeApiError("too_large", "单次读取文件不能超过 256 MB。");
+          throw new PageAppNodeApiError("too_large", desktopText(PAGE_APP_TEXT.fileTooLarge));
         }
         const encoding = typeof opts.encoding === "string" ? opts.encoding : null;
         const buf = await FS.readFile(target);
         if (buf.length > PAGE_APP_MAX_FS_READ_BYTES) {
-          throw new PageAppNodeApiError("too_large", "单次读取文件不能超过 256 MB。");
+          throw new PageAppNodeApiError("too_large", desktopText(PAGE_APP_TEXT.fileTooLarge));
         }
         return encoding
           ? buf.toString(encoding as BufferEncoding)
@@ -2172,7 +2256,10 @@ export class PageAppNodeApiExecutor {
       case "realpath":
         return FS.realpath(resolveSafeFsPath(opts.path));
       default:
-        throw new PageAppNodeApiError("invalid_argument", `未知 fs 方法: ${method}`);
+        throw new PageAppNodeApiError(
+          "invalid_argument",
+          desktopText(PAGE_APP_TEXT.unknownMethod, { api: "fs", method }),
+        );
     }
   }
 
@@ -2189,7 +2276,7 @@ export class PageAppNodeApiExecutor {
       if (now - (session.lastShellExternalAt ?? 0) < 1_000) {
         throw new PageAppNodeApiError(
           "resource_exhausted",
-          "shell.openExternal 调用过于频繁，每秒最多 1 次。",
+          desktopText(PAGE_APP_TEXT.openExternalRateLimit),
         );
       }
       const rawUrl = typeof opts.url === "string" ? opts.url.trim() : "";
@@ -2197,10 +2284,13 @@ export class PageAppNodeApiExecutor {
       try {
         parsed = new URL(rawUrl);
       } catch {
-        throw new PageAppNodeApiError("invalid_argument", "无效的外部链接。");
+        throw new PageAppNodeApiError(
+          "invalid_argument",
+          desktopText(PAGE_APP_TEXT.invalidExternalLink),
+        );
       }
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        throw new PageAppNodeApiError("not_granted", "仅允许打开 http/https 外部链接。");
+        throw new PageAppNodeApiError("not_granted", desktopText(PAGE_APP_TEXT.onlyHttpLinks));
       }
       session.lastShellExternalAt = now;
       await shell.openExternal(parsed.toString());
@@ -2214,7 +2304,7 @@ export class PageAppNodeApiExecutor {
       if (now - session.lastShellOpenAt < 1_000) {
         throw new PageAppNodeApiError(
           "resource_exhausted",
-          "shell.openPath 调用过于频繁，每秒最多 1 次。",
+          desktopText(PAGE_APP_TEXT.openPathRateLimit),
         );
       }
       session.lastShellOpenAt = now;
@@ -2225,7 +2315,7 @@ export class PageAppNodeApiExecutor {
         real = await FS.realpath(resolved);
         stBefore = await FS.lstat(real);
       } catch {
-        throw new PageAppNodeApiError("invalid_argument", "目标路径不存在或无法解析真实路径。");
+        throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.pathMissing));
       }
       const isFile = stBefore.isFile();
       if (
@@ -2233,10 +2323,7 @@ export class PageAppNodeApiExecutor {
         isForbiddenShellOpenTarget(real, isFile) ||
         (!isFile && (await hasShadowingExecutableSibling(real)))
       ) {
-        throw new PageAppNodeApiError(
-          "not_granted",
-          "出于安全限制，禁止通过 shell.openPath 打开可执行、符号链接、无后缀文件或存在同名可执行影子的目录。",
-        );
+        throw new PageAppNodeApiError("not_granted", desktopText(PAGE_APP_TEXT.openPathBlocked));
       }
 
       // Re-stat immediately before launch to guard against TOCTOU swaps.
@@ -2246,7 +2333,7 @@ export class PageAppNodeApiExecutor {
         stCheck.dev !== stBefore.dev ||
         stCheck.ino !== stBefore.ino
       ) {
-        throw new PageAppNodeApiError("not_granted", "目标路径在打开前发生变更，已拦截。");
+        throw new PageAppNodeApiError("not_granted", desktopText(PAGE_APP_TEXT.pathChanged));
       }
 
       const err = await shell.openPath(real);
@@ -2261,7 +2348,10 @@ export class PageAppNodeApiExecutor {
       await shell.trashItem(resolved);
       return true;
     }
-    throw new PageAppNodeApiError("invalid_argument", `未知 shell 方法: ${method}`);
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.unknownMethod, { api: "shell", method }),
+    );
   }
 
   private activeProcessCount(session: NodeApiWindowSession): number {
@@ -2281,11 +2371,12 @@ export class PageAppNodeApiExecutor {
       if (this.activeProcessCount(session) >= PAGE_APP_MAX_CHILD_PROCESSES) {
         throw new PageAppNodeApiError(
           "process_limit",
-          `并发进程数量已达上限 (${PAGE_APP_MAX_CHILD_PROCESSES})。`,
+          desktopText(PAGE_APP_TEXT.tooManyProcesses, { max: PAGE_APP_MAX_CHILD_PROCESSES }),
         );
       }
       const command = typeof input.command === "string" ? input.command : "";
-      if (!command) throw new PageAppNodeApiError("invalid_argument", "命令不能为空。");
+      if (!command)
+        throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.commandEmpty));
       const opts = asObj(input.options);
       const cwd = typeof opts.cwd === "string" ? opts.cwd : undefined;
       const env = sanitizeSpawnEnv(opts.env);
@@ -2371,11 +2462,12 @@ export class PageAppNodeApiExecutor {
       if (this.activeProcessCount(session) >= PAGE_APP_MAX_CHILD_PROCESSES) {
         throw new PageAppNodeApiError(
           "process_limit",
-          `并发进程数量已达上限 (${PAGE_APP_MAX_CHILD_PROCESSES})。`,
+          desktopText(PAGE_APP_TEXT.tooManyProcesses, { max: PAGE_APP_MAX_CHILD_PROCESSES }),
         );
       }
       const command = typeof input.command === "string" ? input.command : "";
-      if (!command) throw new PageAppNodeApiError("invalid_argument", "命令不能为空。");
+      if (!command)
+        throw new PageAppNodeApiError("invalid_argument", desktopText(PAGE_APP_TEXT.commandEmpty));
       const spawnArgs = Array.isArray(input.args) ? input.args.map(String) : [];
       const opts = asObj(input.options);
       const id =
@@ -2486,7 +2578,10 @@ export class PageAppNodeApiExecutor {
       const id = typeof input.id === "string" ? input.id : "";
       const rawSig = typeof input.signal === "string" ? input.signal : "SIGTERM";
       if (!ALLOWED_SIGNALS.has(rawSig as NodeJS.Signals)) {
-        throw new PageAppNodeApiError("invalid_argument", `不支持的进程信号: ${rawSig}`);
+        throw new PageAppNodeApiError(
+          "invalid_argument",
+          desktopText(PAGE_APP_TEXT.unsupportedSignal, { signal: rawSig }),
+        );
       }
       const sig = rawSig as NodeJS.Signals;
       const child = session.childProcesses.get(id);
@@ -2496,7 +2591,10 @@ export class PageAppNodeApiExecutor {
       return true;
     }
 
-    throw new PageAppNodeApiError("invalid_argument", `未知 childProcess 方法: ${method}`);
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.unknownMethod, { api: "childProcess", method }),
+    );
   }
 
   private async handlePty(
@@ -2512,7 +2610,7 @@ export class PageAppNodeApiExecutor {
       if (this.activeProcessCount(session) >= PAGE_APP_MAX_CHILD_PROCESSES) {
         throw new PageAppNodeApiError(
           "process_limit",
-          `并发终端/进程数量已达上限 (${PAGE_APP_MAX_CHILD_PROCESSES})。`,
+          desktopText(PAGE_APP_TEXT.tooManyTerminals, { max: PAGE_APP_MAX_CHILD_PROCESSES }),
         );
       }
       const defaultShell =
@@ -2662,7 +2760,10 @@ export class PageAppNodeApiExecutor {
       const id = typeof input.id === "string" ? input.id : "";
       const sig = typeof input.signal === "string" ? input.signal : "SIGTERM";
       if (!ALLOWED_SIGNALS.has(sig as NodeJS.Signals)) {
-        throw new PageAppNodeApiError("invalid_argument", `不支持的进程信号: ${sig}`);
+        throw new PageAppNodeApiError(
+          "invalid_argument",
+          desktopText(PAGE_APP_TEXT.unsupportedSignal, { signal: sig }),
+        );
       }
       const proc = session.ptyProcesses.get(id);
       if (!proc) return false;
@@ -2671,7 +2772,10 @@ export class PageAppNodeApiExecutor {
       return true;
     }
 
-    throw new PageAppNodeApiError("invalid_argument", `未知 pty 方法: ${method}`);
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.unknownMethod, { api: "pty", method }),
+    );
   }
 
   private async handleInstall(session: NodeApiWindowSession, method: string): Promise<unknown> {
@@ -2691,14 +2795,23 @@ export class PageAppNodeApiExecutor {
     }
     if (method === "request") {
       if (!session.takeGesture || !session.takeGesture()) {
-        throw new PageAppNodeApiError("not_granted", "安装请求必须由 5 秒内的用户点击手势触发。");
+        throw new PageAppNodeApiError(
+          "not_granted",
+          desktopText(PAGE_APP_TEXT.installNeedsGesture),
+        );
       }
       if (!session.onTriggerInstall) {
-        throw new PageAppNodeApiError("unavailable", "当前视图不支持发起桌面安装。");
+        throw new PageAppNodeApiError(
+          "unavailable",
+          desktopText(PAGE_APP_TEXT.installUnsupportedView),
+        );
       }
       return session.onTriggerInstall();
     }
-    throw new PageAppNodeApiError("invalid_argument", `未知 install 方法: ${method}`);
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.unknownMethod, { api: "install", method }),
+    );
   }
 
   private async handlePermissions(
@@ -2793,7 +2906,7 @@ export class PageAppNodeApiExecutor {
       if (!session.takeGesture || !session.takeGesture()) {
         throw new PageAppNodeApiError(
           "not_granted",
-          "打开权限设置必须由 5 秒内的用户点击手势触发。",
+          desktopText(PAGE_APP_TEXT.permissionsNeedsGesture),
         );
       }
       if (session.onOpenPermissionsWindow) {
@@ -2817,6 +2930,9 @@ export class PageAppNodeApiExecutor {
       return true;
     }
 
-    throw new PageAppNodeApiError("invalid_argument", `未知 permissions 方法: ${method}`);
+    throw new PageAppNodeApiError(
+      "invalid_argument",
+      desktopText(PAGE_APP_TEXT.unknownMethod, { api: "permissions", method }),
+    );
   }
 }

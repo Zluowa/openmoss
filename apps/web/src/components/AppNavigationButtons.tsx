@@ -18,8 +18,11 @@ import { withShortcutHint } from "~/keybindings";
 import { useTranslation } from "~/localization";
 import { Button } from "./ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+import { useGT } from "gt-react";
 
 export function AppNavigationButtons({ className }: { className?: string }) {
+  const gt = useGT();
+
   // The router's own history (the app's history in the app); outside a router, the app's history.
   const history = useRouter({ warn: false })?.history ?? appHistory;
   const { canGoBack, canGoForward } = useAppNavigationState(history);
@@ -46,7 +49,7 @@ export function AppNavigationButtons({ className }: { className?: string }) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="Back"
+              aria-label={gt("Back")}
               // aria-disabled, not disabled: a disabled button gets no hover, so its tooltip
               // never showed (W3-3).
               aria-disabled={!canGoBack}
@@ -70,7 +73,7 @@ export function AppNavigationButtons({ className }: { className?: string }) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="Forward"
+              aria-label={gt("Forward")}
               // aria-disabled, not disabled: a disabled button gets no hover, so its tooltip
               // never showed (W3-3).
               aria-disabled={!canGoForward}

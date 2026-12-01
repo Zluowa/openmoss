@@ -5,6 +5,8 @@
 // Exports: automationDisplayName
 
 import type { AutomationDefinition } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const MANAGED_EVENT_SUFFIX = " events";
 
@@ -26,5 +28,7 @@ export function automationDisplayName(
     return name;
   }
   const owner = name.slice(0, -MANAGED_EVENT_SUFFIX.length).trim();
-  return owner ? `${owner} · 项目事件` : "项目事件";
+  return owner
+    ? m(msg("{owner} · Project events", { $locale: locale, owner }))
+    : m(msg("Project events", { $locale: locale }));
 }

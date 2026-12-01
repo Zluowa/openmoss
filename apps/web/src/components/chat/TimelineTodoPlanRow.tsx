@@ -12,6 +12,7 @@ import { useTranslation } from "../../localization";
 import type { TaskListTaskSnapshot } from "../../workLog";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { resolveTodoPlanPresentation } from "./todoPlanPresentation";
+import { useGT } from "gt-react";
 
 const TODO_PLAN_TOOLTIP_MAX_WIDTH = "min(24rem, var(--available-width, 100vw), calc(100vw - 16px))";
 const TODO_PLAN_TOOLTIP_MAX_HEIGHT = "min(var(--available-height, 100vh), calc(100vh - 16px))";
@@ -152,6 +153,8 @@ function TodoPlanTooltipContent(props: {
   tasks: ReadonlyArray<TaskListTaskSnapshot>;
   reducedMotion: boolean;
 }) {
+  const gt = useGT();
+
   return (
     <div
       className="flex min-h-0 max-w-80 flex-1 flex-col overflow-hidden rounded-card"
@@ -161,7 +164,7 @@ function TodoPlanTooltipContent(props: {
       <div
         className="vertical-scroll-fade-mask scroll-fade-y flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 py-2 [--scroll-fade-size:1rem]"
         data-todo-plan-tooltip-scroll="true"
-        aria-label="Task list"
+        aria-label={gt("Task list")}
         role="region"
         tabIndex={0}
         style={

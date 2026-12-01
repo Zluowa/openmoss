@@ -21,6 +21,8 @@ import {
   COMPOSER_STACKED_PANEL_ICON_CLASS_NAME,
   COMPOSER_STACKED_PANEL_SCROLL_REGION_CLASS_NAME,
 } from "./composerStackedPanelStyles";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * Elapsed pursuit time for a goal, or null when the thread predates goal timing
@@ -64,10 +66,12 @@ export function ComposerGoalHeader({
   onClear,
   canPause = true,
 }: ComposerGoalHeaderProps) {
+  const gt = useGT();
+
   const paused = (goalPausedAt ?? null) !== null;
   const nowMs = useNowMs(!paused && goalStartedAt != null);
   const elapsedMs = goalElapsedMs({ goalStartedAt, goalPausedAt }, nowMs);
-  const stateLabel = canPause ? (paused ? "Goal paused" : "Pursuing goal") : "Goal";
+  const stateLabel = canPause ? (paused ? "Goal paused" : "Pursuing goal") : m(msg("Goal"));
   const elapsedLabel = elapsedMs !== null ? formatClockDuration(elapsedMs) : null;
 
   return (
@@ -102,7 +106,7 @@ export function ComposerGoalHeader({
               <IconButton
                 variant="ghost"
                 size="icon-chip"
-                label="Edit goal"
+                label={gt("Edit goal")}
                 onClick={() => {
                   close();
                   onEdit();
@@ -114,7 +118,7 @@ export function ComposerGoalHeader({
                 <IconButton
                   variant="ghost"
                   size="icon-chip"
-                  label={paused ? "Resume goal" : "Pause goal"}
+                  label={paused ? gt("Resume goal") : gt("Pause goal")}
                   onClick={() => void onSetPaused(!paused)}
                 >
                   {paused ? (
@@ -127,7 +131,7 @@ export function ComposerGoalHeader({
               <IconButton
                 variant="ghost"
                 size="icon-chip"
-                label="Delete goal"
+                label={gt("Delete goal")}
                 onClick={() => void onClear()}
               >
                 <TrashCanIcon className="size-4" />

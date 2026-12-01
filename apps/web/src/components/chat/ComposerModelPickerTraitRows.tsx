@@ -29,6 +29,7 @@ import {
 } from "./composerTraits";
 import { defaultAgentForProvider, getAgentOptions, getSelectedAgentValue } from "./TraitsPicker";
 import { useComposerTraitCommit } from "./useComposerTraitCommit";
+import { useGT } from "gt-react";
 
 // Footer row "<Trait> ……… <value> ›" opening a radio submenu. Picking a value closes
 // only the submenu, so the user can compose model + traits and then star the result.
@@ -42,6 +43,8 @@ function TraitRow(props: {
   disabled?: boolean;
   onValueChange: (value: string) => void;
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   return (
     <MenuSub open={open} onOpenChange={setOpen}>
@@ -64,7 +67,7 @@ function TraitRow(props: {
           {props.options.map((option) => (
             <MenuRadioItem key={option.value} value={option.value} onClick={() => setOpen(false)}>
               {option.label}
-              {option.isDefault ? " (default)" : ""}
+              {option.isDefault ? gt(" (default)") : ""}
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
@@ -88,6 +91,8 @@ export function ComposerModelPickerTraitRows(props: {
   effortControl: ComposerEffortControl;
   fastModeNotice?: FastModeNotice | null | undefined;
 }) {
+  const gt = useGT();
+
   const { provider, threadId, model, modelOptions, prompt } = props;
   const selection = getComposerTraitSelection(
     provider,
@@ -118,12 +123,12 @@ export function ComposerModelPickerTraitRows(props: {
     rows.push(
       <TraitRow
         key="thinking"
-        label="Thinking"
+        label={gt("Thinking")}
         value={selection.thinkingEnabled ? "on" : "off"}
-        valueLabel={selection.thinkingEnabled ? "On" : "Off"}
+        valueLabel={selection.thinkingEnabled ? gt("On") : gt("Off")}
         options={[
-          { value: "on", label: "On", isDefault: true },
-          { value: "off", label: "Off" },
+          { value: "on", label: gt("On"), isDefault: true },
+          { value: "off", label: gt("Off") },
         ]}
         onValueChange={(value) => commitTrait({ thinking: value === "on" })}
       />,
@@ -133,7 +138,7 @@ export function ComposerModelPickerTraitRows(props: {
     rows.push(
       <TraitRow
         key="context"
-        label={selection.contextWindowDescriptor?.label ?? "Context"}
+        label={selection.contextWindowDescriptor?.label ?? gt("Context")}
         value={contextWindowValue}
         valueLabel={
           selection.contextWindowOptions.find((option) => option.value === contextWindowValue)
@@ -152,7 +157,7 @@ export function ComposerModelPickerTraitRows(props: {
     rows.push(
       <TraitRow
         key="effort"
-        label={provider === "opencode" ? "Variant" : "Effort"}
+        label={provider === "opencode" ? gt("Variant") : gt("Effort")}
         value={selection.effort ?? ""}
         valueLabel={resolveComposerTraitStatusLabel(selection) ?? ""}
         // Ultrathink is pinned by the prompt; the ladder is read-only until it is removed.
@@ -178,12 +183,14 @@ export function ComposerModelPickerTraitRows(props: {
     rows.push(
       <TraitRow
         key="speed"
-        label="Speed"
+        label={gt("Speed")}
         value={selection.fastModeEnabled ? "on" : "off"}
-        valueLabel={selection.fastModeEnabled ? (fastModeNotice?.label ?? "Fast") : "Standard"}
+        valueLabel={
+          selection.fastModeEnabled ? (fastModeNotice?.label ?? gt("Fast")) : gt("Standard")
+        }
         options={[
-          { value: "off", label: "Standard", isDefault: true },
-          { value: "on", label: "Fast" },
+          { value: "off", label: gt("Standard"), isDefault: true },
+          { value: "on", label: gt("Fast") },
         ]}
         onValueChange={(value) => commitTrait({ fastMode: value === "on" })}
       />,
@@ -193,7 +200,7 @@ export function ComposerModelPickerTraitRows(props: {
     rows.push(
       <TraitRow
         key="agent"
-        label="Agent"
+        label={gt("Agent")}
         value={selectedAgent}
         valueLabel={
           agentOptions.find((agent) => agent.name === selectedAgent)?.displayName ?? selectedAgent

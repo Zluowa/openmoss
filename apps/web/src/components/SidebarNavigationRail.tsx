@@ -64,17 +64,17 @@ export type MossDestinationCatalogItem = {
  * for entries that Moss keeps behind More through an explicit unpin override below.
  */
 export const MOSS_DESTINATION_CATALOG: readonly MossDestinationCatalogItem[] = [
-  { id: "mossbot", label: "Mossbot", path: "/mossbot", visibleByDefault: true },
-  { id: "images", label: "Images", visibleByDefault: true },
+  { id: "mossbot", label: m(msg("Mossbot")), path: "/mossbot", visibleByDefault: true },
+  { id: "images", label: m(msg("Images")), visibleByDefault: true },
   {
     id: "pullRequests",
-    label: "Pull requests",
+    label: m(msg("Pull requests")),
     path: "/pull-requests",
     visibleByDefault: true,
   },
-  { id: "library", label: "Library", visibleByDefault: true },
-  { id: "automations", label: "Scheduled", path: "/automations", visibleByDefault: true },
-  { id: "skills", label: "Plugins", path: "/skills", visibleByDefault: true },
+  { id: "library", label: m(msg("Library")), visibleByDefault: true },
+  { id: "automations", label: m(msg("Scheduled")), path: "/automations", visibleByDefault: true },
+  { id: "skills", label: m(msg("Plugins")), path: "/skills", visibleByDefault: true },
 ] as const;
 
 export const DEFAULT_MOSS_DESTINATION_ORDER: readonly MossDestinationId[] =
@@ -220,6 +220,8 @@ import { Menu, MenuGroup, MenuItem, MenuPopupBase, MenuSeparator, MenuTrigger } 
 import { useSidebar } from "./ui/sidebar";
 import { RailAccountMenu } from "./SidebarAccountMenu";
 import { SidebarThemeSkinSwitcher } from "./SidebarThemeSkinSwitcher";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type RailIcon = ComponentType<{ className?: string }>;
 export type MossRailDestinationId = SidebarRailItemId | MossDestinationId;
@@ -381,6 +383,8 @@ function RailUpdateThemeSlot() {
 
 /** Persistent 52px rail beside the independent conversation panel. */
 export function SidebarNavigationRail() {
+  const gt = useGT();
+
   const { isMobile, setOpen, setOpenMobile } = useSidebar();
   const navigate = useNavigate();
   const location = useLocation({
@@ -518,11 +522,11 @@ export function SidebarNavigationRail() {
     isCurrentDestination: id === "more" ? moreSelected : selectedId === id,
     onSelect: () => selectDestination(id),
   });
-  const more = fixedDestination("more", "Explore", CompassIcon);
+  const more = fixedDestination("more", m(msg("Explore")), CompassIcon);
   const mentions = fixedDestination("mentions", "Mentions", AtIcon);
   const top = [
     fixedDestination("home", "Home", HomeOutlineIcon),
-    fixedDestination("history", "History", HistoryOutlineIcon),
+    fixedDestination("history", m(msg("History")), HistoryOutlineIcon),
     ...["library", "images", "automations"].flatMap((id) =>
       catalog.filter((item) => item.id === id),
     ),
@@ -536,7 +540,7 @@ export function SidebarNavigationRail() {
 
   return (
     <nav
-      aria-label="Moss navigation rail"
+      aria-label={gt("Moss navigation rail")}
       data-sidebar-rail-brand="Moss"
       data-sidebar-rail
       data-app-navigation-rail
@@ -561,14 +565,14 @@ export function SidebarNavigationRail() {
               render={
                 <button
                   type="button"
-                  aria-label="Explore"
+                  aria-label={gt("Explore")}
                   aria-haspopup="menu"
                   aria-expanded={moreOpen}
                   aria-current={moreSelected ? "page" : undefined}
                   data-sidebar-rail-item="more"
                   data-state={moreSelected ? "active" : "inactive"}
                   className={RAIL_BUTTON_CLASS}
-                  title="Explore"
+                  title={gt("Explore")}
                 />
               }
             >
@@ -580,11 +584,11 @@ export function SidebarNavigationRail() {
               sideOffset={8}
               surface="composer"
               className="min-w-60"
-              aria-label="Explore destinations"
+              aria-label={gt("Explore destinations")}
             >
               <MenuGroup>
                 <div className="px-2 py-1 text-ui-sm font-medium text-muted-foreground">
-                  Explore
+                  <T>Explore</T>
                 </div>
                 {explore.map((destination) => {
                   const id = destination.id as MossDestinationId;
@@ -608,8 +612,8 @@ export function SidebarNavigationRail() {
                       <MenuItem
                         closeOnClick={false}
                         className="shrink-0 px-2"
-                        aria-label={`${pinned ? "Unpin" : "Pin"} ${destination.label}`}
-                        title={pinned ? "Unpin from sidebar" : "Pin to sidebar"}
+                        aria-label={`${pinned ? m(msg("Unpin")) : "Pin"} ${destination.label}`}
+                        title={pinned ? gt("Unpin from sidebar") : gt("Pin to sidebar")}
                         disabled={!pinned && directDestinationIds.length >= MAX_DIRECT_DESTINATIONS}
                         onClick={() => togglePin(id)}
                       >
@@ -624,7 +628,7 @@ export function SidebarNavigationRail() {
                   <MenuSeparator />
                   <MenuGroup>
                     <div className="px-2 py-1 text-ui-sm font-medium text-muted-foreground">
-                      Reorder pins
+                      <T>Reorder pins</T>
                     </div>
                     {direct.map((destination) => {
                       const id = destination.id as MossDestinationId;
@@ -636,7 +640,7 @@ export function SidebarNavigationRail() {
                             closeOnClick={false}
                             disabled={index === 0}
                             className="px-2"
-                            aria-label={`Move ${destination.label} up`}
+                            aria-label={gt("Move {label} up", { label: destination.label })}
                             onClick={() => movePin(id, -1)}
                           >
                             <ArrowUpIcon className="size-4" />
@@ -645,7 +649,7 @@ export function SidebarNavigationRail() {
                             closeOnClick={false}
                             disabled={index === directDestinationIds.length - 1}
                             className="px-2"
-                            aria-label={`Move ${destination.label} down`}
+                            aria-label={gt("Move {label} down", { label: destination.label })}
                             onClick={() => movePin(id, 1)}
                           >
                             <ArrowDownIcon className="size-4" />

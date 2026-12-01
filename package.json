@@ -43,6 +43,7 @@
     "typecheck:native": "bun run typecheck",
     "typecheck:legacy": "turbo run typecheck:legacy",
     "lint": "oxlint --report-unused-disable-directives",
+    "i18n:check": "node scripts/i18n-check.ts",
     "test": "turbo run test",
     "test:all": "bun run test",
     "test:web:focused": "bun run --cwd apps/web test",

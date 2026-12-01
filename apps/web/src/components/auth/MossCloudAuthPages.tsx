@@ -30,11 +30,12 @@ import {
 import { MossGoogleOAuthButton } from "./MossGoogleOAuth";
 import { consumeMossGoogleOAuthPurpose } from "./mossGoogleOAuthPurpose";
 import { MOSS_POST_AUTH_CHAT_SEARCH, prepareMossPostAuthChatLanding } from "./mossPostAuthLanding";
+import { useGT, T, Var } from "gt-react";
 
 function ConfigurationUnavailable() {
   return (
     <p className="text-center text-ui-lg leading-5 text-muted-foreground" role="status">
-      Moss account sign-in isn’t available right now.
+      <T>Moss account sign-in isn’t available right now.</T>
     </p>
   );
 }
@@ -43,11 +44,15 @@ function QueryFailure({ retry }: { readonly retry: () => void }) {
   return (
     <div className="flex flex-col gap-4">
       <Alert variant="error">
-        <AlertTitle>Couldn’t connect to Moss</AlertTitle>
-        <AlertDescription>Restart Moss and try again.</AlertDescription>
+        <AlertTitle>
+          <T>Couldn’t connect to Moss</T>
+        </AlertTitle>
+        <AlertDescription>
+          <T>Restart Moss and try again.</T>
+        </AlertDescription>
       </Alert>
       <Button onClick={retry} variant="outline">
-        Try again
+        <T>Try again</T>
       </Button>
     </div>
   );
@@ -71,27 +76,29 @@ function useRedirectAuthenticated(
 }
 
 export function MossCloudLoginPage({ addAccount = false }: { readonly addAccount?: boolean }) {
+  const gt = useGT();
+
   const accountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
   useRedirectAuthenticated(Boolean(accountQuery.data?.authenticated), "fresh-chat", !addAccount);
 
   return (
     <MossAuthShell
       backToApp
-      title={addAccount ? "Add a Moss account" : "Sign in to Moss"}
+      title={addAccount ? gt("Add a Moss account") : gt("Sign in to Moss")}
       footer={
         addAccount ? (
           <Link className={linkClassName} search={{ accountView: "google" }} to="/account">
-            Back to accounts
+            <T>Back to accounts</T>
           </Link>
         ) : (
           <Link className={linkClassName} to="/login">
-            Use phone instead
+            <T>Use phone instead</T>
           </Link>
         )
       }
     >
       {accountQuery.isPending ? (
-        <MossAuthLoading label="Checking your account…" />
+        <MossAuthLoading label={gt("Checking your account…")} />
       ) : accountQuery.isError ? (
         <QueryFailure retry={() => void accountQuery.refetch()} />
       ) : !accountQuery.data.configured ? (
@@ -104,6 +111,8 @@ export function MossCloudLoginPage({ addAccount = false }: { readonly addAccount
 }
 
 export function MossCloudSignUpPage() {
+  const gt = useGT();
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const accountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
@@ -112,18 +121,18 @@ export function MossCloudSignUpPage() {
 
   return (
     <MossAuthShell
-      title="Create your account"
+      title={gt("Create your account")}
       footer={
         <span>
-          Already have an account?{" "}
+          <T>Already have an account?</T>{" "}
           <Link className={linkClassName} to="/login">
-            Sign in
+            <T>Sign in</T>
           </Link>
         </span>
       }
     >
       {accountQuery.isPending ? (
-        <MossAuthLoading label="Checking your account…" />
+        <MossAuthLoading label={gt("Checking your account…")} />
       ) : accountQuery.isError ? (
         <QueryFailure retry={() => void accountQuery.refetch()} />
       ) : !accountQuery.data.configured ? (
@@ -161,6 +170,8 @@ export function MossCloudSignUpPage() {
 }
 
 export function MossCloudForgotPasswordPage() {
+  const gt = useGT();
+
   const accountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
   const mutation = useMutation(serverMossCloudRequestPasswordResetMutationOptions());
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
@@ -168,24 +179,28 @@ export function MossCloudForgotPasswordPage() {
 
   return (
     <MossAuthShell
-      title="Reset your password"
+      title={gt("Reset your password")}
       footer={
         <Link className={linkClassName} to="/login">
-          Back to sign in
+          <T>Back to sign in</T>
         </Link>
       }
     >
       {accountQuery.isPending ? (
-        <MossAuthLoading label="Checking your account…" />
+        <MossAuthLoading label={gt("Checking your account…")} />
       ) : accountQuery.isError ? (
         <QueryFailure retry={() => void accountQuery.refetch()} />
       ) : !accountQuery.data.configured ? (
         <ConfigurationUnavailable />
       ) : submittedEmail ? (
         <Alert aria-live="polite" role="status" variant="success">
-          <AlertTitle>Check your email</AlertTitle>
+          <AlertTitle>
+            <T>Check your email</T>
+          </AlertTitle>
           <AlertDescription>
-            If an account exists for {submittedEmail}, you’ll receive a reset link.
+            <T>
+              If an account exists for <Var>{submittedEmail}</Var>, you’ll receive a reset link.
+            </T>
           </AlertDescription>
         </Alert>
       ) : (
@@ -209,6 +224,8 @@ export function MossCloudVerifyEmailPage({
   readonly code?: string | undefined;
   readonly email?: string | undefined;
 }) {
+  const gt = useGT();
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const accountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
@@ -231,18 +248,21 @@ export function MossCloudVerifyEmailPage({
   }, [accountQuery.data, navigate]);
 
   const content = useMemo(() => {
-    if (accountQuery.isPending) return <MossAuthLoading label="Checking email verification…" />;
+    if (accountQuery.isPending)
+      return <MossAuthLoading label={gt("Checking email verification…")} />;
     if (accountQuery.isError) {
       return <QueryFailure retry={() => void accountQuery.refetch()} />;
     }
     if (!accountQuery.data.configured) return <ConfigurationUnavailable />;
     if (code && exchangeMutation.isPending) {
-      return <MossAuthLoading label="Verifying your email…" />;
+      return <MossAuthLoading label={gt("Verifying your email…")} />;
     }
     if (code && exchangeMutation.error) {
       return (
         <Alert variant="error">
-          <AlertTitle>Verification link unavailable</AlertTitle>
+          <AlertTitle>
+            <T>Verification link unavailable</T>
+          </AlertTitle>
           <AlertDescription>
             {mossCloudAuthErrorMessage(exchangeMutation.error, "exchangeCode")}
           </AlertDescription>
@@ -251,20 +271,25 @@ export function MossCloudVerifyEmailPage({
     }
     return (
       <Alert aria-live="polite" role="status" variant="info">
-        <AlertTitle>Check your email</AlertTitle>
+        <AlertTitle>
+          <T>Check your email</T>
+        </AlertTitle>
         <AlertDescription>
-          {`Moss sent a verification link${email ? ` to ${email}` : ""}. Open it on this device, then return to sign in.`}
+          {gt(
+            "Moss sent a verification link{value}. Open it on this device, then return to sign in.",
+            { value: email ? ` to ${email}` : "" },
+          )}
         </AlertDescription>
       </Alert>
     );
-  }, [accountQuery, code, email, exchangeMutation.error, exchangeMutation.isPending]);
+  }, [accountQuery, code, email, exchangeMutation.error, exchangeMutation.isPending, gt]);
 
   return (
     <MossAuthShell
-      title="Verify your email"
+      title={gt("Verify your email")}
       footer={
         <Link className={linkClassName} to="/login">
-          Return to sign in
+          <T>Return to sign in</T>
         </Link>
       }
     >
@@ -282,6 +307,8 @@ export function MossCloudAuthCallbackPage({
   readonly flowId?: MossCloudGoogleOAuthFlowId | undefined;
   readonly oauthError?: MossCloudOAuthCallbackError | undefined;
 }) {
+  const gt = useGT();
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const accountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
@@ -333,25 +360,29 @@ export function MossCloudAuthCallbackPage({
       <Alert variant="error">
         <AlertTitle>
           {oauthError === "access_denied"
-            ? "Google sign-in was cancelled"
-            : "Google sign-in unavailable"}
+            ? gt("Google sign-in was cancelled")
+            : gt("Google sign-in unavailable")}
         </AlertTitle>
         <AlertDescription>
           {oauthError === "access_denied"
-            ? "You cancelled at Google. Try again when you’re ready."
-            : "Google didn’t complete the sign-in. Try again."}
+            ? gt("You cancelled at Google. Try again when you’re ready.")
+            : gt("Google didn’t complete the sign-in. Try again.")}
         </AlertDescription>
       </Alert>
     );
   } else if (!code || !flowId) {
     content = (
       <Alert variant="error">
-        <AlertTitle>Invalid account link</AlertTitle>
-        <AlertDescription>This Google sign-in link is incomplete.</AlertDescription>
+        <AlertTitle>
+          <T>Invalid account link</T>
+        </AlertTitle>
+        <AlertDescription>
+          <T>This Google sign-in link is incomplete.</T>
+        </AlertDescription>
       </Alert>
     );
   } else if (accountQuery.isPending) {
-    content = <MossAuthLoading label="Checking your account…" />;
+    content = <MossAuthLoading label={gt("Checking your account…")} />;
   } else if (accountQuery.isError) {
     content = <QueryFailure retry={() => void accountQuery.refetch()} />;
   } else if (!accountQuery.data.configured) {
@@ -359,7 +390,9 @@ export function MossCloudAuthCallbackPage({
   } else if (exchangeMutation.error) {
     content = (
       <Alert variant="error">
-        <AlertTitle>Google sign-in unavailable</AlertTitle>
+        <AlertTitle>
+          <T>Google sign-in unavailable</T>
+        </AlertTitle>
         <AlertDescription>
           {mossCloudAuthErrorMessage(exchangeMutation.error, "googleOAuth")}
         </AlertDescription>
@@ -371,20 +404,24 @@ export function MossCloudAuthCallbackPage({
   ) {
     content = (
       <Alert variant="error">
-        <AlertTitle>Google sign-in rejected</AlertTitle>
-        <AlertDescription>This sign-in can’t be verified. Start again.</AlertDescription>
+        <AlertTitle>
+          <T>Google sign-in rejected</T>
+        </AlertTitle>
+        <AlertDescription>
+          <T>This sign-in can’t be verified. Start again.</T>
+        </AlertDescription>
       </Alert>
     );
   } else {
-    content = <MossAuthLoading label="Completing Google sign-in…" />;
+    content = <MossAuthLoading label={gt("Completing Google sign-in…")} />;
   }
 
   return (
     <MossAuthShell
-      title="Signing in with Google"
+      title={gt("Signing in with Google")}
       footer={
         <Link className={linkClassName} to="/login">
-          Return to sign in
+          <T>Return to sign in</T>
         </Link>
       }
     >
@@ -394,6 +431,8 @@ export function MossCloudAuthCallbackPage({
 }
 
 export function MossCloudResetPasswordPage({ code }: { readonly code?: string | undefined }) {
+  const gt = useGT();
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const accountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
@@ -411,7 +450,7 @@ export function MossCloudResetPasswordPage({ code }: { readonly code?: string | 
 
   let content;
   if (accountQuery.isPending) {
-    content = <MossAuthLoading label="Checking the password reset link…" />;
+    content = <MossAuthLoading label={gt("Checking the password reset link…")} />;
   } else if (accountQuery.isError) {
     content = <QueryFailure retry={() => void accountQuery.refetch()} />;
   } else if (!accountQuery.data.configured) {
@@ -419,16 +458,22 @@ export function MossCloudResetPasswordPage({ code }: { readonly code?: string | 
   } else if (!code && !trustedRecoverySession) {
     content = (
       <Alert variant="error">
-        <AlertTitle>Invalid password reset link</AlertTitle>
-        <AlertDescription>Request a new link from the forgot-password page.</AlertDescription>
+        <AlertTitle>
+          <T>Invalid password reset link</T>
+        </AlertTitle>
+        <AlertDescription>
+          <T>Request a new link from the forgot-password page.</T>
+        </AlertDescription>
       </Alert>
     );
   } else if (code && (exchangeMutation.isPending || exchangeMutation.isIdle)) {
-    content = <MossAuthLoading label="Opening your secure password reset…" />;
+    content = <MossAuthLoading label={gt("Opening your secure password reset…")} />;
   } else if (code && exchangeMutation.error) {
     content = (
       <Alert variant="error">
-        <AlertTitle>Password reset link unavailable</AlertTitle>
+        <AlertTitle>
+          <T>Password reset link unavailable</T>
+        </AlertTitle>
         <AlertDescription>
           {mossCloudAuthErrorMessage(exchangeMutation.error, "exchangeCode")}
         </AlertDescription>
@@ -457,10 +502,10 @@ export function MossCloudResetPasswordPage({ code }: { readonly code?: string | 
 
   return (
     <MossAuthShell
-      title="Choose a new password"
+      title={gt("Choose a new password")}
       footer={
         <Link className={linkClassName} to="/forgot-password">
-          Request a new link
+          <T>Request a new link</T>
         </Link>
       }
     >

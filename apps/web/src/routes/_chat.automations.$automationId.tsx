@@ -105,6 +105,8 @@ import {
   weekdayLabel,
 } from "./-automations.shared";
 import { resolveThreadPickerTitle } from "./-chatThreadRoute.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const Route = createFileRoute("/_chat/automations/$automationId")({
   component: AutomationDetailView,
@@ -146,9 +148,9 @@ function formatRunTimestamp(value: string | null): string {
   if (Number.isNaN(date.getTime())) return value;
   const time = RUN_TIME_FORMATTER.format(date);
   const dayDelta = Math.round((startOfDay(date) - startOfDay(new Date())) / 86_400_000);
-  if (dayDelta === 0) return `Today at ${time}`;
-  if (dayDelta === 1) return `Tomorrow at ${time}`;
-  if (dayDelta === -1) return `Yesterday at ${time}`;
+  if (dayDelta === 0) return m(msg("Today at {time}", { time }));
+  if (dayDelta === 1) return m(msg("Tomorrow at {time}", { time }));
+  if (dayDelta === -1) return m(msg("Yesterday at {time}", { time }));
   return RUN_DATE_TIME_FORMATTER.format(date);
 }
 
@@ -160,13 +162,13 @@ function automationStatusDisplay(definition: AutomationDefinition): {
 } {
   switch (automationLifecycleState(definition)) {
     case "active":
-      return { label: "Active", dotClassName: "bg-emerald-500" };
+      return { label: m(msg("Active")), dotClassName: "bg-emerald-500" };
     case "paused":
-      return { label: "Paused", dotClassName: "bg-amber-500" };
+      return { label: m(msg("Paused")), dotClassName: "bg-amber-500" };
     case "scheduled":
-      return { label: "Scheduled", dotClassName: "bg-sky-500" };
+      return { label: m(msg("Scheduled")), dotClassName: "bg-sky-500" };
     case "done":
-      return { label: "Done", dotClassName: "bg-muted-foreground" };
+      return { label: m(msg("Done")), dotClassName: "bg-muted-foreground" };
   }
 }
 
@@ -177,12 +179,16 @@ function automationStoppedExplanation(definition: AutomationDefinition): string 
   switch (definition.disabledReason) {
     case "failures":
       return definition.consecutiveFailureCount === 1
-        ? "Stopped after a failed run."
-        : `Stopped after ${definition.consecutiveFailureCount} consecutive failed runs.`;
+        ? m(msg("Stopped after a failed run."))
+        : m(
+            msg("Stopped after {consecutiveFailureCount} consecutive failed runs.", {
+              consecutiveFailureCount: definition.consecutiveFailureCount,
+            }),
+          );
     case "max-iterations":
-      return "Stopped at its run limit.";
+      return m(msg("Stopped at its run limit."));
     case "completion":
-      return "Stopped because its stop condition was met.";
+      return m(msg("Stopped because its stop condition was met."));
     case "schedule":
     case "user":
       return null;
@@ -190,6 +196,8 @@ function automationStoppedExplanation(definition: AutomationDefinition): string 
 }
 
 function AutomationDetailView() {
+  const gt = useGT();
+
   const { automationId } = Route.useParams();
   const navigate = useNavigate();
   const { settings } = useAppSettings();
@@ -255,17 +263,19 @@ function AutomationDetailView() {
           )}
         >
           <RouteSurfaceHeader>
-            <h1 className="truncate font-heading text-ui-lg font-medium">Automations</h1>
+            <h1 className="truncate font-heading text-ui-lg font-medium">
+              <T>Automations</T>
+            </h1>
           </RouteSurfaceHeader>
           <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-ui leading-snug text-muted-foreground">
             {isLoading
-              ? "Loading automation…"
+              ? gt("Loading automation…")
               : error
-                ? "Could not load this automation."
-                : "Automation not found."}
+                ? gt("Could not load this automation.")
+                : gt("Automation not found.")}
             {error ? (
               <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
-                Retry
+                <T>Retry</T>
               </Button>
             ) : null}
             <Button
@@ -274,7 +284,7 @@ function AutomationDetailView() {
               variant="outline"
               onClick={() => void navigate({ to: "/automations" })}
             >
-              Back to automations
+              <T>Back to automations</T>
             </Button>
           </main>
         </div>
@@ -426,7 +436,9 @@ function AutomationDetailView() {
   };
 
   const deleteDefinition = async () => {
-    const confirmed = await ensureNativeApi().dialogs.confirm(`Delete "${definition.name}"?`);
+    const confirmed = await ensureNativeApi().dialogs.confirm(
+      gt('Delete "{name}"?', { name: definition.name }),
+    );
     if (!confirmed) return;
     deleteMutation.mutate(definition, {
       onSuccess: () => void navigate({ to: "/automations" }),
@@ -449,7 +461,7 @@ function AutomationDetailView() {
                 onClick={() => void navigate({ to: "/automations" })}
                 className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
               >
-                Automations
+                <T>Automations</T>
               </HitArea>
               <CentralIcon
                 name="chevron-right-small"
@@ -478,9 +490,11 @@ function AutomationDetailView() {
               {pendingProposal ? (
                 <div className="flex items-center justify-between gap-4 rounded-card border border-border bg-[var(--color-background-elevated-primary)] p-4">
                   <div className="min-w-0">
-                    <p className="text-ui-lg font-medium text-foreground">Suggested automation</p>
+                    <p className="text-ui-lg font-medium text-foreground">
+                      <T>Suggested automation</T>
+                    </p>
                     <p className="text-ui leading-snug text-muted-foreground">
-                      It runs only after you accept it.
+                      <T>It runs only after you accept it.</T>
                     </p>
                   </div>
                   <AutomationProposalActions
@@ -521,8 +535,8 @@ function AutomationDetailView() {
                   <IconButton
                     size="icon-sm"
                     variant="ghost"
-                    label={definition.enabled ? "Pause" : "Resume"}
-                    tooltip={definition.enabled ? "Pause" : "Resume"}
+                    label={definition.enabled ? gt("Pause") : gt("Resume")}
+                    tooltip={definition.enabled ? gt("Pause") : gt("Resume")}
                     onClick={togglePause}
                   >
                     <CentralIcon name={definition.enabled ? "pause" : "play"} className="size-4" />
@@ -553,17 +567,17 @@ function AutomationDetailView() {
                   }
                   title={
                     pendingProposal
-                      ? "Accept the automation proposal first"
+                      ? gt("Accept the automation proposal first")
                       : stoppedAfterFailures
-                        ? "Re-enable the automation first"
+                        ? gt("Re-enable the automation first")
                         : approvalGaps.runBlockingWarnings.length > 0
-                          ? "Approve the automation first"
+                          ? gt("Approve the automation first")
                           : undefined
                   }
                   onClick={() => runNowMutation.mutate(definition)}
                 >
                   <CentralIcon name="play" className="size-4" />
-                  Run now
+                  <T>Run now</T>
                 </Button>
               </div>
             </div>
@@ -579,14 +593,14 @@ function AutomationDetailView() {
                 onApprove={() => void approveAutomationRisks().catch(() => undefined)}
                 onApproveAndRun={() => void handleApproveAndRunNow()}
               />
-              <DetailGroup title="Status">
-                <DetailRow label="Status">
+              <DetailGroup title={gt("Status")}>
+                <DetailRow label={gt("Status")}>
                   <StatusValue>
                     <StatusDot className={status.dotClassName} />
                     {status.label}
                   </StatusValue>
                 </DetailRow>
-                <DetailRow label="Next run">
+                <DetailRow label={gt("Next run")}>
                   {definition.enabled && definition.nextRunAt ? (
                     <StatusValue tone="muted">
                       {formatRunTimestamp(definition.nextRunAt)}
@@ -595,7 +609,7 @@ function AutomationDetailView() {
                     "—"
                   )}
                 </DetailRow>
-                <DetailRow label="Last ran">
+                <DetailRow label={gt("Last ran")}>
                   {lastRun ? (
                     <StatusValue tone="muted">
                       {formatRunTimestamp(lastRun.finishedAt ?? lastRun.startedAt)}
@@ -625,7 +639,7 @@ function AutomationDetailView() {
                       // click fully recovers the automation.
                       onClick={() => patch({ enabled: true })}
                     >
-                      Re-enable
+                      <T>Re-enable</T>
                     </Button>
                   </div>
                 ) : null}
@@ -635,15 +649,17 @@ function AutomationDetailView() {
                   proposal is pending. A wrapping <fieldset disabled> would be terser, but it
                   also killed the read-only navigation buttons (Created from, Open thread) —
                   exactly the context needed to judge the proposal. */}
-              <DetailGroup title="Details">
+              <DetailGroup title={gt("Details")}>
                 {!ownsItsEnvironment ? (
-                  <DetailRow label="Runs in">Thread</DetailRow>
+                  <DetailRow label={gt("Runs in")}>
+                    <T>Thread</T>
+                  </DetailRow>
                 ) : !canChooseEnvironment ? (
-                  <DetailRow label="Runs in">
+                  <DetailRow label={gt("Runs in")}>
                     {worktreeModeLabel(definition.worktreeMode)}
                   </DetailRow>
                 ) : (
-                  <EditRow label="Runs in">
+                  <EditRow label={gt("Runs in")}>
                     <span ref={worktreeAnchorRef} className="flex min-w-0 items-center">
                       <InlineSelect
                         value={definition.worktreeMode}
@@ -655,9 +671,11 @@ function AutomationDetailView() {
                   </EditRow>
                 )}
                 {!canChooseEnvironment ? (
-                  <DetailRow label="Project">{project?.name ?? "Unknown project"}</DetailRow>
+                  <DetailRow label={gt("Project")}>
+                    {project?.name ?? gt("Unknown project")}
+                  </DetailRow>
                 ) : (
-                  <EditRow label="Project">
+                  <EditRow label={gt("Project")}>
                     <InlineSelect
                       value={definition.projectId}
                       options={projects.map((entry) => ({ value: entry.id, label: entry.name }))}
@@ -669,7 +687,7 @@ function AutomationDetailView() {
                   </EditRow>
                 )}
                 {definition.sourceThreadId ? (
-                  <DetailRow label="Created from">
+                  <DetailRow label={gt("Created from")}>
                     {sourceThread ? (
                       <HitArea
                         onClick={() =>
@@ -683,11 +701,11 @@ function AutomationDetailView() {
                         {resolveThreadPickerTitle(sourceThread.title)}
                       </HitArea>
                     ) : (
-                      "Thread unavailable"
+                      gt("Thread unavailable")
                     )}
                   </DetailRow>
                 ) : null}
-                <EditRow label="Repeats">
+                <EditRow label={gt("Repeats")}>
                   <InlineSelect
                     value={scheduleKindFromSchedule(schedule)}
                     options={SCHEDULE_KIND_OPTIONS}
@@ -703,7 +721,7 @@ function AutomationDetailView() {
                   />
                 </EditRow>
                 {schedule.type === "interval" && schedule.everySeconds !== 3600 ? (
-                  <EditRow label="Every">
+                  <EditRow label={gt("Every")}>
                     <InlineSelect
                       value={String(schedule.everySeconds)}
                       options={automationIntervalPresetOptions({
@@ -723,7 +741,7 @@ function AutomationDetailView() {
                   </EditRow>
                 ) : null}
                 {schedule.type === "once" ? (
-                  <EditRow label="Run at">
+                  <EditRow label={gt("Run at")}>
                     <input
                       type="datetime-local"
                       value={datetimeLocalFromIso(schedule.runAt)}
@@ -743,7 +761,7 @@ function AutomationDetailView() {
                   </EditRow>
                 ) : null}
                 {schedule.type === "cron" ? (
-                  <EditRow label="Cron">
+                  <EditRow label={gt("Cron")}>
                     <InlineCommitTextInput
                       value={schedule.expression}
                       validate={automationCronExpressionError}
@@ -766,7 +784,7 @@ function AutomationDetailView() {
                   </EditRow>
                 ) : null}
                 {schedule.type === "daily" || schedule.type === "weekdays" ? (
-                  <EditRow label="Time">
+                  <EditRow label={gt("Time")}>
                     <InlineTime
                       value={schedule.timeOfDay}
                       disabled={!editable}
@@ -778,7 +796,7 @@ function AutomationDetailView() {
                 ) : null}
                 {schedule.type === "weekly" ? (
                   <>
-                    <EditRow label="Day">
+                    <EditRow label={gt("Day")}>
                       <InlineSelect
                         value={String(schedule.dayOfWeek)}
                         options={[0, 1, 2, 3, 4, 5, 6].map((day) => ({
@@ -793,7 +811,7 @@ function AutomationDetailView() {
                         }
                       />
                     </EditRow>
-                    <EditRow label="Time">
+                    <EditRow label={gt("Time")}>
                       <InlineTime
                         value={schedule.timeOfDay}
                         disabled={!editable}
@@ -813,7 +831,7 @@ function AutomationDetailView() {
                   schedule.type === "weekly" ||
                   schedule.type === "cron") &&
                 schedule.timezone ? (
-                  <EditRow label="Timezone">
+                  <EditRow label={gt("Timezone")}>
                     <InlineCommitTextInput
                       value={schedule.timezone}
                       // Non-empty + real IANA zone: committing "" would unrender this row
@@ -826,7 +844,7 @@ function AutomationDetailView() {
                     />
                   </EditRow>
                 ) : null}
-                <EditRow label="Model">
+                <EditRow label={gt("Model")}>
                   <AutomationModelPicker
                     value={definition.modelSelection}
                     projectCwd={project?.cwd ?? null}
@@ -839,7 +857,7 @@ function AutomationDetailView() {
                   disabled={!editable}
                   onChange={applyModelSelection}
                 />
-                <EditRow label="Mode">
+                <EditRow label={gt("Mode")}>
                   <span ref={modeAnchorRef} className="flex min-w-0 items-center">
                     <InlineSelect
                       value={definition.mode}
@@ -857,12 +875,12 @@ function AutomationDetailView() {
                     />
                   </span>
                 </EditRow>
-                <EditRow label="Notify">
+                <EditRow label={gt("Notify")}>
                   <InlineSelect
                     value={definition.notificationPolicy ?? "all"}
                     options={[
-                      { value: "all", label: "All runs" },
-                      { value: "failed-runs-only", label: "Failed runs only" },
+                      { value: "all", label: gt("All runs") },
+                      { value: "failed-runs-only", label: gt("Failed runs only") },
                     ]}
                     disabled={!editable}
                     onChange={(value) =>
@@ -873,10 +891,10 @@ function AutomationDetailView() {
                     }
                   />
                 </EditRow>
-                <EditRow label="Stop when">
+                <EditRow label={gt("Stop when")}>
                   <InlineCommitTextInput
                     value={stopWhen}
-                    placeholder="Never"
+                    placeholder={gt("Never")}
                     disabled={!editable}
                     onCommit={(value) =>
                       patch({
@@ -885,7 +903,7 @@ function AutomationDetailView() {
                     }
                   />
                 </EditRow>
-                <EditRow label="On failure">
+                <EditRow label={gt("On failure")}>
                   <InlineSelect
                     value={automationFailurePolicyValue(definition.stopAfterConsecutiveFailures)}
                     options={automationFailurePolicyOptions(
@@ -900,7 +918,7 @@ function AutomationDetailView() {
                     }
                   />
                 </EditRow>
-                <EditRow label="Max iterations">
+                <EditRow label={gt("Max iterations")}>
                   <InlineSelect
                     value={definition.maxIterations == null ? "" : String(definition.maxIterations)}
                     options={maxIterationOptions(definition.maxIterations)}
@@ -913,7 +931,7 @@ function AutomationDetailView() {
                 {definition.mode === "heartbeat" ? (
                   // Heartbeat targets are the user's choice, so the thread stays editable.
                   // Dedicated threads are server-owned and keep the read-only row below.
-                  <EditRow label="Thread">
+                  <EditRow label={gt("Thread")}>
                     <div className="flex min-w-0 items-center">
                       {continuedThread ? (
                         <Button
@@ -928,7 +946,7 @@ function AutomationDetailView() {
                             })
                           }
                         >
-                          Open
+                          <T>Open</T>
                         </Button>
                       ) : null}
                       <InlineSelect
@@ -943,7 +961,7 @@ function AutomationDetailView() {
                     </div>
                   </EditRow>
                 ) : continuationThreadId !== null ? (
-                  <DetailRow label="Thread">
+                  <DetailRow label={gt("Thread")}>
                     {continuedThread ? (
                       <HitArea
                         onClick={() =>
@@ -957,22 +975,22 @@ function AutomationDetailView() {
                         {resolveThreadPickerTitle(continuedThread.title)}
                       </HitArea>
                     ) : (
-                      "Thread unavailable"
+                      gt("Thread unavailable")
                     )}
                   </DetailRow>
                 ) : null}
               </DetailGroup>
 
-              <DetailGroup title="Memory">
+              <DetailGroup title={gt("Memory")}>
                 <div className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-foreground/[0.035] px-2.5 py-2 font-mono text-ui-sm leading-relaxed text-muted-foreground">
-                  {memory?.content || "No persistent memory yet."}
+                  {memory?.content || gt("No persistent memory yet.")}
                 </div>
               </DetailGroup>
 
-              <DetailGroup title="Previous runs">
+              <DetailGroup title={gt("Previous runs")}>
                 {runs.length === 0 ? (
                   <div className="px-1.5 py-1 text-ui leading-snug text-muted-foreground">
-                    No runs yet.
+                    <T>No runs yet.</T>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-0.5">
@@ -1002,12 +1020,15 @@ function AutomationDetailView() {
           if (!open) setPendingWorktreeChange(null);
         }}
         anchor={worktreeAnchorRef}
-        title={pendingWorktreeWarning?.title ?? "Local checkout"}
+        title={pendingWorktreeWarning?.title ?? gt("Local checkout")}
         detail={
-          pendingWorktreeWarning?.detail ?? "Runs may edit files in the active project checkout."
+          pendingWorktreeWarning?.detail ??
+          gt("Runs may edit files in the active project checkout.")
         }
         confirmLabel={
-          pendingWorktreeChange ? `Switch to ${worktreeModeLabel(pendingWorktreeChange)}` : "Switch"
+          pendingWorktreeChange
+            ? gt("Switch to {value}", { value: worktreeModeLabel(pendingWorktreeChange) })
+            : gt("Switch")
         }
         onConfirm={confirmWorktreeChange}
       />
@@ -1019,18 +1040,22 @@ function AutomationDetailView() {
         anchor={modeAnchorRef}
         title={
           pendingModeChange?.mode === "heartbeat"
-            ? "Continue an existing thread"
-            : "Release the current thread?"
+            ? gt("Continue an existing thread")
+            : gt("Release the current thread?")
         }
         detail={
           pendingModeChange?.mode === "heartbeat"
-            ? "Each run appends a turn to the thread you pick."
-            : `The automation stops writing to ${
-                continuedThreadTitle ? `“${continuedThreadTitle}”` : "its thread"
-              }; the thread itself is kept.`
+            ? gt("Each run appends a turn to the thread you pick.")
+            : continuedThreadTitle
+              ? gt("The automation stops writing to “{value}”; the thread itself is kept.", {
+                  value: continuedThreadTitle,
+                })
+              : gt("The automation stops writing to its thread; the thread itself is kept.")
         }
         confirmLabel={
-          pendingModeChange ? `Switch to ${MODE_LABELS[pendingModeChange.mode]}` : "Switch"
+          pendingModeChange
+            ? gt("Switch to {value}", { value: MODE_LABELS[pendingModeChange.mode] })
+            : gt("Switch")
         }
         confirmDisabled={
           pendingModeChange?.mode === "heartbeat" && pendingModeChange.targetThreadId === ""
@@ -1041,14 +1066,16 @@ function AutomationDetailView() {
           <div className="relative flex items-center">
             <select
               value={pendingModeChange.targetThreadId}
-              aria-label="Target thread"
+              aria-label={gt("Target thread")}
               onChange={(event) =>
                 setPendingModeChange({ mode: "heartbeat", targetThreadId: event.target.value })
               }
               className="w-full appearance-none rounded-row border border-border bg-transparent px-2 py-1.5 pr-6 text-ui leading-snug outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               {pendingModeChange.targetThreadId === "" ? (
-                <option value="">Pick a thread…</option>
+                <option value="">
+                  <T>Pick a thread…</T>
+                </option>
               ) : null}
               {projectThreads.map((thread) => (
                 <option key={thread.id} value={thread.id}>
@@ -1158,6 +1185,8 @@ function RunRow({
   readonly onMarkRead: (unread: boolean) => void;
   readonly onArchive: (archived: boolean) => void;
 }) {
+  const gt = useGT();
+
   const active = canCancelAutomationRun(run);
   const archived = run.result?.archivedAt !== null && run.result?.archivedAt !== undefined;
   const triageActionable = run.result !== null || isTriageRun(run);
@@ -1209,7 +1238,7 @@ function RunRow({
             }}
             className="text-muted-foreground transition-colors hover:text-foreground"
           >
-            {unread ? "Read" : "Unread"}
+            {unread ? gt("Read") : gt("Unread")}
           </HitArea>
           <RunArchiveButton
             archived={archived}
@@ -1223,7 +1252,7 @@ function RunRow({
           type="button"
           size="icon-chip"
           variant="ghost"
-          aria-label="Cancel run"
+          aria-label={gt("Cancel run")}
           onClick={(event) => {
             event.stopPropagation();
             onCancel();

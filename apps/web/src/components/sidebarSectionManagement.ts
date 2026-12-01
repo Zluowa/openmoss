@@ -4,7 +4,9 @@
 
 import type { SidebarSectionId } from "@moss/contracts";
 
-import { translateZhCnPresentationText } from "../localization/zhCN";
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
 import type { MossLocaleCode } from "../uiLocale";
 
 export type SidebarSectionManagementCopy = Readonly<{
@@ -29,37 +31,29 @@ export type SidebarSectionManagementCopy = Readonly<{
   reorder: (sectionName: string) => string;
 }>;
 
-/**
- * Returns one production copy source for section-management labels. Dynamic section names
- * cannot use the presentation fallback map directly, so their accessible label is composed
- * here while the static fragments continue through the same fallback translator.
- */
+/** Section-management labels in `locale`. */
 export function sidebarSectionManagementCopy(locale: MossLocaleCode): SidebarSectionManagementCopy {
-  const copy = (value: string) =>
-    locale === "zh-CN" ? translateZhCnPresentationText(value) : value;
-
   return {
     optionsFor: (sectionName) =>
-      locale === "zh-CN" ? `“${sectionName}”的选项` : `Options for ${sectionName}`,
-    newSection: copy("New section"),
-    editSection: copy("Edit section"),
-    archiveAllChats: copy("Archive all chats"),
-    deleteSection: copy("Delete section"),
-    sectionName: copy("Section name"),
-    groupDescription: copy("Group chats and projects however you like"),
-    createSection: copy("Create section"),
-    cancel: copy("Cancel"),
-    saving: copy("Saving..."),
-    save: copy("Save"),
-    unableToUpdateSection: copy("Unable to update section"),
-    appServerUnavailable: copy("The app server is unavailable."),
-    sectionChangeRejected: copy("The section change was rejected."),
-    unableToConfirmArchive: copy("Could not confirm archive"),
-    archiveConfirmationFailed: copy("Unable to confirm the archive."),
-    sectionNameRequired: copy("Section name is required."),
-    sectionNameTooLong: copy("Section name is too long."),
-    reorder: (sectionName) =>
-      locale === "zh-CN" ? `重新排列“${sectionName}”` : `Reorder ${sectionName}`,
+      m(msg("Options for {sectionName}", { $locale: locale, sectionName })),
+    newSection: m(msg("New section", { $locale: locale })),
+    editSection: m(msg("Edit section", { $locale: locale })),
+    archiveAllChats: m(msg("Archive all chats", { $locale: locale })),
+    deleteSection: m(msg("Delete section", { $locale: locale })),
+    sectionName: m(msg("Section name", { $locale: locale })),
+    groupDescription: m(msg("Group chats and projects however you like", { $locale: locale })),
+    createSection: m(msg("Create section", { $locale: locale })),
+    cancel: m(msg("Cancel", { $locale: locale })),
+    saving: m(msg("Saving...", { $locale: locale })),
+    save: m(msg("Save", { $locale: locale })),
+    unableToUpdateSection: m(msg("Unable to update section", { $locale: locale })),
+    appServerUnavailable: m(msg("The app server is unavailable.", { $locale: locale })),
+    sectionChangeRejected: m(msg("The section change was rejected.", { $locale: locale })),
+    unableToConfirmArchive: m(msg("Could not confirm archive", { $locale: locale })),
+    archiveConfirmationFailed: m(msg("Unable to confirm the archive.", { $locale: locale })),
+    sectionNameRequired: m(msg("Section name is required.", { $locale: locale })),
+    sectionNameTooLong: m(msg("Section name is too long.", { $locale: locale })),
+    reorder: (sectionName) => m(msg("Reorder {sectionName}", { $locale: locale, sectionName })),
   };
 }
 

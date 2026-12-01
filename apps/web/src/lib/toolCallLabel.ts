@@ -23,10 +23,14 @@ import {
   type MossMcpToolStatus,
   type MossMcpToolTitleInput,
   deriveMossMcpToolTitle,
+  mossToolApprovalAction,
   normalizeMossMcpIdentifier,
   resolveMossBrowserToolName,
   resolveMossMcpToolPresentation,
 } from "@moss/shared/mossToolPresentation";
+import { msg } from "gt-react";
+import { m, translateMessage } from "~/i18n/catalog";
+import { MOSS_TOOL_APPROVAL_ACTIONS, MOSS_TOOL_HEADINGS } from "./mossToolCopy";
 
 // Shared with the phone (packages/shared/src/commandDisplay.ts).
 export {
@@ -35,8 +39,6 @@ export {
   deriveLiteralCommand,
   deriveReadableCommandDisplay,
   describeSearchToolTarget,
-  localizeMossAppsToolAction,
-  localizeToolHeading,
   type ReadableCommandDisplay,
 } from "@moss/shared/commandDisplay";
 import {
@@ -44,9 +46,11 @@ import {
   deriveLiteralCommand,
   deriveReadableCommandDisplay,
   describeSearchToolTarget,
-  localizeMossAppsToolAction,
-  localizeToolHeading,
 } from "@moss/shared/commandDisplay";
+/** The phone's shared command words exist in English and Chinese; other languages localize the English heading. */
+export function sharedCommandLocale(locale: MossLocaleCode): "en" | "zh-CN" {
+  return locale === "zh-CN" ? "zh-CN" : "en";
+}
 // Shared with the phone (packages/shared/src/toolCallGroup.ts).
 export { extractWebFetchUrl, normalizeCompactToolLabel } from "@moss/shared/toolCallGroup";
 export {
@@ -63,13 +67,117 @@ export {
   type MossMcpToolTitleInput,
 } from "@moss/shared/mossToolPresentation";
 
+// Keyed by the shared English action labels.
+const MOSS_APPS_ACTIONS: Readonly<Record<string, string>> = {
+  "Find app actions": msg("Find app actions"),
+  "Read app action details": msg("Read app action details"),
+  "Run app actions": msg("Run app actions"),
+  "Check app connections": msg("Check app connections"),
+  "Use the app workbench": msg("Use the app workbench"),
+  "Run an app workbench command": msg("Run an app workbench command"),
+};
+
+const TOOL_HEADINGS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    Read: msg("Read", { $context: "tool row heading" }),
+    Reading: msg("Reading", { $context: "tool row heading" }),
+    Edited: msg("Edited", { $context: "tool row heading" }),
+    Editing: msg("Editing", { $context: "tool row heading" }),
+    Deleting: msg("Deleting", { $context: "tool row heading" }),
+    Deleted: msg("Deleted", { $context: "tool row heading" }),
+    Search: msg("Search", { $context: "tool row heading" }),
+    "Searched the web": msg("Searched the web", { $context: "tool row heading" }),
+    "Generated image": msg("Generated image", { $context: "tool row heading" }),
+    "Viewed image": msg("Viewed image", { $context: "tool row heading" }),
+    "Agent task": msg("Agent task", { $context: "tool row heading" }),
+    Searching: msg("Searching", { $context: "tool row heading" }),
+    Searched: msg("Searched", { $context: "tool row heading" }),
+    Listing: msg("Listing", { $context: "tool row heading" }),
+    Listed: msg("Listed", { $context: "tool row heading" }),
+    Finding: msg("Finding", { $context: "tool row heading" }),
+    Found: msg("Found", { $context: "tool row heading" }),
+    Creating: msg("Creating", { $context: "tool row heading" }),
+    Created: msg("Created", { $context: "tool row heading" }),
+    Removing: msg("Removing", { $context: "tool row heading" }),
+    Removed: msg("Removed", { $context: "tool row heading" }),
+    Copying: msg("Copying", { $context: "tool row heading" }),
+    Copied: msg("Copied", { $context: "tool row heading" }),
+    Moving: msg("Moving", { $context: "tool row heading" }),
+    Moved: msg("Moved", { $context: "tool row heading" }),
+    Checking: msg("Checking", { $context: "tool row heading" }),
+    Checked: msg("Checked", { $context: "tool row heading" }),
+    Comparing: msg("Comparing", { $context: "tool row heading" }),
+    Compared: msg("Compared", { $context: "tool row heading" }),
+    Inspecting: msg("Inspecting", { $context: "tool row heading" }),
+    Inspected: msg("Inspected", { $context: "tool row heading" }),
+    Reviewing: msg("Reviewing", { $context: "tool row heading" }),
+    Reviewed: msg("Reviewed", { $context: "tool row heading" }),
+    Staging: msg("Staging", { $context: "tool row heading" }),
+    Staged: msg("Staged", { $context: "tool row heading" }),
+    Committing: msg("Committing", { $context: "tool row heading" }),
+    Committed: msg("Committed", { $context: "tool row heading" }),
+    Pushing: msg("Pushing", { $context: "tool row heading" }),
+    Pushed: msg("Pushed", { $context: "tool row heading" }),
+    Pulling: msg("Pulling", { $context: "tool row heading" }),
+    Pulled: msg("Pulled", { $context: "tool row heading" }),
+    "Switching to": msg("Switching to", { $context: "tool row heading" }),
+    "Switched to": msg("Switched to", { $context: "tool row heading" }),
+    Running: msg("Running", { $context: "tool row heading" }),
+    Ran: msg("Ran", { $context: "tool row heading" }),
+    "Search tools:": msg("Search tools:", { $context: "tool row heading" }),
+    "Loading tools": msg("Loading tools", { $context: "tool row heading" }),
+    "Loaded tools": msg("Loaded tools", { $context: "tool row heading" }),
+    "Running code": msg("Running code", { $context: "tool row heading" }),
+    "Ran code": msg("Ran code", { $context: "tool row heading" }),
+  }),
+);
+
+const MOSS_APPS_HEADING_PREFIX = `${MOSS_APPS_DISPLAY_NAME}: `;
+
 /** Claude's `ToolSearch` (deferred tools loaded on demand) reads like Claude: "Loaded tools". */
 export function deriveToolSearchTitle(
   toolName: string | null | undefined,
   isRunning: boolean,
 ): string | null {
   if (toolName?.trim() !== "ToolSearch") return null;
-  return isRunning ? "Loading tools" : "Loaded tools";
+  return isRunning ? m(msg("Loading tools")) : m(msg("Loaded tools"));
+}
+
+export function localizeToolHeading(value: string, locale: MossLocaleCode): string {
+  const heading = TOOL_HEADINGS.get(value);
+  if (heading !== undefined) return translateMessage(locale, heading);
+  if (value.startsWith(MOSS_APPS_HEADING_PREFIX)) {
+    const action = MOSS_APPS_ACTIONS[value.slice(MOSS_APPS_HEADING_PREFIX.length)];
+    if (action !== undefined) {
+      return m(
+        msg("Moss Apps: {action}", { $locale: locale, action: m(action, { $locale: locale }) }),
+      );
+    }
+  }
+  if (MOSS_TOOL_HEADINGS.has(value)) return translateMessage(locale, value);
+  if (/^Moss is handling .+$/u.test(value)) return m(msg("Using a Moss tool"), { $locale: locale });
+  if (/^Moss handled .+$/u.test(value)) return m(msg("Used a Moss tool"), { $locale: locale });
+  if (/^Moss couldn't handle .+$/u.test(value)) {
+    return m(msg("Moss tool didn't finish"), { $locale: locale });
+  }
+  return value;
+}
+
+/** What a Moss tool will do ("opening Canvas"), for its approval question, in the UI language. */
+export function localizeMossToolApprovalAction(
+  toolName: string,
+  locale: MossLocaleCode,
+): string | null {
+  const action = mossToolApprovalAction(toolName, "en");
+  if (action === null) return null;
+  return MOSS_TOOL_APPROVAL_ACTIONS.has(action) ? translateMessage(locale, action) : action;
+}
+
+/** What a Moss Apps tool does ("Run app actions"), in the UI language. */
+export function localizeMossAppsToolAction(tool: string, locale: MossLocaleCode): string {
+  const action = mossAppsToolAction(tool);
+  const known = MOSS_APPS_ACTIONS[action];
+  return known === undefined ? action : m(known, { $locale: locale });
 }
 
 // Canonical form for comparing tool display strings (heading vs preview vs
@@ -218,22 +326,22 @@ export function isDevsReportDraftToolName(name: string | null | undefined): bool
   return name === DEVS_REPORT_DRAFT_TOOL_NAME || name.endsWith(`__${DEVS_REPORT_DRAFT_TOOL_NAME}`);
 }
 
-const ZH_CN_TOOL_AREA_FALLBACKS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^moss_pages_/u, "资料页面"],
-  [/^moss_canvas_/u, "画布"],
-  [/^moss_media_/u, "图像与视频"],
-  [/^moss_kanban_/u, "看板"],
-  [/^moss_.*automation/u, "自动化"],
-  [/^moss_.*todo/u, "待办"],
-  [/^moss_.*task/u, "任务"],
-  [/^moss_.*thread/u, "对话"],
-  [/^moss_.*theme/u, "外观主题"],
-  [/^(?:moss_)?browser_/u, "浏览器"],
-  [/^(?:moss_)?computer_/u, "电脑操控"],
+const TOOL_AREA_FALLBACKS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^moss_pages_/u, msg("Pages")],
+  [/^moss_canvas_/u, msg("Canvas")],
+  [/^moss_media_/u, msg("Images and video")],
+  [/^moss_kanban_/u, msg("Kanban")],
+  [/^moss_.*automation/u, msg("Automations")],
+  [/^moss_.*todo/u, msg("To-dos")],
+  [/^moss_.*task/u, msg("Tasks")],
+  [/^moss_.*thread/u, msg("Chats")],
+  [/^moss_.*theme/u, msg("Theme")],
+  [/^(?:moss_)?browser_/u, msg("Browser")],
+  [/^(?:moss_)?computer_/u, msg("Computer use")],
 ];
 
 /**
- * Plain-language label for a Moss tool name (e.g. `moss_pages_mutate` -> "更新文档" / "Updating a page")
+ * Plain-language label for a Moss tool name (e.g. `moss_pages_mutate` -> "Updating a page")
  * so Settings UI never exposes raw snake_case tool identifiers to ordinary users.
  */
 export function localizeMossToolName(toolName: string, locale: MossLocaleCode): string {
@@ -242,32 +350,20 @@ export function localizeMossToolName(toolName: string, locale: MossLocaleCode): 
   const bare = trimmed.replace(/^mcp__[^_]+__/u, "");
   const runningTitle = deriveMossMcpToolTitle({ toolName: bare, status: "running" });
   if (runningTitle && !runningTitle.startsWith("Moss is handling ")) {
-    if (locale === "zh-CN") {
-      const zh = localizeToolHeading(runningTitle, "zh-CN")
-        .replace(/^正在/u, "")
-        .trim();
-      if (zh && zh !== runningTitle) return zh;
-    } else {
-      const stripped = runningTitle.startsWith("Moss is ")
-        ? runningTitle.slice("Moss is ".length)
-        : runningTitle;
-      return stripped.length > 0 ? stripped[0]!.toUpperCase() + stripped.slice(1) : runningTitle;
-    }
+    const label =
+      localizeMossToolApprovalAction(bare, locale) ?? localizeToolHeading(runningTitle, locale);
+    return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
   }
   if (/^(?:moss_apps_|COMPOSIO_)/u.test(bare)) {
     return localizeMossAppsToolAction(bare, locale);
   }
-  if (locale === "zh-CN") {
-    for (const [pattern, label] of ZH_CN_TOOL_AREA_FALLBACKS) {
-      if (pattern.test(bare)) return label;
-    }
-    if (/^[a-z0-9_]+$/u.test(bare) && bare.includes("_")) {
-      return bare.startsWith("moss_") ? "Moss 工具" : mcpToolTitleFromName(bare);
-    }
-    return bare;
+  for (const [pattern, label] of TOOL_AREA_FALLBACKS) {
+    if (pattern.test(bare)) return m(label, { $locale: locale });
   }
   if (/^[a-z0-9_]+$/u.test(bare) && bare.includes("_")) {
-    return mcpToolTitleFromName(bare.replace(/^moss_/u, ""));
+    return bare.startsWith("moss_")
+      ? m(msg("Moss tool"), { $locale: locale })
+      : mcpToolTitleFromName(bare);
   }
   return bare;
 }
@@ -357,17 +453,17 @@ function humanizeRequestKind(
   itemType: ReadableToolTitleInput["itemType"],
   isRunning = false,
 ): string | null {
-  if (requestKind === "file-read") return "Read";
+  if (requestKind === "file-read") return m(msg("Read"));
   if (requestKind === "file-change" || itemType === "file_change") {
-    return isRunning ? "Editing" : "Edited";
+    return isRunning ? m(msg("Editing")) : m(msg("Edited"));
   }
-  if (requestKind === "computer-foreground") return "Computer access";
-  if (requestKind === "tool") return "Tool";
+  if (requestKind === "computer-foreground") return m(msg("Computer access"));
+  if (requestKind === "tool") return m(msg("Tool"));
   // Don't handle command types here — let humanizeCommandToolLabel produce more specific labels
-  if (itemType === "web_search") return "Searched the web";
-  if (itemType === "image_generation") return "Generated image";
-  if (itemType === "image_view") return "Viewed image";
-  if (itemType === "collab_agent_tool_call") return "Agent task";
+  if (itemType === "web_search") return m(msg("Searched the web"));
+  if (itemType === "image_generation") return m(msg("Generated image"));
+  if (itemType === "image_view") return m(msg("Viewed image"));
+  if (itemType === "collab_agent_tool_call") return m(msg("Agent task"));
   return null;
 }
 
@@ -424,10 +520,10 @@ function normalizeToolDescriptor(value: string | null): string | null {
   }
   const lowerCollapsed = collapsed.toLowerCase();
   if (lowerCollapsed === "read") {
-    return "Read";
+    return m(msg("Read"));
   }
   if (lowerCollapsed === "search" || lowerCollapsed === "find" || lowerCollapsed === "searched") {
-    return "Search";
+    return m(msg("Search"));
   }
   // `_`/`-` names here are tools that arrive without their server (OpenCode joins MCP tools
   // as `server_tool`): Claude's words for a tool with no title (`show-map` → Show map).
@@ -638,12 +734,12 @@ function isFileChangeLifecycleTitle(value: string): boolean {
 function deriveFileChangeLifecycleTitle(value: string, isRunning = false): string {
   const normalized = value.toLowerCase().replace(/[^a-z]/g, "");
   if (normalized === "create" || normalized === "created" || normalized === "creating") {
-    return isRunning ? "Creating" : "Created";
+    return isRunning ? m(msg("Creating")) : m(msg("Created"));
   }
   if (normalized === "delete" || normalized === "deleted" || normalized === "deleting") {
-    return isRunning ? "Deleting" : "Deleted";
+    return isRunning ? m(msg("Deleting")) : m(msg("Deleted"));
   }
-  return isRunning ? "Editing" : "Edited";
+  return isRunning ? m(msg("Editing")) : m(msg("Edited"));
 }
 
 /** Turns a WebMCP identifier into a sentence-style activity label. */

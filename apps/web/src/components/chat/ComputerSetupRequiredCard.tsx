@@ -18,6 +18,8 @@ import type {
 import { computerStaleGrantAdvice, listComputerPermissions } from "@moss/shared/computerGrants";
 
 import { ComputerActionCard } from "./ComputerActionCard";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function ComputerSetupRequiredCard({
   missing,
@@ -67,6 +69,8 @@ export function ComputerSetupRequiredCard({
   readonly onSetUp?: () => void;
   readonly onRecheck?: () => void;
 }) {
+  const gt = useGT();
+
   const ready =
     !statusError &&
     (status
@@ -88,20 +92,24 @@ export function ComputerSetupRequiredCard({
     ? resolveComputerAvailabilityView(status.availability, status.health)
     : undefined;
   const title = statusError
-    ? "Computer status is unavailable"
+    ? m(msg("Computer status is unavailable"))
     : ready
-      ? "Computer control is ready"
+      ? m(msg("Computer control is ready"))
       : missingLabels
         ? `Computer control needs ${missingLabels}`
-        : (availabilityView?.title ?? "Computer control needs setup");
+        : (availabilityView?.title ?? m(msg("Computer control needs setup")));
   const description = statusError
     ? statusError
     : ready
-      ? "Send a message and the agent will pick up where it left off."
+      ? m(msg("Send a message and the agent will pick up where it left off."))
       : missingLabels
-        ? "Choose Set up to request missing permissions or open System Settings. Allow access for this Moss app, then return here to recheck."
+        ? m(
+            msg(
+              "Choose Set up to request missing permissions or open System Settings. Allow access for this Moss app, then return here to recheck.",
+            ),
+          )
         : (availabilityView?.description ??
-          "Choose Set up to check permissions and prepare computer control.");
+          m(msg("Choose Set up to check permissions and prepare computer control.")));
   const canSetUp =
     !ready &&
     !statusError &&
@@ -122,9 +130,13 @@ export function ComputerSetupRequiredCard({
       metaFontSizePx={metaFontSizePx}
       action={
         onSetUp && canSetUp
-          ? { label: isPending ? "Setting up…" : "Set up", disabled: isPending, onClick: onSetUp }
+          ? {
+              label: isPending ? gt("Setting up…") : gt("Set up"),
+              disabled: isPending,
+              onClick: onSetUp,
+            }
           : statusError && onRecheck
-            ? { label: "Recheck", onClick: onRecheck }
+            ? { label: gt("Recheck"), onClick: onRecheck }
             : undefined
       }
     >

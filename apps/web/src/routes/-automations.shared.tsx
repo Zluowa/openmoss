@@ -1,9 +1,5 @@
 import { StatusDot } from "~/components/ui/status-chip";
-import {
-  localizedTemplateText,
-  SCHEDULED_PAGE_COPY,
-  type ScheduledTaskTemplate,
-} from "@moss/shared/scheduledTaskTemplates";
+import { type ScheduledTaskTemplate } from "@moss/shared/scheduledTaskTemplates";
 import {
   type AutomationCreateInput,
   type AutomationDefinition,
@@ -103,7 +99,6 @@ import {
 } from "~/lib/automationFailurePolicy";
 import { ClockIcon } from "~/lib/icons";
 import { CentralIcon } from "~/lib/central-icons";
-import { useTranslation } from "~/localization";
 import { resolveRuntimeModelDescriptor } from "~/components/chat/runtimeModelCapabilities";
 import { resolveProviderDiscoveryCwd } from "~/lib/providerDiscovery";
 import {
@@ -125,6 +120,8 @@ import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesFo
 import { useStore } from "~/store";
 import { resolveThreadPickerTitle } from "./-chatThreadRoute.logic";
 import { isSidechatThread } from "@moss/shared/sidechatThread";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const automationQueryKey = ["automations"] as const;
 export const EMPTY_AUTOMATION_LIST: AutomationListResult = {
@@ -192,19 +189,19 @@ export const AUTOMATION_TEMPLATES: readonly {
   readonly prompt: string;
 }[] = [
   {
-    label: "Triage new crashes",
-    name: "Triage crashes",
+    label: m(msg("Triage new crashes")),
+    name: m(msg("Triage crashes")),
     prompt: "Look for new crashes in $sentry and open a fix PR for the most impactful one.",
   },
   {
-    label: "Update dependencies",
-    name: "Update dependencies",
+    label: m(msg("Update dependencies")),
+    name: m(msg("Update dependencies")),
     prompt:
       "Check for outdated dependencies, bump the safe minor and patch versions, then run the tests.",
   },
   {
-    label: "Daily standup summary",
-    name: "Daily summary",
+    label: m(msg("Daily standup summary")),
+    name: m(msg("Daily summary")),
     prompt:
       "Summarize what changed on the main branch in the last 24 hours as a short standup update.",
   },
@@ -215,16 +212,16 @@ export function formatRelativeTime(iso: string | null): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const seconds = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
-  if (seconds < 60) return "now";
+  if (seconds < 60) return m(msg("now"));
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return m(msg("{minutes}m", { minutes }));
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return m(msg("{hours}h", { hours }));
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) return m(msg("{days}d", { days }));
   const weeks = Math.floor(days / 7);
-  if (weeks < 4) return `${weeks}w`;
-  return `${Math.floor(days / 30)}mo`;
+  if (weeks < 4) return m(msg("{weeks}w", { weeks }));
+  return m(msg("{months}mo", { months: Math.floor(days / 30) }));
 }
 
 export function runStatusVariant(
@@ -336,23 +333,23 @@ export function automationAttentionCount(runs: readonly AutomationRun[]): number
 export function runStatusLabel(status: AutomationRun["status"]): string {
   switch (status) {
     case "pending":
-      return "Queued";
+      return m(msg("Queued"));
     case "claimed":
-      return "Starting";
+      return m(msg("Starting"));
     case "running":
-      return "Running";
+      return m(msg("Running"));
     case "waiting-for-approval":
-      return "Waiting for approval";
+      return m(msg("Waiting for approval"));
     case "succeeded":
-      return "Completed";
+      return m(msg("Completed"));
     case "failed":
-      return "Failed";
+      return m(msg("Failed"));
     case "cancelled":
-      return "Cancelled";
+      return m(msg("Cancelled"));
     case "interrupted":
-      return "Interrupted";
+      return m(msg("Interrupted"));
     case "skipped":
-      return "Skipped";
+      return m(msg("Skipped"));
   }
 }
 
@@ -361,15 +358,17 @@ export function runResultSummary(run: AutomationRun): string {
   if (run.error) return run.error;
   switch (run.result?.outcome) {
     case "findings":
-      return "Found something to review";
+      return m(msg("Found something to review"));
     case "no-findings":
-      return "No findings";
+      return m(msg("No findings"));
     case "changed-files":
-      return "Changed files";
+      return m(msg("Changed files"));
     case "needs-attention":
-      return "Needs attention";
+      return m(msg("Needs attention"));
     case "unknown":
-      return run.threadId ? "Completed; open the thread for the reply" : "Completed";
+      return run.threadId
+        ? m(msg("Completed; open the thread for the reply"))
+        : m(msg("Completed"));
     case undefined:
       return runStatusLabel(run.status);
   }
@@ -397,13 +396,13 @@ export function canCancelAutomationRun(run: AutomationRun): boolean {
 export function automationAttentionLabel(run: AutomationRun): string | null {
   switch (run.status) {
     case "waiting-for-approval":
-      return "Waiting for approval";
+      return m(msg("Waiting for approval"));
     case "failed":
-      return "Last run failed";
+      return m(msg("Last run failed"));
     case "cancelled":
-      return "Last run cancelled";
+      return m(msg("Last run cancelled"));
     case "interrupted":
-      return "Last run interrupted";
+      return m(msg("Last run interrupted"));
     default:
       return null;
   }
@@ -798,12 +797,12 @@ type CadenceOption = { readonly value: string; readonly label: string };
 
 /** Heartbeat run-count presets ("" = unlimited). */
 const MAX_ITERATION_PRESETS: readonly CadenceOption[] = [
-  { value: "", label: "Unlimited" },
-  { value: "10", label: "10 runs" },
-  { value: "25", label: "25 runs" },
-  { value: "50", label: "50 runs" },
-  { value: "100", label: "100 runs" },
-  { value: "250", label: "250 runs" },
+  { value: "", label: m(msg("Unlimited")) },
+  { value: "10", label: m(msg("10 runs")) },
+  { value: "25", label: m(msg("25 runs")) },
+  { value: "50", label: m(msg("50 runs")) },
+  { value: "100", label: m(msg("100 runs")) },
+  { value: "250", label: m(msg("250 runs")) },
 ];
 
 function maxIterationLabel(value: string): string {
@@ -838,9 +837,13 @@ export function AutomationApprovalBanner({
   }
   return (
     <Alert variant="warning">
-      <AlertTitle>Approval needed</AlertTitle>
+      <AlertTitle>
+        <T>Approval needed</T>
+      </AlertTitle>
       <AlertDescription>
-        <span>Moss saves your changes only after you approve.</span>
+        <span>
+          <T>Moss saves your changes only after you approve.</T>
+        </span>
         <ul className="flex flex-col gap-1.5">
           {warnings.map((warning) => (
             <li key={warning.id} className="text-ui leading-snug">
@@ -851,10 +854,10 @@ export function AutomationApprovalBanner({
         </ul>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onApprove}>
-            Approve
+            <T>Approve</T>
           </Button>
           <Button type="button" size="sm" disabled={busy} onClick={onApproveAndRun}>
-            Approve &amp; run now
+            <T>Approve &amp; run now</T>
           </Button>
         </div>
       </AlertDescription>
@@ -979,13 +982,50 @@ export function reconcileAutomationFormAutoModeSupport(
     : form;
 }
 
-export function createDraftFromTemplate(
-  template: ScheduledTaskTemplate,
-  isZh: boolean,
-): AutomationCreateDraft {
+/** The scheduled-task templates' English names and instructions, listed so the catalogs carry them. */
+const TEMPLATE_TEXT: ReadonlySet<string> = new Set([
+  msg("Briefing"),
+  msg(
+    "Generate a morning briefing covering today's schedule, important unread emails, messages requiring a response, and priority action items.",
+  ),
+  msg("Email triage"),
+  msg(
+    "Review my inbox, categorize unread emails by urgency, highlight items that need attention today, and prepare concise draft replies.",
+  ),
+  msg("System health check"),
+  msg(
+    "Inspect services and project logs for errors, outages, or performance regressions in the last 24 hours and report key findings.",
+  ),
+  msg("PR review digest"),
+  msg(
+    "Summarize open pull requests, review statuses, CI checks, and highlight PRs waiting on my review or ready to merge.",
+  ),
+  msg("Dependency security check"),
+  msg(
+    "Scan project dependencies for security advisories and outdated packages, separating safe patch/minor updates from breaking upgrades.",
+  ),
+  msg("Release notes drafter"),
+  msg(
+    "Summarize recent changes merged to main into clear user-facing release notes grouped by features, improvements, and fixes.",
+  ),
+  msg("Price alert"),
+  msg(
+    "Check current prices for my tracked items and notify me with a clear comparison whenever a price drops.",
+  ),
+  msg("Weekend local plans"),
+  msg(
+    "Find 3 to 5 interesting local weekend events, exhibitions, or outdoor ideas with times, locations, and weather notes.",
+  ),
+]);
+
+function templateText(text: { readonly en: string }): string {
+  return TEMPLATE_TEXT.has(text.en) ? m(text.en) : text.en;
+}
+
+export function createDraftFromTemplate(template: ScheduledTaskTemplate): AutomationCreateDraft {
   const base = {
-    name: localizedTemplateText(template.title, isZh),
-    prompt: localizedTemplateText(template.prompt, isZh),
+    name: templateText(template.title),
+    prompt: templateText(template.prompt),
   };
   switch (template.schedule.kind) {
     case "daily":
@@ -1010,33 +1050,8 @@ export function createDraftFromTemplate(
   }
 }
 
-function localizedScheduleKindLabel(kind: ScheduleKind, isZh: boolean): string {
-  if (!isZh) {
-    return SCHEDULE_KIND_OPTIONS.find((option) => option.value === kind)?.label ?? kind;
-  }
-  switch (kind) {
-    case "daily":
-      return "每天";
-    case "weekdays":
-      return "工作日";
-    case "weekly":
-      return "每周";
-    case "hourly":
-      return "每小时";
-    case "custom":
-      return "自定义间隔";
-    case "once":
-      return "仅一次";
-    case "cron":
-      return "Cron 表达式";
-    case "manual":
-      return "仅手动";
-  }
-}
-
-function localizedWeekdayName(day: number, isZh: boolean): string {
-  if (!isZh) return weekdayLabel(day);
-  return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][day] ?? "周日";
+function scheduleKindLabel(kind: ScheduleKind): string {
+  return SCHEDULE_KIND_OPTIONS.find((option) => option.value === kind)?.label ?? kind;
 }
 
 function DialogFormRow({
@@ -1083,10 +1098,7 @@ export function AutomationDialog({
   readonly busy: boolean;
   readonly submitError?: string | null;
 }) {
-  const { locale } = useTranslation();
-  const isZh = locale === "zh-CN";
-  const text = (entry: { readonly zh: string; readonly en: string }) =>
-    localizedTemplateText(entry, isZh);
+  const gt = useGT();
 
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const warnings: readonly AutomationDraftWarning[] = warningsProp ?? [];
@@ -1164,7 +1176,7 @@ export function AutomationDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{text(SCHEDULED_PAGE_COPY.modalCreateTitle)}</DialogTitle>
+          <DialogTitle>{gt("New scheduled task")}</DialogTitle>
         </DialogHeader>
 
         <DialogPanel className="space-y-4">
@@ -1175,21 +1187,19 @@ export function AutomationDialog({
           ) : null}
 
           <div className="space-y-1.5">
-            <Label htmlFor="scheduled-task-name">{text(SCHEDULED_PAGE_COPY.fieldName)}</Label>
+            <Label htmlFor="scheduled-task-name">{gt("Name")}</Label>
             <Input
               id="scheduled-task-name"
               value={form.name}
               onChange={(event) => setField("name", event.target.value)}
-              placeholder={text(SCHEDULED_PAGE_COPY.fieldNamePlaceholder)}
-              aria-label="Automation title"
+              placeholder={gt("e.g. Daily briefing")}
+              aria-label={gt("Automation title")}
               autoFocus
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="scheduled-task-prompt">
-              {text(SCHEDULED_PAGE_COPY.fieldInstructions)}
-            </Label>
+            <Label htmlFor="scheduled-task-prompt">{gt("Instructions")}</Label>
             <Textarea
               id="scheduled-task-prompt"
               value={form.prompt}
@@ -1200,15 +1210,15 @@ export function AutomationDialog({
                   submit();
                 }
               }}
-              placeholder={text(SCHEDULED_PAGE_COPY.fieldInstructionsPlaceholder)}
-              aria-label="Automation prompt"
+              placeholder={gt("Describe what this task should do on each run…")}
+              aria-label={gt("Automation prompt")}
               rows={4}
               className="min-h-24"
             />
           </div>
 
           <Card className={SETTINGS_STACKED_ROWS_DIVIDER_CLASS_NAME}>
-            <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldRepeat)}>
+            <DialogFormRow label={gt("Repeats")}>
               <Select
                 value={form.scheduleKind}
                 onValueChange={(value) => {
@@ -1219,14 +1229,14 @@ export function AutomationDialog({
                   variant="ghost"
                   size="sm"
                   className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto min-w-24")}
-                  aria-label={text(SCHEDULED_PAGE_COPY.fieldRepeat)}
+                  aria-label={gt("Repeats")}
                 >
-                  <SelectValue>{localizedScheduleKindLabel(form.scheduleKind, isZh)}</SelectValue>
+                  <SelectValue>{scheduleKindLabel(form.scheduleKind)}</SelectValue>
                 </SelectTrigger>
                 <ComposerPickerSelectPopup align="end">
                   {SCHEDULE_KIND_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {localizedScheduleKindLabel(option.value, isZh)}
+                      {option.label}
                     </SelectItem>
                   ))}
                 </ComposerPickerSelectPopup>
@@ -1234,7 +1244,7 @@ export function AutomationDialog({
             </DialogFormRow>
 
             {form.scheduleKind === "weekly" ? (
-              <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldWeekday)}>
+              <DialogFormRow label={gt("Day")}>
                 <Select
                   value={form.dayOfWeek}
                   onValueChange={(value) => {
@@ -1245,16 +1255,16 @@ export function AutomationDialog({
                     variant="ghost"
                     size="sm"
                     className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto min-w-20")}
-                    aria-label={text(SCHEDULED_PAGE_COPY.fieldWeekday)}
+                    aria-label={gt("Day")}
                   >
                     <SelectValue>
-                      {localizedWeekdayName(Number.parseInt(form.dayOfWeek, 10) || 0, isZh)}
+                      {weekdayLabel(Number.parseInt(form.dayOfWeek, 10) || 0)}
                     </SelectValue>
                   </SelectTrigger>
                   <ComposerPickerSelectPopup align="end">
                     {[1, 2, 3, 4, 5, 6, 0].map((day) => (
                       <SelectItem key={day} value={String(day)}>
-                        {localizedWeekdayName(day, isZh)}
+                        {weekdayLabel(day)}
                       </SelectItem>
                     ))}
                   </ComposerPickerSelectPopup>
@@ -1263,7 +1273,7 @@ export function AutomationDialog({
             ) : null}
 
             {showClockTime ? (
-              <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldTime)}>
+              <DialogFormRow label={gt("Time")}>
                 <Menu>
                   <MenuTrigger
                     render={
@@ -1286,7 +1296,7 @@ export function AutomationDialog({
             ) : null}
 
             {form.scheduleKind === "custom" ? (
-              <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldInterval)}>
+              <DialogFormRow label={gt("Every")}>
                 <Select
                   value={intervalSeconds === undefined ? "" : String(intervalSeconds)}
                   onValueChange={(value) => {
@@ -1305,7 +1315,7 @@ export function AutomationDialog({
                     variant="ghost"
                     size="sm"
                     className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto min-w-24")}
-                    aria-label={text(SCHEDULED_PAGE_COPY.fieldInterval)}
+                    aria-label={gt("Every")}
                   >
                     <SelectValue>
                       {intervalPresetOptions.find(
@@ -1327,7 +1337,7 @@ export function AutomationDialog({
             ) : null}
 
             {form.scheduleKind === "once" ? (
-              <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldRunAt)}>
+              <DialogFormRow label={gt("Run at")}>
                 <Input
                   type="datetime-local"
                   size="sm"
@@ -1340,7 +1350,7 @@ export function AutomationDialog({
             ) : null}
 
             {form.scheduleKind === "cron" ? (
-              <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldCron)}>
+              <DialogFormRow label={gt("Cron")}>
                 <Input
                   size="sm"
                   value={form.cronExpression}
@@ -1358,7 +1368,7 @@ export function AutomationDialog({
                 <HitArea className="flex w-full items-center justify-between rounded-row px-1 py-1.5 text-ui text-muted-foreground hover:text-foreground">
                   <span className="inline-flex items-center gap-1.5">
                     <DisclosureChevron open={advancedOpen} className="size-3.5" />
-                    <span>{text(SCHEDULED_PAGE_COPY.advancedSettings)}</span>
+                    <span>{gt("Advanced settings")}</span>
                   </span>
                   <span className="truncate text-ui-sm text-muted-foreground/70">
                     {selectedProject?.name ?? ""}
@@ -1368,7 +1378,7 @@ export function AutomationDialog({
             />
             <CollapsiblePanel>
               <Card className={cn("mt-2", SETTINGS_STACKED_ROWS_DIVIDER_CLASS_NAME)}>
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldProject)}>
+                <DialogFormRow label={gt("Project")}>
                   <Select
                     value={form.projectId}
                     onValueChange={(value) => {
@@ -1379,11 +1389,9 @@ export function AutomationDialog({
                       variant="ghost"
                       size="sm"
                       className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto max-w-48")}
-                      aria-label={text(SCHEDULED_PAGE_COPY.fieldProject)}
+                      aria-label={gt("Project")}
                     >
-                      <SelectValue>
-                        {selectedProject?.name ?? text(SCHEDULED_PAGE_COPY.fieldSelectProject)}
-                      </SelectValue>
+                      <SelectValue>{selectedProject?.name ?? gt("Select project")}</SelectValue>
                     </SelectTrigger>
                     <ComposerPickerSelectPopup align="end">
                       {projects.map((project) => (
@@ -1395,7 +1403,7 @@ export function AutomationDialog({
                   </Select>
                 </DialogFormRow>
 
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldAgentModel)}>
+                <DialogFormRow label={gt("Agent & model")}>
                   <AutomationModelPicker
                     value={form.modelSelection}
                     projectCwd={selectedProject?.cwd ?? null}
@@ -1413,7 +1421,7 @@ export function AutomationDialog({
                   />
                 </DialogFormRow>
 
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldMode)}>
+                <DialogFormRow label={gt("Run mode")}>
                   <Select
                     value={form.mode}
                     onValueChange={(value) => {
@@ -1424,38 +1432,26 @@ export function AutomationDialog({
                       variant="ghost"
                       size="sm"
                       className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto")}
-                      aria-label={text(SCHEDULED_PAGE_COPY.fieldMode)}
+                      aria-label={gt("Run mode")}
                     >
                       <SelectValue>
-                        {isZh
-                          ? form.mode === "standalone"
-                            ? "每次新建对话"
-                            : form.mode === "dedicated"
-                              ? "专用对话"
-                              : "在指定对话继续"
-                          : form.mode === "standalone"
-                            ? "Standalone"
-                            : form.mode === "dedicated"
-                              ? "Dedicated thread"
-                              : "Heartbeat"}
+                        {form.mode === "standalone"
+                          ? gt("Standalone")
+                          : form.mode === "dedicated"
+                            ? gt("Dedicated thread")
+                            : gt("Heartbeat")}
                       </SelectValue>
                     </SelectTrigger>
                     <ComposerPickerSelectPopup align="end">
-                      <SelectItem value="standalone">
-                        {isZh ? "每次新建对话" : "Standalone"}
-                      </SelectItem>
-                      <SelectItem value="dedicated">
-                        {isZh ? "专用对话" : "Dedicated thread"}
-                      </SelectItem>
-                      <SelectItem value="heartbeat">
-                        {isZh ? "在指定对话继续" : "Heartbeat"}
-                      </SelectItem>
+                      <SelectItem value="standalone">{gt("Standalone")}</SelectItem>
+                      <SelectItem value="dedicated">{gt("Dedicated thread")}</SelectItem>
+                      <SelectItem value="heartbeat">{gt("Heartbeat")}</SelectItem>
                     </ComposerPickerSelectPopup>
                   </Select>
                 </DialogFormRow>
 
                 {automationRequiresTargetThread(form.mode) ? (
-                  <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldTargetThread)}>
+                  <DialogFormRow label={gt("Target thread")}>
                     <Select
                       value={form.targetThreadId}
                       disabled={projectThreads.length === 0}
@@ -1467,16 +1463,14 @@ export function AutomationDialog({
                         variant="ghost"
                         size="sm"
                         className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto max-w-48")}
-                        aria-label={text(SCHEDULED_PAGE_COPY.fieldTargetThread)}
+                        aria-label={gt("Target thread")}
                       >
                         <SelectValue>
                           {projectThreads.find((t) => t.id === form.targetThreadId)
                             ? resolveThreadPickerTitle(
                                 projectThreads.find((t) => t.id === form.targetThreadId)!.title,
                               )
-                            : isZh
-                              ? "选择对话"
-                              : "Pick a thread"}
+                            : gt("Pick a thread")}
                         </SelectValue>
                       </SelectTrigger>
                       <ComposerPickerSelectPopup align="end">
@@ -1489,7 +1483,7 @@ export function AutomationDialog({
                     </Select>
                   </DialogFormRow>
                 ) : (
-                  <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldWorkspace)}>
+                  <DialogFormRow label={gt("Workspace")}>
                     <Select
                       value={form.worktreeMode}
                       onValueChange={(value) => {
@@ -1500,28 +1494,26 @@ export function AutomationDialog({
                         variant="ghost"
                         size="sm"
                         className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto")}
-                        aria-label={text(SCHEDULED_PAGE_COPY.fieldWorkspace)}
+                        aria-label={gt("Workspace")}
                       >
                         <SelectValue>
-                          {isZh
-                            ? form.worktreeMode === "auto"
-                              ? "自动"
-                              : form.worktreeMode === "worktree"
-                                ? "独立工作树"
-                                : "本地目录"
-                            : form.worktreeMode}
+                          {form.worktreeMode === "auto"
+                            ? gt("Auto")
+                            : form.worktreeMode === "worktree"
+                              ? gt("Worktree")
+                              : gt("Local")}
                         </SelectValue>
                       </SelectTrigger>
                       <ComposerPickerSelectPopup align="end">
-                        <SelectItem value="auto">{isZh ? "自动" : "Auto"}</SelectItem>
-                        <SelectItem value="worktree">{isZh ? "独立工作树" : "Worktree"}</SelectItem>
-                        <SelectItem value="local">{isZh ? "本地目录" : "Local"}</SelectItem>
+                        <SelectItem value="auto">{gt("Auto")}</SelectItem>
+                        <SelectItem value="worktree">{gt("Worktree")}</SelectItem>
+                        <SelectItem value="local">{gt("Local")}</SelectItem>
                       </ComposerPickerSelectPopup>
                     </Select>
                   </DialogFormRow>
                 )}
 
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldPermissions)}>
+                <DialogFormRow label={gt("Permissions")}>
                   <Select
                     value={form.runtimeMode}
                     onValueChange={(value) => {
@@ -1532,37 +1524,27 @@ export function AutomationDialog({
                       variant="ghost"
                       size="sm"
                       className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto")}
-                      aria-label={text(SCHEDULED_PAGE_COPY.fieldPermissions)}
+                      aria-label={gt("Permissions")}
                     >
                       <SelectValue>
-                        {isZh
-                          ? form.runtimeMode === "approval-required"
-                            ? "需要批准"
-                            : form.runtimeMode === "auto"
-                              ? "自动批准"
-                              : "完全访问"
-                          : form.runtimeMode === "approval-required"
-                            ? "Approval required"
-                            : form.runtimeMode === "auto"
-                              ? "Auto"
-                              : "Full access"}
+                        {form.runtimeMode === "approval-required"
+                          ? gt("Approval required")
+                          : form.runtimeMode === "auto"
+                            ? gt("Auto")
+                            : gt("Full access")}
                       </SelectValue>
                     </SelectTrigger>
                     <ComposerPickerSelectPopup align="end">
-                      <SelectItem value="approval-required">
-                        {isZh ? "需要批准" : "Approval required"}
-                      </SelectItem>
+                      <SelectItem value="approval-required">{gt("Approval required")}</SelectItem>
                       {selectedModelSupportsAuto ? (
-                        <SelectItem value="auto">{isZh ? "自动批准" : "Auto"}</SelectItem>
+                        <SelectItem value="auto">{gt("Auto")}</SelectItem>
                       ) : null}
-                      <SelectItem value="full-access">
-                        {isZh ? "完全访问" : "Full access"}
-                      </SelectItem>
+                      <SelectItem value="full-access">{gt("Full access")}</SelectItem>
                     </ComposerPickerSelectPopup>
                   </Select>
                 </DialogFormRow>
 
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldNotify)}>
+                <DialogFormRow label={gt("Notify")}>
                   <Select
                     value={form.notificationPolicy}
                     onValueChange={(value) => {
@@ -1574,28 +1556,22 @@ export function AutomationDialog({
                       variant="ghost"
                       size="sm"
                       className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto")}
-                      aria-label={text(SCHEDULED_PAGE_COPY.fieldNotify)}
+                      aria-label={gt("Notify")}
                     >
                       <SelectValue>
-                        {isZh
-                          ? form.notificationPolicy === "all"
-                            ? "全部运行"
-                            : "仅失败时"
-                          : form.notificationPolicy === "all"
-                            ? "All runs"
-                            : "Failed runs only"}
+                        {form.notificationPolicy === "all"
+                          ? gt("All runs")
+                          : gt("Failed runs only")}
                       </SelectValue>
                     </SelectTrigger>
                     <ComposerPickerSelectPopup align="end">
-                      <SelectItem value="all">{isZh ? "全部运行" : "All runs"}</SelectItem>
-                      <SelectItem value="failed-runs-only">
-                        {isZh ? "仅失败时" : "Failed runs only"}
-                      </SelectItem>
+                      <SelectItem value="all">{gt("All runs")}</SelectItem>
+                      <SelectItem value="failed-runs-only">{gt("Failed runs only")}</SelectItem>
                     </ComposerPickerSelectPopup>
                   </Select>
                 </DialogFormRow>
 
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldOnFailure)}>
+                <DialogFormRow label={gt("On failure")}>
                   <Select
                     value={form.stopAfterFailures}
                     onValueChange={(value) => {
@@ -1607,7 +1583,7 @@ export function AutomationDialog({
                       variant="ghost"
                       size="sm"
                       className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto")}
-                      aria-label={text(SCHEDULED_PAGE_COPY.fieldOnFailure)}
+                      aria-label={gt("On failure")}
                     >
                       <SelectValue>
                         {automationFailurePolicyOptions(form.stopAfterFailures).find(
@@ -1625,7 +1601,7 @@ export function AutomationDialog({
                   </Select>
                 </DialogFormRow>
 
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldMaxRuns)}>
+                <DialogFormRow label={gt("Max runs")}>
                   <Select
                     value={form.maxIterations}
                     onValueChange={(value) => {
@@ -1636,11 +1612,11 @@ export function AutomationDialog({
                       variant="ghost"
                       size="sm"
                       className={cn(SETTINGS_CONTROL_RADIUS_CLASS_NAME, "w-auto")}
-                      aria-label={text(SCHEDULED_PAGE_COPY.fieldMaxRuns)}
+                      aria-label={gt("Max runs")}
                     >
                       <SelectValue>
                         {maxIterationPresets.find((preset) => preset.value === form.maxIterations)
-                          ?.label ?? "Unlimited"}
+                          ?.label ?? gt("Unlimited")}
                       </SelectValue>
                     </SelectTrigger>
                     <ComposerPickerSelectPopup align="end">
@@ -1654,23 +1630,23 @@ export function AutomationDialog({
                 </DialogFormRow>
 
                 {showTimezone ? (
-                  <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldTimezone)}>
+                  <DialogFormRow label={gt("Timezone")}>
                     <Input
                       size="sm"
                       value={form.timezone}
                       onChange={(event) => setField("timezone", event.target.value)}
-                      placeholder="Asia/Shanghai"
+                      placeholder={gt("Asia/Shanghai")}
                       className="max-w-44 text-right"
                     />
                   </DialogFormRow>
                 ) : null}
 
-                <DialogFormRow label={text(SCHEDULED_PAGE_COPY.fieldStopWhen)}>
+                <DialogFormRow label={gt("Stop when")}>
                   <Input
                     size="sm"
                     value={form.stopWhen}
                     onChange={(event) => setField("stopWhen", event.target.value)}
-                    placeholder={text(SCHEDULED_PAGE_COPY.fieldStopWhenPlaceholder)}
+                    placeholder={gt("e.g. PR is ready to merge")}
                     className="max-w-48 text-right"
                   />
                 </DialogFormRow>
@@ -1729,10 +1705,10 @@ export function AutomationDialog({
               disabled={busy}
               onClick={() => onOpenChange(false)}
             >
-              {text(SCHEDULED_PAGE_COPY.cancel)}
+              {gt("Cancel")}
             </Button>
             <Button type="button" onClick={submit} disabled={busy || !submittable}>
-              {text(SCHEDULED_PAGE_COPY.create)}
+              {gt("Create")}
             </Button>
           </div>
         </DialogFooter>

@@ -7,13 +7,15 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const userShellPlugin: PageAppShellPlugin = {
   name: "user",
   consent: "none",
   modes: ["full", "embed", "guest"],
-  label: "查看访问者",
-  purpose: "让这个应用页知道是谁在看它。",
+  label: m(msg("View visitors")),
+  purpose: m(msg("Lets this app page know who is viewing it.")),
   call: (ctx, method, args) => {
     if (method === "me") {
       const { id, name, level, isOwner } = ctx.viewer;

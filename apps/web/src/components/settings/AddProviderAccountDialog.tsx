@@ -27,6 +27,7 @@ import { Input } from "../ui/input";
 import { SelectItem } from "../ui/select";
 import { ProviderAccentColorControl } from "./ProviderAccentColorControl";
 import { SettingsSelectControl } from "./SettingControls";
+import { useGT, T } from "gt-react";
 
 export type AddProviderAccountConfigField = {
   /** Key written into the account's launch config. */
@@ -55,6 +56,8 @@ export function AddProviderAccountDialog(props: {
   configFieldsFor: (provider: ProviderKind) => ReadonlyArray<AddProviderAccountConfigField>;
   onAdd: (input: AddProviderAccountInput) => void;
 }) {
+  const gt = useGT();
+
   const formId = useId();
   const [provider, setProvider] = useState(props.initialProvider);
   const [label, setLabel] = useState("");
@@ -107,16 +110,20 @@ export function AddProviderAccountDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Add account</DialogTitle>
+          <DialogTitle>
+            <T>Add account</T>
+          </DialogTitle>
         </DialogHeader>
         <DialogPanel>
           <form id={formId} className="space-y-3" onSubmit={submit} noValidate>
             <div className="space-y-1">
-              <span className={dialogFieldLabelClassName}>Provider</span>
+              <span className={dialogFieldLabelClassName}>
+                <T>Provider</T>
+              </span>
               <SettingsSelectControl
                 value={provider}
                 onValueChange={(next) => setProvider(next as ProviderKind)}
-                ariaLabel="Provider"
+                ariaLabel={gt("Provider")}
                 triggerClassName="w-full"
                 valueContent={
                   <span className="flex items-center gap-2">
@@ -136,18 +143,22 @@ export function AddProviderAccountDialog(props: {
               </SettingsSelectControl>
             </div>
             <label className="block space-y-1">
-              <span className={dialogFieldLabelClassName}>Label</span>
+              <span className={dialogFieldLabelClassName}>
+                <T>Label</T>
+              </span>
               <Input
                 size="sm"
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
-                placeholder="e.g. Work"
+                placeholder={gt("e.g. Work")}
                 spellCheck={false}
                 autoFocus
               />
             </label>
             <label className="block space-y-1">
-              <span className={dialogFieldLabelClassName}>Account ID</span>
+              <span className={dialogFieldLabelClassName}>
+                <T>Account ID</T>
+              </span>
               <Input
                 size="sm"
                 className="font-mono"
@@ -162,14 +173,16 @@ export function AddProviderAccountDialog(props: {
               ) : null}
             </label>
             <div className="space-y-1">
-              <span className={dialogFieldLabelClassName}>Accent color</span>
+              <span className={dialogFieldLabelClassName}>
+                <T>Accent color</T>
+              </span>
               <ProviderAccentColorControl
                 value={accentColor}
                 onChange={setAccentColor}
-                accountLabel={label.trim() || "the new account"}
+                accountLabel={label.trim() || gt("the new account")}
               />
               <span className="block text-ui-sm text-muted-foreground">
-                Optional. Shows as a dot on the account&apos;s icon in the picker.
+                <T>Optional. Shows as a dot on the account&apos;s icon in the picker.</T>
               </span>
             </div>
             {configFields.map((field) => (
@@ -195,10 +208,10 @@ export function AddProviderAccountDialog(props: {
         </DialogPanel>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => props.onOpenChange(false)}>
-            Cancel
+            <T>Cancel</T>
           </Button>
           <Button type="submit" form={formId}>
-            Add account
+            <T>Add account</T>
           </Button>
         </DialogFooter>
       </DialogPopup>

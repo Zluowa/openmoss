@@ -12,6 +12,8 @@ import {
 import type { ReactNode } from "react";
 
 import type { SidebarSectionItemKey } from "@moss/contracts";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type SidebarItemPlacementDestination = "pinned" | "default" | "custom";
 
@@ -170,25 +172,38 @@ export function sidebarItemPlacementAnnouncements() {
     onDragStart({ active }: DragStartEvent) {
       const data = active.data.current as SidebarItemPlacementDragData | undefined;
       return data?.type === "sidebar-item-placement-source"
-        ? `Picked up sidebar ${data.itemType} ${data.itemKey}. Use ArrowUp or ArrowDown to choose a position.`
-        : "Picked up sidebar item.";
+        ? m(
+            msg(
+              "Picked up sidebar {itemType} {itemKey}. Use ArrowUp or ArrowDown to choose a position.",
+              { itemType: data.itemType, itemKey: data.itemKey },
+            ),
+          )
+        : m(msg("Picked up sidebar item."));
     },
     onDragOver({ over }: DragOverEvent) {
       const data = over?.data.current as SidebarItemPlacementTargetData | undefined;
       if (!data || data.type !== "sidebar-item-placement-target") return "";
       return data.beforeItemKey
-        ? `Sidebar item will be placed before ${data.beforeItemKey}.`
-        : `Sidebar item will be placed at the end of the ${data.destination} container.`;
+        ? m(
+            msg("Sidebar item will be placed before {beforeItemKey}.", {
+              beforeItemKey: data.beforeItemKey,
+            }),
+          )
+        : m(
+            msg("Sidebar item will be placed at the end of the {destination} container.", {
+              destination: data.destination,
+            }),
+          );
     },
     onDragEnd({ over }: DragEndEvent) {
       return over?.data.current &&
         (over.data.current as SidebarItemPlacementTargetData).type ===
           "sidebar-item-placement-target"
-        ? "Sidebar placement committed."
-        : "Sidebar placement cancelled.";
+        ? m(msg("Sidebar placement committed."))
+        : m(msg("Sidebar placement cancelled."));
     },
     onDragCancel() {
-      return "Sidebar placement cancelled.";
+      return m(msg("Sidebar placement cancelled."));
     },
   };
 }
@@ -205,6 +220,8 @@ export function SidebarItemPlacementDnd(props: {
   readonly onPlace: SidebarItemPlacementHandler;
   readonly children: ReactNode;
 }) {
+  const gt = useGT();
+
   const {
     beforeItemKey = null,
     children,
@@ -250,8 +267,12 @@ export function SidebarItemPlacementDnd(props: {
       ref={setTargetNodeRef}
       className="relative"
       role="listitem"
-      aria-label={itemKey === undefined ? `Drop ${itemType} in ${destination}` : `Move ${itemKey}`}
-      aria-roledescription="sidebar item placement"
+      aria-label={
+        itemKey === undefined
+          ? gt("Drop {itemType} in {destination}", { itemType, destination })
+          : gt("Move {itemKey}", { itemKey })
+      }
+      aria-roledescription={gt("sidebar item placement")}
       data-sidebar-item-placement
       data-item-key={itemKey}
       data-placement-container={`${destination}:${sectionId ?? ""}:${sectionCreatedAt ?? ""}`}
@@ -268,8 +289,8 @@ export function SidebarItemPlacementDnd(props: {
           {...listeners}
           {...attributes}
           role="button"
-          aria-label={`Reorder ${itemKey}`}
-          aria-roledescription="sidebar item placement handle"
+          aria-label={gt("Reorder {itemKey}", { itemKey })}
+          aria-roledescription={gt("sidebar item placement handle")}
           data-sidebar-item-placement-handle
           className="absolute inset-y-0 left-0 z-10 w-1 cursor-grab active:cursor-grabbing"
         />
@@ -285,8 +306,8 @@ export function SidebarItemPlacementDnd(props: {
       <span className="sr-only" aria-live="polite">
         {isOver
           ? targetBeforeItemKey === null
-            ? `Drop ${itemType} in ${destination}`
-            : `Drop ${itemType} before ${targetBeforeItemKey}`
+            ? gt("Drop {itemType} in {destination}", { itemType, destination })
+            : gt("Drop {itemType} before {targetBeforeItemKey}", { itemType, targetBeforeItemKey })
           : ""}
       </span>
     </div>

@@ -11,6 +11,7 @@ import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import { TRANSCRIPT_SELECTION_ACTION_WIDTH_PX } from "./chatSelectionActions";
 import { useSelectionAnchor } from "./transcriptSelectionAnchor";
+import { useGT } from "gt-react";
 
 /** Pinned to the selected text itself (assistant replies). */
 interface RangeAnchor {
@@ -96,6 +97,8 @@ function AnchoredPill(props: {
   onLost?: (() => void) | undefined;
   actions: PillAction[];
 }) {
+  const gt = useGT();
+
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   useSelectionAnchor({
     surfaceRef,
@@ -108,7 +111,7 @@ function AnchoredPill(props: {
       ref={surfaceRef}
       data-transcript-selection-action="true"
       role="toolbar"
-      aria-label="Selection actions"
+      aria-label={gt("Selection actions")}
       className="pointer-events-none fixed top-0 left-0 z-50 will-change-transform"
       style={{ visibility: "hidden" }}
     >
@@ -118,6 +121,8 @@ function AnchoredPill(props: {
 }
 
 export function TranscriptSelectionAction(props: TranscriptSelectionActionProps) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const { onReply, disabled } = props;
   // Enter replies while the pill is up, unless the reader is typing in a field. The
@@ -162,7 +167,7 @@ export function TranscriptSelectionAction(props: TranscriptSelectionActionProps)
   if (props.onAddToChat) {
     actions.push({
       key: "add-to-chat",
-      label: "Add to Chat",
+      label: gt("Add to Chat"),
       onSelect: props.onAddToChat,
       disabled: props.disabled,
     });
@@ -181,7 +186,7 @@ export function TranscriptSelectionAction(props: TranscriptSelectionActionProps)
         width: TRANSCRIPT_SELECTION_ACTION_WIDTH_PX,
       }}
       role="toolbar"
-      aria-label="Selection actions"
+      aria-label={gt("Selection actions")}
     >
       <SelectionPill actions={actions} />
     </div>

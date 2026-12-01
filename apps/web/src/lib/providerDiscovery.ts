@@ -10,6 +10,8 @@ import type {
   ProviderPluginSource,
   ProviderSkillDescriptor,
 } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Prefer the most specific workspace context so discovery reflects the active thread first.
 export function resolveProviderDiscoveryCwd(options: {
@@ -242,7 +244,7 @@ export function providerPluginSourceLabel(source: ProviderPluginSource): string 
     case "npm":
       return source.version ? `${source.package}@${source.version}` : source.package;
     case "remote":
-      return "Remote";
+      return m(msg("Remote"));
   }
 }
 
@@ -256,8 +258,8 @@ export function buildCommandSearchFields(
 }
 
 export function formatSkillScope(scope: string | undefined): string {
-  if (!scope) return "Personal";
+  if (!scope) return m(msg("Personal"));
   const normalized = scope.trim();
-  if (normalized.length === 0) return "Personal";
+  if (normalized.length === 0) return m(msg("Personal"));
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }

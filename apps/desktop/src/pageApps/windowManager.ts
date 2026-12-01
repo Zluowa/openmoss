@@ -19,7 +19,16 @@ import {
   type OnHeadersReceivedListenerDetails,
 } from "electron";
 
+import {
+  desktopText,
+  getDesktopLocale,
+  localizeText,
+  type LocalizedText,
+  type LocalizedTextValues,
+  type NativeMenuLocale,
+} from "../nativeMenuLocalization";
 import { type PageAppDialogHost } from "./dialogs";
+import { PAGE_APP_TEXT } from "./pageAppText";
 import {
   clampBoundsToWorkArea,
   PageAppNodeApiExecutor,
@@ -170,7 +179,9 @@ function buildTopEdgeStripHtml(
   showPill: boolean,
 ): string {
   const escaped = title.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  const label = escaped ? `应用页 · ${escaped}` : "应用页";
+  const label = escaped
+    ? desktopText(PAGE_APP_TEXT.stripLabel, { title: escaped })
+    : desktopText(PAGE_APP_TEXT.pageApp);
   const paintedCss =
     mode === "frameless_painted"
       ? "background:rgba(60,60,60,.6);outline:1px solid rgba(255,255,255,.5);outline-offset:-1px;"
@@ -352,37 +363,35 @@ export function isSuspiciousNavigationUrl(rawUrl: string): boolean {
 export function buildFileAppsMenuItem(
   apps: readonly InstalledDesktopPageApp[],
   handlers: FileAppsMenuHandlers,
-  locale: "zh-CN" | "en" = "zh-CN",
+  locale: NativeMenuLocale = getDesktopLocale(),
 ): MenuItemConstructorOptions | null {
   if (apps.length === 0) return null;
-  const isZh = locale === "zh-CN";
+  const text = (value: LocalizedText, values?: LocalizedTextValues) =>
+    localizeText(value, locale, values);
   return {
     id: "moss-file-apps",
-    label: isZh ? "应用" : "Apps",
+    label: text(PAGE_APP_TEXT.apps),
     submenu: apps.map((entry) => ({
       label: entry.name,
       submenu: [
-        { label: isZh ? "打开" : "Open", click: () => handlers.onOpen(entry) },
+        { label: text(PAGE_APP_TEXT.open), click: () => handlers.onOpen(entry) },
         {
-          label:
+          label: text(
             process.platform === "darwin"
-              ? isZh
-                ? "在 Finder 中显示"
-                : "Reveal in Finder"
-              : isZh
-                ? "在资源管理器中打开"
-                : "Show in Explorer",
+              ? PAGE_APP_TEXT.revealInFinder
+              : PAGE_APP_TEXT.showInExplorer,
+          ),
           click: () => handlers.onShowInFolder(entry),
         },
         { type: "separator" },
         {
-          label: isZh ? `关于 “${entry.name}”` : `About “${entry.name}”`,
+          label: text(PAGE_APP_TEXT.aboutApp, { app: entry.name }),
           click: () => handlers.onAbout(entry),
         },
-        { label: isZh ? "权限…" : "Permissions…", click: () => handlers.onPermissions(entry) },
-        { label: isZh ? "报告应用页…" : "Report Page App…", click: () => handlers.onReport(entry) },
+        { label: text(PAGE_APP_TEXT.permissions), click: () => handlers.onPermissions(entry) },
+        { label: text(PAGE_APP_TEXT.reportPageApp), click: () => handlers.onReport(entry) },
         { type: "separator" },
-        { label: isZh ? "卸载…" : "Uninstall…", click: () => handlers.onUninstall(entry) },
+        { label: text(PAGE_APP_TEXT.uninstallEllipsis), click: () => handlers.onUninstall(entry) },
       ],
     })),
   };
@@ -546,7 +555,9 @@ export class StandalonePageAppWindowManager {
     }
 
     if (this.windowsByAppId.size >= PAGE_APP_MAX_STANDALONE_WINDOWS) {
-      throw new Error(`最多同时打开 ${PAGE_APP_MAX_STANDALONE_WINDOWS} 个独立应用页窗口。`);
+      throw new Error(
+        desktopText(PAGE_APP_TEXT.tooManyWindows, { max: PAGE_APP_MAX_STANDALONE_WINDOWS }),
+      );
     }
 
     const entry = this.createWindowEntry(input, { registerInMap: true });
@@ -1092,22 +1103,33 @@ export class StandalonePageAppWindowManager {
       const menuTemplate: MenuItemConstructorOptions[] = [];
       if (params.mediaType === "image") {
         menuTemplate.push(
-          { label: "复制图片", click: () => view.webContents.copyImageAt(params.x, params.y) },
+          {
+            label: desktopText(PAGE_APP_TEXT.copyImage),
+            click: () => view.webContents.copyImageAt(params.x, params.y),
+          },
           { type: "separator" },
         );
       }
       menuTemplate.push(
-        { role: "cut", label: "剪切", enabled: params.editFlags.canCut },
-        { role: "copy", label: "复制", enabled: params.editFlags.canCopy },
-        { role: "paste", label: "粘贴", enabled: params.editFlags.canPaste },
-        { role: "selectAll", label: "全选", enabled: params.editFlags.canSelectAll },
+        { role: "cut", label: desktopText(PAGE_APP_TEXT.cut), enabled: params.editFlags.canCut },
+        { role: "copy", label: desktopText(PAGE_APP_TEXT.copy), enabled: params.editFlags.canCopy },
+        {
+          role: "paste",
+          label: desktopText(PAGE_APP_TEXT.paste),
+          enabled: params.editFlags.canPaste,
+        },
+        {
+          role: "selectAll",
+          label: desktopText(PAGE_APP_TEXT.selectAll),
+          enabled: params.editFlags.canSelectAll,
+        },
         { type: "separator" },
       );
 
       if (installedRecord) {
         menuTemplate.push(
           {
-            label: `关于 “${input.appName}”`,
+            label: desktopText(PAGE_APP_TEXT.aboutApp, { app: input.appName }),
             click: () =>
               void this.dialogs.showAbout(
                 {
@@ -1120,7 +1142,11 @@ export class StandalonePageAppWindowManager {
               ),
           },
           {
-            label: process.platform === "darwin" ? "在 Finder 中显示" : "在资源管理器中打开",
+            label: desktopText(
+              process.platform === "darwin"
+                ? PAGE_APP_TEXT.revealInFinder
+                : PAGE_APP_TEXT.showInExplorer,
+            ),
             click: () => {
               if (this.onShowInFolder) this.onShowInFolder(installedRecord);
               else if (installedRecord.shortcutPaths?.[0]) {
@@ -1129,22 +1155,22 @@ export class StandalonePageAppWindowManager {
             },
           },
           {
-            label: "权限…",
+            label: desktopText(PAGE_APP_TEXT.permissions),
             click: () => void this.onManagePermissions?.(input.appId, browserWindow),
           },
           {
-            label: "报告应用页…",
+            label: desktopText(PAGE_APP_TEXT.reportPageApp),
             click: () => this.onReportApp?.(input.appId),
           },
           { type: "separator" },
           {
-            label: "卸载应用…",
+            label: desktopText(PAGE_APP_TEXT.uninstallApp),
             click: () => void this.onUninstallRequest?.(input.appId, browserWindow),
           },
         );
       } else {
         menuTemplate.push({
-          label: "安装为应用…",
+          label: desktopText(PAGE_APP_TEXT.installAsApp),
           click: () => void this.onTriggerInstall?.(input.appId),
         });
       }
@@ -1169,7 +1195,7 @@ export class StandalonePageAppWindowManager {
       const hasTray = Boolean(installedRecord && session.tray && !session.tray.isDestroyed());
       const menuTemplate: MenuItemConstructorOptions[] = [
         {
-          label: "还原",
+          label: desktopText(PAGE_APP_TEXT.restoreWindow),
           enabled: browserWindow.isMaximized() || browserWindow.isMinimized(),
           click: () => {
             if (browserWindow.isMinimized()) browserWindow.restore();
@@ -1177,18 +1203,20 @@ export class StandalonePageAppWindowManager {
           },
         },
         {
-          label: "最小化",
+          label: desktopText(PAGE_APP_TEXT.minimize),
           enabled: browserWindow.isMinimizable(),
           click: () => browserWindow.minimize(),
         },
         {
-          label: browserWindow.isMaximized() ? "向下还原" : "最大化",
+          label: desktopText(
+            browserWindow.isMaximized() ? PAGE_APP_TEXT.restoreDown : PAGE_APP_TEXT.maximize,
+          ),
           enabled: !browserWindow.isMaximized() && browserWindow.isMaximizable(),
           click: () => browserWindow.maximize(),
         },
         { type: "separator" },
         {
-          label: `关于 “${input.appName}”`,
+          label: desktopText(PAGE_APP_TEXT.aboutApp, { app: input.appName }),
           click: () =>
             void this.dialogs.showAbout(
               {
@@ -1203,7 +1231,11 @@ export class StandalonePageAppWindowManager {
         ...(installedRecord
           ? [
               {
-                label: process.platform === "darwin" ? "在 Finder 中显示" : "在资源管理器中打开",
+                label: desktopText(
+                  process.platform === "darwin"
+                    ? PAGE_APP_TEXT.revealInFinder
+                    : PAGE_APP_TEXT.showInExplorer,
+                ),
                 click: () => {
                   if (this.onShowInFolder) this.onShowInFolder(installedRecord);
                   else if (installedRecord.shortcutPaths?.[0]) {
@@ -1214,36 +1246,36 @@ export class StandalonePageAppWindowManager {
             ]
           : [
               {
-                label: "安装为应用…",
+                label: desktopText(PAGE_APP_TEXT.installAsApp),
                 click: () => void this.onTriggerInstall?.(input.appId),
               },
             ]),
         {
-          label: "权限…",
+          label: desktopText(PAGE_APP_TEXT.permissions),
           click: () => void this.onManagePermissions?.(input.appId, browserWindow),
         },
         {
-          label: "报告应用页…",
+          label: desktopText(PAGE_APP_TEXT.reportPageApp),
           click: () => this.onReportApp?.(input.appId),
         },
         ...(installedRecord
           ? [
               { type: "separator" as const },
               {
-                label: "卸载应用…",
+                label: desktopText(PAGE_APP_TEXT.uninstallApp),
                 click: () => void this.onUninstallRequest?.(input.appId, browserWindow),
               },
             ]
           : []),
         { type: "separator" },
         {
-          label: "关闭",
+          label: desktopText(PAGE_APP_TEXT.close),
           click: () => browserWindow.close(),
         },
         ...(hasTray
           ? [
               {
-                label: "退出",
+                label: desktopText(PAGE_APP_TEXT.quit),
                 click: () => session.onRequestExitApp?.(),
               },
             ]

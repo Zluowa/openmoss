@@ -8,6 +8,7 @@ import {
 import { ComposerStackedPanel } from "./ComposerStackedPanel";
 import { COMPOSER_INLINE_ACTION_PILL_CLASS_NAME } from "./composerPickerStyles";
 import { COMPOSER_NOTICE_CONTENT_CLASS_NAME } from "./composerStackedPanelStyles";
+import { T } from "gt-react";
 
 export function ComposerExpiredUserInputNotice({
   threadId,
@@ -43,13 +44,17 @@ export function ComposerExpiredUserInputNotice({
       className={cn(COMPOSER_NOTICE_CONTENT_CLASS_NAME, "mb-2")}
       role="status"
     >
-      <p>These questions have expired. Restore your answers to review and send as a new message.</p>
+      <p>
+        <T>
+          These questions have expired. Restore your answers to review and send as a new message.
+        </T>
+      </p>
       <div className="mt-2 flex flex-wrap gap-3">
         <button type="button" className={COMPOSER_INLINE_ACTION_PILL_CLASS_NAME} onClick={restore}>
-          Restore answers
+          <T>Restore answers</T>
         </button>
         <button type="button" className={COMPOSER_INLINE_ACTION_PILL_CLASS_NAME} onClick={dismiss}>
-          Dismiss
+          <T>Dismiss</T>
         </button>
       </div>
     </ComposerStackedPanel>

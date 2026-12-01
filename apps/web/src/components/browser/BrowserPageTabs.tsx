@@ -13,7 +13,7 @@ import { GlobeIcon } from "~/lib/icons";
 import { Spinner } from "~/components/ui/spinner";
 import { scrollTabIntoView } from "~/lib/tabStrip";
 import { cn } from "~/lib/utils";
-import { useTranslation } from "~/localization";
+import { formatMossNameTranslation, useTranslation } from "~/localization";
 import { readNativeApi } from "~/nativeApi";
 
 import { selectThreadBrowserState, useBrowserStateStore } from "../../browserStateStore";
@@ -60,7 +60,7 @@ export function BrowserPageTabs(props: {
   /** The last page was closed. */
   readonly onLastTabClosed?: (() => void) | undefined;
 }) {
-  const { t, format } = useTranslation();
+  const { locale, t } = useTranslation();
   const state = useBrowserStateStore(selectThreadBrowserState(props.threadId));
   const upsertThreadState = useBrowserStateStore((store) => store.upsertThreadState);
   const api = readNativeApi();
@@ -103,7 +103,7 @@ export function BrowserPageTabs(props: {
             labelClassName="max-w-[11rem]"
             icon={blank && !tab.isLoading ? null : <BrowserTabGlyph tab={tab} />}
             closePlacement="trailing"
-            closeLabel={format("browser.tabs.close", { title })}
+            closeLabel={formatMossNameTranslation(locale, "browser.tabs.close", { title })}
             onSelect={() => {
               props.onActivate?.();
               if (!api || tab.id === activeTabId) return;

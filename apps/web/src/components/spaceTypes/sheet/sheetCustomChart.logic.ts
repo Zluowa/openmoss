@@ -5,7 +5,9 @@
 // Exports: customChartDocument.
 
 import type { SheetChart } from "@moss/shared/spaceItems/sheetWorkbook";
+import { msg } from "gt-react";
 
+import { m } from "~/i18n/catalog";
 import { SHEET_CHART_FALLBACKS, SHEET_CUSTOM_CHART_INK } from "~/theme/sheetPalette";
 import type { ChartCell } from "./SheetChartView";
 
@@ -36,12 +38,14 @@ export function customChartDocument(input: {
     dark: input.dark,
   };
   const code = (input.chart.code ?? "").replace(/<\/script/giu, "<\\/script");
+  const failed = scriptJson(m(msg("This chart’s code failed: {cause}", { cause: "%CAUSE%" })));
+  // oxlint-disable-next-line moss/no-untranslated-copy -- a document, not screen copy
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${POLICY}">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:${ink.ink};font:12px/1.4 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}#chart{width:100%;height:100%}</style>
 </head><body><div id="chart"></div>
 <script>window.MOSS_CHART=${scriptJson(data)};</script>
 <script>try{${code}
-}catch(error){document.getElementById("chart").textContent="这个图表的代码出错了："+(error&&error.message)}</script>
+}catch(error){document.getElementById("chart").textContent=${failed}.replace("%CAUSE%",function(){return String(error&&error.message)})}</script>
 </body></html>`;
 }

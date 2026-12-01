@@ -20,6 +20,8 @@ import {
   PICKER_PANEL_PLAIN_SEARCH_ICON_CLASS_NAME,
   PICKER_PANEL_PLAIN_SEARCH_INPUT_CLASS_NAME,
 } from "./pickerPanelStyles";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Keys a search field inside a menu must let through so list navigation keeps working. */
 export const MENU_NAVIGATION_KEYS = new Set([
@@ -67,7 +69,7 @@ export function PickerPanelShell(props: {
     listMaxHeightClassName,
     variant: variantProp,
   } = props;
-  const searchPlaceholder = searchPlaceholderProp ?? "Search";
+  const searchPlaceholder = searchPlaceholderProp ?? m(msg("Search"));
   const query = queryProp ?? "";
   const stopSearchKeyPropagation = stopSearchKeyPropagationProp ?? false;
   const autoFocusSearch = autoFocusSearchProp ?? false;

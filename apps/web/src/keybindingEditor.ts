@@ -34,6 +34,8 @@ import {
   shortcutSheetCommandLabel,
   type ShortcutEditorDefinition,
 } from "./shortcutsSheet";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ShortcutEditorSource {
   keybindings: ResolvedKeybindingsConfig;
@@ -393,8 +395,8 @@ function isFunctionKey(key: string): boolean {
 
 export function shortcutModifierHint(platform: string): string {
   return isMacPlatform(platform)
-    ? "Use ⌘, ⌥ or ⌃ with any key, or an F-key on its own."
-    : "Use Ctrl or Alt with any key, or an F-key on its own.";
+    ? m(msg("Use ⌘, ⌥ or ⌃ with any key, or an F-key on its own."))
+    : m(msg("Use Ctrl or Alt with any key, or an F-key on its own."));
 }
 
 /**
@@ -425,28 +427,35 @@ export function evaluateRecordedShortcut(input: {
   const hasCommandModifier =
     shortcut.modKey || shortcut.metaKey || shortcut.ctrlKey || shortcut.altKey;
   if (row.numbered && !NUMBER_KEYS.some((key) => key === shortcut.key)) {
-    return { status: "problem", message: "Hold the modifiers and press a number key." };
+    return { status: "problem", message: m(msg("Hold the modifiers and press a number key.")) };
   }
   if (!hasCommandModifier && !isFunctionKey(shortcut.key)) {
     return {
       status: "problem",
       message: isMacPlatform(source.platform)
-        ? "Add ⌘, ⌥ or ⌃ to that key, or use an F-key on its own."
-        : "Add Ctrl or Alt to that key, or use an F-key on its own.",
+        ? m(msg("Add ⌘, ⌥ or ⌃ to that key, or use an F-key on its own."))
+        : m(msg("Add Ctrl or Alt to that key, or use an F-key on its own.")),
     };
   }
   const fixed = fixedShortcutReason(source, candidates);
-  if (fixed) return { status: "problem", message: `${fixed}. Try another.` };
+  if (fixed) return { status: "problem", message: m(msg("{fixed}. Try another.", { fixed })) };
 
   const colliding = collidingRules(source, candidates, replaced);
   if (colliding.some((rule) => row.commands.includes(rule.command))) {
-    return { status: "problem", message: `${label} is already a shortcut for this command.` };
+    return {
+      status: "problem",
+      message: m(msg("{label} is already a shortcut for this command.", { label })),
+    };
   }
   const script = colliding.find((rule) => isProjectScriptCommand(rule.command));
   if (script) {
     return {
       status: "problem",
-      message: `${label} already runs a project script. Change it from the project's scripts first.`,
+      message: m(
+        msg("{label} already runs a project script. Change it from the project's scripts first.", {
+          label,
+        }),
+      ),
     };
   }
   return {

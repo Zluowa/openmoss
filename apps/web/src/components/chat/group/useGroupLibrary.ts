@@ -17,6 +17,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 import { readNativeApi } from "~/nativeApi";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const ROOT_DIRECTORY = "";
 
@@ -27,7 +29,9 @@ const libraryErrorMessage = (cause: unknown, fallback: string) =>
 
 const libraryUploadErrorMessage = (payload: unknown, status: number) => {
   const message = (payload as { readonly error?: unknown } | null)?.error;
-  return typeof message === "string" ? message : `Library upload failed with status ${status}.`;
+  return typeof message === "string"
+    ? message
+    : m(msg("Library upload failed with status {status}.", { status }));
 };
 
 type NativeLibraryApi = NonNullable<ReturnType<typeof readNativeApi>>["projectAgent"]["library"];

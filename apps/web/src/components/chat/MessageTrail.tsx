@@ -48,6 +48,7 @@ import {
   type TickStyle,
   type TrailGeometry,
 } from "./messageTrail.logic";
+import { useGT } from "gt-react";
 
 interface MessageTrailProps {
   items: readonly MessageTrailItem[];
@@ -103,6 +104,8 @@ export function MessageTrail({
   contentInsetRightPx = 0,
   subscribeAudioLevel,
 }: MessageTrailProps) {
+  const gt = useGT();
+
   const rootRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -717,7 +720,7 @@ export function MessageTrail({
   return (
     <nav
       ref={rootRef}
-      aria-label="Message navigation"
+      aria-label={gt("Message navigation")}
       aria-hidden={!visible}
       onKeyDown={handleKeyDown}
       onBlur={handleRailBlur}
@@ -766,7 +769,10 @@ export function MessageTrail({
                 }}
                 type="button"
                 tabIndex={visible && index === tabStop ? 0 : -1}
-                aria-label={`Message ${item.ordinal}: ${item.preview.slice(0, 60)}`}
+                aria-label={gt("Message {ordinal}: {value}", {
+                  ordinal: item.ordinal,
+                  value: item.preview.slice(0, 60),
+                })}
                 aria-describedby={tooltipId}
                 aria-current={index === anchorIndex ? "location" : undefined}
                 onFocus={() => handleTickFocus(index)}

@@ -14,6 +14,8 @@ import {
 
 import type { MossLocaleCode } from "~/appSettings";
 import type { TranslationKey } from "~/localization";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type GuestSharePhase = "expired" | "waiting" | "joined";
 
@@ -43,21 +45,21 @@ export const GUEST_SHARE_INDICATOR_DOT_CLASS_NAME: Record<GuestShareIndicatorTon
   offline: "bg-destructive/80",
 };
 
-/** "23h 15m" / "23 小时 15 分钟"; the caller wraps it in the "expires in" sentence. */
+/** "23h 15m"; the caller wraps it in the "expires in" sentence. */
 export function formatGuestShareRemaining(
   expiresAt: string,
   nowMs: number,
   locale: MossLocaleCode,
 ): string {
-  const zh = locale === "zh-CN";
   const totalMinutes = Math.max(0, Math.floor((Date.parse(expiresAt) - nowMs) / 60_000));
-  if (totalMinutes < 1) return zh ? "不到 1 分钟" : "under a minute";
+  if (totalMinutes < 1) return m(msg("under a minute"), { $locale: locale });
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  const parts: string[] = [];
-  if (hours > 0) parts.push(zh ? `${hours} 小时` : `${hours}h`);
-  if (minutes > 0) parts.push(zh ? `${minutes} 分钟` : `${minutes}m`);
-  return parts.join(" ");
+  if (hours > 0 && minutes > 0) {
+    return m(msg("{hours}h {minutes}m", { $locale: locale, hours, minutes }));
+  }
+  if (hours > 0) return m(msg("{hours}h", { $locale: locale, hours }));
+  return m(msg("{minutes}m", { $locale: locale, minutes }));
 }
 
 const ERROR_TRANSLATION_KEYS: Record<GuestShareOwnerErrorCode, TranslationKey> = {

@@ -8,10 +8,13 @@ import { useEffect, useState } from "react";
 
 import { Switch } from "~/components/ui/switch";
 import { SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
+import { useGT } from "gt-react";
 
 type PendingBehaviorToggle = "closeToTray" | "openAtLogin" | null;
 
 export function DesktopTraySettingsSection() {
+  const gt = useGT();
+
   const bridge = typeof window === "undefined" ? undefined : window.desktopBridge?.desktopBehavior;
   const [state, setState] = useState<DesktopBehaviorState | null>(null);
   const [pendingKey, setPendingKey] = useState<PendingBehaviorToggle>(null);
@@ -76,10 +79,10 @@ export function DesktopTraySettingsSection() {
   };
 
   return (
-    <SettingsSection title="Desktop">
+    <SettingsSection title={gt("Desktop")}>
       {state.closeToTraySupported ? (
         <SettingsRow
-          title="Close to system tray and keep running"
+          title={gt("Close to system tray and keep running")}
           control={
             <Switch
               checked={state.closeToTray}
@@ -87,14 +90,14 @@ export function DesktopTraySettingsSection() {
               onCheckedChange={(checked) => {
                 void handleToggle("closeToTray", checked);
               }}
-              aria-label="Close to system tray and keep running"
+              aria-label={gt("Close to system tray and keep running")}
             />
           }
         />
       ) : null}
       {state.openAtLoginSupported ? (
         <SettingsRow
-          title="Launch at login"
+          title={gt("Launch at login")}
           control={
             <Switch
               checked={state.openAtLogin}
@@ -102,7 +105,7 @@ export function DesktopTraySettingsSection() {
               onCheckedChange={(checked) => {
                 void handleToggle("openAtLogin", checked);
               }}
-              aria-label="Launch at login"
+              aria-label={gt("Launch at login")}
             />
           }
         />

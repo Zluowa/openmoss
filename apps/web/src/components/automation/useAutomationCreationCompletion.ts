@@ -1,5 +1,6 @@
 import type { AutomationDefinition } from "@moss/contracts";
 import { useEffect, useRef, useState } from "react";
+import { useGT } from "gt-react";
 
 type AutomationCompletion = {
   readonly definition: AutomationDefinition;
@@ -8,6 +9,8 @@ type AutomationCompletion = {
 
 /** Keeps a saved automation's identity when a contextual attachment needs a retry. */
 export function useAutomationCreationCompletion(onComplete: () => void) {
+  const gt = useGT();
+
   const [saved, setSaved] = useState<AutomationDefinition | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +40,9 @@ export function useAutomationCreationCompletion(onComplete: () => void) {
     return performCompletion()
       .catch((cause: unknown) => {
         if (mountedRef.current) {
-          setError(cause instanceof Error ? cause.message : "Could not finish automation setup.");
+          setError(
+            cause instanceof Error ? cause.message : gt("Could not finish automation setup."),
+          );
         }
       })
       .finally(() => {

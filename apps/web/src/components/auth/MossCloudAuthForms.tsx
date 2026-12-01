@@ -14,6 +14,7 @@ import {
   validateMossCloudSignIn,
   validateMossCloudSignUp,
 } from "./mossCloudAuth.logic";
+import { useGT, T } from "gt-react";
 
 function useFocusOnMessage(message: string | null) {
   const ref = useRef<HTMLDivElement>(null);
@@ -78,6 +79,8 @@ export function MossCloudSignInForm({
   readonly serverError: string | null;
   readonly onSubmit: (values: { email: string; password: string }) => void | Promise<void>;
 }) {
+  const gt = useGT();
+
   const [step, setStep] = useState<"email" | "password">("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -125,7 +128,9 @@ export function MossCloudSignInForm({
       {step === "password" ? <AuthError message={serverError} /> : null}
       {step === "email" ? (
         <div className={fieldClassName}>
-          <Label htmlFor="moss-login-email">Email</Label>
+          <Label htmlFor="moss-login-email">
+            <T>Email</T>
+          </Label>
           <Input
             ref={emailRef}
             aria-describedby={errors.email ? "moss-login-email-error" : undefined}
@@ -145,15 +150,17 @@ export function MossCloudSignInForm({
       ) : (
         <>
           <div className={fieldClassName}>
-            <span className="text-ui-lg font-medium leading-none">Email</span>
+            <span className="text-ui-lg font-medium leading-none">
+              <T>Email</T>
+            </span>
             <div
-              aria-label={`Email: ${email}`}
+              aria-label={gt("Email: {email}", { email })}
               className="flex min-h-10 min-w-0 items-center justify-between gap-3 rounded-control border border-border bg-background px-3 py-2 sm:min-h-9"
               role="group"
             >
               <span className="min-w-0 truncate text-ui-lg text-foreground">{email}</span>
               <Button
-                aria-label={`Change email from ${email}`}
+                aria-label={gt("Change email from {email}", { email })}
                 className="h-auto min-h-0 px-0 py-0"
                 disabled={pending}
                 onClick={handleChangeEmail}
@@ -161,15 +168,17 @@ export function MossCloudSignInForm({
                 type="button"
                 variant="link"
               >
-                Change
+                <T>Change</T>
               </Button>
             </div>
           </div>
           <div className={fieldClassName}>
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <Label htmlFor="moss-login-password">Password</Label>
+              <Label htmlFor="moss-login-password">
+                <T>Password</T>
+              </Label>
               <Link className={linkClassName} to="/forgot-password">
-                Forgot password?
+                <T>Forgot password?</T>
               </Link>
             </div>
             <Input
@@ -190,10 +199,10 @@ export function MossCloudSignInForm({
         </>
       )}
       <Button className="w-full" disabled={pending} size="lg" type="submit">
-        {step === "password" && pending ? "Signing in…" : "Continue"}
+        {step === "password" && pending ? gt("Signing in…") : gt("Continue")}
       </Button>
       <p aria-live="polite" className="sr-only" role="status">
-        {step === "password" && pending ? "Signing in to Moss." : ""}
+        {step === "password" && pending ? gt("Signing in to Moss.") : ""}
       </p>
     </form>
   );
@@ -212,6 +221,8 @@ export function MossCloudSignUpForm({
     password: string;
   }) => void | Promise<void>;
 }) {
+  const gt = useGT();
+
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -243,7 +254,9 @@ export function MossCloudSignUpForm({
     <form aria-busy={pending} className={formClassName} noValidate onSubmit={handleSubmit}>
       <AuthError message={serverError} />
       <div className={fieldClassName}>
-        <Label htmlFor="moss-signup-name">Name (optional)</Label>
+        <Label htmlFor="moss-signup-name">
+          <T>Name (optional)</T>
+        </Label>
         <Input
           ref={displayNameRef}
           aria-describedby={errors.displayName ? "moss-signup-name-error" : undefined}
@@ -258,7 +271,9 @@ export function MossCloudSignUpForm({
         <FieldMessage id="moss-signup-name-error" message={errors.displayName} />
       </div>
       <div className={fieldClassName}>
-        <Label htmlFor="moss-signup-email">Email</Label>
+        <Label htmlFor="moss-signup-email">
+          <T>Email</T>
+        </Label>
         <Input
           ref={emailRef}
           aria-describedby={errors.email ? "moss-signup-email-error" : undefined}
@@ -274,7 +289,9 @@ export function MossCloudSignUpForm({
         <FieldMessage id="moss-signup-email-error" message={errors.email} />
       </div>
       <div className={fieldClassName}>
-        <Label htmlFor="moss-signup-password">Password</Label>
+        <Label htmlFor="moss-signup-password">
+          <T>Password</T>
+        </Label>
         <Input
           ref={passwordRef}
           aria-describedby="moss-signup-password-help moss-signup-password-error"
@@ -287,15 +304,15 @@ export function MossCloudSignUpForm({
           value={password}
         />
         <p className="text-ui-sm leading-5 text-muted-foreground" id="moss-signup-password-help">
-          Use 8–128 characters.
+          <T>Use 8–128 characters.</T>
         </p>
         <FieldMessage id="moss-signup-password-error" message={errors.password} />
       </div>
       <Button className="w-full" disabled={pending} size="lg" type="submit">
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? gt("Creating account…") : gt("Create account")}
       </Button>
       <p aria-live="polite" className="sr-only" role="status">
-        {pending ? "Creating your Moss account." : ""}
+        {pending ? gt("Creating your Moss account.") : ""}
       </p>
     </form>
   );
@@ -308,6 +325,8 @@ export function MossCloudForgotPasswordForm({
   readonly pending: boolean;
   readonly onSubmit: (email: string) => void | Promise<void>;
 }) {
+  const gt = useGT();
+
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | undefined>();
   const emailRef = useRef<HTMLInputElement>(null);
@@ -326,7 +345,9 @@ export function MossCloudForgotPasswordForm({
   return (
     <form aria-busy={pending} className={formClassName} noValidate onSubmit={handleSubmit}>
       <div className={fieldClassName}>
-        <Label htmlFor="moss-forgot-email">Email</Label>
+        <Label htmlFor="moss-forgot-email">
+          <T>Email</T>
+        </Label>
         <Input
           ref={emailRef}
           aria-describedby={error ? "moss-forgot-email-error" : undefined}
@@ -343,10 +364,10 @@ export function MossCloudForgotPasswordForm({
         <FieldMessage id="moss-forgot-email-error" message={error} />
       </div>
       <Button className="w-full" disabled={pending} size="lg" type="submit">
-        {pending ? "Sending link…" : "Send reset link"}
+        {pending ? gt("Sending link…") : gt("Send reset link")}
       </Button>
       <p aria-live="polite" className="sr-only" role="status">
-        {pending ? "Requesting a password reset link." : ""}
+        {pending ? gt("Requesting a password reset link.") : ""}
       </p>
     </form>
   );
@@ -361,6 +382,8 @@ export function MossCloudResetPasswordForm({
   readonly serverError: string | null;
   readonly onSubmit: (password: string) => void | Promise<void>;
 }) {
+  const gt = useGT();
+
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<MossCloudAuthFieldErrors>({});
@@ -385,7 +408,9 @@ export function MossCloudResetPasswordForm({
     <form aria-busy={pending} className={formClassName} noValidate onSubmit={handleSubmit}>
       <AuthError message={serverError} />
       <div className={fieldClassName}>
-        <Label htmlFor="moss-reset-password">New password</Label>
+        <Label htmlFor="moss-reset-password">
+          <T>New password</T>
+        </Label>
         <Input
           ref={passwordRef}
           aria-describedby="moss-reset-password-help moss-reset-password-error"
@@ -399,12 +424,14 @@ export function MossCloudResetPasswordForm({
           value={password}
         />
         <p className="text-ui-sm leading-5 text-muted-foreground" id="moss-reset-password-help">
-          Use 8–128 characters.
+          <T>Use 8–128 characters.</T>
         </p>
         <FieldMessage id="moss-reset-password-error" message={errors.password} />
       </div>
       <div className={fieldClassName}>
-        <Label htmlFor="moss-reset-confirm-password">Confirm new password</Label>
+        <Label htmlFor="moss-reset-confirm-password">
+          <T>Confirm new password</T>
+        </Label>
         <Input
           ref={confirmPasswordRef}
           aria-describedby={
@@ -421,10 +448,10 @@ export function MossCloudResetPasswordForm({
         <FieldMessage id="moss-reset-confirm-password-error" message={errors.confirmPassword} />
       </div>
       <Button className="w-full" disabled={pending} size="lg" type="submit">
-        {pending ? "Updating password…" : "Update password"}
+        {pending ? gt("Updating password…") : gt("Update password")}
       </Button>
       <p aria-live="polite" className="sr-only" role="status">
-        {pending ? "Updating your Moss password." : ""}
+        {pending ? gt("Updating your Moss password.") : ""}
       </p>
     </form>
   );

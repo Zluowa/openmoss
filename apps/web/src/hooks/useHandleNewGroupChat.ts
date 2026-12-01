@@ -13,8 +13,11 @@ import type { ProjectId } from "@moss/contracts";
 import { startContainerChat, type StartContainerChatResult } from "../lib/startContainerChat";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useHandleNewThread } from "./useHandleNewThread";
+import { useGT } from "gt-react";
 
 export function useHandleNewGroupChat() {
+  const gt = useGT();
+
   const { handleNewThread } = useHandleNewThread();
 
   const handleNewGroupChat = async (
@@ -41,7 +44,7 @@ export function useHandleNewGroupChat() {
       // A group owns one durable local workspace per chat. Reopening its stored draft
       // must never inherit an old project/worktree environment.
       forceLocalWorkspace: true,
-      errorLabel: "Unable to prepare a new hub chat.",
+      errorLabel: gt("Unable to prepare a new hub chat."),
     });
 
   return { handleNewGroupChat };

@@ -1,6 +1,9 @@
 import { AutomationId, type AutomationDefinition } from "@moss/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("gt-react", async (importOriginal) =>
+  (await import("../../test/gtReactHookMock")).gtReactWithoutProvider(importOriginal),
+);
 vi.mock("react", async () => (await import("../../test/reactHookHarness")).reactHookHarnessMock);
 
 import { reactHookHarness } from "../../test/reactHookHarness";

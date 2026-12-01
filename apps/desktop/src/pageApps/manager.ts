@@ -5,6 +5,8 @@
 //          reportAppGone with flashFrame/abort, and standalone/main IPC state broadcast.
 // Layer: Desktop pageApps
 
+import { desktopText, getDesktopLocale, type NativeMenuLocale } from "../nativeMenuLocalization";
+import { PAGE_APP_TEXT } from "./pageAppText";
 import * as Crypto from "node:crypto";
 import * as FS from "node:fs";
 import * as Path from "node:path";
@@ -210,7 +212,7 @@ export class DesktopPageAppsManager {
         return this.requestInstall(
           {
             appId: appId as PageAppId,
-            title: open?.session.appName ?? "应用页",
+            title: open?.session.appName ?? desktopText(PAGE_APP_TEXT.pageApp),
             revision: open?.session.revision ?? 1,
             contentHash: open?.session.contentHash ?? null,
             capabilities: {
@@ -264,7 +266,7 @@ export class DesktopPageAppsManager {
           appId: installed.appId,
           revision: installed.revision,
           referenceText: installed.sourceUrl || this.resolveAppRouteUrl(installed.appId),
-          trustDisclaimer: "如需举报或反馈此应用页问题，请在 Moss 主窗口中查看对应对话或分享来源。",
+          trustDisclaimer: desktopText(PAGE_APP_TEXT.trustDisclaimer),
         },
         parent,
       );
@@ -391,7 +393,7 @@ export class DesktopPageAppsManager {
     return tracker;
   }
 
-  buildFileAppsMenu(locale: "zh-CN" | "en" = "zh-CN") {
+  buildFileAppsMenu(locale: NativeMenuLocale = getDesktopLocale()) {
     const installed = this.pruneStaleInstalled();
     return buildFileAppsMenuItem(
       installed,
@@ -455,7 +457,7 @@ export class DesktopPageAppsManager {
       return { status: "already-installed", app: existing, opened };
     }
 
-    const rawTitle = input.title?.trim() || "未命名应用";
+    const rawTitle = input.title?.trim() || desktopText(PAGE_APP_TEXT.untitledApp);
     const dirs = resolvePageAppShortcutDirectories();
     const existingProgramNames = collectExistingProgramNames(dirs.scanDirsForCollisions);
     const sanitizedName = sanitizePageAppInstallName(rawTitle, existingProgramNames);
@@ -740,7 +742,7 @@ export class DesktopPageAppsManager {
         installId: null,
         accountId: ctx.accountId,
         orgId: ctx.orgId,
-        appName: input.title ?? "应用页",
+        appName: input.title ?? desktopText(PAGE_APP_TEXT.pageApp),
         isInstalled: false,
         revision: input.revision ?? 1,
         contentHash: input.contentHash ?? null,
@@ -825,7 +827,8 @@ export class DesktopPageAppsManager {
       open?.session.trustKind ?? installed?.sourceTrust,
       "untrusted",
     );
-    const appName = input.title ?? open?.session.appName ?? installed?.name ?? "应用页";
+    const appName =
+      input.title ?? open?.session.appName ?? installed?.name ?? desktopText(PAGE_APP_TEXT.pageApp);
 
     const sortedPerms = [...declared].toSorted(
       (a, b) => Number(b === "full-access") - Number(a === "full-access"),
@@ -962,7 +965,8 @@ export class DesktopPageAppsManager {
       open?.session.trustKind ?? installed?.sourceTrust,
       isMainOrigin ? "owner" : "untrusted",
     );
-    const appName = input.title ?? open?.session.appName ?? installed?.name ?? "应用页";
+    const appName =
+      input.title ?? open?.session.appName ?? installed?.name ?? desktopText(PAGE_APP_TEXT.pageApp);
 
     const currentStates = this.permissions.evaluateAll({
       accountId,
@@ -1384,7 +1388,8 @@ export class DesktopPageAppsManager {
 
     const installed = this.store.findInstalledByAppId(input.appId);
     const open = this.windowManager.getOpenEntries().find((e) => e.appId === input.appId);
-    const appName = input.title ?? open?.session.appName ?? installed?.name ?? "应用页";
+    const appName =
+      input.title ?? open?.session.appName ?? installed?.name ?? desktopText(PAGE_APP_TEXT.pageApp);
 
     if (open && !open.browserWindow.isDestroyed() && !open.browserWindow.isFocused()) {
       open.browserWindow.flashFrame(true);
@@ -1668,7 +1673,7 @@ export class DesktopPageAppsManager {
       return this.executor.executeFromMainBridge(call, win, {
         accountId: open?.session.accountId ?? installed?.accountId ?? ctx.accountId,
         orgId: open?.session.orgId ?? installed?.orgId ?? ctx.orgId,
-        appName: open?.session.appName ?? installed?.name ?? "应用页",
+        appName: open?.session.appName ?? installed?.name ?? desktopText(PAGE_APP_TEXT.pageApp),
         declaredPermissions: open?.session.declaredPermissions ?? installedDeclared,
         trustKind: resolveFailClosedTrust(
           undefined,

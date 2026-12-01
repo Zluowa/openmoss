@@ -68,6 +68,8 @@ import {
   type GroupSettingsDraft,
   type GroupSettingsSection,
 } from "./groupSettingsDialog.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const GROUP_SETTINGS_SECTION_ICONS: Record<
   GroupSettingsSection,
@@ -94,6 +96,8 @@ export function GroupSettingsDialog(props: {
   readonly onOpenChange: (open: boolean) => void;
   readonly onSaved?: ((overview: ProjectAgentOverview) => void) | undefined;
 }) {
+  const gt = useGT();
+
   const agent = useProjectAgent({ projectId: props.projectId, enabled: props.open });
   const homeDir = useWorkspacePathsStore((store) => store.homeDir);
   const renameProjectLocally = useStore((store) => store.renameProjectLocally);
@@ -181,7 +185,7 @@ export function GroupSettingsDialog(props: {
     if (!draft || !baseline || saving) return;
     const api = readNativeApi();
     if (!api?.projectAgent) {
-      setSaveError("Project coordinator is unavailable.");
+      setSaveError(gt("Project coordinator is unavailable."));
       return;
     }
     setSaving(true);
@@ -221,7 +225,7 @@ export function GroupSettingsDialog(props: {
           : undefined,
       importedInstructions,
       userDisplayName,
-      userLocale,
+      userLocale: userLocale === "zh-CN" ? "zh-CN" : "en",
       projectRemoteName: useStore
         .getState()
         .projects.find((project) => project.id === props.projectId)?.remoteName,
@@ -323,7 +327,7 @@ export function GroupSettingsDialog(props: {
     });
     setDiscarding(false);
     if (result === null) {
-      setDiscardError("Could not delete this hub. Try again from the hub's settings.");
+      setDiscardError(gt("Could not delete this hub. Try again from the hub's settings."));
       return;
     }
     setDiscardConfirmOpen(false);
@@ -331,7 +335,7 @@ export function GroupSettingsDialog(props: {
   };
 
   const personal = config?.agentKind === "mossbot";
-  const title = props.mode === "onboarding" ? "Set up your hub" : props.projectName;
+  const title = props.mode === "onboarding" ? m(msg("Set up your hub")) : props.projectName;
 
   return (
     <>
@@ -353,15 +357,15 @@ export function GroupSettingsDialog(props: {
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
               {props.mode === "onboarding"
-                ? "Choose how the coordinator works with this hub."
+                ? gt("Choose how the coordinator works with this hub.")
                 : personal
-                  ? "Your assistant’s personality, memory, models, and access."
-                  : "Coordinator settings for this hub."}
+                  ? gt("Your assistant’s personality, memory, models, and access.")
+                  : gt("Coordinator settings for this hub.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
             <nav
-              aria-label="Hub settings sections"
+              aria-label={gt("Hub settings sections")}
               className="shrink-0 overflow-x-auto border-b border-[color:var(--color-border-light)] px-1.5 py-2 sm:w-[220px] sm:overflow-x-visible sm:overflow-y-auto sm:border-b-0 sm:border-r"
             >
               <ul className={cn("flex flex-row sm:flex-col", SETTINGS_SIDEBAR_LIST_GAP_CLASS_NAME)}>
@@ -390,7 +394,7 @@ export function GroupSettingsDialog(props: {
                         </span>
                         {dirtySections.has(id) ? (
                           <span
-                            aria-label="Unsaved changes"
+                            aria-label={gt("Unsaved changes")}
                             className="ms-auto size-1.5 rounded-full bg-muted-foreground/60"
                           />
                         ) : null}
@@ -408,7 +412,7 @@ export function GroupSettingsDialog(props: {
                       {agent.error}
                     </p>
                   ) : (
-                    <Spinner aria-label="Loading hub settings" className="size-4" />
+                    <Spinner aria-label={gt("Loading hub settings")} className="size-4" />
                   )}
                 </div>
               ) : section === "general" ? (
@@ -462,14 +466,14 @@ export function GroupSettingsDialog(props: {
               </p>
             ) : null}
             <Button type="button" variant="ghost" disabled={saving} onClick={() => requestClose()}>
-              Cancel
+              <T>Cancel</T>
             </Button>
             <Button
               type="button"
               disabled={saving || draft === null || (props.mode === "edit" && !dirty)}
               onClick={() => void handleSave()}
             >
-              {props.mode === "onboarding" ? "Create hub" : "Save"}
+              {props.mode === "onboarding" ? gt("Create hub") : gt("Save")}
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -482,9 +486,14 @@ export function GroupSettingsDialog(props: {
       >
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>Discard this hub?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>Discard this hub?</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {`"${props.projectName}" has no threads, files, or linked repositories yet. Deleting it removes the hub entirely — or keep it and finish setup later.`}
+              {gt(
+                '"{projectName}" has no threads, files, or linked repositories yet. Deleting it removes the hub entirely — or keep it and finish setup later.',
+                { projectName: props.projectName },
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {discardError ? (
@@ -506,7 +515,7 @@ export function GroupSettingsDialog(props: {
                 />
               }
             >
-              Keep hub
+              <T>Keep hub</T>
             </AlertDialogClose>
             <Button
               size="sm"
@@ -514,7 +523,7 @@ export function GroupSettingsDialog(props: {
               disabled={discarding}
               onClick={() => void confirmDiscard()}
             >
-              Discard hub
+              <T>Discard hub</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

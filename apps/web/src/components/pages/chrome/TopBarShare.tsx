@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../../ui/button";
 import { PageShareDialog, type PageShareTab } from "../sharing/PageShareDialog";
 import type { PageChromeSlotProps } from "./pageChromeContext";
+import { T } from "gt-react";
 
 type ShareListener = (tab: PageShareTab) => void;
 const listeners = new Set<ShareListener>();
@@ -42,7 +43,7 @@ export function TopBarShare({ context }: PageChromeSlotProps) {
           setOpen(true);
         }}
       >
-        分享
+        <T>Share</T>
       </Button>
       <PageShareDialog
         open={open}

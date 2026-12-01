@@ -31,7 +31,6 @@ import {
   ZapIcon,
 } from "~/lib/icons";
 import { cn } from "~/lib/utils";
-import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
 import { SettingsSelectControl } from "../SettingControls";
 import {
@@ -45,6 +44,7 @@ import {
   UNIFIED_PROTOCOL_LABEL,
   resolveEffectiveCliSourceUi,
 } from "./providerWorkbenchTypes";
+import { useGT, useMessages } from "gt-react";
 
 export function UnifiedProviderDetailPane(props: {
   readonly provider: UnifiedModelProviderConfig;
@@ -56,8 +56,8 @@ export function UnifiedProviderDetailPane(props: {
   readonly onRouteCli: (driver: ProviderKind, source: string) => Promise<void>;
   readonly onSetGlobalDefault: (id: string | null) => Promise<void>;
 }) {
-  const { locale } = useTranslation();
-  const isZh = locale === "zh-CN";
+  const gt = useGT();
+  const m = useMessages();
   const [name, setName] = useState(props.provider.name);
   const [iconId, setIconId] = useState(props.provider.iconId);
   const [protocol, setProtocol] = useState<UnifiedModelProviderProtocol>(props.provider.protocol);
@@ -116,12 +116,12 @@ export function UnifiedProviderDetailPane(props: {
       await props.onUpdated();
       toastManager.add({
         type: "success",
-        title: isZh ? "服务商配置已保存" : "Provider configuration saved",
+        title: gt("Provider configuration saved"),
       });
     } catch {
       toastManager.add({
         type: "error",
-        title: isZh ? "保存失败" : "Failed to save provider",
+        title: gt("Failed to save provider"),
       });
     } finally {
       setSaving(false);
@@ -158,7 +158,7 @@ export function UnifiedProviderDetailPane(props: {
     } catch {
       toastManager.add({
         type: "error",
-        title: isZh ? "删除服务商失败" : "Failed to delete provider",
+        title: gt("Failed to delete provider"),
       });
     } finally {
       setDeleting(false);
@@ -185,7 +185,7 @@ export function UnifiedProviderDetailPane(props: {
                   <Button
                     type="button"
                     variant="ghost"
-                    aria-label={isZh ? "更换图标" : "Change icon"}
+                    aria-label={gt("Change icon")}
                     onClick={() => setIconPickerOpen((open) => !open)}
                     className="group relative size-10 shrink-0 rounded-card p-0 transition-transform duration-150 hover:bg-transparent active:scale-95 motion-reduce:transition-none"
                   >
@@ -199,28 +199,26 @@ export function UnifiedProviderDetailPane(props: {
                   </Button>
                 }
               />
-              <TooltipPopup side="top">{isZh ? "更换图标" : "Change icon"}</TooltipPopup>
+              <TooltipPopup side="top">{gt("Change icon")}</TooltipPopup>
             </Tooltip>
             <div className="min-w-0">
               <h2 className="truncate text-ui-lg font-medium text-foreground">
                 {name || props.provider.name}
               </h2>
               <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-ui-sm text-muted-foreground">
-                <span>
-                  {isZh ? UNIFIED_PROTOCOL_LABEL[protocol].zh : UNIFIED_PROTOCOL_LABEL[protocol].en}
-                </span>
+                <span>{m(UNIFIED_PROTOCOL_LABEL[protocol].label)}</span>
                 {props.provider.apiKeyConfigured ? (
                   <>
                     <span aria-hidden="true">·</span>
                     <StatusChip className="text-success" dotClassName="bg-success">
-                      {isZh ? "已配置密钥" : "Key saved"}
+                      {gt("Key saved")}
                     </StatusChip>
                   </>
                 ) : null}
                 {isGlobalDefault ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>{isZh ? "全局默认" : "Global default"}</span>
+                    <span>{gt("Global default")}</span>
                   </>
                 ) : null}
               </p>
@@ -230,7 +228,7 @@ export function UnifiedProviderDetailPane(props: {
           <div className="flex shrink-0 items-center gap-2">
             <Switch
               checked={enabled}
-              aria-label={isZh ? `启用 ${props.provider.name}` : `Enable ${props.provider.name}`}
+              aria-label={gt("Enable {name}", { name: props.provider.name })}
               onCheckedChange={(checked) => {
                 const next = Boolean(checked);
                 setEnabled(next);
@@ -247,7 +245,7 @@ export function UnifiedProviderDetailPane(props: {
                   disabled={deleting}
                   onClick={() => void handleDelete()}
                 >
-                  {isZh ? "确认删除" : "Confirm"}
+                  {gt("Confirm")}
                 </Button>
                 <Button
                   type="button"
@@ -256,7 +254,7 @@ export function UnifiedProviderDetailPane(props: {
                   variant="ghost"
                   onClick={() => setConfirmDelete(false)}
                 >
-                  {isZh ? "取消" : "Cancel"}
+                  {gt("Cancel")}
                 </Button>
               </div>
             ) : (
@@ -267,16 +265,14 @@ export function UnifiedProviderDetailPane(props: {
                       type="button"
                       size="icon-xs"
                       variant="ghost"
-                      aria-label={
-                        isZh ? `删除 ${props.provider.name}` : `Delete ${props.provider.name}`
-                      }
+                      aria-label={gt("Delete {name}", { name: props.provider.name })}
                       onClick={() => setConfirmDelete(true)}
                     >
                       <TrashCanIcon className="size-4 text-muted-foreground" />
                     </Button>
                   }
                 />
-                <TooltipPopup side="top">{isZh ? "删除" : "Delete"}</TooltipPopup>
+                <TooltipPopup side="top">{gt("Delete")}</TooltipPopup>
               </Tooltip>
             )}
           </div>
@@ -307,9 +303,9 @@ export function UnifiedProviderDetailPane(props: {
         ) : null}
       </div>
 
-      <SettingsSection title={isZh ? "连接配置" : "Connection"}>
+      <SettingsSection title={gt("Connection")}>
         <SettingsRow
-          title={<label htmlFor="unified-detail-name">{isZh ? "名称" : "Display name"}</label>}
+          title={<label htmlFor="unified-detail-name">{gt("Display name")}</label>}
           control={
             <Input
               id="unified-detail-name"
@@ -323,25 +319,21 @@ export function UnifiedProviderDetailPane(props: {
         />
 
         <SettingsRow
-          title={isZh ? "接口协议" : "API protocol"}
+          title={gt("API protocol")}
           control={
             <SettingsSelectControl
               value={protocol}
               onValueChange={(value) => {
                 if (value) setProtocol(value as UnifiedModelProviderProtocol);
               }}
-              ariaLabel={isZh ? "接口协议" : "API protocol"}
+              ariaLabel={gt("API protocol")}
               triggerClassName="w-full sm:w-56"
-              valueContent={
-                <span>
-                  {isZh ? UNIFIED_PROTOCOL_LABEL[protocol].zh : UNIFIED_PROTOCOL_LABEL[protocol].en}
-                </span>
-              }
+              valueContent={<span>{m(UNIFIED_PROTOCOL_LABEL[protocol].label)}</span>}
             >
               {(Object.keys(UNIFIED_PROTOCOL_LABEL) as UnifiedModelProviderProtocol[]).map(
                 (key) => (
                   <SelectItem hideIndicator key={key} value={key}>
-                    {isZh ? UNIFIED_PROTOCOL_LABEL[key].zh : UNIFIED_PROTOCOL_LABEL[key].en}
+                    {m(UNIFIED_PROTOCOL_LABEL[key].label)}
                   </SelectItem>
                 ),
               )}
@@ -350,7 +342,7 @@ export function UnifiedProviderDetailPane(props: {
         />
 
         <SettingsRow
-          title={<label htmlFor="unified-detail-url">{isZh ? "服务地址" : "Endpoint URL"}</label>}
+          title={<label htmlFor="unified-detail-url">{gt("Endpoint URL")}</label>}
           control={
             <Input
               id="unified-detail-url"
@@ -367,21 +359,19 @@ export function UnifiedProviderDetailPane(props: {
         <SettingsRow
           title={
             <span className="inline-flex items-center gap-1.5">
-              <label htmlFor="unified-detail-key">{isZh ? "API 密钥" : "API Key"}</label>
+              <label htmlFor="unified-detail-key">{gt("API Key")}</label>
               <Tooltip>
                 <TooltipTrigger
                   render={
                     <span
                       className="inline-flex cursor-help items-center text-muted-foreground/70 transition-colors hover:text-foreground"
-                      aria-label={isZh ? "已加密保存在系统钥匙串中" : "Encrypted in OS keychain"}
+                      aria-label={gt("Encrypted in OS keychain")}
                     >
                       <LockIcon className="size-3.5" />
                     </span>
                   }
                 />
-                <TooltipPopup side="top">
-                  {isZh ? "已加密保存在系统钥匙串中" : "Encrypted in the OS keychain"}
-                </TooltipPopup>
+                <TooltipPopup side="top">{gt("Encrypted in the OS keychain")}</TooltipPopup>
               </Tooltip>
             </span>
           }
@@ -397,12 +387,8 @@ export function UnifiedProviderDetailPane(props: {
               onChange={(event) => setApiKeyDraft(event.target.value)}
               placeholder={
                 props.provider.apiKeyConfigured
-                  ? isZh
-                    ? "留空保持现有密钥"
-                    : "Leave blank to keep key"
-                  : isZh
-                    ? "粘贴 API 密钥"
-                    : "Paste API key"
+                  ? gt("Leave blank to keep key")
+                  : gt("Paste API key")
               }
             />
           }
@@ -426,7 +412,7 @@ export function UnifiedProviderDetailPane(props: {
               ) : (
                 <ZapIcon className="size-3.5" />
               )}
-              {isZh ? "测试连接" : "Test connection"}
+              {gt("Test connection")}
             </Button>
             {testResult ? (
               <span
@@ -436,12 +422,16 @@ export function UnifiedProviderDetailPane(props: {
                 )}
               >
                 {testResult.ok
-                  ? isZh
-                    ? `可用 · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · ${testResult.discoveredModels.length} 个模型` : ""}`
-                    : `Connected · ${testResult.latencyMs ?? 0}ms${testResult.discoveredModels?.length ? ` · ${testResult.discoveredModels.length} models` : ""}`
-                  : isZh
-                    ? "连接失败，请检查地址和密钥"
-                    : "Couldn't connect. Check the address and key."}
+                  ? testResult.discoveredModels?.length
+                    ? gt(
+                        "Connected · {latency}ms · {count, plural, one {# model} other {# models}}",
+                        {
+                          latency: testResult.latencyMs ?? 0,
+                          count: testResult.discoveredModels.length,
+                        },
+                      )
+                    : gt("Connected · {latency}ms", { latency: testResult.latencyMs ?? 0 })
+                  : gt("Couldn't connect. Check the address and key.")}
               </span>
             ) : null}
             {testResult?.ok && (testResult.discoveredModels?.length ?? 0) > 0 ? (
@@ -456,7 +446,7 @@ export function UnifiedProviderDetailPane(props: {
                 }}
               >
                 <PlusIcon className="size-3" />
-                {isZh ? "填入发现模型" : "Import models"}
+                {gt("Import models")}
               </Button>
             ) : null}
           </div>
@@ -471,12 +461,12 @@ export function UnifiedProviderDetailPane(props: {
             className="transition-transform duration-120 active:scale-[0.98] motion-reduce:transition-none"
           >
             {saving ? <Spinner aria-label="" className="size-3.5" /> : null}
-            {isZh ? "保存" : "Save changes"}
+            {gt("Save changes")}
           </Button>
         </div>
       </SettingsSection>
 
-      <SettingsSectionShell title={isZh ? "模型列表" : "Models"}>
+      <SettingsSectionShell title={gt("Models")}>
         <SettingsCard divided={false} className="space-y-3 p-3.5">
           {models.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -491,7 +481,7 @@ export function UnifiedProviderDetailPane(props: {
                     size="xs"
                     variant="ghost"
                     className="size-4 p-0 text-muted-foreground hover:text-foreground"
-                    aria-label={`Remove ${model}`}
+                    aria-label={gt("Remove {model}", { model })}
                     onClick={() => setModels((current) => current.filter((item) => item !== model))}
                   >
                     <XIcon className="size-3" />
@@ -513,19 +503,19 @@ export function UnifiedProviderDetailPane(props: {
                   addModelFromDraft();
                 }
               }}
-              placeholder={isZh ? "输入模型名称后按回车…" : "Add model name…"}
+              placeholder={gt("Add model name…")}
               className="flex-1"
             />
             <Button type="button" size="sm" variant="outline" onClick={addModelFromDraft}>
               <PlusIcon className="size-3.5" />
-              {isZh ? "添加" : "Add"}
+              {gt("Add")}
             </Button>
           </div>
         </SettingsCard>
       </SettingsSectionShell>
 
       <SettingsSectionShell
-        title={isZh ? "应用到编码智能体" : "Coding CLI routing"}
+        title={gt("Coding CLI routing")}
         action={
           <Button
             type="button"
@@ -542,15 +532,7 @@ export function UnifiedProviderDetailPane(props: {
             ) : (
               <StarIcon className="size-3" />
             )}
-            <span>
-              {isGlobalDefault
-                ? isZh
-                  ? "全局默认"
-                  : "Global default"
-                : isZh
-                  ? "设为全部默认"
-                  : "Set as default"}
-            </span>
+            <span>{isGlobalDefault ? gt("Global default") : gt("Set as default")}</span>
           </Button>
         }
       >
@@ -569,11 +551,10 @@ export function UnifiedProviderDetailPane(props: {
                   type="button"
                   role="switch"
                   aria-checked={routedHere}
-                  aria-label={
-                    isZh
-                      ? `让 ${PROVIDER_DISPLAY_NAMES[driver]} 使用 ${props.provider.name}`
-                      : `Route ${PROVIDER_DISPLAY_NAMES[driver]} to ${props.provider.name}`
-                  }
+                  aria-label={gt("Route {value} to {name}", {
+                    value: PROVIDER_DISPLAY_NAMES[driver],
+                    name: props.provider.name,
+                  })}
                   variant="ghost"
                   onClick={() =>
                     void props.onRouteCli(driver, routedHere ? "moss" : props.provider.id)

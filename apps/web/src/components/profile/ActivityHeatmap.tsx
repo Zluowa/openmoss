@@ -10,6 +10,8 @@ import type { MossLocaleCode } from "~/appSettings";
 import { cn } from "~/lib/utils";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { formatCompact, formatMonthLabel, formatShortDate } from "./profileFormatting";
+import { msg, useGT } from "gt-react";
+import { activeMossLocale, m } from "~/i18n/catalog";
 
 // Single-hue ramp built from the theme accent (`--info`, defaults to blue-500) for the
 // in-app page (level 0 → 4). Mixes toward transparent so it sits well on light/dark.
@@ -58,8 +60,8 @@ interface ActivityHeatmapProps {
   readonly maxCellSize?: number;
   /** Show a styled tooltip on hover. Leave off for the exported card (html-to-image). */
   readonly tooltip?: boolean;
-  /** Noun used in the tooltip, e.g. "prompts" or "tokens". */
-  readonly tooltipUnit?: string;
+  /** What the cells count. */
+  readonly tooltipUnit?: ActivityHeatmapUnit;
   /** UI locale used for Profile-specific compact count units. */
   readonly locale?: MossLocaleCode;
   /** Daily squares, weekly bars, or running cumulative weekly bars. */
@@ -69,41 +71,63 @@ interface ActivityHeatmapProps {
   readonly className?: string;
 }
 
+export type ActivityHeatmapUnit = "tokens" | "prompts";
+
 function heatmapTooltipText(
   count: number,
   day: string,
-  unit: string,
+  unit: ActivityHeatmapUnit,
   locale: MossLocaleCode,
   view: ProfileActivityView,
 ): string {
-  const date = formatShortDate(day) ?? day;
-  if (locale === "zh-CN") {
-    const amount =
-      unit === "tokens"
-        ? `用量 ${formatCompact(count, locale)}`
-        : `${formatCompact(count, locale)} 次提问`;
-    if (view === "weekly") {
-      return `${date} 当周 · ${amount}`;
-    }
-    if (view === "cumulative") {
-      return `截至 ${date} 当周累计 · ${amount}`;
-    }
-    if (count <= 0) {
-      return `${date} · 无活动记录`;
-    }
-    return `${date} · ${amount}`;
-  }
+  const date = formatShortDate(day, locale) ?? day;
+  const values = { $locale: locale, count, amount: formatCompact(count, locale), date };
   if (view === "weekly") {
-    return `${formatCompact(count, locale)} ${unit} on week of ${date}`;
+    return unit === "tokens"
+      ? m(
+          msg(
+            "{count, plural, one {{amount} token in the week of {date}} other {{amount} tokens in the week of {date}}}",
+            values,
+          ),
+        )
+      : m(
+          msg(
+            "{count, plural, one {{amount} prompt in the week of {date}} other {{amount} prompts in the week of {date}}}",
+            values,
+          ),
+        );
   }
   if (view === "cumulative") {
-    return `${formatCompact(count, locale)} ${unit} through week of ${date}`;
+    return unit === "tokens"
+      ? m(
+          msg(
+            "{count, plural, one {{amount} token through the week of {date}} other {{amount} tokens through the week of {date}}}",
+            values,
+          ),
+        )
+      : m(
+          msg(
+            "{count, plural, one {{amount} prompt through the week of {date}} other {{amount} prompts through the week of {date}}}",
+            values,
+          ),
+        );
   }
   if (count <= 0) {
-    return `No ${unit} on ${date}`;
+    return m(msg("No activity on {date}", { $locale: locale, date }));
   }
-  const noun = count === 1 && unit.endsWith("s") ? unit.slice(0, -1) : unit;
-  return `${formatCompact(count, locale)} ${noun} on ${date}`;
+  return unit === "tokens"
+    ? m(
+        msg(
+          "{count, plural, one {{amount} token on {date}} other {{amount} tokens on {date}}}",
+          values,
+        ),
+      )
+    : m(
+        msg(
+          "{count, plural, one {{amount} prompt on {date}} other {{amount} prompts on {date}}}",
+          values,
+        ),
+      );
 }
 
 function dailyIntensity(count: number, max: number): number {
@@ -160,8 +184,9 @@ export function ActivityHeatmap({
   const fill = fillProp ?? false;
   const tooltip = tooltipProp ?? false;
   const tooltipUnit = tooltipUnitProp ?? "prompts";
-  const locale = localeProp ?? "en";
+  const locale = localeProp ?? activeMossLocale();
   const view = viewProp ?? "daily";
+  const gt = useGT();
   const animated = animatedProp ?? false;
   const columns: Column[] = [];
   if (cells.length > 0) {
@@ -215,7 +240,7 @@ export function ActivityHeatmap({
     return formatMonthLabel(monthIndex, locale);
   });
   // Suppress a 1–2 week partial leading month label right before the first full month
-  // so adjacent labels (e.g. "2月" + "3月") never collide on the left edge.
+  // so adjacent labels (e.g. "Feb" + "Mar") never collide on the left edge.
   const firstMonthLabelColumn = monthByColumn.findIndex((label) => label !== null);
   if (firstMonthLabelColumn >= 0) {
     const secondMonthLabelColumn = monthByColumn.findIndex(
@@ -367,7 +392,7 @@ export function ActivityHeatmap({
   return (
     <div
       role="img"
-      aria-label={`${tooltipUnit} activity`}
+      aria-label={tooltipUnit === "tokens" ? gt("Token activity") : gt("Prompt activity")}
       className={cn(fill ? "flex w-full min-w-0 flex-col" : "inline-flex flex-col", className)}
       data-profile-activity-view={view}
       style={{ gap: `${gap}px` }}

@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useTimelineSynchronizedAnimations } from "~/lib/animationTimelineSync";
 import { Loader2Icon, LoaderIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
+import { useGT } from "gt-react";
 
 type SpinnerProps = React.ComponentProps<typeof Loader2Icon> & {
   /**
@@ -13,10 +14,12 @@ type SpinnerProps = React.ComponentProps<typeof Loader2Icon> & {
 };
 
 function Spinner({ className, decorative = false, ...props }: SpinnerProps) {
+  const gt = useGT();
+
   // The icon wrapper hides a glyph only when its label is empty, and drops `aria-hidden`.
   const accessibility = decorative
     ? { "aria-label": "" }
-    : { "aria-label": "Loading", role: "status" };
+    : { "aria-label": gt("Loading"), role: "status" };
   return <Loader2Icon className={cn("animate-spin", className)} {...accessibility} {...props} />;
 }
 

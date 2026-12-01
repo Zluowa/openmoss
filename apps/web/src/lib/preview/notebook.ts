@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 export type NotebookOutput =
   | { type: "image"; dataUrl: string; outputNumber: number }
   | { type: "html"; html: string }
@@ -201,7 +203,7 @@ export function notebookCellTitle(cell: NotebookCell, index: number): string {
         : null;
   const title = heading ? plainMarkdown(heading) : "";
   if (title) return title.length <= 80 ? title : `${title.slice(0, 77).trimEnd()}…`;
-  return `${cell.cellType === "code" ? "Code" : cell.cellType === "markdown" ? "Markdown" : "Raw"} cell ${index + 1}`;
+  return `${cell.cellType === "code" ? m(msg("Code")) : cell.cellType === "markdown" ? "Markdown" : "Raw"} cell ${index + 1}`;
 }
 
 export function notebookCodeFence(source: string, language: string): string {

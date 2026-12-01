@@ -77,6 +77,8 @@ import { resolvePromptEffortFromModelSelection } from "../lib/composerSend";
 import { autoRuntimeModeSelectionIssue } from "@moss/shared/runtimeMode";
 import { isManualCompactionTurnActive } from "@moss/shared/contextCompaction";
 import { providerSupportsNativeTurnSteering } from "@moss/shared/providerMetadata";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const LAST_INVOKED_SCRIPT_BY_PROJECT_KEY = "moss:last-invoked-script-by-project";
 export const DISMISSED_PROVIDER_HEALTH_BANNERS_KEY = "moss:dismissed-provider-health-banners";
@@ -849,7 +851,7 @@ export function resolveDraftFallbackModelSelection(input: {
 
 /** Placeholder title for a thread that has not been sent yet (header, open-thread tabs). */
 export function resolveDraftThreadTitle(entryPoint: DraftThreadState["entryPoint"]): string {
-  return entryPoint === "terminal" ? "New terminal" : "New thread";
+  return entryPoint === "terminal" ? m(msg("New terminal")) : m(msg("New thread"));
 }
 
 export function buildLocalDraftThread(
@@ -895,7 +897,7 @@ export function resolveActiveThreadTitle(input: {
     return input.subagentTitle;
   }
   if (input.isHomeChat && input.isEmpty && isGenericChatThreadTitle(input.title)) {
-    return "New Chat";
+    return m(msg("New Chat"));
   }
   return input.title;
 }
@@ -1072,7 +1074,7 @@ export function appendVoiceTranscriptToPrompt(
 export function sanitizeVoiceErrorMessage(message: string): string {
   const normalized = message.trim();
   if (normalized.length === 0) {
-    return "The voice note could not be transcribed.";
+    return m(msg("The voice note could not be transcribed."));
   }
 
   const firstLine = normalized.split("\n")[0]?.trim() ?? normalized;
@@ -1085,7 +1087,7 @@ export function sanitizeVoiceErrorMessage(message: string): string {
 
   return withoutRepeatedErrorPrefix.length > 0
     ? withoutRepeatedErrorPrefix
-    : "The voice note could not be transcribed.";
+    : m(msg("The voice note could not be transcribed."));
 }
 
 export function isVoiceAuthExpiredMessage(message: string): boolean {
@@ -1095,29 +1097,35 @@ export function isVoiceAuthExpiredMessage(message: string): boolean {
 
 export function describeVoiceRecordingStartError(error: unknown): string {
   if (!(error instanceof Error)) {
-    return "The microphone could not be opened.";
+    return m(msg("The microphone could not be opened."));
   }
 
   const normalizedMessage = error.message.trim();
   const errorName = typeof error.name === "string" ? error.name : "";
 
   if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
-    return "Microphone access was denied. Enable it in macOS Privacy & Security > Microphone for Moss, then try again.";
+    return m(
+      msg(
+        "Microphone access was denied. Enable it in macOS Privacy & Security > Microphone for Moss, then try again.",
+      ),
+    );
   }
   if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
-    return "No microphone was found. Connect one and try again.";
+    return m(msg("No microphone was found. Connect one and try again."));
   }
   if (errorName === "NotReadableError" || errorName === "TrackStartError") {
-    return "The microphone is busy or unavailable right now. Close other audio apps and try again.";
+    return m(
+      msg("The microphone is busy or unavailable right now. Close other audio apps and try again."),
+    );
   }
   if (errorName === "SecurityError") {
-    return "Microphone access is blocked in this environment.";
+    return m(msg("Microphone access is blocked in this environment."));
   }
   if (normalizedMessage.length > 0) {
     return sanitizeVoiceErrorMessage(normalizedMessage);
   }
 
-  return "The microphone could not be opened.";
+  return m(msg("The microphone could not be opened."));
 }
 
 export function deriveComposerVoiceState(input: {
@@ -1603,6 +1611,7 @@ export function resolveLatestProviderRetryLabel(
     // Codex announces its own stream reconnects as "Reconnecting... 2/5".
     const reconnect = CODEX_RECONNECT_MESSAGE_REGEX.exec(message);
     if (reconnect) {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       return `Retrying: connection lost (${reconnect[1]}/${reconnect[2]})`;
     }
   }
@@ -1677,15 +1686,20 @@ export function resolveWorkingLabel(input: {
   retryLabel?: `Retrying: ${string}`;
 }): WorkingLabel {
   // Never "starting slower than usual" for a start that cannot happen yet.
+  // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
   if (input.accountServiceUnavailable) return "Waiting for the Moss account service";
+  // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
   if (input.isSettlingTurnDispatch) return "Checking message delivery…";
   if (input.isSendBusy && !input.turnTakenOver) {
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     return "Loading";
   }
   if (input.isConnecting && !input.isWarmSession && input.providerName) {
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     return `Starting ${input.providerName}…`;
   }
   if (input.retryLabel) return input.retryLabel;
+  // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
   return "Thinking";
 }
 
@@ -2218,16 +2232,17 @@ export function buildExpiredTerminalContextToastCopy(
   variant: "omitted" | "empty",
 ): { title: string; description: string } {
   const count = Math.max(1, Math.floor(expiredTerminalContextCount));
-  const noun = count === 1 ? "Expired terminal context" : "Expired terminal contexts";
+  const noun =
+    count === 1 ? m(msg("Expired terminal context")) : m(msg("Expired terminal contexts"));
   if (variant === "empty") {
     return {
-      title: `${noun} won't be sent`,
-      description: "Remove it or re-add it to include terminal output.",
+      title: m(msg("{noun} won't be sent", { noun })),
+      description: m(msg("Remove it or re-add it to include terminal output.")),
     };
   }
   return {
-    title: `${noun} omitted from message`,
-    description: "Re-add it if you want that terminal output included.",
+    title: m(msg("{noun} omitted from message", { noun })),
+    description: m(msg("Re-add it if you want that terminal output included.")),
   };
 }
 
@@ -2296,20 +2311,20 @@ export function buildBlockedComposerSendToastCopy(reason: BlockedComposerSendRea
     case "send-in-flight":
       return {
         type: "info",
-        title: "Still sending your last message",
-        description: "Wait for it to show in the chat before sending again.",
+        title: m(msg("Still sending your last message")),
+        description: m(msg("Wait for it to show in the chat before sending again.")),
       };
     case "answer-awaits-connection":
       return {
         type: "info",
-        title: "Reconnecting to the conversation",
-        description: "Send your answer once it is connected. It stays in the composer.",
+        title: m(msg("Reconnecting to the conversation")),
+        description: m(msg("Send your answer once it is connected. It stays in the composer.")),
       };
     case "no-project":
       return {
         type: "warning",
-        title: "This chat has no project",
-        description: "Choose a project for this chat, then send again.",
+        title: m(msg("This chat has no project")),
+        description: m(msg("Choose a project for this chat, then send again.")),
       };
   }
 }
@@ -2417,13 +2432,13 @@ function deriveSubagentStatus(thread: Thread | undefined): {
   if (thread.error || thread.session?.status === "error") {
     return {
       isActive: false,
-      label: "Error",
+      label: m(msg("Error")),
     };
   }
   if (thread.session?.status === "connecting") {
     return {
       isActive: true,
-      label: "Connecting",
+      label: m(msg("Connecting")),
     };
   }
   if (
@@ -2437,19 +2452,19 @@ function deriveSubagentStatus(thread: Thread | undefined): {
   ) {
     return {
       isActive: true,
-      label: "Running",
+      label: m(msg("Running")),
     };
   }
   if (thread.session?.status === "closed") {
     return {
       isActive: false,
-      label: "Closed",
+      label: m(msg("Closed")),
     };
   }
 
   return {
     isActive: false,
-    label: thread.session ? "Idle" : undefined,
+    label: thread.session ? m(msg("Idle")) : undefined,
   };
 }
 

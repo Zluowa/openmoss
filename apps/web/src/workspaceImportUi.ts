@@ -10,6 +10,8 @@ import type {
   WorkspaceImportSourceKind,
   WorkspaceImportSourcePreview,
 } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type WorkspaceImportUiStep =
   | "loading"
@@ -57,7 +59,7 @@ export function workspaceImportSourceLabel(source: WorkspaceImportSourceKind): s
     case "codex":
       return "Codex";
     case "grok":
-      return "Grok";
+      return m(msg("Grok"));
     case "opencode":
       return "OpenCode";
   }

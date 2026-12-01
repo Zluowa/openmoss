@@ -29,6 +29,7 @@ import { useStore } from "../../store";
 import { createThreadSelector } from "../../storeSelectors";
 import { retainThreadDetailSubscription } from "../../threadDetailSubscriptionRetention";
 import type { TaskStatusKind } from "./tasks.logic";
+import { useGT } from "gt-react";
 
 const RECENT_ACTIVITY_LIMIT = 4;
 
@@ -102,6 +103,8 @@ export function useTaskAgentActions(
   threadId: ThreadId,
   threadRuntimeMode: RuntimeMode | undefined,
 ) {
+  const gt = useGT();
+
   const [respondingKey, setRespondingKey] = useState<string | null>(null);
   const [isStopping, setIsStopping] = useState(false);
 
@@ -128,8 +131,8 @@ export function useTaskAgentActions(
       // The chat shows the error too, but this panel is where the user answered.
       toastManager.add({
         type: "error",
-        title: "Couldn't send your answer",
-        description: error instanceof Error ? error.message : "Try again from the chat.",
+        title: gt("Couldn't send your answer"),
+        description: error instanceof Error ? error.message : gt("Try again from the chat."),
       });
     } finally {
       setRespondingKey(null);
@@ -142,8 +145,8 @@ export function useTaskAgentActions(
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Couldn't stop the agent",
-        description: error instanceof Error ? error.message : "Unexpected error.",
+        title: gt("Couldn't stop the agent"),
+        description: error instanceof Error ? error.message : gt("Unexpected error."),
       });
     } finally {
       setIsStopping(false);

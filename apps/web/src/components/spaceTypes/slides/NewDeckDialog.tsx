@@ -11,6 +11,7 @@ import { Button } from "../../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../../ui/dialog";
 import { Input } from "../../ui/input";
 import { Textarea } from "../../ui/textarea";
+import { T, useGT } from "gt-react";
 
 export interface NewDeckSourcePage {
   readonly id: string;
@@ -29,6 +30,8 @@ export function NewDeckDialog(props: {
   onGenerate: (prompt: string) => void;
   onFromPage: (page: NewDeckSourcePage) => void;
 }) {
+  const gt = useGT();
+
   const [prompt, setPrompt] = useState("");
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
@@ -49,7 +52,7 @@ export function NewDeckDialog(props: {
     >
       <DialogPopup className="max-w-lg" showCloseButton>
         <div className="flex flex-col gap-4 p-5" data-new-deck-dialog>
-          <DialogTitle>{picking ? "选择资料空间内容" : "新建幻灯片"}</DialogTitle>
+          <DialogTitle>{picking ? gt("Choose Space content") : gt("New slides")}</DialogTitle>
           {picking ? (
             <div className="flex flex-col gap-2" data-new-deck-pages>
               <Input
@@ -57,8 +60,8 @@ export function NewDeckDialog(props: {
                 size="sm"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索页面"
-                aria-label="搜索页面"
+                placeholder={gt("Search pages")}
+                aria-label={gt("Search pages")}
               />
               <div className="flex max-h-72 flex-col overflow-y-auto">
                 {matches.length ? (
@@ -71,11 +74,13 @@ export function NewDeckDialog(props: {
                       onClick={() => props.onFromPage(page)}
                       className="w-full justify-start truncate text-left font-normal"
                     >
-                      {page.title || "未命名文档"}
+                      {page.title || gt("Untitled document")}
                     </Button>
                   ))
                 ) : (
-                  <p className="px-2.5 py-3 text-ui-sm text-muted-foreground">没有可用的页面。</p>
+                  <p className="px-2.5 py-3 text-ui-sm text-muted-foreground">
+                    <T>No pages available.</T>
+                  </p>
                 )}
               </div>
               <Button
@@ -84,7 +89,7 @@ export function NewDeckDialog(props: {
                 className="self-start"
                 onClick={() => setPicking(false)}
               >
-                返回
+                <T>Back</T>
               </Button>
             </div>
           ) : (
@@ -98,7 +103,7 @@ export function NewDeckDialog(props: {
             >
               <Textarea
                 autoFocus
-                aria-label="描述这份演示"
+                aria-label={gt("Describe this presentation")}
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 onKeyDown={(event) => {
@@ -110,15 +115,17 @@ export function NewDeckDialog(props: {
                 }}
                 rows={4}
                 maxLength={4_000}
-                placeholder="描述这份演示，Moss 来做。比如：8 页的 Q4 复盘"
+                placeholder={gt(
+                  "Describe the presentation and Moss will make it. For example: 8-page Q4 review",
+                )}
               />
               <div className="flex flex-wrap items-center gap-1">
                 {(
                   [
-                    [SlidesIcon, "空白", props.onBlank],
-                    [CloudUploadIcon, "导入 PPT", props.onImport],
-                    [FoldersIcon, "用页面生成", () => setPicking(true)],
-                    [TemplateIcon, "模板", props.onTemplate],
+                    [SlidesIcon, gt("Blank"), props.onBlank],
+                    [CloudUploadIcon, gt("Import PPT"), props.onImport],
+                    [FoldersIcon, gt("Make from pages"), () => setPicking(true)],
+                    [TemplateIcon, gt("Templates"), props.onTemplate],
                   ] as const
                 ).map(([Icon, label, onClick]) => (
                   <Button
@@ -140,7 +147,7 @@ export function NewDeckDialog(props: {
                   className="ms-auto"
                   disabled={props.busy || !prompt.trim()}
                 >
-                  生成
+                  <T>Generate</T>
                 </Button>
               </div>
             </form>

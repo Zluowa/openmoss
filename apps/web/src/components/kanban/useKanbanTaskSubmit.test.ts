@@ -108,6 +108,9 @@ const translations = vi.hoisted(
     }) as const,
 );
 
+vi.mock("gt-react", async (importOriginal) =>
+  (await import("../../test/gtReactHookMock")).gtReactWithoutProvider(importOriginal),
+);
 vi.mock("react", () => ({
   useCallback: reactHarness.useCallback,
   useRef: reactHarness.useRef,

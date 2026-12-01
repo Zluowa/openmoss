@@ -6,6 +6,8 @@ import {
 } from "@moss/contracts";
 import { normalizeModelSlug, stripClaudeContextWindowSuffix } from "@moss/shared/model";
 import { Schema } from "effect";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const decodeClaudeCacheObservation = Schema.decodeUnknownOption(ClaudeCacheObservation);
 
@@ -305,8 +307,8 @@ export function deriveContextWindowMeterDisplay(
     compactLabel:
       usage.usedPercentage !== null ? `${Math.round(usage.usedPercentage)}%` : tokenUsageLabel,
     ariaLabel: usedPercentageLabel
-      ? `Context window ${usedPercentageLabel} used`
-      : `Context window ${tokenUsageLabel} tokens used`,
+      ? m(msg("Context window {usedPercentageLabel} used", { usedPercentageLabel }))
+      : m(msg("Context window {tokenUsageLabel} tokens used", { tokenUsageLabel })),
   };
 }
 
@@ -370,7 +372,7 @@ function formatContextWindowSelectionLabel(value: string | null | undefined): st
   if (!normalized) {
     return null;
   }
-  if (normalized === "auto") return "Auto";
+  if (normalized === "auto") return m(msg("Auto"));
   if (normalized === "1m") {
     return "1M";
   }

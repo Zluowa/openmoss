@@ -472,7 +472,7 @@ describe("parent-owned Plate editor channel", () => {
       content: "Do not lose this",
     });
     expect(h.onError).toHaveBeenCalledWith("Plate could not serialize");
-    expect(h.onError).toHaveBeenLastCalledWith(expect.stringContaining("最新内容"));
+    expect(h.onError).toHaveBeenLastCalledWith(expect.stringContaining("latest content"));
   });
 
   it("resolves every pending flush as false on reset and rejects old replies", async () => {

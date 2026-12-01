@@ -6,7 +6,8 @@
 //          formatChatRelativeTimeAgo
 
 import type { MossLocaleCode } from "~/appSettings";
-import { formatRelativeTime } from "~/lib/relativeTime";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const HTML_EXTENSIONS = new Set(["html", "htm"]);
 const MARKDOWN_EXTENSIONS = new Set(["md", "mdx", "markdown"]);
@@ -22,15 +23,15 @@ export function isChatHtmlPagePath(path: string): boolean {
   return HTML_EXTENSIONS.has(extensionOf(path));
 }
 
-/** English label; the zh-CN presentation table translates it like every other UI string. */
+/** What kind of file a chat links to, in the UI language. */
 export function chatFileKindLabel(path: string): string {
-  if (/[\\/]$/.test(path)) return "Folder";
+  if (/[\\/]$/.test(path)) return m(msg("Folder"));
   const extension = extensionOf(path);
-  if (HTML_EXTENSIONS.has(extension)) return "HTML page";
-  if (MARKDOWN_EXTENSIONS.has(extension)) return "Markdown document";
-  if (IMAGE_EXTENSIONS.has(extension)) return "Image";
-  if (extension === "pdf") return "PDF document";
-  return "File";
+  if (HTML_EXTENSIONS.has(extension)) return m(msg("HTML page"));
+  if (MARKDOWN_EXTENSIONS.has(extension)) return m(msg("Markdown document"));
+  if (IMAGE_EXTENSIONS.has(extension)) return m(msg("Image"));
+  if (extension === "pdf") return m(msg("PDF document"));
+  return m(msg("File"));
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -68,9 +69,21 @@ export function readHtmlDocumentTitle(contents: string): string | null {
   return title.length > 0 ? title.slice(0, 160) : null;
 }
 
-/** "1m ago" / "1 分钟前", the narrow relative time the hover card shows. */
-export function formatChatRelativeTimeAgo(iso: string, locale: MossLocaleCode): string {
-  const relative = formatRelativeTime(iso, locale);
-  if (locale === "zh-CN") return relative === "刚刚" ? relative : `${relative}前`;
-  return relative === "now" ? "Just now" : `${relative} ago`;
+/** "1m ago", the narrow relative time the hover card and the subagent list show. */
+export function formatChatRelativeTimeAgo(
+  iso: string,
+  locale: MossLocaleCode,
+  nowMs = Date.now(),
+): string {
+  const minutes = Math.floor(Math.max(0, nowMs - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return m(msg("Just now"), { $locale: locale });
+  if (minutes < 60) return m(msg("{minutes}m ago", { $locale: locale, minutes }));
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return m(msg("{hours}h ago", { $locale: locale, hours }));
+  const days = Math.floor(hours / 24);
+  if (days < 7) return m(msg("{days}d ago", { $locale: locale, days }));
+  if (days < 30) return m(msg("{weeks}w ago", { $locale: locale, weeks: Math.floor(days / 7) }));
+  if (days < 365)
+    return m(msg("{months}mo ago", { $locale: locale, months: Math.floor(days / 30) }));
+  return m(msg("{years}y ago", { $locale: locale, years: Math.floor(days / 365) }));
 }

@@ -24,31 +24,33 @@ import ChatMarkdown from "../ChatMarkdown";
 import { formatRelativeTime } from "../space/spaceItems";
 import { Button } from "../ui/button";
 import { guestCommentAuthorLabel } from "./sharing/pageSharing.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const HISTORY_PAGE_SIZE = 20;
 /** After this long without an answer the panel offers a retry instead of spinning forever. */
 const STALLED_AFTER_MS = 12_000;
 
 const OPERATION_LABELS: Record<string, string> = {
-  create: "创建了页面",
-  "create-space": "创建了文件夹",
-  update: "编辑了内容",
-  move: "移动了页面",
-  pin: "更改了置顶",
-  trash: "移到回收站",
-  "trash-space": "把资料空间移到回收站",
-  restore: "从回收站恢复",
-  "restore-space": "恢复了文件夹",
-  "restore-version": "恢复了旧版本",
-  comment: "添加了评论",
+  create: m(msg("created the page")),
+  "create-space": m(msg("created the folder")),
+  update: m(msg("edited the content")),
+  move: m(msg("moved the page")),
+  pin: m(msg("changed pinning")),
+  trash: m(msg("moved it to the trash")),
+  "trash-space": m(msg("moved the Space to the trash")),
+  restore: m(msg("restored it from the trash")),
+  "restore-space": m(msg("restored the folder")),
+  "restore-version": m(msg("restored an earlier version")),
+  comment: m(msg("added a comment")),
 };
 
 export function operationLabel(operation: string): string {
-  return OPERATION_LABELS[operation] ?? "更新了页面";
+  return OPERATION_LABELS[operation] ?? m(msg("Updated the page"));
 }
 
 function authorLabel(author: PageVersion["author"], guestLabel: string): string {
-  return author === "guest" ? guestLabel : author === "agent" ? "助手" : "你";
+  return author === "guest" ? guestLabel : author === "agent" ? m(msg("Assistant")) : m(msg("You"));
 }
 
 function versionActivity(version: PageVersion, translation: ReturnType<typeof useTranslation>) {
@@ -125,23 +127,28 @@ function PanelStatus(props: {
   loadingLabel?: string;
   retryLabel?: string;
 }) {
+  const gt = useGT();
+
   const stalled = useStalled(props.loading);
   if (props.error)
     return (
       <div role="alert" className="flex flex-col items-start gap-2 text-ui-sm text-destructive">
-        <p>{props.error.message || "加载失败"}</p>
+        <p>{props.error.message || gt("Failed to load")}</p>
         <Button size="xs" variant="ghost" onClick={props.onRetry}>
-          {props.retryLabel ?? "重试"}
+          {props.retryLabel ?? gt("Retry")}
         </Button>
       </div>
     );
   if (!props.loading) return null;
   return (
     <div role="status" className="flex flex-col items-start gap-2 text-ui-sm text-muted-foreground">
-      <p>{props.loadingLabel ?? (stalled ? "加载时间比平时长。" : "正在加载…")}</p>
+      <p>
+        {props.loadingLabel ??
+          (stalled ? gt("Loading is taking longer than usual.") : gt("Loading…"))}
+      </p>
       {stalled ? (
         <Button size="xs" variant="ghost" onClick={props.onRetry}>
-          {props.retryLabel ?? "重试"}
+          {props.retryLabel ?? gt("Retry")}
         </Button>
       ) : null}
     </div>
@@ -157,6 +164,8 @@ export function PageHistoryPanel(props: {
   /** 复制为新页面: a new page holding this version. */
   onCopy?: (revision: number) => Promise<void>;
 }) {
+  const gt = useGT();
+
   const translation = useTranslation();
   const [showChanges, setShowChanges] = useState(false);
   const versions = useVersionSummaries({
@@ -216,7 +225,7 @@ export function PageHistoryPanel(props: {
         loading={versions.isPending && versions.fetchStatus !== "idle"}
         onRetry={() => void versions.refetch()}
       />
-      <ol className="flex flex-col gap-0.5" aria-label="版本历史">
+      <ol className="flex flex-col gap-0.5" aria-label={gt("Version history")}>
         {list.map((version, index) => {
           const revision = version.page.revision;
           const open = preview === revision;
@@ -242,14 +251,16 @@ export function PageHistoryPanel(props: {
                 <span className="text-ui">
                   {versionActivity(version, translation)}
                   {current ? (
-                    <span className="ms-1.5 text-ui-sm text-muted-foreground">当前</span>
+                    <span className="ms-1.5 text-ui-sm text-muted-foreground">
+                      <T>Active</T>
+                    </span>
                   ) : null}
                 </span>
                 <span
                   className="text-ui-sm text-muted-foreground"
                   title={new Date(version.createdAt).toLocaleString()}
                 >
-                  版本 {revision} · {formatRelativeTime(version.createdAt, now)}
+                  <T>Version</T> {revision} · {formatRelativeTime(version.createdAt, now)}
                 </span>
               </button>
               {open ? (
@@ -257,12 +268,12 @@ export function PageHistoryPanel(props: {
                   {body.data && changes ? (
                     <div
                       className="max-h-72 overflow-auto font-mono text-ui-sm whitespace-pre-wrap"
-                      aria-label="与上一版本相比的更改"
+                      aria-label={gt("Changes from previous version")}
                       data-page-version-diff
                     >
                       {changes.every((line) => line.kind === "same") ? (
                         <p className="font-sans text-muted-foreground">
-                          与上一版本相比没有文字更改。
+                          <T>No text changes from the previous version.</T>
                         </p>
                       ) : (
                         changes.map((line, lineIndex) => (
@@ -285,7 +296,7 @@ export function PageHistoryPanel(props: {
                     </div>
                   ) : body.data && !showChanges ? (
                     <div className="max-h-72 overflow-auto text-ui-sm">
-                      <ChatMarkdown text={body.data.content || "空页面"} cwd={undefined} />
+                      <ChatMarkdown text={body.data.content || gt("Empty page")} cwd={undefined} />
                     </div>
                   ) : (
                     <PanelStatus
@@ -301,7 +312,7 @@ export function PageHistoryPanel(props: {
                       disabled={props.busy || current || props.page.trashedAt !== null}
                       onClick={() => void props.onRestore(revision)}
                     >
-                      恢复此版本
+                      <T>Restore this version</T>
                     </Button>
                     <Button
                       size="xs"
@@ -310,7 +321,7 @@ export function PageHistoryPanel(props: {
                       onClick={() => setShowChanges(!showChanges)}
                       data-page-version-changes
                     >
-                      {showChanges ? "隐藏更改" : "显示更改"}
+                      {showChanges ? gt("Hide changes") : gt("Show changes")}
                     </Button>
                     {props.onCopy ? (
                       <Button
@@ -319,13 +330,16 @@ export function PageHistoryPanel(props: {
                         disabled={props.busy}
                         onClick={() => void props.onCopy?.(revision)}
                       >
-                        复制为新页面
+                        <T>Copy as new page</T>
                       </Button>
                     ) : null}
                   </div>
                   {current ? null : (
                     <p className="text-ui-sm text-muted-foreground">
-                      恢复会以这个版本的内容新建一个版本，当前内容仍保留在历史里。
+                      <T>
+                        Restoring creates a new version with this version's content. The current
+                        content stays in history.
+                      </T>
                     </p>
                   )}
                 </div>
@@ -342,7 +356,7 @@ export function PageHistoryPanel(props: {
           disabled={versions.isFetchingNextPage}
           onClick={() => void versions.fetchNextPage()}
         >
-          {versions.isFetchingNextPage ? "正在加载…" : "加载更早的版本"}
+          {versions.isFetchingNextPage ? gt("Loading…") : gt("Load earlier versions")}
         </Button>
       ) : null}
     </div>
@@ -392,9 +406,9 @@ function commentAuthorLabel(
 
 type ThreadFilter = "all" | "open" | "resolved";
 const THREAD_FILTERS: readonly { id: ThreadFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "open", label: "未解决" },
-  { id: "resolved", label: "已解决" },
+  { id: "all", label: m(msg("All")) },
+  { id: "open", label: m(msg("Unresolved")) },
+  { id: "resolved", label: m(msg("Resolved")) },
 ];
 
 /** Comments on words in the page: one row per thread, newest first; a click opens its card. */
@@ -404,6 +418,8 @@ export function PageThreadList(props: {
   onOpen: (threadId: string) => void;
   onResolve: (threadId: string, resolved: boolean) => void;
 }) {
+  const gt = useGT();
+
   const [filter, setFilter] = useState<ThreadFilter>("open");
   const [now] = useState(() => Date.now());
   const shown = [...props.threads]
@@ -412,8 +428,8 @@ export function PageThreadList(props: {
     )
     .reverse();
   return (
-    <section className="flex flex-col gap-2" aria-label="文字评论" data-page-thread-list>
-      <div className="flex items-center gap-1" role="tablist" aria-label="筛选评论">
+    <section className="flex flex-col gap-2" aria-label={gt("Text comments")} data-page-thread-list>
+      <div className="flex items-center gap-1" role="tablist" aria-label={gt("Filter comments")}>
         {THREAD_FILTERS.map((entry) => (
           <Button
             key={entry.id}
@@ -433,7 +449,9 @@ export function PageThreadList(props: {
       </div>
       {shown.length === 0 ? (
         <p className="text-ui-sm text-muted-foreground">
-          {filter === "resolved" ? "还没有已解决的评论。" : "选中页面里的文字，点“评论”即可评论。"}
+          {filter === "resolved"
+            ? gt("No resolved comments yet.")
+            : gt("Select text on the page and click “Comment” to comment.")}
         </p>
       ) : (
         <ol className="flex flex-col gap-1">
@@ -461,8 +479,10 @@ export function PageThreadList(props: {
                     </span>
                     <span className="text-ui-sm text-muted-foreground">
                       {thread.author.name} · {formatRelativeTime(thread.createdAt, now)}
-                      {thread.replies.length ? ` · ${thread.replies.length} 条回复` : ""}
-                      {agentWorking ? " · Moss 正在处理…" : ""}
+                      {thread.replies.length
+                        ? gt(" · {count} replies", { count: thread.replies.length })
+                        : ""}
+                      {agentWorking ? gt(" · Moss is working…") : ""}
                     </span>
                     <span className="line-clamp-3 text-ui whitespace-pre-wrap">
                       {thread.sentToAgentAt ? <span className="text-primary">@Moss </span> : null}
@@ -480,7 +500,7 @@ export function PageThreadList(props: {
                     className="self-start"
                     onClick={() => props.onResolve(thread.id, !thread.resolved)}
                   >
-                    {thread.resolved ? "重新打开" : "解决"}
+                    {thread.resolved ? gt("Reopen") : gt("Resolve")}
                   </Button>
                 </div>
               </li>
@@ -522,7 +542,9 @@ export function PageCommentsPanel(props: {
             onOpen={props.threads.onOpen}
             onResolve={props.threads.onResolve}
           />
-          <h3 className="mt-1 text-ui-sm font-medium text-muted-foreground">整页评论</h3>
+          <h3 className="mt-1 text-ui-sm font-medium text-muted-foreground">
+            <T>Page comments</T>
+          </h3>
         </>
       ) : null}
       <PageCommentStatuses localStatus={props.localStatus} shareStatus={props.shareStatus} />
@@ -594,6 +616,8 @@ export function PageActivityPanel(props: {
   localStatus: PageCommentSourceStatus;
   shareStatus: PageCommentSourceStatus;
 }) {
+  const gt = useGT();
+
   const translation = useTranslation();
   const versions = useVersionSummaries({
     account: props.account,
@@ -629,7 +653,7 @@ export function PageActivityPanel(props: {
         onRetry={() => void versions.refetch()}
       />
       <PageCommentStatuses localStatus={props.localStatus} shareStatus={props.shareStatus} />
-      <ol className="flex flex-col" aria-label="页面动态">
+      <ol className="flex flex-col" aria-label={gt("Page activity")}>
         {entries.map((entry) => (
           <li key={entry.key} className="flex gap-2 border-l border-border py-1.5 ps-3">
             <span className="min-w-0 flex-1 text-ui">{entry.text}</span>
@@ -640,7 +664,7 @@ export function PageActivityPanel(props: {
         ))}
       </ol>
       <p className="text-ui-sm text-muted-foreground">
-        创建于 {new Date(props.page.createdAt).toLocaleString()} · 编辑于{" "}
+        <T>Created</T> {new Date(props.page.createdAt).toLocaleString()} <T>· edited</T>{" "}
         {new Date(props.page.updatedAt).toLocaleString()}
       </p>
     </div>
@@ -657,6 +681,7 @@ export function PageFilesPanel(props: {
   onToggle: (itemId: string, attached: boolean) => void;
   onOpenLibrary: () => void;
 }) {
+  const gt = useGT();
   const live = (props.items ?? []).filter((item) => !item.trashedAt);
   const attached = live.filter((item) => props.page.assetIds.includes(item.id));
   const others = live.filter((item) => !props.page.assetIds.includes(item.id));
@@ -664,11 +689,11 @@ export function PageFilesPanel(props: {
     <div className="flex flex-col gap-3" data-page-panel="files">
       <PanelStatus error={props.error} loading={props.loading} onRetry={props.onRetry} />
       <p className="text-ui-sm text-muted-foreground">
-        关联资料库中的文件。文件本身仍由资料库保管。
+        <T>Link files from the library. The files themselves stay in the library.</T>
       </p>
       {[
-        ["已关联", attached],
-        ["资料库", others],
+        [gt("Linked"), attached],
+        [gt("Library"), others],
       ].map(([label, list]) =>
         (list as LibraryItem[]).length ? (
           <section key={label as string} className="flex flex-col gap-0.5">
@@ -692,7 +717,7 @@ export function PageFilesPanel(props: {
         ) : null,
       )}
       <Button size="xs" variant="ghost" className="self-start" onClick={props.onOpenLibrary}>
-        打开资料库 / 导入文件
+        <T>Open library / import files</T>
       </Button>
     </div>
   );
@@ -743,6 +768,8 @@ export function PageNavigationPanel(props: {
   onSelectHeading?: (heading: PageOutlineHeading) => void;
   activeHeadingLine?: number | null;
 }) {
+  const gt = useGT();
+
   const outline = pageOutline(props.markdown);
   const [selectedHeadingLine, setSelectedHeadingLine] = useState<number | null>(null);
   useEffect(() => {
@@ -784,15 +811,23 @@ export function PageNavigationPanel(props: {
     }
   };
   return (
-    <nav className="flex flex-col gap-3" aria-label="页面导航" data-page-panel="navigation">
+    <nav
+      className="flex flex-col gap-3"
+      aria-label={gt("Page navigation")}
+      data-page-panel="navigation"
+    >
       {ancestors.length ? (
         <section className="flex flex-col gap-0.5">
-          <h3 className="px-2 text-ui-sm text-muted-foreground">上级页面</h3>
+          <h3 className="px-2 text-ui-sm text-muted-foreground">
+            <T>Parent page</T>
+          </h3>
           {ancestors.map(link)}
         </section>
       ) : null}
       <section className="flex flex-col gap-0.5">
-        <h3 className="px-2 text-ui-sm text-muted-foreground">大纲</h3>
+        <h3 className="px-2 text-ui-sm text-muted-foreground">
+          <T>Outline</T>
+        </h3>
         {outline.length
           ? outline.map((entry, index) => {
               const isActive = activeHeadingLine === entry.line;
@@ -821,11 +856,15 @@ export function PageNavigationPanel(props: {
           : null}
       </section>
       <section className="flex flex-col gap-0.5">
-        <h3 className="px-2 text-ui-sm text-muted-foreground">子页面</h3>
+        <h3 className="px-2 text-ui-sm text-muted-foreground">
+          <T>Subpage</T>
+        </h3>
         {children.length ? (
           children.map(link)
         ) : (
-          <p className="px-2 text-ui-sm text-muted-foreground">没有子页面</p>
+          <p className="px-2 text-ui-sm text-muted-foreground">
+            <T>No subpages</T>
+          </p>
         )}
       </section>
     </nav>

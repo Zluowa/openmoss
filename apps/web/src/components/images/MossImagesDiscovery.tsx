@@ -11,6 +11,8 @@ import {
   type MossImageStyle,
   type MossImageTemplate,
 } from "./mossImagesDiscoveryCatalog";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface MossImagesDiscoveryProps {
   readonly resetKey: string;
@@ -29,8 +31,8 @@ export interface MossImagesDiscoveryProps {
 }
 
 const DISCOVERY_TABS = [
-  { id: "templates", label: "模板" },
-  { id: "popular", label: "热门" },
+  { id: "templates", label: m(msg("Templates")) },
+  { id: "popular", label: m(msg("Popular")) },
 ] as const;
 /** A picture tile: the picture at the card radius, its name under it on the paper (one
  *  paper, no gradient scrim or white text over the image). */
@@ -46,6 +48,8 @@ function Preview({
   title: string;
   compact?: boolean;
 }) {
+  const gt = useGT();
+
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   return (
@@ -55,16 +59,16 @@ function Preview({
       {failed ? (
         <div
           role="img"
-          aria-label={`${title}预览不可用`}
+          aria-label={gt("{title} preview unavailable", { title })}
           className="flex h-full items-center justify-center p-4 text-center text-ui-sm text-muted-foreground"
         >
-          预览暂不可用，请参考说明
+          <T>Preview unavailable. See the description.</T>
         </div>
       ) : (
         <img
           key={attempt}
           src={url}
-          alt={`${title}模板预览`}
+          alt={gt("{title} template preview", { title })}
           className={`h-full w-full ${compact ? "object-cover" : "object-contain"}`}
           loading={compact ? "lazy" : "eager"}
           onError={() => setFailed(true)}
@@ -81,7 +85,7 @@ function Preview({
             setAttempt((value) => value + 1);
           }}
         >
-          重新加载预览
+          <T>Reload preview</T>
         </Button>
       )}
     </div>
@@ -102,6 +106,8 @@ function DiscoveryPanel({
   templates = MOSS_IMAGE_TEMPLATES,
   styles = MOSS_IMAGE_STYLES,
 }: MossImagesDiscoveryProps) {
+  const gt = useGT();
+
   const [section, setSection] = useState<"templates" | "popular">("templates");
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [ratio, setRatio] = useState(aspectRatio);
@@ -112,9 +118,9 @@ function DiscoveryPanel({
     preview &&
     (!preview.requiresReference || (supportsReferences && referenceCount > 0));
   return (
-    <section aria-label="图片灵感与样式" className="space-y-4 text-ui">
+    <section aria-label={gt("Image inspiration and styles")} className="space-y-4 text-ui">
       <Tabs
-        ariaLabel="图像灵感"
+        ariaLabel={gt("Image inspiration")}
         tabs={DISCOVERY_TABS}
         selected={section}
         onSelect={setSection}
@@ -126,7 +132,7 @@ function DiscoveryPanel({
               <HitArea
                 key={template.id}
                 type="button"
-                aria-label={`预览${template.title}`}
+                aria-label={gt("Preview {title}", { title: template.title })}
                 disabled={disabled}
                 className={DISCOVERY_TILE_CLASS_NAME}
                 onClick={() => {
@@ -142,7 +148,7 @@ function DiscoveryPanel({
               <HitArea
                 key={style.id}
                 type="button"
-                aria-label={`选择${style.title}样式`}
+                aria-label={gt("Choose {title} style", { title: style.title })}
                 aria-pressed={selectedStyle?.id === style.id}
                 disabled={disabled || (style.requiresReference && !supportsReferences)}
                 className={DISCOVERY_TILE_CLASS_NAME}
@@ -159,7 +165,7 @@ function DiscoveryPanel({
         <div className="flex items-center gap-2 text-ui-sm text-muted-foreground">
           <span>{selectedStyle.description}</span>
           <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onSelectStyle(null)}>
-            清除样式
+            <T>Clear style</T>
           </Button>
         </div>
       )}
@@ -181,13 +187,17 @@ function DiscoveryPanel({
                 <DialogTitle>{preview.title}</DialogTitle>
                 <DialogDescription>{preview.description}</DialogDescription>
                 <Collapsible className="text-ui-sm text-muted-foreground">
-                  <CollapsibleTrigger>查看描述</CollapsibleTrigger>
+                  <CollapsibleTrigger>
+                    <T>View description</T>
+                  </CollapsibleTrigger>
                   <CollapsiblePanel>
                     <p className="mt-3 whitespace-pre-wrap">{preview.prompt}</p>
                   </CollapsiblePanel>
                 </Collapsible>
                 <div className="flex items-center justify-between gap-3 text-ui-sm">
-                  <span>宽高比</span>
+                  <span>
+                    <T>Aspect ratio</T>
+                  </span>
                   <Select
                     value={ratio}
                     onValueChange={(value) => {
@@ -195,27 +205,31 @@ function DiscoveryPanel({
                     }}
                     disabled={disabled}
                   >
-                    <SelectTrigger aria-label="模板图像比例" className="w-32">
+                    <SelectTrigger aria-label={gt("Template image ratio")} className="w-32">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup surface="composer">
                       {["auto", "1:1", "2:3", "3:2", "16:9", "9:16"].map((value) => (
                         <SelectItem key={value} value={value}>
-                          {value === "auto" ? "自动" : value}
+                          {value === "auto" ? gt("Auto") : value}
                         </SelectItem>
                       ))}
                     </SelectPopup>
                   </Select>
                 </div>
                 <div className="space-y-2 text-ui-sm">
-                  <span>参考照片 {referenceCount > 0 ? `· ${referenceCount}` : ""}</span>
+                  <span>
+                    <T>Reference photo</T> {referenceCount > 0 ? `· ${referenceCount}` : ""}
+                  </span>
                   {preview.requiresReference && (
                     <p role="status" className="text-muted-foreground">
                       {!supportsReferences
-                        ? "当前模型不支持参考图，请先切换模型。"
+                        ? gt(
+                            "The current model doesn't support reference images. Switch models first.",
+                          )
                         : referenceCount > 0
-                          ? "已添加参考图。"
-                          : "需要至少一张参考图。"}
+                          ? gt("Reference image added.")
+                          : gt("At least one reference image is required.")}
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
@@ -225,7 +239,7 @@ function DiscoveryPanel({
                       disabled={disabled || !supportsReferences}
                       onClick={() => onRequestReference("upload")}
                     >
-                      上传参考图
+                      <T>Upload reference image</T>
                     </Button>
                     <Button
                       variant="outline"
@@ -233,13 +247,13 @@ function DiscoveryPanel({
                       disabled={disabled || !supportsReferences}
                       onClick={() => onRequestReference("recent")}
                     >
-                      从最近图片选择
+                      <T>Choose from recent images</T>
                     </Button>
                   </div>
                 </div>
                 <div className="mt-auto flex items-center justify-end gap-2 pt-6">
                   <Button variant="ghost" onClick={() => setPreviewId(null)}>
-                    取消
+                    <T>Cancel</T>
                   </Button>
                   <Button
                     disabled={!canUse}
@@ -250,7 +264,7 @@ function DiscoveryPanel({
                       else onUseTemplate(preview);
                     }}
                   >
-                    {onGenerateTemplate ? "试一试" : "使用模板"}
+                    {onGenerateTemplate ? gt("Try it") : gt("Use template")}
                   </Button>
                 </div>
               </div>

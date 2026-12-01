@@ -13,6 +13,8 @@
 // the pane already receives rather than left as an opaque id.
 
 import type { ComputerWindow } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** The gateway's Computer tools, and the verb each one performs. */
 export const COMPUTER_TOOL_TITLES = {
@@ -142,7 +144,7 @@ export function describeComputerToolCall(input: {
       tool,
       summary: Object.hasOwn(summaries, readString(args.operation) ?? "list")
         ? summaries[readString(args.operation) ?? "list"]!
-        : "Check a desktop Space operation",
+        : m(msg("Check a desktop Space operation")),
       params: describeParams(tool, args, input.windows),
     };
   }
@@ -159,7 +161,7 @@ export function describeComputerToolCall(input: {
     tool === "computer_press_key" && readString(args.key)
       ? "Press"
       : tool === "computer_launch_app"
-        ? "Open"
+        ? m(msg("Open"))
         : tool === "computer_activate_window"
           ? `Switch to ${
               readString(args.app_name) ??
@@ -307,18 +309,24 @@ function describeBrowserAction(
 ): string {
   if (tool === "computer_browser_prepare" && args.allow_launch === true) {
     return args.windowed === true
-      ? "Open an isolated browser window"
-      : "Open an isolated browser in the background";
+      ? m(msg("Open an isolated browser window"))
+      : m(msg("Open an isolated browser in the background"));
   }
   if (tool === "computer_browser_navigate") {
     const site = browserSite(args.url);
-    if (site) return `Open ${site} in the browser`;
+    if (site) return m(msg("Open {site} in the browser", { site }));
   }
   if (tool === "computer_browser_type" && args.replace === true) {
-    return args.text === "" ? "Clear a browser field" : "Replace text in a browser field";
+    return args.text === ""
+      ? m(msg("Clear a browser field"))
+      : m(msg("Replace text in a browser field"));
   }
   if (tool === "computer_browser_dialog") {
-    const verbs: Record<string, string> = { inspect: "Read", accept: "Accept", dismiss: "Dismiss" };
+    const verbs: Record<string, string> = {
+      inspect: m(msg("Read")),
+      accept: m(msg("Accept")),
+      dismiss: m(msg("Dismiss")),
+    };
     const verb =
       typeof args.action === "string" && Object.hasOwn(verbs, args.action)
         ? verbs[args.action]
@@ -327,7 +335,12 @@ function describeBrowserAction(
   }
   if (tool === "computer_browser_upload") {
     const count = readStringArray(args.files).length;
-    if (count > 0) return `Attach ${count === 1 ? "a file" : `${count} files`} in the browser`;
+    if (count > 0)
+      return m(
+        msg("Attach {value, plural, one {a file} other {# files}} in the browser", {
+          value: count,
+        }),
+      );
   }
   if (tool === "computer_browser_pointer") {
     const actions: Record<string, string> = {
@@ -521,7 +534,7 @@ function describeParams(
           ? kinds
               .map((kind) => {
                 const name = computerToolName(`computer_${kind}`);
-                return name ? COMPUTER_TOOL_TITLES[name] : "Action";
+                return name ? COMPUTER_TOOL_TITLES[name] : m(msg("Action"));
               })
               .join(" → ")
           : `${args.steps.length}`,

@@ -9,6 +9,8 @@
 import { SLIDE_HEIGHT, SLIDE_WIDTH, type SlidesDeck } from "@moss/shared/spaceItems/slidesDeck";
 
 import { createElement } from "react";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 import { paint } from "./slidesPdf";
 import { SlideView } from "./SlideView";
@@ -102,6 +104,7 @@ export function deckHtmlDocument(
         `<section class="slide" data-index="${index}" aria-label="${index + 1} / ${slides.length}"${index ? " hidden" : ""}>${html}</section>`,
     )
     .join("\n");
+  // oxlint-disable-next-line moss/no-untranslated-copy -- a document, not screen copy
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -158,7 +161,7 @@ export async function exportDeckToHtml(
   const wanted = options.slideIds?.length ? new Set(options.slideIds) : null;
   const slides = deck.slides.filter((slide) => (wanted ? wanted.has(slide.id) : !slide.hidden));
   const list = slides.length ? slides : deck.slides;
-  if (!list.length) throw new Error("这个演示文稿里没有幻灯片。");
+  if (!list.length) throw new Error(m(msg("This presentation has no slides.")));
   // Live: web embeds keep running in the page and videos keep their player (Claude's web page
   // runs embeds too); pictures and video posters are inlined below.
   const markup = await paint(

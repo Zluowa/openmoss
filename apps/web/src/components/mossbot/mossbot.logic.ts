@@ -11,6 +11,8 @@ import {
   buildGroupSettingsBaseline,
 } from "../chat/group/groupSettingsDialog.logic";
 import type { TurnFileWindow } from "../../lib/threadOutputFileTimes";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** New assistants start as the original pinwheel kid (风车娃) in its block form. */
 export const MOSSBOT_DEFAULT_AVATAR_KEY = "mossbot-kid-block";
@@ -19,21 +21,21 @@ export const MOSSBOT_TEMPLATES = [
   {
     id: "personal",
     name: "Personal assistant",
-    description: "Research, write, plan, and keep track of what matters.",
+    description: m(msg("Research, write, plan, and keep track of what matters.")),
     instructions:
       "Help me with research, writing, planning, and everyday work. Be concise, practical, and clear about what you have verified. Remember useful preferences with their sources. Use the skills I enable and ask when you need a decision.",
   },
   {
     id: "research",
     name: "Research partner",
-    description: "Follow questions through to evidence and useful conclusions.",
+    description: m(msg("Follow questions through to evidence and useful conclusions.")),
     instructions:
       "Be my research partner. Find primary sources, compare evidence, distinguish facts from assumptions, and give me useful conclusions with sources. Keep research notes and suggest follow-ups only when they help.",
   },
   {
     id: "projects",
     name: "Project partner",
-    description: "Coordinate work across projects and bring back the results.",
+    description: m(msg("Coordinate work across projects and bring back the results.")),
     instructions:
       "Help me move my projects forward. Understand the goal, inspect current work, use scoped worker threads when useful, track decisions and blockers, and report verified results. Preserve existing work and respect approvals.",
   },
@@ -129,12 +131,12 @@ export function mossbotCompanionState(
 }
 
 export function mossbotStatus(summary: ProjectAgentSummary): string {
-  if (summary.archivedAt) return "Archived";
-  if (summary.pausedAt || summary.coordinatorStatus === "paused") return "Paused";
-  if ((summary.needsYouThreadIds?.length ?? 0) > 0) return "Needs you";
-  if (summary.coordinatorStatus === "running") return "Working";
-  if (summary.coordinatorStatus === "stopped") return "Stopped";
-  return "Ready";
+  if (summary.archivedAt) return m(msg("Archived"));
+  if (summary.pausedAt || summary.coordinatorStatus === "paused") return m(msg("Paused"));
+  if ((summary.needsYouThreadIds?.length ?? 0) > 0) return m(msg("Needs you"));
+  if (summary.coordinatorStatus === "running") return m(msg("Working"));
+  if (summary.coordinatorStatus === "stopped") return m(msg("Stopped"));
+  return m(msg("Ready"));
 }
 
 /**

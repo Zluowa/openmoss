@@ -18,23 +18,25 @@ import {
 } from "@moss/shared/model";
 import { normalizeCursorModelVariantBaseId } from "../../cursorModelVariants";
 import { normalizeClaudeModelOptionSlug } from "../../providerModelOptions";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function runtimeEffortLabel(value: string): string {
   switch (value) {
     case "none":
-      return "None";
+      return m(msg("None"));
     case "minimal":
-      return "Minimal";
+      return m(msg("Minimal"));
     case "low":
-      return "Low";
+      return m(msg("Low"));
     case "medium":
-      return "Medium";
+      return m(msg("Medium"));
     case "high":
-      return "High";
+      return m(msg("High"));
     case "xhigh":
-      return "Extra High";
+      return m(msg("Extra High"));
     case "max":
-      return "Max";
+      return m(msg("Max"));
     default:
       return value
         .split(/[-_\s]+/u)

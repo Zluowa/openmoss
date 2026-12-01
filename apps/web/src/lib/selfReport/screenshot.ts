@@ -5,6 +5,8 @@
 // Layer: Web dev/test tooling (self-report)
 
 import { type SelfReportRect } from "./dom";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface SelfReportSize {
   readonly width: number;
@@ -170,11 +172,14 @@ export async function takeScreenshots(
   input: ScreenshotInput = {},
 ): Promise<ScreenshotResult> {
   if (!bridge) {
-    return { files: [], error: "Screenshots need the Moss desktop app." };
+    return { files: [], error: m(msg("Screenshots need the Moss desktop app.")) };
   }
   const sizes = input.sizes === "standard" ? STANDARD_SCREENSHOT_SIZES : input.sizes;
   if (sizes && !sizes.every(validSize)) {
-    return { files: [], error: "Each size needs a width and height between 200 and 7680x4320." };
+    return {
+      files: [],
+      error: m(msg("Each size needs a width and height between 200 and 7680x4320.")),
+    };
   }
   const files: ScreenshotFile[] = [];
   const shoot = async () => {

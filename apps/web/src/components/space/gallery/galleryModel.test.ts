@@ -105,8 +105,8 @@ describe("buildGalleryTree", () => {
     expect(tree.folders.map((entry) => entry.title)).toEqual(["品牌", "汽车"]);
     const merged = tree.folders[0]!;
     expect(merged.items.map((item) => item.key)).toEqual(["page:brief", "library:logo"]);
-    expect(folderSummary(merged)).toBe("1 篇文档 · 1 张图片");
-    expect(folderSummary(tree.folders[1]!)).toBe("空文件夹");
+    expect(folderSummary(merged)).toBe("1 document · 1 image");
+    expect(folderSummary(tree.folders[1]!)).toBe("Empty folder");
     // A space's root page is the folder itself, not a card inside it.
     expect(tree.loose.map((item) => item.key)).toEqual(["library:loose"]);
   });

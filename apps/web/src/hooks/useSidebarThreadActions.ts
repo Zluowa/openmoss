@@ -72,6 +72,8 @@ import { useTemporaryThreadStore } from "../temporaryThreadStore";
 import { getThreadFromState } from "../threadDerivation";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import type { Project, SidebarThreadSummary } from "../types";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const ARCHIVE_UNDO_TOAST_DURATION_MS = 8000;
 /**
@@ -146,6 +148,8 @@ export function useSidebarThreadActions(input: {
   readonly sidebarOrderRevision?: number;
   readonly sidebarOrderMigrationState?: "ready" | "legacy_import_required";
 }) {
+  const gt = useGT();
+
   const {
     activeSplitView,
     appSettings,
@@ -323,11 +327,11 @@ export function useSidebarThreadActions(input: {
         console.error("Failed to update pinned thread state", { threadId, error });
         toastManager.add({
           type: "error",
-          title: isPinned ? "Unable to unpin thread" : "Unable to pin thread",
+          title: isPinned ? gt("Unable to unpin thread") : gt("Unable to pin thread"),
         });
       });
     },
-    [pinnedThreadIdSet, setThreadPinned],
+    [pinnedThreadIdSet, setThreadPinned, gt],
   );
 
   const [optimisticSettledMutationByThreadId, setOptimisticSettledMutationByThreadId] = useState<
@@ -512,7 +516,7 @@ export function useSidebarThreadActions(input: {
           console.error("Failed to update settled thread state", { threadId, error });
           toastManager.add({
             type: "error",
-            title: settled ? "Unable to mark thread as done" : "Unable to undo done",
+            title: settled ? gt("Unable to mark thread as done") : gt("Unable to undo done"),
           });
           return false;
         });
@@ -525,7 +529,7 @@ export function useSidebarThreadActions(input: {
             allowCrossThreadVisibility: true,
             dismissAfterVisibleMs: ARCHIVE_UNDO_TOAST_DURATION_MS,
             archiveUndo: {
-              message: "Marked as done",
+              message: gt("Marked as done"),
               onUndo: async () => {
                 const restored = await updateSettled(false);
                 if (restored && returnToThreadOnUndo) {
@@ -542,7 +546,7 @@ export function useSidebarThreadActions(input: {
         });
       });
     },
-    [navigate, routeThreadId, setThreadSettled],
+    [navigate, routeThreadId, setThreadSettled, gt],
   );
 
   const setThreadSnoozedUntil = dispatchThreadSnoozedUntil;
@@ -576,7 +580,9 @@ export function useSidebarThreadActions(input: {
             allowCrossThreadVisibility: true,
             dismissAfterVisibleMs: ARCHIVE_UNDO_TOAST_DURATION_MS,
             archiveUndo: {
-              message: `Snoozed until ${formatSnoozeDeadline(deadline.toISOString())}`,
+              message: gt("Snoozed until {snoozeDeadline}", {
+                snoozeDeadline: formatSnoozeDeadline(deadline.toISOString()),
+              }),
               onUndo: () => setThreadSnoozedUntil(threadId, previousSnoozedUntil),
             },
           },
@@ -608,7 +614,7 @@ export function useSidebarThreadActions(input: {
         }
       });
     },
-    [handleNewChat, navigate, setThreadSnoozedUntil, sidebarThreadSummaryById],
+    [handleNewChat, navigate, setThreadSnoozedUntil, sidebarThreadSummaryById, gt],
   );
 
   // Drop optimistic settle entries once the server-confirmed state agrees, so
@@ -825,7 +831,7 @@ export function useSidebarThreadActions(input: {
         const api = readNativeApi();
         const confirmationMessage = [
           `Delete thread "${thread.title}"?`,
-          "This permanently clears conversation history for this thread.",
+          m(msg("This permanently clears conversation history for this thread.")),
         ].join("\n");
         const confirmed = api
           ? await api.dialogs.confirm(confirmationMessage)
@@ -918,8 +924,8 @@ export function useSidebarThreadActions(input: {
           if (!currentThread) {
             toastManager.add({
               type: "error",
-              title: "Could not restore thread",
-              description: "The thread no longer exists.",
+              title: gt("Could not restore thread"),
+              description: gt("The thread no longer exists."),
             });
             return false;
           }
@@ -937,7 +943,7 @@ export function useSidebarThreadActions(input: {
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: "Could not restore thread",
+            title: gt("Could not restore thread"),
             description: formatThreadArchiveErrorMessage(error, "restore"),
           });
           return false;
@@ -947,7 +953,7 @@ export function useSidebarThreadActions(input: {
         pendingThreadIds.delete(restoreInput.threadId);
       });
     },
-    [navigate],
+    [navigate, gt],
   );
 
   const showArchiveUndoToast = useCallback(
@@ -992,12 +998,12 @@ export function useSidebarThreadActions(input: {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not archive thread",
+          title: gt("Could not archive thread"),
           description: formatThreadArchiveErrorMessage(error, "archive"),
         });
       }
     },
-    [archiveThread, routeThreadId, showArchiveUndoToast],
+    [archiveThread, routeThreadId, showArchiveUndoToast, gt],
   );
 
   const confirmAndArchiveThread = useCallback(
@@ -1008,7 +1014,7 @@ export function useSidebarThreadActions(input: {
         const api = readNativeApi();
         const confirmationMessage = [
           `Archive thread "${thread.title}"?`,
-          "Archived threads are hidden from the sidebar but can be restored later.",
+          m(msg("Archived threads are hidden from the sidebar but can be restored later.")),
         ].join("\n");
         const confirmed = api
           ? await api.dialogs.confirm(confirmationMessage)
@@ -1034,14 +1040,14 @@ export function useSidebarThreadActions(input: {
       if (projectThreads.length === 0) {
         toastManager.add({
           type: "info",
-          title: "Nothing to archive",
-          description: `"${project.name}" has no threads to archive.`,
+          title: gt("Nothing to archive"),
+          description: gt('"{name}" has no threads to archive.', { name: project.name }),
         });
         return;
       }
       const archiveLines = [
         `Archive ${projectThreads.length} ${pluralize(projectThreads.length, "thread")} in "${project.name}"?`,
-        "Archived threads are hidden from the sidebar but can be restored later.",
+        m(msg("Archived threads are hidden from the sidebar but can be restored later.")),
       ];
       const confirmed = api
         ? await api.dialogs.confirm(archiveLines.join("\n"))
@@ -1068,21 +1074,37 @@ export function useSidebarThreadActions(input: {
       if (archivedCount > 0) {
         toastManager.add({
           type: failureCount > 0 ? "warning" : "success",
-          title: archivedCount === 1 ? "Thread archived" : `Archived ${archivedCount} threads`,
+          title:
+            archivedCount === 1
+              ? gt("Thread archived")
+              : gt("Archived {archivedCount} threads", { archivedCount }),
           description:
             failureCount > 0
-              ? `Failed to archive ${failureCount} ${pluralize(failureCount, "thread")}.`
-              : `"${project.name}" cleared.`,
+              ? gt(
+                  "Failed to archive {failureCount} {value, plural, one {thread} other {threads}}.",
+                  {
+                    failureCount,
+                    value: failureCount,
+                  },
+                )
+              : gt('"{name}" cleared.', { name: project.name }),
         });
       } else if (failureCount > 0) {
         toastManager.add({
           type: "error",
-          title: "Failed to archive threads",
-          description: `Could not archive ${failureCount} ${pluralize(failureCount, "thread")} in "${project.name}".`,
+          title: gt("Failed to archive threads"),
+          description: gt(
+            'Could not archive {failureCount} {value, plural, one {thread} other {threads}} in "{name}".',
+            {
+              failureCount,
+              value: failureCount,
+              name: project.name,
+            },
+          ),
         });
       }
     },
-    [archiveThread, projectById, sidebarThreads, removeFromSelection],
+    [archiveThread, projectById, sidebarThreads, removeFromSelection, gt],
   );
 
   const deleteProjectThreads = useCallback(
@@ -1101,8 +1123,8 @@ export function useSidebarThreadActions(input: {
         if (options?.showEmptyToast ?? true) {
           toastManager.add({
             type: "info",
-            title: "Nothing to delete",
-            description: `"${project.name}" has no threads to delete.`,
+            title: gt("Nothing to delete"),
+            description: gt('"{name}" has no threads to delete.', { name: project.name }),
           });
         }
         return {
@@ -1116,7 +1138,7 @@ export function useSidebarThreadActions(input: {
         options?.confirmMessage === undefined
           ? [
               `Delete ${projectThreads.length} ${pluralize(projectThreads.length, "thread")} in "${project.name}"?`,
-              "This permanently clears conversation history for these threads.",
+              m(msg("This permanently clears conversation history for these threads.")),
             ].join("\n")
           : options.confirmMessage;
       if (confirmationMessage !== null) {
@@ -1160,17 +1182,33 @@ export function useSidebarThreadActions(input: {
         if (deletedCount > 0) {
           toastManager.add({
             type: failureCount > 0 ? "warning" : "success",
-            title: deletedCount === 1 ? "Thread deleted" : `Deleted ${deletedCount} threads`,
+            title:
+              deletedCount === 1
+                ? gt("Thread deleted")
+                : gt("Deleted {deletedCount} threads", { deletedCount }),
             description:
               failureCount > 0
-                ? `Failed to delete ${failureCount} ${pluralize(failureCount, "thread")}.`
-                : `"${project.name}" cleared.`,
+                ? gt(
+                    "Failed to delete {failureCount} {value, plural, one {thread} other {threads}}.",
+                    {
+                      failureCount,
+                      value: failureCount,
+                    },
+                  )
+                : gt('"{name}" cleared.', { name: project.name }),
           });
         } else if (failureCount > 0) {
           toastManager.add({
             type: "error",
-            title: "Failed to delete threads",
-            description: `Could not delete ${failureCount} ${pluralize(failureCount, "thread")} in "${project.name}".`,
+            title: gt("Failed to delete threads"),
+            description: gt(
+              'Could not delete {failureCount} {value, plural, one {thread} other {threads}} in "{name}".',
+              {
+                failureCount,
+                value: failureCount,
+                name: project.name,
+              },
+            ),
           });
         }
       }
@@ -1181,7 +1219,7 @@ export function useSidebarThreadActions(input: {
         projectName: project.name,
       };
     },
-    [deleteThread, projectById, sidebarThreads, removeFromSelection],
+    [deleteThread, projectById, sidebarThreads, removeFromSelection, gt],
   );
 
   return {

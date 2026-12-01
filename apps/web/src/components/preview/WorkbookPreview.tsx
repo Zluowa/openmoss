@@ -34,6 +34,7 @@ import { DownloadIcon, RefreshCwIcon } from "~/lib/icons";
 import { OpenInPicker } from "../chat/OpenInPicker";
 
 import { COLUMN_HEADER_HEIGHT, drawWorkbook, ROW_HEADER_WIDTH } from "./workbookCanvas";
+import { useGT, T } from "gt-react";
 
 type Props = {
   workbook: PreviewWorkbook;
@@ -55,6 +56,8 @@ export function WorkbookPreview({
   downloadUrl,
   onReload,
 }: Props) {
+  const gt = useGT();
+
   const visibleSheets = workbook.sheets.filter((item) => !item.hidden);
   const [activeSheet, setActiveSheet] = useState(0);
   const sheet = visibleSheets[activeSheet] ?? visibleSheets[0] ?? workbook.sheets[0]!;
@@ -276,7 +279,7 @@ export function WorkbookPreview({
         quote: selectionText(sheet, selection),
       });
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Unable to attach this range.");
+      setNotice(error instanceof Error ? error.message : gt("Unable to attach this range."));
     }
   };
 
@@ -291,13 +294,13 @@ export function WorkbookPreview({
             {basenameOfPath(filePath)}
           </span>
           {onReload ? (
-            <IconButton label="Reload file from disk" size="icon-sm" onClick={onReload}>
+            <IconButton label={gt("Reload file from disk")} size="icon-sm" onClick={onReload}>
               <RefreshCwIcon />
             </IconButton>
           ) : null}
           {downloadUrl ? (
             <IconButton
-              label="Download spreadsheet"
+              label={gt("Download spreadsheet")}
               size="icon-sm"
               render={<a href={downloadUrl} download={basenameOfPath(filePath)} />}
             >
@@ -312,7 +315,7 @@ export function WorkbookPreview({
         data-testid="workbook-formula-bar"
       >
         <input
-          aria-label="Cell or range address"
+          aria-label={gt("Cell or range address")}
           className="w-20 rounded-control bg-transparent px-1 py-1 text-ui-sm outline-none focus:ring-1 focus:ring-ring"
           value={address}
           onChange={(event) => setAddress(event.target.value)}
@@ -324,14 +327,14 @@ export function WorkbookPreview({
             const bang = address.lastIndexOf("!");
             const parsed = parseRange(bang >= 0 ? address.slice(bang + 1) : address);
             if (!parsed) {
-              setNotice("Enter a cell or range, such as A1 or B2:D8.");
+              setNotice(gt("Enter a cell or range, such as A1 or B2:D8."));
               return;
             }
             if (bang >= 0) {
               const name = address.slice(0, bang).replace(/^'|'$/g, "").replaceAll("''", "'");
               const index = visibleSheets.findIndex((item) => item.name === name);
               if (index < 0) {
-                setNotice("This worksheet is not available.");
+                setNotice(gt("This worksheet is not available."));
                 return;
               }
               if (index !== activeSheet) {
@@ -341,7 +344,7 @@ export function WorkbookPreview({
               }
             }
             if (parsed.end.row >= rowCount || parsed.end.col >= columnCount) {
-              setNotice("This range is outside the preview's worksheet bounds.");
+              setNotice(gt("This range is outside the preview's worksheet bounds."));
               return;
             }
             chooseSelection(parsed, true);
@@ -351,14 +354,14 @@ export function WorkbookPreview({
         <div className="h-8 w-px shrink-0 bg-border/60" />
         <button
           type="button"
-          aria-label="Insert function"
+          aria-label={gt("Insert function")}
           disabled
           className="inline-flex size-8 shrink-0 items-center justify-center font-serif text-base italic text-muted-foreground opacity-50"
         >
-          ƒx
+          <T>ƒx</T>
         </button>
         <input
-          aria-label="Formula bar"
+          aria-label={gt("Formula bar")}
           value={selectedCell?.formula ?? selectedCell?.text ?? ""}
           readOnly
           className={cn(
@@ -373,20 +376,22 @@ export function WorkbookPreview({
             type="button"
             onClick={annotate}
             className="shrink-0"
-            aria-label="Attach selected range to chat"
+            aria-label={gt("Attach selected range to chat")}
           >
-            Ask about this
+            <T>Ask about this</T>
           </Button>
         ) : null}
         <select
-          aria-label="Spreadsheet zoom"
+          aria-label={gt("Spreadsheet zoom")}
           className="rounded bg-transparent px-1 py-1 text-ui-sm"
           value={String(Math.round(zoom * 100))}
           onChange={(event) =>
             event.target.value === "fit" ? fit() : applyZoom(Number(event.target.value) / 100)
           }
         >
-          <option value="fit">Fit width</option>
+          <option value="fit">
+            <T>Fit width</T>
+          </option>
           {Array.from(new Set([25, 50, 75, 100, 125, 150, 200, 300, 400, Math.round(zoom * 100)]))
             .sort((a, b) => a - b)
             .map((value) => (
@@ -422,7 +427,7 @@ export function WorkbookPreview({
             ref={canvas}
             tabIndex={0}
             role="grid"
-            aria-label="Spreadsheet canvas"
+            aria-label={gt("Spreadsheet canvas")}
             aria-rowcount={sheet.rowCount}
             aria-colcount={sheet.columnCount}
             aria-readonly="true"
@@ -435,7 +440,9 @@ export function WorkbookPreview({
                 event.clipboardData.setData("text/plain", selectionText(sheet, selection));
                 event.preventDefault();
               } catch (error) {
-                setNotice(error instanceof Error ? error.message : "Unable to copy this range.");
+                setNotice(
+                  error instanceof Error ? error.message : gt("Unable to copy this range."),
+                );
               }
             }}
             onWheel={(event) => {
@@ -484,7 +491,7 @@ export function WorkbookPreview({
               aria-rowindex={selection.start.row + 1}
               aria-colindex={selection.start.col + 1}
             >
-              {cellAddress(selection.start)}: {selectedCell?.text ?? "Empty"}
+              {cellAddress(selection.start)}: {selectedCell?.text ?? gt("Empty")}
             </span>
           </canvas>
         </div>
@@ -492,7 +499,7 @@ export function WorkbookPreview({
       <div className="flex h-9 shrink-0 items-center gap-2 border-y border-border/60 px-2 text-ui-sm">
         <div className="min-w-0 flex-1">
           <Tabs
-            ariaLabel="Worksheets"
+            ariaLabel={gt("Worksheets")}
             selected={String(Math.max(0, visibleSheets.indexOf(sheet)))}
             onSelect={(id) => changeSheet(Number(id))}
             tabs={visibleSheets.map((item, index) => ({ id: String(index), label: item.name }))}

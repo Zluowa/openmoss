@@ -289,7 +289,7 @@ const THREADS = [
   makeThread(ECHO, "Echo", false),
   makeThread(FOXTROT, "Foxtrot", false),
   // An item's 问 Moss panel opened, nothing sent: never a sidebar row.
-  makeThread("thread-opened-not-sent" as ThreadId, "未命名文档", false, true),
+  makeThread("thread-opened-not-sent" as ThreadId, "Untitled document", false, true),
 ];
 
 function makeSnapshot(
@@ -758,7 +758,7 @@ describe("SidebarThreadPlacementDnd production receipt matrix", () => {
       const unregister = registerMossCanvasHost((detail) => opened.push(detail));
       try {
         const images = page.getByRole("button", { name: "Images", exact: true });
-        const library = page.getByRole("button", { name: "资料空间", exact: true });
+        const library = page.getByRole("button", { name: "Space", exact: true });
         await expect.element(images, { timeout: 1_500 }).toBeVisible();
         await expect.element(library, { timeout: 1_500 }).toBeVisible();
         const before = useStore.getState().threadIds?.slice();
@@ -792,7 +792,7 @@ describe("SidebarThreadPlacementDnd production receipt matrix", () => {
       const opened: MossCanvasOpenDetail[] = [];
       const unregister = registerMossCanvasHost((detail) => opened.push(detail));
       try {
-        const library = page.getByRole("button", { name: "资料空间", exact: true });
+        const library = page.getByRole("button", { name: "Space", exact: true });
         const images = page.getByRole("button", { name: "Images", exact: true });
         await expect.element(library, { timeout: 1_500 }).toBeVisible();
         await expect.element(images, { timeout: 1_500 }).toBeVisible();
@@ -947,7 +947,7 @@ describe("SidebarThreadPlacementDnd production receipt matrix", () => {
     const screen = await renderReceipt("same-custom", "light");
     try {
       await expect.element(page.getByText("Bravo", { exact: true }).first()).toBeVisible();
-      expect(page.getByText("未命名文档", { exact: true }).elements()).toHaveLength(0);
+      expect(page.getByText("Untitled document", { exact: true }).elements()).toHaveLength(0);
     } finally {
       await screen.cleanup();
     }

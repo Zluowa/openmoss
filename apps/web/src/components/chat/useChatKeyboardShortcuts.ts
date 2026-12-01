@@ -28,6 +28,7 @@ import { useComposerVoiceController } from "./useComposerVoiceController";
 import { toastManager } from "../ui/toast";
 import type { ComposerModelSelectionOptions } from "./ComposerModelPicker";
 import { MODEL_PICKER_POPUP_ATTRIBUTE } from "./ComposerModelPicker.logic";
+import { useGT } from "gt-react";
 function eventTargetsComposer(
   event: globalThis.KeyboardEvent,
   composerForm: HTMLFormElement | null,
@@ -175,6 +176,8 @@ export function useChatKeyboardShortcuts({
   runProjectScript,
   activeThread,
 }: ChatKeyboardShortcutsInput) {
+  const gt = useGT();
+
   useEffect(() => {
     if (surfaceMode === "split" && !isFocusedPane) {
       return;
@@ -428,7 +431,7 @@ export function useChatKeyboardShortcuts({
           event.stopPropagation();
           toastManager.add({
             type: "info",
-            title: "Nothing to commit or push.",
+            title: gt("Nothing to commit or push."),
           });
         }
         return;
@@ -532,5 +535,6 @@ export function useChatKeyboardShortcuts({
     modelOptionsByProviderInstance,
     onProviderModelSelect,
     copyThreadIdToClipboard,
+    gt,
   ]);
 }

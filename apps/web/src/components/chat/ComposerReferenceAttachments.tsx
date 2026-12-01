@@ -42,6 +42,7 @@ import {
   ComposerAttachmentPreview,
   type ComposerAttachmentPreviewTarget,
 } from "./ComposerAttachmentPreview";
+import { useGT } from "gt-react";
 
 const CANVAS_SELECTION_ICON = spaceKindMeta("board").icon;
 
@@ -88,6 +89,8 @@ export function ComposerReferenceAttachments({
   onRemoveFile,
   onRemoveImage,
 }: ComposerReferenceAttachmentsProps) {
+  const gt = useGT();
+
   const pastedTexts = pastedTextsProp ?? [];
   const pullRequestContexts = pullRequestContextsProp ?? [];
   const { t } = useTranslation();
@@ -210,7 +213,7 @@ export function ComposerReferenceAttachments({
                 key={pasted.id}
                 icon={CANVAS_SELECTION_ICON}
                 label={formatMossCanvasSelectionChipLabel(pasted.text)}
-                removeLabel="移除画布选中内容"
+                removeLabel={gt("Remove canvas selection")}
                 onRemove={onRemovePastedText ? () => onRemovePastedText(pasted.id) : undefined}
                 tooltip={
                   <p

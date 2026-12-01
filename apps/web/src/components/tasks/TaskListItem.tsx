@@ -33,6 +33,8 @@ import {
 } from "./tasks.logic";
 import { useTaskCanUnlink } from "./taskDelegationState";
 import { useOpenChat } from "./useOpenChat";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function TaskListItem({
   row,
@@ -109,7 +111,7 @@ export function TaskListItem({
     >
       <HitArea
         onClick={toggleDone}
-        aria-label={`${isDone ? "Mark as not done" : "Mark as done"}: ${todo.title} (${status.label})`}
+        aria-label={`${isDone ? m(msg("Mark as not done")) : m(msg("Mark as done"))}: ${todo.title} (${status.label})`}
         className="flex shrink-0 rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         <TaskStatusGlyph kind={status.kind} className="size-4" />

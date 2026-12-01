@@ -15,6 +15,7 @@ import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfileUsageCoverage } from "./ProfileUsageCoverage";
 import { formatCompact, formatDays, formatProfileUsageBasis } from "./profileFormatting";
 import { selectProfileHeatmap, selectProfileTopProvider } from "./profileSelectors";
+import { useGT } from "gt-react";
 
 export const SHARE_CARD_WIDTH = 860;
 export const SHARE_CARD_HEIGHT = 440;
@@ -47,6 +48,8 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(function Sha
   { stats, tokenStats, displayName, handle, avatarColor, avatarImage, locale },
   ref,
 ) {
+  const gt = useGT();
+
   const topProvider = selectProfileTopProvider(stats, tokenStats);
 
   const tiles: Tile[] = [
@@ -57,7 +60,7 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(function Sha
           {formatCompact(tokenStats?.lifetimeTotalTokens ?? null, locale)}
         </span>
       ),
-      label: "lifetime tokens",
+      label: gt("lifetime tokens"),
     },
     {
       key: "peak",
@@ -66,17 +69,17 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(function Sha
           {formatCompact(tokenStats?.peakDayTokens ?? null, locale)}
         </span>
       ),
-      label: "peak day",
+      label: gt("peak day"),
     },
     {
       key: "current",
       value: <span className={VALUE_CLASS}>{formatDays(stats.activity.currentStreakDays)}</span>,
-      label: "current streak",
+      label: gt("current streak"),
     },
     {
       key: "longest",
       value: <span className={VALUE_CLASS}>{formatDays(stats.activity.longestStreakDays)}</span>,
-      label: "longest streak",
+      label: gt("longest streak"),
     },
     {
       key: "provider",
@@ -95,7 +98,9 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(function Sha
       ) : (
         <span className={VALUE_CLASS}>—</span>
       ),
-      label: `top provider · ${formatProfileUsageBasis(topProvider.metric)}`,
+      label: gt("top provider · {profileUsageBasis}", {
+        profileUsageBasis: formatProfileUsageBasis(topProvider.metric),
+      }),
     },
   ];
 

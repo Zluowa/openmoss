@@ -1,4 +1,5 @@
 import { Button } from "~/components/ui/button";
+import { T } from "gt-react";
 
 export function ExpiredSidechatNotice({ onStartNew }: { readonly onStartNew: () => void }) {
   return (
@@ -7,10 +8,10 @@ export function ExpiredSidechatNotice({ onStartNew }: { readonly onStartNew: () 
       role="status"
     >
       <span className="min-w-0 text-[var(--color-text-foreground-secondary)]">
-        This side chat expired after a period of inactivity. Start a new side chat.
+        <T>This side chat expired after a period of inactivity. Start a new side chat.</T>
       </span>
       <Button type="button" variant="outline" size="sm" onClick={onStartNew}>
-        Start new
+        <T>Start new</T>
       </Button>
     </div>
   );

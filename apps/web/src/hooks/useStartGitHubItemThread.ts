@@ -19,6 +19,7 @@ import type { PullRequestContextDraft } from "~/lib/pullRequestContext";
 import { useStore } from "~/store";
 import { useProjectEnvironmentStore } from "~/projectEnvironmentStore";
 import { useHandleNewThread } from "./useHandleNewThread";
+import { useGT } from "gt-react";
 
 export type GitHubItemThreadAction = "send" | "findings" | "conflicts";
 
@@ -36,6 +37,8 @@ export function useStartGitHubItemThread(input: {
   /** The item's own project checkout, used when the target project has no known root. */
   workspaceRoot: string | null;
 }) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const { settings } = useAppSettings();
   const { handleNewThread } = useHandleNewThread();
@@ -62,9 +65,9 @@ export function useStartGitHubItemThread(input: {
       type: "loading",
       title: pullRequestUrl
         ? mode === "worktree"
-          ? "Preparing pull request worktree…"
-          : "Checking out pull request branch…"
-        : "Opening chat…",
+          ? gt("Preparing pull request worktree…")
+          : gt("Checking out pull request branch…")
+        : gt("Opening chat…"),
       timeout: 0,
     });
     const targetCwd =
@@ -79,7 +82,7 @@ export function useStartGitHubItemThread(input: {
         : prepareThreadMutation
             .mutateAsync({ reference: pullRequestUrl, mode, cwd: targetCwd })
             .then((prepared) => {
-              toastManager.update(toastId, { title: "Opening chat…" });
+              toastManager.update(toastId, { title: gt("Opening chat…") });
               return handleNewThread(request.projectId, {
                 branch: prepared.branch,
                 worktreePath: prepared.worktreePath,
@@ -100,7 +103,8 @@ export function useStartGitHubItemThread(input: {
         toastManager.add({
           type: "error",
           title: request.errorTitle,
-          description: error instanceof Error ? error.message : "The thread could not be prepared.",
+          description:
+            error instanceof Error ? error.message : gt("The thread could not be prepared."),
         });
       })
       .finally(() => {

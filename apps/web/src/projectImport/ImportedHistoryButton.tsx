@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { expensiveReadErrorRefetchInterval } from "~/lib/expensiveReadRetry";
 import { ensureNativeApi } from "~/nativeApi";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type HistoryState = LoadProjectImportHistoryResult & {
   threadId: string;
@@ -13,6 +15,8 @@ type HistoryState = LoadProjectImportHistoryResult & {
 const EMPTY_MESSAGES: LoadProjectImportHistoryResult["messages"] = [];
 
 export function useImportedHistory(threadId: string, enabled: boolean) {
+  const gt = useGT();
+
   const [state, setState] = useState<HistoryState | null>(null);
   const generation = useRef(0);
   const requestPending = useRef(false);
@@ -99,7 +103,7 @@ export function useImportedHistory(threadId: string, enabled: boolean) {
         ? null
         : current.error instanceof Error
           ? current.error.message
-          : "Could not load history.",
+          : gt("Could not load history."),
     load,
   };
 }
@@ -112,12 +116,14 @@ export function useImportedHistory(threadId: string, enabled: boolean) {
 export function ImportedHistoryButton({
   history,
   onFirstMessage,
-  loadLabel = "Load earlier messages",
+  loadLabel = m(msg("Load earlier messages")),
 }: {
   history: { nextCursor: unknown; loading: boolean; error: string | null; load: () => unknown };
   onFirstMessage?: () => void;
   loadLabel?: string;
 }) {
+  const gt = useGT();
+
   const complete = !history.nextCursor && !history.error && !history.loading;
   if (complete) return null;
   return (
@@ -134,14 +140,14 @@ export function ImportedHistoryButton({
         }}
       >
         {history.loading
-          ? "Loading earlier messages…"
+          ? gt("Loading earlier messages…")
           : history.error
-            ? "Retry loading earlier messages"
+            ? gt("Retry loading earlier messages")
             : loadLabel}
       </Button>
       {onFirstMessage && history.nextCursor ? (
         <Button size="sm" variant="ghost" disabled={history.loading} onClick={onFirstMessage}>
-          Go to first message
+          <T>Go to first message</T>
         </Button>
       ) : null}
       {history.error ? (

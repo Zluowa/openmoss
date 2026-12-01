@@ -4,7 +4,6 @@
 
 import { ProjectId, ThreadId } from "@moss/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { translateZhCnPresentationText } from "../localization/zhCN";
 
 const reactHarness = vi.hoisted(() => {
   interface HookSlot {
@@ -105,6 +104,9 @@ const harness = vi.hoisted(() => ({
   shellSnapshotSequence: 0,
 }));
 
+vi.mock("gt-react", async (importOriginal) =>
+  (await import("../test/gtReactHookMock")).gtReactWithoutProvider(importOriginal),
+);
 vi.mock("react", () => ({
   useCallback: reactHarness.useCallback,
   useEffect: reactHarness.useEffect,
@@ -1266,11 +1268,8 @@ describe("useSidebarThreadActions", () => {
       description: string;
     };
     expect(toast.type).toBe("error");
-    expect(translateZhCnPresentationText(toast.title)).toBe("无法归档对话");
-    const localizedDescription = translateZhCnPresentationText(toast.description);
-    expect(localizedDescription).not.toContain("Orchestration command invariant failed");
-    expect(localizedDescription).not.toContain("SIDEBAR_ORDER_REVISION_CONFLICT");
-    expect(localizedDescription).toMatch(/[\u4e00-\u9fff]/);
+    expect(toast.description).not.toContain("Orchestration command invariant failed");
+    expect(toast.description).not.toContain("SIDEBAR_ORDER_REVISION_CONFLICT");
   });
 
   it("skips archiving a thread that is already marked archived locally", async () => {

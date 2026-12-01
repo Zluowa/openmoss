@@ -33,6 +33,7 @@ import { PICKER_PANEL_ROW_SELECTED_CLASS_NAME } from "./pickerPanelStyles";
 import { isMossManagedSourceInstanceId } from "./providerAccountSources";
 import { getProviderIconClassName } from "./ProviderModelPicker";
 import { resolveRuntimeModelDescriptor } from "./runtimeModelCapabilities";
+import { useGT } from "gt-react";
 
 // Each row resolves its own traits, so a long catalog only recomputes the rows whose
 // inputs changed instead of the whole list on every keystroke.
@@ -52,6 +53,8 @@ export function ComposerModelPickerRow(props: {
   onToggleStar: (entry: StarredModel) => void;
   onUnstarModel: (entry: Pick<StarredModel, "provider" | "instanceId" | "model">) => void;
 }) {
+  const gt = useGT();
+
   const { row } = props;
   const selection = getComposerTraitSelection(
     row.provider,
@@ -88,8 +91,8 @@ export function ComposerModelPickerRow(props: {
       iconClassName="size-4"
       label={
         starred
-          ? `Remove ${row.name} from starred`
-          : `Star ${row.name} with its current effort and speed`
+          ? gt("Remove {name} from starred", { name: row.name })
+          : gt("Star {name} with its current effort and speed", { name: row.name })
       }
       onToggle={() =>
         row.preset === null && starred ? props.onUnstarModel(row) : props.onToggleStar(starEntry)
@@ -171,7 +174,9 @@ export function ComposerModelPickerRow(props: {
       </MenuSubTrigger>
       <ComposerPickerMenuSubPopup>
         <MenuGroup>
-          <MenuGroupLabel>{row.provider === "opencode" ? "Variant" : "Effort"}</MenuGroupLabel>
+          <MenuGroupLabel>
+            {row.provider === "opencode" ? gt("Variant") : gt("Effort")}
+          </MenuGroupLabel>
           <MenuRadioGroup value={selection.effort ?? ""}>
             {effortLevels.map((level) => (
               <MenuRadioItem
@@ -180,7 +185,7 @@ export function ComposerModelPickerRow(props: {
                 onClick={() => onSelectEffort(row, level.value)}
               >
                 {level.label}
-                {level.value === selection.defaultEffort ? " (default)" : ""}
+                {level.value === selection.defaultEffort ? gt(" (default)") : ""}
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>

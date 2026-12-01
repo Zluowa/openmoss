@@ -13,6 +13,8 @@ import type {
   SpaceId,
 } from "@moss/contracts";
 import type { useTranslation } from "~/localization";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** One identity label for comments shown in the share dialog and the page's combined feed. */
 export function guestCommentAuthorLabel(
@@ -44,9 +46,21 @@ export const LINK_ACCESS_OPTIONS: ReadonlyArray<{
   readonly label: string;
   readonly hint: string;
 }> = [
-  { value: "invited", label: "仅限受邀者", hint: "只有你邀请的人能打开" },
-  { value: "link", label: "有链接的人", hint: "拿到链接的人都能打开" },
-  { value: "anyone", label: "所有人", hint: "不需要链接里的密钥，知道地址就能打开" },
+  {
+    value: "invited",
+    label: m(msg("Invitees only")),
+    hint: m(msg("Only people you invite can open it")),
+  },
+  {
+    value: "link",
+    label: m(msg("Anyone with the link")),
+    hint: m(msg("Anyone who has the link can open it")),
+  },
+  {
+    value: "anyone",
+    label: m(msg("Everyone")),
+    hint: m(msg("No key in the link needed; anyone who knows the address can open it")),
+  },
 ];
 
 export const ROLE_OPTIONS: ReadonlyArray<{
@@ -54,9 +68,17 @@ export const ROLE_OPTIONS: ReadonlyArray<{
   readonly label: string;
   readonly hint: string;
 }> = [
-  { value: "view", label: "查看", hint: "只能阅读" },
-  { value: "comment", label: "评论", hint: "可以阅读和评论" },
-  { value: "edit", label: "编辑", hint: "可以评论；网页端暂不能直接改正文" },
+  {
+    value: "view",
+    label: m(msg("View", { $context: "access level" })),
+    hint: m(msg("Read only")),
+  },
+  { value: "comment", label: m(msg("Comments")), hint: m(msg("Can read and comment")) },
+  {
+    value: "edit",
+    label: m(msg("Edit")),
+    hint: m(msg("Can comment; body can’t be edited directly on the web yet")),
+  },
 ];
 
 export const SITE_VISIBILITY_OPTIONS: ReadonlyArray<{
@@ -64,9 +86,13 @@ export const SITE_VISIBILITY_OPTIONS: ReadonlyArray<{
   readonly label: string;
   readonly hint: string;
 }> = [
-  { value: "private", label: "仅自己可见", hint: "只在你的 Moss 里打开" },
-  { value: "link", label: "有链接", hint: "拿到链接的人可以访问" },
-  { value: "anyone", label: "所有人", hint: "任何知道地址的人都能访问" },
+  { value: "private", label: m(msg("Only you")), hint: m(msg("Opens only in your Moss")) },
+  { value: "link", label: m(msg("Has link")), hint: m(msg("Anyone with the link can access")) },
+  {
+    value: "anyone",
+    label: m(msg("Everyone")),
+    hint: m(msg("Anyone who knows the address can access")),
+  },
 ];
 
 export const linkAccessLabel = (value: PageShareLinkAccess) =>
@@ -77,26 +103,26 @@ export const siteVisibilityLabel = (value: PageSiteVisibility) =>
   SITE_VISIBILITY_OPTIONS.find((option) => option.value === value)?.label ?? value;
 
 export const RELAY_STATUS_LABELS: Record<PageShareRelayStatus, string> = {
-  online: "分享服务已连接",
-  connecting: "正在连接分享服务…",
-  offline: "分享服务暂时断开，Moss 会自动重连",
-  unavailable: "登录 Moss 账号后才能生成链接",
+  online: m(msg("Sharing service connected")),
+  connecting: m(msg("Connecting to the sharing service…")),
+  offline: m(msg("Sharing service disconnected. Moss will reconnect automatically")),
+  unavailable: m(msg("Sign in to a Moss account to create links")),
 };
 
 const EVENT_LABELS: Record<PageShareEventAction, string> = {
-  opened: "打开了页面",
-  commented: "发表了评论",
-  requested: "申请了访问权限",
-  approved: "批准了访问请求",
-  rejected: "拒绝了访问请求",
-  invited: "邀请了成员",
-  "member-changed": "修改了成员权限",
-  "member-removed": "移除了成员",
-  "link-changed": "修改了链接访问权限",
-  "link-rotated": "更换了分享链接",
-  published: "发布了站点",
-  unpublished: "取消发布了站点",
-  "visibility-changed": "修改了站点可见性",
+  opened: m(msg("opened the page")),
+  commented: m(msg("commented")),
+  requested: m(msg("requested access")),
+  approved: m(msg("approved an access request")),
+  rejected: m(msg("declined an access request")),
+  invited: m(msg("invited a member")),
+  "member-changed": m(msg("changed a member’s permission")),
+  "member-removed": m(msg("removed a member")),
+  "link-changed": m(msg("changed link access")),
+  "link-rotated": m(msg("replaced the share link")),
+  published: m(msg("published the site")),
+  unpublished: m(msg("unpublished the site")),
+  "visibility-changed": m(msg("changed the site’s visibility")),
 };
 export const eventLabel = (action: PageShareEventAction) => EVENT_LABELS[action];
 
@@ -104,14 +130,14 @@ export function actorLabel(event: {
   readonly actorKind: "owner" | "member" | "guest" | "visitor";
   readonly actorName: string | null;
 }): string {
-  if (event.actorKind === "owner") return "你";
+  if (event.actorKind === "owner") return m(msg("You"));
   if (event.actorName) return event.actorName;
-  return "访客";
+  return m(msg("Guest"));
 }
 
-const ERROR_FALLBACK = "操作没有完成，请重试。";
+const ERROR_FALLBACK = m(msg("The action didn’t finish. Try again."));
 
-/** The server words every refusal in Chinese; anything else gets a generic line. */
+/** The server words every refusal; anything else gets a generic line. */
 export function describePageSharingError(error: unknown): {
   readonly code: string | null;
   readonly message: string;
@@ -125,16 +151,16 @@ export function describePageSharingError(error: unknown): {
   return { code: null, message: ERROR_FALLBACK };
 }
 
-/** "3 分钟前", "昨天", or a date, for list rows. */
+/** "3m ago", "Yesterday", or a date, for list rows. */
 export function formatRelativeTime(iso: string, nowMs = Date.now()): string {
   const then = Date.parse(iso);
   if (!Number.isFinite(then)) return "";
   const minutes = Math.max(0, Math.round((nowMs - then) / 60_000));
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 1) return m(msg("Just now"));
+  if (minutes < 60) return m(msg("{minutes}m ago", { minutes }));
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
-  if (hours < 48) return "昨天";
+  if (hours < 24) return m(msg("{hours}h ago", { hours }));
+  if (hours < 48) return m(msg("Yesterday"));
   const date = new Date(then);
   return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
 }

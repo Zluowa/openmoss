@@ -22,6 +22,8 @@ import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
 import { sidebarGlyphClass } from "./sidebarGlyphs";
 import { SidebarMenuButton } from "./ui/sidebar";
 import { toastManager } from "./ui/toast";
+import { T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Triggers local-only toast scenarios that are awkward to reproduce through real Git failures.
 function triggerActionFailedToasts(values: Record<ToggleFeatureFlagId, boolean>): void {
@@ -36,14 +38,14 @@ function triggerActionFailedToasts(values: Record<ToggleFeatureFlagId, boolean>)
 
   toastManager.add({
     type: "error",
-    title: "Action failed",
-    description: "Error: Git command failed in /Users/ibrahime/Documents/Projects/moss",
+    title: m(msg("Action failed")),
+    description: m(msg("Error: Git command failed in /Users/ibrahime/Documents/Projects/moss")),
     data: toastData,
   });
   toastManager.add({
     type: "error",
-    title: "Action failed",
-    description: "Error: Git command failed in /Users/ibrahime/Documents/Projects/moss",
+    title: m(msg("Action failed")),
+    description: m(msg("Error: Git command failed in /Users/ibrahime/Documents/Projects/moss")),
     data: toastData,
   });
 }
@@ -62,11 +64,15 @@ export function DebugFeatureFlagsMenu() {
         }
       >
         <FlagIcon className={sidebarGlyphClass("leading")} />
-        <span>Feature flags</span>
+        <span>
+          <T>Feature flags</T>
+        </span>
       </MenuTrigger>
       <ComposerPickerMenuPopup align="start" side="top" className="min-w-72">
         <MenuGroup>
-          <MenuGroupLabel>Local feature flags</MenuGroupLabel>
+          <MenuGroupLabel>
+            <T>Local feature flags</T>
+          </MenuGroupLabel>
           {FEATURE_FLAGS.map((flag) => {
             if (flag.kind === "action") {
               return (
@@ -107,7 +113,7 @@ export function DebugFeatureFlagsMenu() {
         </MenuGroup>
         <MenuSeparator />
         <div className="px-2 py-1.5 text-ui-xs leading-4 text-muted-foreground/58">
-          Stored only in this browser profile.
+          <T>Stored only in this browser profile.</T>
         </div>
       </ComposerPickerMenuPopup>
     </Menu>

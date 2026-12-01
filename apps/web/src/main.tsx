@@ -10,12 +10,12 @@ import { getRouter } from "./router";
 import { APP_DISPLAY_NAME } from "./branding";
 import { waitForBootstrapPaint } from "./bootstrapPaint";
 import { isElectron } from "./env";
-import { installZhCnUiLocalization } from "./localization/zhCN";
 import { isMacPlatform } from "./lib/utils";
 import { installGlassOverlayCutout } from "./lib/glassOverlayCutout";
 import { installRendererErrorDiagnostics } from "./lib/rendererErrorDiagnostics";
 import { installMossSelfReportIfEnabled } from "./lib/selfReport/install";
 import { getSentryReactRootOptions, initializeSentry, SentryErrorBoundary } from "./observability";
+import { T } from "gt-react";
 
 const disposeRendererDiagnostics = installRendererErrorDiagnostics();
 if (import.meta.hot) import.meta.hot.dispose(() => disposeRendererDiagnostics?.());
@@ -58,7 +58,6 @@ function BootstrapSplashDismissal() {
 }
 
 document.title = APP_DISPLAY_NAME;
-installZhCnUiLocalization();
 
 if (isElectron) {
   document.documentElement.dataset.runtime = "electron";
@@ -84,7 +83,7 @@ ReactDOM.createRoot(rootElement, getSentryReactRootOptions()).render(
     <SentryErrorBoundary
       fallback={
         <div className="flex min-h-screen items-center justify-center p-8 text-ui-lg text-muted-foreground">
-          Moss 遇到显示错误，请重启应用后重试。
+          <T>Moss hit a display error. Restart the app and try again.</T>
         </div>
       }
     >

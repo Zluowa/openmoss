@@ -24,6 +24,7 @@ import {
   type ShortcutSheetSection,
 } from "../shortcutsSheet";
 import type { ProjectScript } from "../types";
+import { useGT, T, Var } from "gt-react";
 
 export default function ShortcutsDialog(props: {
   open: boolean;
@@ -56,6 +57,8 @@ function ShortcutsDialogContent(props: {
   platform: string;
   context: ShortcutSheetContext;
 }) {
+  const gt = useGT();
+
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -82,16 +85,18 @@ function ShortcutsDialogContent(props: {
   return (
     <>
       <DialogHeader className="pb-2">
-        <DialogTitle className="text-base">Keybindings</DialogTitle>
+        <DialogTitle className="text-base">
+          <T>Keybindings</T>
+        </DialogTitle>
         <DialogDescription className="text-ui leading-snug">
-          Reflects the bindings active in your current context.
+          <T>Reflects the bindings active in your current context.</T>
         </DialogDescription>
         <div className="pt-2">
           <Input
             ref={inputRef}
             type="search"
             size="sm"
-            placeholder="Search shortcuts..."
+            placeholder={gt("Search shortcuts...")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -103,7 +108,7 @@ function ShortcutsDialogContent(props: {
             }}
             className="rounded-control"
             nativeInput
-            aria-label="Search shortcuts"
+            aria-label={gt("Search shortcuts")}
           />
         </div>
       </DialogHeader>
@@ -116,7 +121,11 @@ function ShortcutsDialogContent(props: {
             ))}
           </div>
         ) : (
-          <Empty>No shortcuts match &ldquo;{query}&rdquo;.</Empty>
+          <Empty>
+            <T>
+              No shortcuts match &ldquo;<Var>{query}</Var>&rdquo;.
+            </T>
+          </Empty>
         )}
       </DialogPanel>
     </>

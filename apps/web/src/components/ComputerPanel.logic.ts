@@ -11,6 +11,8 @@ import {
 } from "@moss/contracts";
 import { listComputerPermissions } from "@moss/shared/computerGrants";
 import { COMPUTER_TOOL_TITLES, computerToolName } from "../lib/computerToolPresentation";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ComputerFrameGateState {
   readonly lastSequence: number | null;
@@ -94,51 +96,59 @@ export function resolveComputerAvailabilityView(
   if (health?.status === "reconnecting") {
     return {
       kind: "checking",
-      title: "Reconnecting to the desktop",
+      title: m(msg("Reconnecting to the desktop")),
       description: health.lastFailure ? health.lastFailure.message : COMPUTER_RECONNECTING_NOTE,
     };
   }
   if (!availability) {
     return {
       kind: "checking",
-      title: "Checking computer availability",
-      description: "Waiting for the desktop backend.",
+      title: m(msg("Checking computer availability")),
+      description: m(msg("Waiting for the desktop backend.")),
     };
   }
   if (availability.kind === "available") {
     if (grantsConfirmed && computerBackendIsIdle(health)) {
       return {
         kind: "ready",
-        title: "All permissions granted",
-        description: "Moss connects to the desktop the next time an agent uses it.",
+        title: m(msg("All permissions granted")),
+        description: m(msg("Moss connects to the desktop the next time an agent uses it.")),
       };
     }
     if (health && health.status !== "connected") {
       return {
         kind: "checking",
-        title: "Computer access has not been checked",
-        description: "Choose Set up to check that Moss can see and control the desktop.",
+        title: m(msg("Computer access has not been checked")),
+        description: m(msg("Choose Set up to check that Moss can see and control the desktop.")),
       };
     }
     if (health?.captureAvailable === false) {
       return {
         kind: "blocked",
-        title: "Screen capture is unavailable",
-        description:
-          "Desktop input is connected, but Moss cannot take screenshots. Choose Set up to check access.",
+        title: m(msg("Screen capture is unavailable")),
+        description: m(
+          msg(
+            "Desktop input is connected, but Moss cannot take screenshots. Choose Set up to check access.",
+          ),
+        ),
       };
     }
     return {
       kind: "ready",
-      title: "Connected to the desktop",
-      description: "Moss can see and control the desktop through its computer tools.",
+      title: m(msg("Connected to the desktop")),
+      description: m(msg("Moss can see and control the desktop through its computer tools.")),
     };
   }
   if (availability.kind === "unsupported-platform") {
     return {
       kind: "blocked",
-      title: "Computer control is unavailable",
-      description: `This server is running on ${availability.platform}. Computer control needs macOS, or a Wayland desktop on Linux — KWin or Hyprland, or Moss's own nested desktop.`,
+      title: m(msg("Computer control is unavailable")),
+      description: m(
+        msg(
+          "This server is running on {platform}. Computer control needs macOS, or a Wayland desktop on Linux — KWin or Hyprland, or Moss's own nested desktop.",
+          { platform: availability.platform },
+        ),
+      ),
     };
   }
   // A withheld grant is blocked like anything else, but it is the one blocked
@@ -147,13 +157,17 @@ export function resolveComputerAvailabilityView(
   if (availability.kind === "permission-required") {
     return {
       kind: "blocked",
-      title: `Computer control needs ${listComputerPermissions(availability.missing)}`,
+      title: m(
+        msg("Computer control needs {value}", {
+          value: listComputerPermissions(availability.missing),
+        }),
+      ),
       description: availability.message,
     };
   }
   return {
     kind: "blocked",
-    title: "Computer control is unavailable",
+    title: m(msg("Computer control is unavailable")),
     description: availability.message,
   };
 }
@@ -215,7 +229,11 @@ export const COMPUTER_RECONNECTING_NOTE =
 export function computerReconnectsNote(health: ComputerHealth | undefined): string | null {
   const reconnects = health?.reconnects ?? 0;
   if (reconnects <= 0) return null;
-  return `Reconnected ${reconnects === 1 ? "once" : `${reconnects} times`} since startup.`;
+  return m(
+    msg("Reconnected {value, plural, one {once} other {# times}} since startup.", {
+      value: reconnects,
+    }),
+  );
 }
 
 /**
@@ -230,10 +248,10 @@ export function computerCanvasLabel(input: {
   readonly visibleDesktop: boolean;
 }): string {
   const backend = input.availability?.kind === "available" ? input.availability.backend : undefined;
-  if (backend === COMPUTER_MAC_BACKEND) return "This Mac's desktop";
-  if (backend === COMPUTER_NESTED_KWIN_BACKEND) return "The agent's own desktop";
-  if (input.visibleDesktop) return "This computer's desktop";
-  return "The agent's desktop";
+  if (backend === COMPUTER_MAC_BACKEND) return m(msg("This Mac's desktop"));
+  if (backend === COMPUTER_NESTED_KWIN_BACKEND) return m(msg("The agent's own desktop"));
+  if (input.visibleDesktop) return m(msg("This computer's desktop"));
+  return m(msg("The agent's desktop"));
 }
 
 /**

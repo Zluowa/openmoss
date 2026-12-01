@@ -119,6 +119,8 @@ import { PanelStateMessage } from "./chat/PanelStateMessage";
 import { type SplitViewPanePanelState } from "../splitViewStore";
 import { formatShortTimestamp } from "../timestampFormat";
 import type { TurnDiffSummary } from "../types";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const EDITOR_DIFF_OPTIONS_MENU_ICON_CLASS_NAME = "size-4 shrink-0 text-muted-foreground";
 
@@ -157,6 +159,8 @@ function EditorDiffOptionsMenu(props: {
   onCopyDiff: () => void;
   onToggleCollapseAll: () => void;
 }) {
+  const gt = useGT();
+
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   return (
@@ -168,8 +172,8 @@ function EditorDiffOptionsMenu(props: {
             size="icon-xs"
             shape="capsule"
             className={TOOLBAR_ICON_BUTTON_TONE_CLASS_NAME}
-            label="Diff options"
-            title="Diff options"
+            label={gt("Diff options")}
+            title={gt("Diff options")}
             onClick={() => {
               setOptionsOpen(true);
             }}
@@ -188,7 +192,9 @@ function EditorDiffOptionsMenu(props: {
       />
       <ComposerPickerMenuPopup align="end" side="bottom" sideOffset={6} className="w-64 min-w-64">
         <MenuGroup>
-          <MenuGroupLabel>Source</MenuGroupLabel>
+          <MenuGroupLabel>
+            <T>Source</T>
+          </MenuGroupLabel>
           <MenuRadioGroup
             value={props.scopePickerValue ?? ""}
             onValueChange={(value) => {
@@ -217,17 +223,23 @@ function EditorDiffOptionsMenu(props: {
               </MenuRadioItem>
             ))}
             <MenuRadioItem value="allTurns">
-              <span className="min-w-0 flex-1 truncate">All turns</span>
+              <span className="min-w-0 flex-1 truncate">
+                <T>All turns</T>
+              </span>
             </MenuRadioItem>
             <MenuRadioItem value="lastTurn">
-              <span className="min-w-0 flex-1 truncate">Last turn</span>
+              <span className="min-w-0 flex-1 truncate">
+                <T>Last turn</T>
+              </span>
             </MenuRadioItem>
           </MenuRadioGroup>
         </MenuGroup>
 
         {props.orderedTurnDiffSummaries.length > 0 ? (
           <MenuGroup>
-            <MenuGroupLabel>Turns</MenuGroupLabel>
+            <MenuGroupLabel>
+              <T>Turns</T>
+            </MenuGroupLabel>
             <MenuRadioGroup
               value={props.selectedTurnId ?? "all-turns"}
               onValueChange={(value) => {
@@ -235,7 +247,9 @@ function EditorDiffOptionsMenu(props: {
               }}
             >
               <MenuRadioItem value="all-turns">
-                <span className="min-w-0 flex-1 truncate">All turns</span>
+                <span className="min-w-0 flex-1 truncate">
+                  <T>All turns</T>
+                </span>
               </MenuRadioItem>
               {props.orderedTurnDiffSummaries.map((summary) => {
                 const turnNumber =
@@ -244,7 +258,9 @@ function EditorDiffOptionsMenu(props: {
                   "?";
                 return (
                   <MenuRadioItem key={summary.turnId} value={summary.turnId}>
-                    <span className="min-w-0 flex-1 truncate">Turn {turnNumber}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      <T>Turn</T> {turnNumber}
+                    </span>
                     <span className="shrink-0 text-ui-xs text-muted-foreground tabular-nums">
                       {formatShortTimestamp(summary.completedAt, props.timestampFormat)}
                     </span>
@@ -256,7 +272,9 @@ function EditorDiffOptionsMenu(props: {
         ) : null}
 
         <MenuGroup>
-          <MenuGroupLabel>View</MenuGroupLabel>
+          <MenuGroupLabel>
+            <T>View</T>
+          </MenuGroupLabel>
           <MenuRadioGroup
             value={props.diffRenderMode}
             onValueChange={(value) => {
@@ -267,11 +285,15 @@ function EditorDiffOptionsMenu(props: {
           >
             <MenuRadioItem value="stacked">
               <Rows3Icon className={EDITOR_DIFF_OPTIONS_MENU_ICON_CLASS_NAME} />
-              <span>Stacked diff</span>
+              <span>
+                <T>Stacked diff</T>
+              </span>
             </MenuRadioItem>
             <MenuRadioItem value="split">
               <Columns2Icon className={EDITOR_DIFF_OPTIONS_MENU_ICON_CLASS_NAME} />
-              <span>Split diff</span>
+              <span>
+                <T>Split diff</T>
+              </span>
             </MenuRadioItem>
           </MenuRadioGroup>
           <MenuCheckboxItem
@@ -281,7 +303,7 @@ function EditorDiffOptionsMenu(props: {
               props.onDiffIgnoreWhitespaceChange(checked === true);
             }}
           >
-            Ignore whitespace-only changes
+            <T>Ignore whitespace-only changes</T>
           </MenuCheckboxItem>
           <MenuCheckboxItem
             checked={props.diffWordWrap}
@@ -290,7 +312,7 @@ function EditorDiffOptionsMenu(props: {
               props.onDiffWordWrapChange(checked === true);
             }}
           >
-            Wrap long lines
+            <T>Wrap long lines</T>
           </MenuCheckboxItem>
           {props.diffCopyText ? (
             <MenuItem
@@ -299,7 +321,7 @@ function EditorDiffOptionsMenu(props: {
               }}
             >
               <CopyIcon className={EDITOR_DIFF_OPTIONS_MENU_ICON_CLASS_NAME} />
-              <span>{props.isDiffCopied ? "Copied diff" : "Copy diff"}</span>
+              <span>{props.isDiffCopied ? gt("Copied diff") : gt("Copy diff")}</span>
             </MenuItem>
           ) : null}
           {props.renderableFiles.length > 0 ? (
@@ -309,7 +331,9 @@ function EditorDiffOptionsMenu(props: {
               }}
             >
               <FolderIcon className={EDITOR_DIFF_OPTIONS_MENU_ICON_CLASS_NAME} />
-              <span>{props.allFilesCollapsed ? "Expand all files" : "Collapse all files"}</span>
+              <span>
+                {props.allFilesCollapsed ? gt("Expand all files") : gt("Collapse all files")}
+              </span>
             </MenuItem>
           ) : null}
         </MenuGroup>
@@ -402,6 +426,8 @@ export default function DiffPanel({
   onRenderableFilesChange,
   onEditorDiffOptionsChange,
 }: DiffPanelProps) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   // A missing git program is said in one sentence; other git failures keep their detail.
   const gitErrorText = (error: unknown, fallback: string): string | null => {
@@ -556,7 +582,7 @@ export default function DiffPanel({
   const gitRepoStatus = gitBranchesQuery.isSuccess ? gitBranchesQuery.data.isRepo : undefined;
   const gitRepoStatusError = gitErrorText(
     gitBranchesQuery.error,
-    "Failed to check git repository.",
+    m(msg("Failed to check git repository.")),
   );
   const isGitRepo = gitRepoStatus === true;
   const turnDiffSummaries = activeThreadContext?.turnDiffSummaries ?? [];
@@ -758,7 +784,7 @@ export default function DiffPanel({
   const repoPatch = repoDiffQuery.data?.patch;
   const hasResolvedRepoPatch = typeof repoPatch === "string";
   const hasNoRepoChanges = hasResolvedRepoPatch && repoPatch.trim().length === 0;
-  const repoDiffError = gitErrorText(repoDiffQuery.error, "Failed to load repo diff.");
+  const repoDiffError = gitErrorText(repoDiffQuery.error, m(msg("Failed to load repo diff.")));
   const branchHasCommittedChanges = (gitStatusQuery.data?.aheadCount ?? 0) > 0;
 
   useEffect(() => {
@@ -1241,7 +1267,7 @@ export default function DiffPanel({
           diffCopyText={diffCopyText}
           isDiffCopied={isDiffCopied}
           reloading={activeDiffIsFetching}
-          diffCopyLabel={isDiffCopied ? "Copied diff" : "Copy diff"}
+          diffCopyLabel={isDiffCopied ? gt("Copied diff") : gt("Copy diff")}
           changeMarkersEnabled={true}
           changeNavigation={{
             canGoToPrevious: false,
@@ -1313,6 +1339,7 @@ export default function DiffPanel({
       toggleFileTree,
       turnScopeIntent,
       viewSource,
+      gt,
     ],
   );
 
@@ -1320,7 +1347,7 @@ export default function DiffPanel({
     <DiffPanelShell mode={mode} header={shellHeader}>
       {!activeThreadContext ? (
         <PanelStateMessage density="compact" fill="flex">
-          Select a thread to inspect turn diffs.
+          <T>Select a thread to inspect turn diffs.</T>
         </PanelStateMessage>
       ) : reportedChangesReason && !diffEnvironmentPending ? (
         <DiffPanelReportedChanges
@@ -1335,7 +1362,7 @@ export default function DiffPanel({
         />
       ) : gitRepoStatus === false && recordedPatch === undefined ? (
         <PanelStateMessage density="compact" fill="flex">
-          Turn diffs are unavailable because this project is not a git repository.
+          <T>Turn diffs are unavailable because this project is not a git repository.</T>
         </PanelStateMessage>
       ) : gitRepoStatusError && diffViewKind === "repo" ? (
         <PanelStateMessage density="compact" fill="flex">
@@ -1345,11 +1372,13 @@ export default function DiffPanel({
         diffViewKind === "repo" &&
         diffQueriesEnabled &&
         activeCwd ? (
-        <DiffPanelLoadingState label="Checking git repository..." />
+        <DiffPanelLoadingState label={gt("Checking git repository...")} />
       ) : diffEnvironmentPending ? (
         <PanelStateMessage density="compact" fill="flex">
-          This chat environment is still being prepared. Diffs will be available once the worktree
-          is ready.
+          <T>
+            This chat environment is still being prepared. Diffs will be available once the worktree
+            is ready.
+          </T>
         </PanelStateMessage>
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -1376,17 +1405,19 @@ export default function DiffPanel({
               viewKind={diffViewKind}
               loadingLabel={
                 diffViewKind === "repo"
-                  ? `Loading ${REPO_DIFF_SCOPE_LABELS[repoDiffScope].toLowerCase()} diff...`
-                  : "Loading checkpoint diff..."
+                  ? gt("Loading {lowerCase} diff...", {
+                      lowerCase: REPO_DIFF_SCOPE_LABELS[repoDiffScope].toLowerCase(),
+                    })
+                  : gt("Loading checkpoint diff...")
               }
               emptyLabel={
                 diffViewKind === "repo"
-                  ? "No changes in the selected diff source."
+                  ? gt("No changes in the selected diff source.")
                   : orderedTurnDiffSummaries.length === 0
-                    ? "No turn diffs are available yet."
-                    : "No net changes in this selection."
+                    ? gt("No turn diffs are available yet.")
+                    : gt("No net changes in this selection.")
               }
-              unavailableLabel="No repo diff is available right now."
+              unavailableLabel={gt("No repo diff is available right now.")}
             />
             {diffSelectionAction.pendingAction ? (
               <TranscriptSelectionAction

@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { XIcon } from "~/lib/icons";
 import { IconButton } from "../ui/icon-button";
 import { COMPOSER_CAPSULE_ACTION_CLASS_NAME, ComposerCapsule } from "./ComposerCapsule";
+import { useGT } from "gt-react";
 
 interface ComposerTipRowBaseProps {
   icon: ReactNode;
@@ -33,6 +34,8 @@ export function ComposerTipRow({
   actionDisabled,
   testId,
 }: ComposerTipRowProps) {
+  const gt = useGT();
+
   return (
     <ComposerCapsule
       icon={icon}
@@ -53,7 +56,7 @@ export function ComposerTipRow({
             variant="ghost"
             size="icon-chip"
             className="size-5 rounded-full sm:size-5"
-            label="Dismiss tip"
+            label={gt("Dismiss tip")}
             onClick={onDismiss}
           >
             <XIcon className="size-4" />

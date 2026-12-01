@@ -22,6 +22,8 @@ import {
   type SheetScalar,
   type SheetWorkbook,
 } from "@moss/shared/spaceItems/sheetWorkbook";
+import { msg } from "gt-react";
+import { m as mt } from "~/i18n/catalog";
 
 export type ImportSeparator = "," | ";" | "\t";
 export type ImportMode = "newSheet" | "append" | "update" | "replace";
@@ -31,12 +33,12 @@ export const IMPORT_COLUMN_TYPES: readonly {
   readonly value: ImportColumnType;
   readonly label: string;
 }[] = [
-  { value: "auto", label: "自动" },
-  { value: "text", label: "纯文本" },
-  { value: "number", label: "数字" },
-  { value: "currency", label: "货币" },
-  { value: "percent", label: "百分比" },
-  { value: "date", label: "日期" },
+  { value: "auto", label: mt(msg("Auto")) },
+  { value: "text", label: mt(msg("Plaintext")) },
+  { value: "number", label: mt(msg("Number")) },
+  { value: "currency", label: mt(msg("Currency")) },
+  { value: "percent", label: mt(msg("Percent")) },
+  { value: "date", label: mt(msg("Date")) },
 ];
 
 export interface ImportColumn {
@@ -95,7 +97,7 @@ export function firstImportPlan(
 } {
   const separator = detectCsvSeparator(text);
   const rows = readImportRows(text, separator);
-  if (!rows.length) throw new Error("这个文件是空的。");
+  if (!rows.length) throw new Error(mt(msg("This file is empty.")));
   const headings = guessHeadings(rows);
   const width = Math.max(...rows.map((row) => row.length));
   return {
@@ -108,10 +110,12 @@ export function firstImportPlan(
         fileName
           .replace(/\.(csv|tsv|txt)$/iu, "")
           .slice(0, 100)
-          .trim() || "导入的表格",
+          .trim() || mt(msg("Imported sheet")),
       columns: Array.from({ length: width }, (_, index) => ({
         index,
-        name: (headings ? rows[0]![index]?.trim() : "") || `第 ${columnName(index)} 列`,
+        name:
+          (headings ? rows[0]![index]?.trim() : "") ||
+          mt(msg("Column {c}", { c: columnName(index) })),
         type: "auto",
         included: true,
       })),
@@ -216,7 +220,9 @@ export function applyImportPlan(
     total + adding * Math.max(1, plan.columns.filter((c) => c.included).length) >
     SHEET_DATA_LIMITS.cells
   )
-    throw new Error("这个表格放不下这么多数据。少导入几列，或导入一个小一点的文件。");
+    throw new Error(
+      mt(msg("This sheet can’t hold that much data. Import fewer columns or a smaller file.")),
+    );
   const heading = (cells: SheetCell[]) =>
     cells.map((cell) =>
       cell.r === 0 && headings ? { ...cell, s: { ...cell.s, bold: true } } : cell,
@@ -227,7 +233,7 @@ export function applyImportPlan(
     let id = `sheet${Date.now().toString(36)}`;
     while (ids.has(id)) id += "x";
     const names = new Set(current.sheets.map((s) => s.name.toLowerCase()));
-    let name = plan.sheetName.trim().slice(0, 100) || "导入的表格";
+    let name = plan.sheetName.trim().slice(0, 100) || mt(msg("Imported sheet"));
     for (let n = 2; names.has(name.toLowerCase()); n++)
       name = `${plan.sheetName.slice(0, 94)} (${n})`;
     const all = headings
@@ -275,8 +281,13 @@ export function applyImportPlan(
     if (!headings || !keyColumn || keyAt === undefined)
       throw new Error(
         keyColumn
-          ? `“${keyColumn.name}”在“${target.name}”里没有同名的列，没法按它对上行。`
-          : "先选一列来对上行。",
+          ? mt(
+              msg(
+                "“{column}” has no column with the same name in “{sheet}”, so rows can’t be matched by it.",
+                { column: keyColumn.name, sheet: target.name },
+              ),
+            )
+          : mt(msg("Choose a column to match rows by first.")),
       );
     const keyOf = (value: unknown) =>
       value === null || value === undefined ? "" : String(value).trim().toLowerCase();
@@ -287,7 +298,12 @@ export function applyImportPlan(
       if (!key) continue;
       if (rowsByKey.has(key))
         throw new Error(
-          `“${keyColumn.name}”里有重复的值（${String(cell.v)}），没法按它对上行。换一列对上，或选别的导入方式。`,
+          mt(
+            msg(
+              "“{column}” has repeated values ({value}), so rows can’t be matched by it. Match by another column, or import another way.",
+              { column: keyColumn.name, value: String(cell.v) },
+            ),
+          ),
         );
       rowsByKey.set(key, cell.r);
     }
@@ -353,8 +369,26 @@ export function applyImportPlan(
   };
 }
 
-/** "12 行，用逗号分隔". */
+/** "12 rows, separated by commas". */
 export function importSummary(rows: readonly string[][], separator: ImportSeparator): string {
-  const by = separator === "," ? "逗号" : separator === ";" ? "分号" : "制表符";
-  return `${rows.length} 行，用${by}分隔`;
+  const count = rows.length;
+  return separator === ","
+    ? mt(
+        msg(
+          "{count, plural, one {# row, separated by commas} other {# rows, separated by commas}}",
+          { count },
+        ),
+      )
+    : separator === ";"
+      ? mt(
+          msg(
+            "{count, plural, one {# row, separated by semicolons} other {# rows, separated by semicolons}}",
+            { count },
+          ),
+        )
+      : mt(
+          msg("{count, plural, one {# row, separated by tabs} other {# rows, separated by tabs}}", {
+            count,
+          }),
+        );
 }

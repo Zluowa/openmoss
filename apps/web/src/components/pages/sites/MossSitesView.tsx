@@ -27,6 +27,7 @@ import {
   pageSharingQueryKeys,
   siteVisibilityLabel,
 } from "../sharing/pageSharing.logic";
+import { useGT, T } from "gt-react";
 
 type SitesTab = "all" | "pinned";
 
@@ -36,6 +37,8 @@ export function MossSitesView(props: {
   /** Opens the site's page in the 资料空间 (also how private sites are viewed). */
   readonly onOpenPage: (pageId: PageId) => void;
 }) {
+  const gt = useGT();
+
   const { account, scopeSpaceId } = props;
   const client = useQueryClient();
   const queryKey = pageSharingQueryKeys.sites(account, scopeSpaceId);
@@ -74,21 +77,23 @@ export function MossSitesView(props: {
     <div className="flex min-h-0 flex-1 flex-col p-6 md:p-10">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className={PAGE_TITLE_CLASS_NAME}>站点</h1>
+          <h1 className={PAGE_TITLE_CLASS_NAME}>
+            <T>Sites</T>
+          </h1>
         </div>
         <SearchInput
-          aria-label="搜索站点"
-          placeholder="搜索站点"
+          aria-label={gt("Search sites")}
+          placeholder={gt("Search sites")}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           className="w-56"
         />
       </header>
-      <div role="tablist" aria-label="站点视图" className="mb-3 flex gap-1">
+      <div role="tablist" aria-label={gt("Sites view")} className="mb-3 flex gap-1">
         {(
           [
-            ["all", "全部"],
-            ["pinned", "已置顶"],
+            ["all", gt("All")],
+            ["pinned", gt("Pinned")],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -110,37 +115,52 @@ export function MossSitesView(props: {
       </div>
       {query.isPending ? (
         <p role="status" className="text-ui-sm text-muted-foreground">
-          正在加载站点…
+          <T>Loading sites…</T>
         </p>
       ) : query.isError ? (
         <div role="alert" className="flex items-center gap-3 text-ui-sm text-destructive">
-          <span>无法加载站点。{describePageSharingError(query.error).message}</span>
+          <span>
+            <T>Couldn’t load sites.</T>
+            {describePageSharingError(query.error).message}
+          </span>
           <Button size="xs" variant="outline" onClick={() => void query.refetch()}>
-            重试
+            <T>Retry</T>
           </Button>
         </div>
       ) : sites.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
           <GlobeIcon className="size-6 opacity-60" aria-hidden />
           <p className="text-ui text-foreground">
-            {tab === "pinned" ? "还没有置顶的站点" : search ? "没有匹配的站点" : "还没有站点"}
+            {tab === "pinned"
+              ? gt("No pinned sites yet")
+              : search
+                ? gt("No matching sites")
+                : gt("No sites yet")}
           </p>
         </div>
       ) : (
-        <div role="table" aria-label="站点" className="min-h-0 overflow-auto">
+        <div role="table" aria-label={gt("Sites")} className="min-h-0 overflow-auto">
           <div
             role="row"
             className="grid grid-cols-[minmax(0,1fr)_6rem_7rem_7rem_8rem_2rem] items-center gap-3 border-b border-border px-2 pb-2 text-ui-xs text-muted-foreground"
           >
-            <span role="columnheader">站点</span>
-            <span role="columnheader">所有者</span>
-            <span role="columnheader">共享对象</span>
-            <span role="columnheader">更新时间</span>
+            <span role="columnheader">
+              <T>Sites</T>
+            </span>
+            <span role="columnheader">
+              <T>Owner</T>
+            </span>
+            <span role="columnheader">
+              <T>Shared with</T>
+            </span>
+            <span role="columnheader">
+              <T>Updated</T>
+            </span>
             <span role="columnheader" className="text-right">
-              访问量（近 30 天）
+              <T>Visits (last 30 days)</T>
             </span>
             <span role="columnheader" className="sr-only">
-              操作
+              <T>Operation</T>
             </span>
           </div>
           {sites.map((site) => (
@@ -169,13 +189,15 @@ function SiteRow(props: {
   onOpenPage: () => void;
   onMutate: (input: PageSiteMutateInput, success?: string) => void;
 }) {
+  const gt = useGT();
+
   const { site, scopeSpaceId } = props;
   const { copyToClipboard } = useCopyToClipboard({
-    onCopy: () => toastManager.add({ type: "success", title: "已复制站点链接" }),
-    onError: () => toastManager.add({ type: "error", title: "无法复制链接" }),
+    onCopy: () => toastManager.add({ type: "success", title: gt("Site link copied") }),
+    onError: () => toastManager.add({ type: "error", title: gt("Couldn’t copy the link") }),
   });
   const Icon = site.kind === "app" ? AppsIcon : PageTextIcon;
-  const audience = site.published ? siteVisibilityLabel(site.visibility) : "未发布";
+  const audience = site.published ? siteVisibilityLabel(site.visibility) : gt("Not published");
   return (
     <div
       role="row"
@@ -186,21 +208,24 @@ function SiteRow(props: {
         type="button"
         className="flex min-w-0 items-center gap-2 text-left"
         onClick={() => (site.url ? openExternalLink(site.url) : props.onOpenPage())}
-        title={site.url ? "在浏览器中打开" : "在资料空间中打开"}
+        title={site.url ? gt("Open in browser") : gt("Open in Space")}
       >
         <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <span className="truncate text-foreground">{site.title}</span>
         {site.pinned ? (
-          <PinFilledIcon aria-label="已置顶" className="size-3 shrink-0 text-muted-foreground" />
+          <PinFilledIcon
+            aria-label={gt("Pinned")}
+            className="size-3 shrink-0 text-muted-foreground"
+          />
         ) : null}
         {site.hasUnpublishedChanges ? (
           <span className="shrink-0 rounded-inline bg-muted px-1 text-ui-xs text-muted-foreground">
-            有新修改
+            <T>Has new changes</T>
           </span>
         ) : null}
       </button>
       <span role="cell" className="truncate text-muted-foreground">
-        你
+        <T>You</T>
       </span>
       <span
         role="cell"
@@ -218,7 +243,11 @@ function SiteRow(props: {
         <Menu>
           <MenuTrigger
             render={
-              <Button size="icon-xs" variant="ghost" aria-label={`${site.title} 的更多操作`} />
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt("More actions for {title}", { title: site.title })}
+              />
             }
           >
             <EllipsisIcon />
@@ -226,17 +255,23 @@ function SiteRow(props: {
           <ComposerPickerMenuPopup align="end">
             {site.url ? (
               <>
-                <MenuItem onClick={() => openExternalLink(site.url!)}>在浏览器中打开</MenuItem>
-                <MenuItem onClick={() => copyToClipboard(site.url!)}>复制链接</MenuItem>
+                <MenuItem onClick={() => openExternalLink(site.url!)}>
+                  <T>Open in browser</T>
+                </MenuItem>
+                <MenuItem onClick={() => copyToClipboard(site.url!)}>
+                  <T>Copy link</T>
+                </MenuItem>
               </>
             ) : null}
-            <MenuItem onClick={props.onOpenPage}>在资料空间中打开</MenuItem>
+            <MenuItem onClick={props.onOpenPage}>
+              <T>Open in Space</T>
+            </MenuItem>
             <MenuItem
               onClick={() =>
                 props.onMutate({ op: "pin", scopeSpaceId, siteId: site.id, pinned: !site.pinned })
               }
             >
-              {site.pinned ? "取消置顶" : "置顶"}
+              {site.pinned ? gt("Unpin") : gt("Pin")}
             </MenuItem>
             <MenuSeparator />
             {SITE_VISIBILITY_OPTIONS.filter((option) => option.value !== site.visibility).map(
@@ -251,11 +286,12 @@ function SiteRow(props: {
                         siteId: site.id,
                         visibility: option.value,
                       },
-                      `已改为${option.label}`,
+                      gt("Changed to {visibility}", { visibility: option.label }),
                     )
                   }
                 >
-                  改为{option.label}
+                  <T>Change to</T>
+                  {option.label}
                 </MenuItem>
               ),
             )}
@@ -269,11 +305,11 @@ function SiteRow(props: {
                       pageId: site.pageId,
                       visibility: site.visibility,
                     },
-                    "站点已发布",
+                    gt("Site published"),
                   )
                 }
               >
-                重新发布
+                <T>Republish</T>
               </MenuItem>
             )}
             {site.published ? (
@@ -284,11 +320,11 @@ function SiteRow(props: {
                   onClick={() =>
                     props.onMutate(
                       { op: "unpublish", scopeSpaceId, siteId: site.id },
-                      "已取消发布，链接不再可用",
+                      gt("Unpublished. The link no longer works."),
                     )
                   }
                 >
-                  取消发布
+                  <T>Unpublish</T>
                 </MenuItem>
               </>
             ) : null}

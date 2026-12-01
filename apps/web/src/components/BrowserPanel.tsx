@@ -111,6 +111,8 @@ import { Popover, PopoverPopup } from "./ui/popover";
 import { Skeleton } from "./ui/skeleton";
 import { toastManager } from "./ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+import { T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface BrowserPanelProps {
   mode: DiffPanelMode;
@@ -314,12 +316,12 @@ function withShortLocalFileDetail(
 
 function formatBrowserActionError(error: unknown): string | null {
   if (!(error instanceof Error)) {
-    return "Couldn't complete that browser action.";
+    return m(msg("Couldn't complete that browser action."));
   }
   if (/ERR_ABORTED|\(-3\)/i.test(error.message)) {
     return null;
   }
-  return "Couldn't complete that browser action.";
+  return m(msg("Couldn't complete that browser action."));
 }
 
 function ignoreBrowserBoundsSyncError(): void {
@@ -497,7 +499,9 @@ function BrowserRuntimePreview(props: { title: string; detail: string }) {
           </div>
         </div>
         <div className="mt-4 min-w-0 text-center">
-          <p className="text-ui leading-snug font-medium text-foreground">Restoring browser</p>
+          <p className="text-ui leading-snug font-medium text-foreground">
+            <T>Restoring browser</T>
+          </p>
           <p className="mt-1 truncate text-ui-sm text-muted-foreground" title={props.detail}>
             {props.title}
           </p>
@@ -515,7 +519,9 @@ function BrowserRuntimeError(props: { message: string; onReload: () => void }) {
     >
       <div className="flex max-w-xs flex-col items-center">
         <CircleAlertIcon className="size-7 text-white/35" aria-hidden="true" />
-        <p className="mt-3 text-ui-lg font-medium text-white/80">This page could not be loaded</p>
+        <p className="mt-3 text-ui-lg font-medium text-white/80">
+          <T>This page could not be loaded</T>
+        </p>
         <p className="mt-1 text-ui leading-snug text-white/45">{props.message}</p>
         <Button
           type="button"
@@ -524,7 +530,7 @@ function BrowserRuntimeError(props: { message: string; onReload: () => void }) {
           className="mt-4"
           onClick={props.onReload}
         >
-          Reload page
+          <T>Reload page</T>
         </Button>
       </div>
     </div>

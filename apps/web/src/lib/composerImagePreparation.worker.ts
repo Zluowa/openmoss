@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: composerImagePreparation.worker.ts
 // Purpose: Decode, resize, and encode oversized composer images away from the renderer UI thread.
 // Layer: Web worker
@@ -116,7 +118,7 @@ workerScope.addEventListener("message", (event) => {
   })().catch((cause) => {
     workerScope.postMessage({
       ok: false,
-      message: cause instanceof Error ? cause.message : "Image optimization failed.",
+      message: cause instanceof Error ? cause.message : m(msg("Image optimization failed.")),
     });
   });
 });

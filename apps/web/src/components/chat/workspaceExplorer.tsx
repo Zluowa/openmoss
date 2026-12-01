@@ -41,6 +41,7 @@ import { EXPLORER_ROW_PROPS, useExplorerListNavigation } from "./explorerListNav
 import { FileEntryIcon } from "./FileEntryIcon";
 import { fileRowClassName, fileRowIndentStyle } from "./fileRowStyles";
 import { PanelStateMessage } from "./PanelStateMessage";
+import { useGT, T } from "gt-react";
 
 const EXPLORER_HIDDEN_DIRECTORY_NAMES = new Set([
   ".cache",
@@ -197,12 +198,14 @@ const ExplorerRow = forwardRef<
 const EXPLORER_SKELETON_ROW_WIDTHS = ["w-9/12", "w-6/12", "w-7/12"];
 
 function ExplorerLoadingRows(props: { depth: number }) {
+  const gt = useGT();
+
   return (
     <div
       className="space-y-1.5 py-1.5 pr-2"
       style={fileRowIndentStyle(props.depth)}
       role="status"
-      aria-label="Loading directory..."
+      aria-label={gt("Loading directory...")}
     >
       {EXPLORER_SKELETON_ROW_WIDTHS.map((width) => (
         <div key={width} className="flex h-5 items-center gap-1.5">
@@ -225,6 +228,8 @@ function WorkspaceDirectory(props: {
   onPrefetchEntry: (entry: ProjectFileSystemEntry) => void;
   onEntryContextMenu: (entry: ProjectFileSystemEntry, position: { x: number; y: number }) => void;
 }) {
+  const gt = useGT();
+
   const query = useQuery(
     projectListDirectoriesQueryOptions({
       cwd: props.cwd,
@@ -240,7 +245,7 @@ function WorkspaceDirectory(props: {
   if (query.error) {
     return (
       <p className="px-3 py-2 text-ui-sm text-destructive/80">
-        {query.error instanceof Error ? query.error.message : "Could not load directory."}
+        {query.error instanceof Error ? query.error.message : gt("Could not load directory.")}
       </p>
     );
   }
@@ -350,7 +355,9 @@ function WorkspaceFilesTreeBody(props: {
         />
       ) : (
         <PanelStateMessage density="compact" fill="flex">
-          <p>No workspace.</p>
+          <p>
+            <T>No workspace.</T>
+          </p>
         </PanelStateMessage>
       )}
     </div>
@@ -488,6 +495,8 @@ function WorkspaceSearchInputHeader(props: {
   onQueryChange: (query: string) => void;
   onSelectFile: (path: string) => void;
 }) {
+  const gt = useGT();
+
   const { onQueryChange, onSelectFile, query, search } = props;
   const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (isImeComposingKeyEvent(event)) return;
@@ -516,8 +525,8 @@ function WorkspaceSearchInputHeader(props: {
         spellCheck={false}
         autoCorrect="off"
         autoCapitalize="off"
-        placeholder="Search files..."
-        aria-label="Search files"
+        placeholder={gt("Search files...")}
+        aria-label={gt("Search files")}
         onChange={(event) => onQueryChange(event.target.value)}
         onKeyDown={handleInputKeyDown}
       />
@@ -535,6 +544,8 @@ function WorkspaceSearchResultsBody(props: {
   onPrefetchEntry: (entry: Pick<ProjectFileSystemEntry, "path" | "kind">) => void;
   onEntryContextMenu: (path: string, position: { x: number; y: number }) => void;
 }) {
+  const gt = useGT();
+
   const { fileMatches } = props.search;
   return (
     <>
@@ -546,14 +557,16 @@ function WorkspaceSearchResultsBody(props: {
       >
         {!props.workspaceRoot ? (
           <PanelStateMessage density="compact" fill="flex">
-            <p>No workspace.</p>
+            <p>
+              <T>No workspace.</T>
+            </p>
           </PanelStateMessage>
         ) : props.search.searchResultsCurrent && props.search.error ? (
           <PanelStateMessage density="compact" fill="flex">
             <p className="text-destructive/85">
               {props.search.error instanceof Error
                 ? props.search.error.message
-                : "Could not search files."}
+                : gt("Could not search files.")}
             </p>
           </PanelStateMessage>
         ) : fileMatches.length === 0 ? (
@@ -561,7 +574,9 @@ function WorkspaceSearchResultsBody(props: {
             <ExplorerLoadingRows depth={0} />
           ) : (
             <PanelStateMessage density="compact" fill="flex">
-              <p>No matching files.</p>
+              <p>
+                <T>No matching files.</T>
+              </p>
             </PanelStateMessage>
           )
         ) : (
@@ -579,7 +594,7 @@ function WorkspaceSearchResultsBody(props: {
       </div>
       {fileMatches.length > 0 && props.search.truncated ? (
         <p className="shrink-0 border-t border-border/45 px-3 py-1.5 text-ui-xs text-muted-foreground/70">
-          Showing the top matches. Refine the search to narrow them down.
+          <T>Showing the top matches. Refine the search to narrow them down.</T>
         </p>
       ) : null}
     </>
@@ -615,7 +630,9 @@ export function WorkspaceSearchSidebar(props: {
       {search.inputQuery.length === 0 ? (
         <div className="flex min-h-0 flex-1 flex-col px-1 py-1">
           <PanelStateMessage density="compact" fill="flex">
-            <p>Search files by name or path.</p>
+            <p>
+              <T>Search files by name or path.</T>
+            </p>
           </PanelStateMessage>
         </div>
       ) : (

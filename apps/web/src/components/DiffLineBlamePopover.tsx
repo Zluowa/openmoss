@@ -11,6 +11,7 @@ import { Popover, PopoverPopup } from "./ui/popover";
 import { resolveTranscriptSelectionActionLayout } from "./chat/chatSelectionActions";
 import type { DiffLineClickProps } from "./chat/FileDiffView";
 import type { DiffEditBaseRev } from "~/lib/diffEditBaseRev";
+import { useGT, T } from "gt-react";
 
 const BLAME_POPOVER_WIDTH_PX = 288;
 const BLAME_POPOVER_HEIGHT_PX = 116;
@@ -87,6 +88,8 @@ export function DiffLineBlamePopover(props: {
   onReferenceInChat: ((target: DiffLineBlameTarget) => void) | undefined;
   onClose: () => void;
 }) {
+  const gt = useGT();
+
   const { onClose } = props;
   const { left, top } = props.target;
   // The layout already placed the card beside the clicked point; the popover starts there.
@@ -137,17 +140,23 @@ export function DiffLineBlamePopover(props: {
         sideOffset={0}
         initialFocus="none"
         data-diff-line-blame="true"
-        aria-label={`Blame for line ${props.target.line}`}
+        aria-label={gt("Blame for line {line}", { line: props.target.line })}
         // BLAME_POPOVER_WIDTH_PX wide.
         className="w-72 [&_[data-slot=popover-viewport]]:p-2"
       >
         <div className="flex flex-col gap-1.5">
           {isLoadingBlame ? (
-            <p className="text-ui-sm text-muted-foreground">Loading blame...</p>
+            <p className="text-ui-sm text-muted-foreground">
+              <T>Loading blame...</T>
+            </p>
           ) : !blame ? (
-            <p className="text-ui-sm text-muted-foreground">Blame unavailable</p>
+            <p className="text-ui-sm text-muted-foreground">
+              <T>Blame unavailable</T>
+            </p>
           ) : blame.uncommitted ? (
-            <p className="text-ui text-foreground">Not committed yet</p>
+            <p className="text-ui text-foreground">
+              <T>Not committed yet</T>
+            </p>
           ) : (
             <>
               <p className="line-clamp-2 text-ui leading-snug text-foreground">{blame.summary}</p>
@@ -167,7 +176,7 @@ export function DiffLineBlamePopover(props: {
             <div className="flex items-center gap-1 border-t border-border/60 pt-1.5">
               {blame && !blame.uncommitted ? (
                 <BlameActionButton
-                  label="Copy sha"
+                  label={gt("Copy sha")}
                   icon={<CopyIcon className="size-4 shrink-0" />}
                   onClick={() => {
                     void navigator.clipboard?.writeText(blame.sha);
@@ -177,7 +186,7 @@ export function DiffLineBlamePopover(props: {
               ) : null}
               {handleReferenceInChat ? (
                 <BlameActionButton
-                  label="Reference line in chat"
+                  label={gt("Reference line in chat")}
                   icon={<MessageCircleIcon className="size-4 shrink-0" />}
                   onClick={handleReferenceInChat}
                 />

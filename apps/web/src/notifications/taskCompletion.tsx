@@ -24,6 +24,7 @@ import {
 } from "../storeSelectors";
 import { useTerminalStateStore } from "../terminalStateStore";
 import type { Thread } from "../types";
+import type { MossLocaleCode } from "../uiLocale";
 import {
   buildTerminalAttentionCopy,
   buildTerminalCompletionCopy,
@@ -43,6 +44,8 @@ import { claimSnoozeReminder } from "./snoozeReminderReceipts";
 import { assistantNotificationsMuted, useMossbotPreferencesStore } from "~/mossbotPreferencesStore";
 import { isRoomProjectThread, roomProjectIdsOf } from "~/lib/mossbotRoomThreads";
 import { useProjectAgentSummariesStore } from "~/components/chat/project/useProjectAgentSummaries";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function isAssistantThreadMuted(threadId: ThreadId): boolean {
   const state = useStore.getState();
@@ -161,7 +164,7 @@ function showThreadToast(
   threadId: Thread["id"],
   tone: "success" | "warning",
   navigate: ReturnType<typeof useNavigate>,
-  locale: "en" | "zh-CN",
+  locale: MossLocaleCode,
 ): void {
   const { body, title } = copy;
   toastManager.add({
@@ -175,14 +178,16 @@ function showThreadToast(
       dismissAfterVisibleMs: 8000,
     },
     actionProps: {
-      "aria-label": `${locale === "zh-CN" ? "打开" : "Open"} ${title}`,
-      children: locale === "zh-CN" ? "打开" : "Open",
+      "aria-label": m(msg("Open {title}", { $locale: locale, title })),
+      children: m(msg("Open", { $locale: locale })),
       onClick: () => focusThread(threadId, navigate),
     },
   });
 }
 
 export function TaskCompletionNotifications() {
+  const gt = useGT();
+
   const { settings } = useAppSettings();
   const { locale } = useTranslation();
   const navigate = useNavigate();
@@ -276,8 +281,8 @@ export function TaskCompletionNotifications() {
         if (!claimSnoozeReminder(reminder.threadId, reminder.reminderAt, storage)) continue;
         if (isAssistantThreadMuted(reminder.threadId)) continue;
         const copy = {
-          title: reminder.title.trim() || "Untitled thread",
-          body: "Ready to pick this thread back up.",
+          title: reminder.title.trim() || gt("Untitled thread"),
+          body: m(msg("Ready to pick this thread back up.")),
         };
         if (settings.enableTaskCompletionToasts) {
           showThreadToast(copy, reminder.threadId, "success", navigate, locale);
@@ -297,6 +302,7 @@ export function TaskCompletionNotifications() {
     settings.enableTaskCompletionToasts,
     sidebarSummaries,
     threadsHydrated,
+    gt,
   ]);
 
   useEffect(() => {
@@ -446,11 +452,15 @@ export function buildNotificationSettingsSupportText(
   if (isElectron) return undefined;
   switch (permissionState) {
     case "denied":
-      return "Browser notifications are blocked. Re-enable them in your browser site settings.";
+      return m(
+        msg("Browser notifications are blocked. Re-enable them in your browser site settings."),
+      );
     case "insecure":
-      return "Browser notifications need a secure context. Localhost works; plain HTTP does not.";
+      return m(
+        msg("Browser notifications need a secure context. Localhost works; plain HTTP does not."),
+      );
     case "unsupported":
-      return "This browser does not support desktop notifications.";
+      return m(msg("This browser does not support desktop notifications."));
     default:
       return undefined;
   }

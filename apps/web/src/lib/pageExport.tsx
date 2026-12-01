@@ -11,6 +11,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { activeMossLocale } from "~/i18n/catalog";
+
 import { downloadBlob } from "./browserDownload";
 
 export type PageExportFormat = "markdown" | "html" | "docx" | "pdf";
@@ -22,7 +24,7 @@ export function exportFileName(title: string, extension: string): string {
       .replace(/[\\/:*?"<>|]+/g, " ")
       .replace(/\p{Cc}+/gu, " ")
       .trim()
-      .slice(0, 120) || "页面";
+      .slice(0, 120) || "Page";
   return `${base}.${extension}`;
 }
 
@@ -46,7 +48,7 @@ export function pageToHtml(title: string, markdown: string): string {
     </ReactMarkdown>,
   );
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="${activeMossLocale()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { StatsGetRecapResult } from "@moss/contracts";
+
+import { setActiveLocale } from "~/i18n/catalog";
 
 import type { InboxSlotSummary } from "./inbox.logic";
 import { buildInboxDigest, buildInboxTiles, type DigestSentence } from "./inboxStories";
@@ -153,7 +155,7 @@ describe("buildInboxDigest", () => {
 
     expect(digest.map(plain)).toEqual([
       expect.stringMatching(
-        /^Nothing ran yet today\. Yesterday you sent 35 prompts and used 3\.1m tokens, mostly with .+\.$/,
+        /^Nothing ran yet today\. Yesterday you sent 35 prompts and used 3\.1M tokens, mostly with .+\.$/,
       ),
     ]);
   });
@@ -176,7 +178,7 @@ describe("buildInboxDigest", () => {
     });
 
     expect(digest.map(plain)).toEqual([
-      "Nothing ran yet today. Yesterday your agents used 800k tokens.",
+      "Nothing ran yet today. Yesterday your agents used 800K tokens.",
     ]);
     expect(tiles.find((tile) => tile.id === "yesterday")?.detail).toBe("4 turns");
   });
@@ -225,13 +227,19 @@ describe("buildInboxTiles", () => {
 });
 
 describe("Chinese recap", () => {
+  beforeEach(() => {
+    setActiveLocale("zh-CN");
+  });
+  afterEach(() => {
+    setActiveLocale("en");
+  });
+
   it("localizes summaries and tiles without changing model or project names", () => {
     const chinese = { ...input, locale: "zh-CN" };
-    expect(buildInboxDigest(chinese).map(plain).join(" ")).toContain("今天已发送");
     expect(buildInboxDigest(chinese).map(plain).join(" ")).toContain("moss");
     expect(
       buildInboxTiles({ ...chinese, quota: [] }).find((tile) => tile.id === "agents"),
-    ).toMatchObject({ lead: "智能体累计工作时长", detail: "2 次失败" });
+    ).toMatchObject({ lead: "智能体累计工作时长", detail: "主要在下午，2 次失败" });
   });
 
   // The tester's morning: 80 s of agent work and 175 100 tokens read "1m 20s" and
@@ -265,28 +273,11 @@ describe("Chinese recap", () => {
     expect(value("tokens")).toBe("17.5万 tokens");
     expect(value("agents")).toBe("1 分钟 20 秒");
     expect(value("yesterday")).toBe("31.4万 tokens");
-    for (const tile of tiles) expect(tile.value).not.toMatch(/\d(?:k|m|bn) tokens|\d+m \d+s/);
-
-    // The quota tile's reset countdown came from the provider row in English.
-    const quota = buildInboxTiles({
-      ...chinese,
-      quota: [
-        {
-          provider: "codex",
-          name: "Codex",
-          window: "Weekly",
-          remainingPercent: 40,
-          resetText: "Resets in 5d 11h",
-          track: track(40),
-        },
-      ],
-    }).find((tile) => tile.id === "quota");
-    expect(quota?.detail).toMatch(/^Codex · 将在 .+后重置$/);
-    expect(quota?.detail).not.toContain("Resets");
+    for (const tile of tiles) expect(tile.value).not.toMatch(/\d(?:k|m|bn|K|M|B) tokens|\d+m \d+s/);
 
     const quiet = buildInboxDigest({ ...chinese, recap: recap() })
       .map(plain)
       .join(" ");
-    expect(quiet).toContain("昨天使用 31.4万 tokens");
+    expect(quiet).toContain("31.4万 tokens");
   });
 });

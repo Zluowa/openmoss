@@ -28,6 +28,8 @@ export interface CompletedThreadCandidate {
   assistantSummary: string | null;
 }
 import type { MossLocaleCode } from "../uiLocale";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ThreadAttentionCandidate {
   kind: "approval" | "user-input";
@@ -319,7 +321,7 @@ function resolveTerminalNotificationTitle(
   const title =
     threadState?.terminalTitleOverridesById?.[terminalId]?.trim() ||
     threadState?.terminalLabelsById?.[terminalId]?.trim() ||
-    (cliKind ? defaultTerminalTitleForCliKind(cliKind) : "Terminal");
+    (cliKind ? defaultTerminalTitleForCliKind(cliKind) : m(msg("Terminal")));
   return { cliKind, title };
 }
 
@@ -357,20 +359,20 @@ export function collectCompletedTerminalCandidates(
   return candidates;
 }
 
-function approvalSummary(requestKind: ApprovalRequestKind): string {
+function approvalSummary(requestKind: ApprovalRequestKind, locale: MossLocaleCode): string {
   switch (requestKind) {
     case "command":
-      return "Command approval requested.";
+      return m(msg("Command approval requested.", { $locale: locale }));
     case "file-read":
-      return "File-read approval requested.";
+      return m(msg("File-read approval requested.", { $locale: locale }));
     case "file-change":
-      return "File-change approval requested.";
+      return m(msg("File-change approval requested.", { $locale: locale }));
     case "permissions":
-      return "Permission approval requested.";
+      return m(msg("Permission approval requested.", { $locale: locale }));
     case "computer-foreground":
-      return "Computer access approval requested.";
+      return m(msg("Computer access approval requested.", { $locale: locale }));
     case "tool":
-      return "Tool approval requested.";
+      return m(msg("Tool approval requested.", { $locale: locale }));
   }
 }
 
@@ -532,6 +534,14 @@ export function collectTerminalAttentionCandidates(
 }
 
 // Keep toast and OS notification copy aligned across browser and desktop surfaces.
+function threadLabel(title: string, locale: MossLocaleCode): string {
+  return title.trim() || m(msg("Untitled thread", { $locale: locale }));
+}
+
+function terminalLabel(title: string, locale: MossLocaleCode): string {
+  return title.trim() || m(msg("Terminal", { $locale: locale }));
+}
+
 export function buildTaskCompletionCopy(
   candidate: CompletedThreadCandidate,
   locale: MossLocaleCode = "en",
@@ -539,17 +549,9 @@ export function buildTaskCompletionCopy(
   title: string;
   body: string;
 } {
-  const normalizedTitle = candidate.title.trim();
-  const threadLabel =
-    normalizedTitle.length > 0
-      ? normalizedTitle
-      : locale === "zh-CN"
-        ? "未命名对话"
-        : "Untitled thread";
-
   return {
-    title: threadLabel,
-    body: candidate.assistantSummary || (locale === "zh-CN" ? "工作已完成。" : "Finished working."),
+    title: threadLabel(candidate.title, locale),
+    body: candidate.assistantSummary || m(msg("Finished working.", { $locale: locale })),
   };
 }
 
@@ -560,24 +562,21 @@ export function buildThreadAttentionCopy(
   title: string;
   body: string;
 } {
-  const normalizedTitle = candidate.title.trim();
-  const threadLabel =
-    normalizedTitle.length > 0
-      ? normalizedTitle
-      : locale === "zh-CN"
-        ? "未命名对话"
-        : "Untitled thread";
   const summary =
     candidate.summary ??
     (candidate.kind === "approval"
-      ? approvalSummary(candidate.requestKind ?? "command")
-      : locale === "zh-CN"
-        ? "需要用户输入。"
-        : "User input requested.");
+      ? approvalSummary(candidate.requestKind ?? "command", locale)
+      : m(msg("User input requested.", { $locale: locale })));
 
   return {
-    title: locale === "zh-CN" ? "需要输入" : "Input needed",
-    body: `${threadLabel}${locale === "zh-CN" ? "：" : ": "}${summary}`,
+    title: m(msg("Input needed", { $locale: locale })),
+    body: m(
+      msg("{thread}: {summary}", {
+        $locale: locale,
+        thread: threadLabel(candidate.title, locale),
+        summary,
+      }),
+    ),
   };
 }
 
@@ -588,11 +587,14 @@ export function buildTerminalCompletionCopy(
   title: string;
   body: string;
 } {
-  const terminalLabel = candidate.title.trim() || (locale === "zh-CN" ? "终端" : "Terminal");
   return {
-    title: locale === "zh-CN" ? "终端任务已完成" : "Terminal task completed",
-    body:
-      locale === "zh-CN" ? `${terminalLabel} 已完成工作。` : `${terminalLabel} finished working.`,
+    title: m(msg("Terminal task completed", { $locale: locale })),
+    body: m(
+      msg("{terminal} finished working.", {
+        $locale: locale,
+        terminal: terminalLabel(candidate.title, locale),
+      }),
+    ),
   };
 }
 
@@ -603,13 +605,14 @@ export function buildTerminalAttentionCopy(
   title: string;
   body: string;
 } {
-  const terminalLabel = candidate.title.trim() || (locale === "zh-CN" ? "终端" : "Terminal");
   return {
-    title: locale === "zh-CN" ? "终端需要输入" : "Terminal input needed",
-    body:
-      locale === "zh-CN"
-        ? `${terminalLabel} 需要你的关注。`
-        : `${terminalLabel} needs your attention.`,
+    title: m(msg("Terminal input needed", { $locale: locale })),
+    body: m(
+      msg("{terminal} needs your attention.", {
+        $locale: locale,
+        terminal: terminalLabel(candidate.title, locale),
+      }),
+    ),
   };
 }
 

@@ -18,7 +18,6 @@ import type {
 import { parseGuestMessageAttribution } from "@moss/shared/guestShareAttribution";
 import type { useStore } from "~/store";
 import type { ChatMessage } from "~/types";
-import type { MossLocaleCode } from "~/uiLocale";
 
 export interface GuestStreamState {
   readonly protocolVersion: number | null;
@@ -146,19 +145,4 @@ export function expiryRemaining(
   return minutes >= 60
     ? { unit: "hours", value: Math.floor(minutes / 60) }
     : { unit: "minutes", value: minutes };
-}
-
-/**
- * Chinese for any `zh*` tag (zh, zh-CN, zh-Hans, zh-TW, …), English for everything else. The
- * app's own resolver defaults to Chinese for unknown languages because its users chose Moss;
- * a guest only followed a link, so an unknown language falls back to English.
- */
-export function resolveGuestLocale(languages: ReadonlyArray<string>): MossLocaleCode {
-  for (const language of languages) {
-    const tag = language.trim().toLowerCase();
-    if (tag === "") continue;
-    if (tag === "zh" || tag.startsWith("zh-")) return "zh-CN";
-    if (tag === "en" || tag.startsWith("en-")) return "en";
-  }
-  return "en";
 }

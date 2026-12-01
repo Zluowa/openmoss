@@ -22,6 +22,8 @@ import {
 } from "@moss/shared/spaceItems/designCanvas";
 import { designSystemCss } from "@moss/shared/spaceItems/designSystems";
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { writeJpegPdf, type JpegPage } from "../slides/jpegPdf";
 
 const PLACEHOLDER =
@@ -43,7 +45,7 @@ export const DESIGN_EXPORT_SCALES = [1, 2, 3] as const;
 export type DesignExportScale = (typeof DESIGN_EXPORT_SCALES)[number];
 
 /** File-system-safe name for an artboard or design. */
-export function exportName(name: string, fallback = "设计"): string {
+export function exportName(name: string, fallback = m(msg("Design"))): string {
   return (
     name
       .replace(/[\\/:*?"<>|\u0000-\u001f]/gu, "_")
@@ -91,7 +93,7 @@ async function withBoardDocument<T>(
   try {
     await loaded;
     const doc = frame.contentDocument;
-    if (!doc) throw new Error("画板没有加载出来");
+    if (!doc) throw new Error(m(msg("The artboard didn’t load")));
     await doc.fonts?.ready.catch(() => undefined);
     await Promise.all(
       [...doc.images].map((image) =>
@@ -118,7 +120,7 @@ async function paint(
       return (await fetch(url)).blob();
     }
     const blob = await toBlob(root, options);
-    if (!blob) throw new Error("这张画板画不出图片");
+    if (!blob) throw new Error(m(msg("Couldn’t render this artboard as an image")));
     return blob;
   });
 }
@@ -209,7 +211,7 @@ async function flowPages(
       sheet.width = board.w * 2;
       sheet.height = Math.round(pageHeight * 2);
       const context = sheet.getContext("2d");
-      if (!context) throw new Error("浏览器画不出 PDF 页面");
+      if (!context) throw new Error(m(msg("The browser couldn’t render the PDF page")));
       context.fillStyle = "white";
       context.fillRect(0, 0, sheet.width, sheet.height);
       context.drawImage(
@@ -226,7 +228,7 @@ async function flowPages(
       const blob = await new Promise<Blob | null>((resolve) =>
         sheet.toBlob(resolve, "image/jpeg", 0.92),
       );
-      if (!blob) throw new Error("浏览器画不出 PDF 页面");
+      if (!blob) throw new Error(m(msg("The browser couldn’t render the PDF page")));
       pages.push({
         jpeg: new Uint8Array(await blob.arrayBuffer()),
         width: sheet.width,

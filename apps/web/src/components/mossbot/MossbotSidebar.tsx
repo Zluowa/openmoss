@@ -13,13 +13,13 @@ import { SidebarGroup, SidebarMenu, useSidebar } from "~/components/ui/sidebar";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { LinkIcon, PlusIcon, SearchIcon } from "~/lib/icons";
-import { useMossbotCopy } from "./mossbot.copy";
 
 import { isMossbot } from "./mossbot.logic";
 import { MossbotCreateLauncher } from "./MossbotCreateLauncher";
+import { useGT } from "gt-react";
 
 export function MossbotSidebar(props: { activeProjectId: ProjectId | null }) {
-  const { t } = useMossbotCopy();
+  const gt = useGT();
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebar();
   const { summariesByProjectId } = useProjectAgentSummaries();
@@ -36,7 +36,7 @@ export function MossbotSidebar(props: { activeProjectId: ProjectId | null }) {
   const assistants = [...summariesByProjectId.values()].filter(isMossbot);
   return (
     <div data-mossbot-sidebar className="flex min-h-0 flex-1 flex-col">
-      <SidebarPanelTitle title="Mossbot">
+      <SidebarPanelTitle title={gt("Mossbot")}>
         <MossbotNewConversationMenu
           sidebar
           onAssistant={() => setTemplate("personal")}
@@ -45,7 +45,7 @@ export function MossbotSidebar(props: { activeProjectId: ProjectId | null }) {
         />
         <SidebarIconButton
           icon={SearchIcon}
-          label={t("Search assistants")}
+          label={gt("Search assistants")}
           size="header"
           onClick={() => {
             setSearchOpen(!searchOpen);
@@ -57,15 +57,15 @@ export function MossbotSidebar(props: { activeProjectId: ProjectId | null }) {
         <SidebarMenu>
           <SidebarPrimaryAction
             icon={PlusIcon}
-            label={t("New assistant")}
+            label={gt("New assistant")}
             onClick={() => setTemplate("personal")}
           />
         </SidebarMenu>
         <DisclosureRegion open={searchOpen} contentClassName="pt-2">
           <Input
             ref={searchInput}
-            aria-label={t("Search assistants")}
-            placeholder={t("Find an assistant")}
+            aria-label={gt("Search assistants")}
+            placeholder={gt("Find an assistant")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -87,7 +87,7 @@ export function MossbotSidebar(props: { activeProjectId: ProjectId | null }) {
             aria-pressed={showArchived}
             onClick={() => setShowArchived(!showArchived)}
           >
-            {t(showArchived ? "Hide archived" : "Show archived")}
+            {showArchived ? gt("Hide archived") : gt("Show archived")}
           </Button>
         )}
       </div>
@@ -96,7 +96,7 @@ export function MossbotSidebar(props: { activeProjectId: ProjectId | null }) {
           {/* The same row as 新建助手: one size, one weight (walk R-5). */}
           <SidebarPrimaryAction
             icon={LinkIcon}
-            label={t("Connect another agent")}
+            label={gt("Connect another agent")}
             onClick={() => {
               void navigate({ to: "/settings", search: { section: "integrations" } });
               if (isMobile) setOpenMobile(false);

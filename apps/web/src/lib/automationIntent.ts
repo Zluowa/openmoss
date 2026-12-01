@@ -13,6 +13,8 @@ import type {
 
 import { completionPolicyFromStopWhen } from "@moss/shared/automationCompletionPolicy";
 import { automationRequiresTargetThread } from "@moss/shared/automationMode";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ChatAutomationIntent {
   readonly name: string;
@@ -428,27 +430,29 @@ function intervalUnitLabel(unit: string): "s" | "m" | "h" | "d" {
 function formatAutomationIntentCadence(schedule: AutomationSchedule): string {
   if (schedule.type === "interval") {
     const seconds = schedule.everySeconds;
-    if (seconds % 86_400 === 0) return `Every ${seconds / 86_400}d`;
-    if (seconds % 3_600 === 0) return `Every ${seconds / 3_600}h`;
-    if (seconds % 60 === 0) return `Every ${seconds / 60}m`;
-    return `Every ${seconds}s`;
+    if (seconds % 86_400 === 0) return m(msg("Every {value}d", { value: seconds / 86_400 }));
+    if (seconds % 3_600 === 0) return m(msg("Every {value}h", { value: seconds / 3_600 }));
+    if (seconds % 60 === 0) return m(msg("Every {value}m", { value: seconds / 60 }));
+    return m(msg("Every {seconds}s", { seconds }));
   }
   if (schedule.type === "once") {
-    return `Once at ${new Date(schedule.runAt).toLocaleString()}`;
+    return m(
+      msg("Once at {localeString}", { localeString: new Date(schedule.runAt).toLocaleString() }),
+    );
   }
   if (schedule.type === "cron") {
-    return `Cron ${schedule.expression}`;
+    return m(msg("Cron {expression}", { expression: schedule.expression }));
   }
   if (schedule.type === "daily") {
-    return `Daily at ${schedule.timeOfDay}`;
+    return m(msg("Daily at {timeOfDay}", { timeOfDay: schedule.timeOfDay }));
   }
   if (schedule.type === "weekdays") {
-    return `Weekdays at ${schedule.timeOfDay}`;
+    return m(msg("Weekdays at {timeOfDay}", { timeOfDay: schedule.timeOfDay }));
   }
   if (schedule.type === "weekly") {
-    return `Weekly at ${schedule.timeOfDay}`;
+    return m(msg("Weekly at {timeOfDay}", { timeOfDay: schedule.timeOfDay }));
   }
-  return "Manual";
+  return m(msg("Manual"));
 }
 
 function parseIntervalSchedule(searchText: string): ParsedSchedule | null {
@@ -488,7 +492,7 @@ function parseIntervalSchedule(searchText: string): ParsedSchedule | null {
   } as const;
   return {
     schedule,
-    cadenceLabel: `Every ${amount}${intervalUnitLabel(unit)}`,
+    cadenceLabel: m(msg("Every {amount}{value}", { amount, value: intervalUnitLabel(unit) })),
   };
 }
 
@@ -516,7 +520,7 @@ function parseOnceSchedule(searchText: string, nowIso: string): ParsedSchedule |
   const runAt = new Date(now.getTime() + delaySeconds * 1000).toISOString();
   return {
     schedule: { type: "once", runAt },
-    cadenceLabel: `In ${amount}${intervalUnitLabel(unit)}`,
+    cadenceLabel: m(msg("In {amount}{value}", { amount, value: intervalUnitLabel(unit) })),
   };
 }
 
@@ -533,7 +537,7 @@ function parseCronSchedule(searchText: string): ParsedSchedule | null {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   return {
     schedule: { type: "cron", expression, timezone },
-    cadenceLabel: `Cron ${expression}`,
+    cadenceLabel: m(msg("Cron {expression}", { expression })),
   };
 }
 
@@ -548,7 +552,7 @@ function parseDailySchedule(searchText: string): ParsedSchedule | null {
     return timeOfDay
       ? {
           schedule: { type: "daily", timeOfDay },
-          cadenceLabel: `Daily at ${timeOfDay}`,
+          cadenceLabel: m(msg("Daily at {timeOfDay}", { timeOfDay })),
         }
       : null;
   }
@@ -570,7 +574,7 @@ function parseDailySchedule(searchText: string): ParsedSchedule | null {
   const timeOfDay = DEFAULT_DAILY_TIME;
   return {
     schedule: { type: "daily", timeOfDay },
-    cadenceLabel: `Daily at ${timeOfDay}`,
+    cadenceLabel: m(msg("Daily at {timeOfDay}", { timeOfDay })),
   };
 }
 
@@ -589,7 +593,7 @@ function parseWeekdaysSchedule(searchText: string): ParsedSchedule | null {
     return timeOfDay
       ? {
           schedule: { type: "weekdays", timeOfDay },
-          cadenceLabel: `Weekdays at ${timeOfDay}`,
+          cadenceLabel: m(msg("Weekdays at {timeOfDay}", { timeOfDay })),
         }
       : null;
   }
@@ -611,7 +615,7 @@ function parseWeekdaysSchedule(searchText: string): ParsedSchedule | null {
   const timeOfDay = DEFAULT_DAILY_TIME;
   return {
     schedule: { type: "weekdays", timeOfDay },
-    cadenceLabel: `Weekdays at ${timeOfDay}`,
+    cadenceLabel: m(msg("Weekdays at {timeOfDay}", { timeOfDay })),
   };
 }
 
@@ -628,7 +632,7 @@ function parseWeeklySchedule(searchText: string): ParsedSchedule | null {
     return dayOfWeek !== undefined && timeOfDay
       ? {
           schedule: { type: "weekly", dayOfWeek, timeOfDay },
-          cadenceLabel: `Weekly at ${timeOfDay}`,
+          cadenceLabel: m(msg("Weekly at {timeOfDay}", { timeOfDay })),
         }
       : null;
   }
@@ -655,7 +659,7 @@ function parseWeeklySchedule(searchText: string): ParsedSchedule | null {
   const timeOfDay = DEFAULT_DAILY_TIME;
   return {
     schedule: { type: "weekly", dayOfWeek, timeOfDay },
-    cadenceLabel: `Weekly at ${timeOfDay}`,
+    cadenceLabel: m(msg("Weekly at {timeOfDay}", { timeOfDay })),
   };
 }
 
@@ -802,7 +806,7 @@ function truncateName(value: string): string {
 function sentenceCase(value: string): string {
   const trimmed = normalizeInlineText(value);
   if (!trimmed) {
-    return "Chat automation";
+    return m(msg("Chat automation"));
   }
   return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`;
 }

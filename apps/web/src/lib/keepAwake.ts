@@ -4,6 +4,8 @@
 // Exports: KEEP_AWAKE_MODE_OPTIONS and status label helpers.
 
 import type { KeepAwakeMode, ServerKeepAwakeState } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface KeepAwakeModeOption {
   readonly value: KeepAwakeMode;
@@ -14,13 +16,17 @@ export interface KeepAwakeModeOption {
 export const KEEP_AWAKE_ROW_TITLE = "Keep computer awake";
 
 export const KEEP_AWAKE_MODE_OPTIONS: readonly KeepAwakeModeOption[] = [
-  { value: "always", label: "On", description: "Keep this computer awake at all times." },
+  {
+    value: "always",
+    label: m(msg("On")),
+    description: m(msg("Keep this computer awake at all times.")),
+  },
   {
     value: "agent",
-    label: "Agent",
-    description: "Keep this computer awake while an agent is working.",
+    label: m(msg("Agent")),
+    description: m(msg("Keep this computer awake while an agent is working.")),
   },
-  { value: "off", label: "Off", description: "Let the system sleep normally." },
+  { value: "off", label: m(msg("Off")), description: m(msg("Let the system sleep normally.")) },
 ];
 
 export function keepAwakeModeLabel(mode: KeepAwakeMode): string {
@@ -31,6 +37,12 @@ export function keepAwakeActivityLabel(active: boolean): "Active" | "Idle" {
   return active ? "Active" : "Idle";
 }
 
+const KEEP_AWAKE_ACTIVITY_TEXT: Record<ReturnType<typeof keepAwakeActivityLabel>, string> = {
+  Active: msg("Active"),
+  Idle: msg("Idle"),
+};
+
 export function keepAwakeStatusLabel(state: Pick<ServerKeepAwakeState, "mode" | "active">): string {
-  return `${keepAwakeModeLabel(state.mode)} · ${keepAwakeActivityLabel(state.active)}`;
+  const activity = m(KEEP_AWAKE_ACTIVITY_TEXT[keepAwakeActivityLabel(state.active)]);
+  return `${keepAwakeModeLabel(state.mode)} · ${activity}`;
 }

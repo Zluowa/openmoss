@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   notes: vi.fn(),
   identity: "account-a",
 }));
+vi.mock("gt-react", async (importOriginal) =>
+  (await import("../../test/gtReactHookMock")).gtReactWithoutProvider(importOriginal),
+);
 vi.mock("react", async () => (await import("../../test/reactHookHarness")).reactHookHarnessMock);
 vi.mock("../../routes/-automations.shared", async () => ({
   ...(await import("../../lib/automationForm")),

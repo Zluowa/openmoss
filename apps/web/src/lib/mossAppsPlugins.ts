@@ -16,6 +16,8 @@ import type {
 } from "@moss/contracts";
 
 import type { ProviderPluginDirectoryEntry } from "./pluginLibraryModel";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const MOSS_APPS_MARKETPLACE_NAME = "moss-apps";
 export const MOSS_APPS_MARKETPLACE_DISPLAY_NAME = "Moss Apps";
@@ -93,7 +95,7 @@ export function mossAppDirectoryCategory(toolkit: Pick<MossAppToolkit, "categori
     const mapped = DIRECTORY_CATEGORY_BY_APP_CATEGORY[categoryKey(category)];
     if (mapped) return mapped;
   }
-  return "Other";
+  return m(msg("Other"));
 }
 
 /** The connection that makes an app "installed": the latest active one. */

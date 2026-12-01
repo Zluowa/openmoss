@@ -138,6 +138,7 @@ import {
 import { resolveProviderInstanceLabel } from "~/lib/providerInstancePresentation";
 import { holdQueuedComposerTurnsForStop } from "~/lib/queuedComposerDrain";
 import { resolveAuxiliaryTextGenerationSelection } from "~/lib/textGenerationCapabilities";
+import { sharedCopy } from "~/lib/sharedCopy";
 import {
   cn,
   getNavigatorPlatform,
@@ -631,6 +632,7 @@ import { toastManager } from "./ui/toast";
 import { isSidechatThread, isStandaloneSidechatThread } from "@moss/shared/sidechatThread";
 import { selectNextThreadSendRequest, useThreadSendRequestStore } from "../threadSendRequestStore";
 import { openSettings as openSettingsDialog } from "~/settingsDialogStore";
+import { useGT, T, Var } from "gt-react";
 
 // The terminal panel loads xterm plus its addons (~223 KB gzip). Its mount point
 // is conditional, so loading it lazily keeps the terminal stack out of the initial
@@ -711,16 +713,20 @@ function ComposerControlSkeleton(props: { widthClassName: string }) {
 }
 
 function ComposerModelLoadingControl(props: { widthClassName: string }) {
+  const gt = useGT();
+
   return (
     <div
-      aria-label="Loading models"
+      aria-label={gt("Loading models")}
       className={cn(
         "flex h-8 shrink-0 items-center gap-2 rounded-md border border-border/50 px-2 text-muted-foreground",
         props.widthClassName,
       )}
     >
       <RefreshCwIcon aria-hidden="true" className="size-4 animate-spin" />
-      <span className="truncate text-ui-xs">Loading models</span>
+      <span className="truncate text-ui-xs">
+        <T>Loading models</T>
+      </span>
     </div>
   );
 }
@@ -795,6 +801,8 @@ export default function ChatView({
   rightDockOpenOverride,
   onConversationActivity,
 }: ChatViewProps) {
+  const gt = useGT();
+
   // Prop defaults are resolved here instead of in the destructuring pattern: an
   // AssignmentPattern in the parameter list makes React Compiler bail out (silently —
   // `panicThreshold` is unset) on this entire component, the hottest one in the app.
@@ -2254,7 +2262,7 @@ export default function ChatView({
       subagentParentThreadId && subagentProvider
         ? {
             parentThreadId: subagentParentThreadId,
-            parentTitle: subagentParentTitle ?? "the parent thread",
+            parentTitle: subagentParentTitle ?? gt("the parent thread"),
             role: subagentRole,
             modelLabel: subagentModelLabel,
             provider: subagentProvider,
@@ -2272,6 +2280,7 @@ export default function ChatView({
       subagentRole,
       subagentStartedAt,
       subagentStatusKind,
+      gt,
     ],
   );
   const resolvedCrossTaskOrigin = useMemo(
@@ -2458,13 +2467,13 @@ export default function ChatView({
       .then(() => {
         toastManager.add({
           type: "success",
-          title: "Project instructions added to notepad.",
+          title: gt("Project instructions added to notepad."),
         });
       })
       .catch(() => {
         // `handleNotesChange` already surfaces the save failure through the shared notes toast.
       });
-  }, [activeThreadId, handleNotesChange, projectInstructions, threadNotes]);
+  }, [activeThreadId, handleNotesChange, projectInstructions, threadNotes, gt]);
   const historyJumpThreadRef = useRef<ThreadId | null>(threadId);
   useLayoutEffect(() => {
     historyJumpThreadRef.current = threadId;
@@ -2920,7 +2929,7 @@ export default function ChatView({
           type: "fork-target" as const,
           target: "worktree" as const,
           label: FORK_THREAD_TARGET_LABELS.worktree,
-          description: "Continue in a new worktree",
+          description: gt("Continue in a new worktree"),
         },
         {
           id: "fork-target:local",
@@ -2929,8 +2938,8 @@ export default function ChatView({
           label: FORK_THREAD_TARGET_LABELS.local,
           description:
             activeThread?.worktreePath || activeThread?.envMode === "worktree"
-              ? "Continue in this local worktree"
-              : "Continue in the current local thread",
+              ? gt("Continue in this local worktree")
+              : gt("Continue in the current local thread"),
         },
       ];
     }
@@ -2940,15 +2949,15 @@ export default function ChatView({
           id: "review-target:changes",
           type: "review-target" as const,
           target: "changes" as const,
-          label: "Review Uncommitted Changes",
-          description: "Review local uncommitted changes",
+          label: gt("Review Uncommitted Changes"),
+          description: gt("Review local uncommitted changes"),
         },
         {
           id: "review-target:base-branch",
           type: "review-target" as const,
           target: "base-branch" as const,
-          label: "Review Against Base Branch",
-          description: "Review the current branch diff against its base",
+          label: gt("Review Against Base Branch"),
+          description: gt("Review the current branch diff against its base"),
         },
       ];
     }
@@ -2959,6 +2968,7 @@ export default function ChatView({
     activeThread?.worktreePath,
     composerCommandPicker,
     normalComposerMenuItems,
+    gt,
   ]);
   const composerMenuOpen = Boolean(composerTrigger || composerCommandPicker);
   // The `+` panel yields the floating slot to the slash/mention menu as soon as a
@@ -3185,9 +3195,9 @@ export default function ChatView({
         void openUrlInThreadBrowser({ api, threadId, url }).catch((error) => {
           toastManager.add({
             type: "error",
-            title: "Could not open the page",
+            title: gt("Could not open the page"),
             description:
-              error instanceof Error ? error.message : "The in-app browser could not open it.",
+              error instanceof Error ? error.message : gt("The in-app browser could not open it."),
           });
         });
       }
@@ -3205,7 +3215,7 @@ export default function ChatView({
         }),
       });
     },
-    [navigate, onOpenBrowserUrl, threadId],
+    [navigate, onOpenBrowserUrl, threadId, gt],
   );
   // Chat links offer the built-in review view only for repositories this project owns,
   // matching the Environment panel; any other pull request or issue falls back to the in-app
@@ -3510,7 +3520,7 @@ export default function ChatView({
     refreshVoiceStatus: refreshProviderStatuses,
     actionArmDelayMs: VOICE_RECORDER_ACTION_ARM_DELAY_MS,
     failureCopy: {
-      transcriptionFailedTitle: "Couldn't transcribe voice note",
+      transcriptionFailedTitle: gt("Couldn't transcribe voice note"),
     },
     onGuardWarning: warnVoiceGuard,
   });
@@ -4387,14 +4397,14 @@ export default function ChatView({
     void onInterrupt().catch((error: unknown) => {
       toastManager.add({
         type: "error",
-        title: "Could not stop the current response",
+        title: gt("Could not stop the current response"),
         description:
           error instanceof Error
             ? error.message
-            : "The interrupt request failed. Try again in a moment.",
+            : gt("The interrupt request failed. Try again in a moment."),
       });
     });
-  }, [onInterrupt]);
+  }, [onInterrupt, gt]);
 
   // Background command rows offer Stop while their task runs. A rejected stop
   // leaves the row running, so the failure is reported instead of swallowed.
@@ -4413,12 +4423,12 @@ export default function ChatView({
         .catch((error: unknown) => {
           toastManager.add({
             type: "error",
-            title: "Could not stop the background task",
-            description: error instanceof Error ? error.message : "Try again in a moment.",
+            title: gt("Could not stop the background task"),
+            description: error instanceof Error ? error.message : gt("Try again in a moment."),
           });
         });
     },
-    [activeThread],
+    [activeThread, gt],
   );
 
   const onStopWorkflowRun = useCallback(async () => {
@@ -4958,14 +4968,14 @@ export default function ChatView({
       if (pendingUserInputs.length > 0) {
         toastManager.add({
           type: "error",
-          title: "Attach images after answering plan questions.",
+          title: gt("Attach images after answering plan questions."),
         });
         return;
       }
 
       enqueueComposerImages(files);
     },
-    [activeThreadId, enqueueComposerImages, isSidechatExpired, pendingUserInputs.length],
+    [activeThreadId, enqueueComposerImages, isSidechatExpired, pendingUserInputs.length, gt],
   );
 
   const removeComposerImage = (imageId: string) => {
@@ -4990,7 +5000,7 @@ export default function ChatView({
       if (pendingUserInputs.length > 0) {
         toastManager.add({
           type: "error",
-          title: "Attach files after answering plan questions.",
+          title: gt("Attach files after answering plan questions."),
         });
         return;
       }
@@ -5006,7 +5016,10 @@ export default function ChatView({
       setThreadError(
         activeThreadId,
         insertedCount < nextFiles.length
-          ? `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.`
+          ? gt(
+              "You can attach up to {PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.",
+              { PROVIDER_SEND_TURN_MAX_ATTACHMENTS },
+            )
           : error,
       );
     },
@@ -5016,6 +5029,7 @@ export default function ChatView({
       isSidechatExpired,
       pendingUserInputs.length,
       setThreadError,
+      gt,
     ],
   );
 
@@ -5076,8 +5090,8 @@ export default function ChatView({
       if (!mention) {
         toastManager.add({
           type: "error",
-          title: "Could not reference this chat",
-          description: "This chat is unavailable or cannot be mentioned here.",
+          title: gt("Could not reference this chat"),
+          description: gt("This chat is unavailable or cannot be mentioned here."),
         });
         return;
       }
@@ -5124,7 +5138,7 @@ export default function ChatView({
       } catch (err) {
         setThreadError(
           activeThread.id,
-          err instanceof Error ? err.message : "Failed to revert thread state.",
+          err instanceof Error ? err.message : gt("Failed to revert thread state."),
         );
         setIsRevertingCheckpoint(false);
         return false;
@@ -5142,6 +5156,7 @@ export default function ChatView({
       setThreadError,
       format,
       t,
+      gt,
     ],
   );
 
@@ -5151,7 +5166,10 @@ export default function ChatView({
       if (!api || !activeThread || isRevertingCheckpoint || turnCounts.length === 0) return;
 
       if (hasLiveTurn || isSendBusy || isConnecting) {
-        setThreadError(activeThread.id, "Interrupt the current turn before undoing file changes.");
+        setThreadError(
+          activeThread.id,
+          gt("Interrupt the current turn before undoing file changes."),
+        );
         return;
       }
       const confirmed = await api.dialogs.confirm(
@@ -5195,7 +5213,7 @@ export default function ChatView({
         setIsRevertingCheckpoint(false);
         setThreadError(
           activeThread.id,
-          err instanceof Error ? err.message : "Failed to undo file changes.",
+          err instanceof Error ? err.message : gt("Failed to undo file changes."),
         );
       });
     },
@@ -5209,6 +5227,7 @@ export default function ChatView({
       isSendBusy,
       setThreadError,
       t,
+      gt,
     ],
   );
 
@@ -5223,11 +5242,11 @@ export default function ChatView({
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Could not create handoff thread",
+        title: gt("Could not create handoff thread"),
         description:
           error instanceof Error
             ? error.message
-            : "An error occurred while creating the handoff thread.",
+            : gt("An error occurred while creating the handoff thread."),
       });
     }
   });
@@ -5242,11 +5261,11 @@ export default function ChatView({
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Could not hand off this thread",
+        title: gt("Could not hand off this thread"),
         description:
           error instanceof Error
             ? error.message
-            : "An error occurred while handing off the thread.",
+            : gt("An error occurred while handing off the thread."),
       });
     }
   });
@@ -5389,30 +5408,24 @@ export default function ChatView({
   const mossGuideStarters = useMemo(
     () =>
       mossGuideInstalled
-        ? MOSS_GUIDE_STARTER_PROMPTS.map((starter) => {
-            const lang = locale.startsWith("zh") ? "zhCN" : "en";
-            return {
-              id: starter.id,
-              label: starter.label[lang],
-              prompt: starter.prompt[lang],
-            };
-          })
+        ? MOSS_GUIDE_STARTER_PROMPTS.map((starter) => ({
+            id: starter.id,
+            label: sharedCopy(starter.label.en, starter.label.zhCN),
+            prompt: sharedCopy(starter.prompt.en, starter.prompt.zhCN),
+          }))
         : [],
-    [locale, mossGuideInstalled],
+    [mossGuideInstalled],
   );
   const mossDeveloperStarters = useMemo(
     () =>
       mossDeveloperInstalled
-        ? MOSS_DEVELOPER_STARTER_PROMPTS.map((starter) => {
-            const lang = locale.startsWith("zh") ? "zhCN" : "en";
-            return {
-              id: starter.id,
-              label: starter.label[lang],
-              prompt: starter.prompt[lang],
-            };
-          })
+        ? MOSS_DEVELOPER_STARTER_PROMPTS.map((starter) => ({
+            id: starter.id,
+            label: sharedCopy(starter.label.en, starter.label.zhCN),
+            prompt: sharedCopy(starter.prompt.en, starter.prompt.zhCN),
+          }))
         : [],
-    [locale, mossDeveloperInstalled],
+    [mossDeveloperInstalled],
   );
   const mossQuotaManagedSelection = isServerConfiguredMossDefaultManagedProvider(
     serverSettingsQuery.data,
@@ -5644,9 +5657,10 @@ export default function ChatView({
       const targetName = PROVIDER_DISPLAY_NAMES[targetProvider] ?? targetProvider;
       toastManager.add({
         type: "error",
-        title: `Cannot switch to ${targetName} yet`,
-        description:
+        title: gt("Cannot switch to {targetName} yet", { targetName }),
+        description: gt(
           "Wait for the current turn to finish and answer any pending request, then send again.",
+        ),
       });
       return false;
     },
@@ -6346,8 +6360,8 @@ export default function ChatView({
       if (!activeProject) {
         toastManager.add({
           type: "warning",
-          title: "Clear is unavailable",
-          description: "Open a project before starting a fresh thread.",
+          title: gt("Clear is unavailable"),
+          description: gt("Open a project before starting a fresh thread."),
         });
         return;
       }
@@ -7133,7 +7147,7 @@ export default function ChatView({
             <div className="flex items-center gap-2">
               <SidebarHeaderTrigger className="size-7 shrink-0" />
               <span className="text-ui-lg font-medium text-[var(--color-text-foreground)]">
-                Threads
+                <T>Threads</T>
               </span>
             </div>
           </header>
@@ -7148,13 +7162,15 @@ export default function ChatView({
             )}
           >
             <SidebarHeaderNavigationControls />
-            <span className="text-ui leading-snug text-muted-foreground/50">No active thread</span>
+            <span className="text-ui leading-snug text-muted-foreground/50">
+              <T>No active thread</T>
+            </span>
           </div>
         )}
         <div className="flex flex-1 items-center justify-center">
           <div className="text-center">
             <p className="text-ui leading-snug">
-              Select a thread or create a new one to get started.
+              <T>Select a thread or create a new one to get started.</T>
             </p>
           </div>
         </div>
@@ -7197,8 +7213,8 @@ export default function ChatView({
     }).catch((error) => {
       toastManager.add({
         type: "error",
-        title: "Failed to rename thread",
-        description: error instanceof Error ? error.message : "An error occurred.",
+        title: gt("Failed to rename thread"),
+        description: error instanceof Error ? error.message : gt("An error occurred."),
       });
       throw error;
     });
@@ -7206,7 +7222,7 @@ export default function ChatView({
     if (outcome === "empty") {
       toastManager.add({
         type: "warning",
-        title: "Thread title cannot be empty",
+        title: gt("Thread title cannot be empty"),
       });
       return;
     }
@@ -7437,10 +7453,10 @@ export default function ChatView({
           onClick={toggleDraftTemporary}
           title={
             isThreadTemporary
-              ? "Temporary chat — deleted when you leave. Click to keep it."
-              : "Make this a temporary chat (deleted when you leave)"
+              ? gt("Temporary chat — deleted when you leave. Click to keep it.")
+              : gt("Make this a temporary chat (deleted when you leave)")
           }
-          aria-label="Temporary chat"
+          aria-label={gt("Temporary chat")}
           className={cn(
             "ml-auto shrink-0 gap-1.5 whitespace-nowrap px-2 sm:px-2.5",
             COMPOSER_TOOLBAR_CAPSULE_HOVER_CLASS_NAME,
@@ -7450,7 +7466,9 @@ export default function ChatView({
         >
           <TemporaryThreadIcon className="size-4" />
           {/* Icon only in a narrow row (beside a dock), so the branch keeps its name (D-8). */}
-          <span className="sr-only @[30rem]:not-sr-only">Temporary</span>
+          <span className="sr-only @[30rem]:not-sr-only">
+            <T>Temporary</T>
+          </span>
         </Button>
       ) : null}
     </div>
@@ -7569,10 +7587,10 @@ export default function ChatView({
         if (!createSidechat) {
           toastManager.add({
             type: "warning",
-            title: "Side chat is unavailable",
+            title: gt("Side chat is unavailable"),
             description: standalone
-              ? "Open the item in Code review before starting a new side chat."
-              : "Open the parent chat before starting a replacement side chat.",
+              ? gt("Open the item in Code review before starting a new side chat.")
+              : gt("Open the parent chat before starting a replacement side chat."),
           });
           return;
         }
@@ -7581,11 +7599,11 @@ export default function ChatView({
       .catch((error) => {
         toastManager.add({
           type: "error",
-          title: "Could not start side chat",
+          title: gt("Could not start side chat"),
           description:
             error instanceof Error
               ? error.message
-              : "An error occurred while creating the side chat.",
+              : gt("An error occurred while creating the side chat."),
         });
       });
   };
@@ -7739,8 +7757,8 @@ export default function ChatView({
                     }
                     message={
                       selectedProvider === "claudeAgent"
-                        ? "Next reply may use more Claude allowance."
-                        : "Chat context uses the new provider’s allowance."
+                        ? gt("Next reply may use more Claude allowance.")
+                        : gt("Chat context uses the new provider’s allowance.")
                     }
                     onDismiss={() => setDismissedClaudeSwitchKey(claudeSwitchKey)}
                     testId="composer-claude-model-switch-note"
@@ -8020,7 +8038,7 @@ export default function ChatView({
                       ) : isLocalFolderBrowserOpen ? (
                         <ComposerLocalDirectoryMenu
                           mentionQuery={mentionTriggerQuery}
-                          rootLabel={localFolderBrowseRootPath ?? "Local folders unavailable"}
+                          rootLabel={localFolderBrowseRootPath ?? gt("Local folders unavailable")}
                           homeDir={serverConfigQuery.data?.homeDir ?? null}
                           onSelectEntry={(absolutePath) =>
                             handleSelectLocalDirectoryMention(absolutePath)
@@ -8053,7 +8071,9 @@ export default function ChatView({
                         role="status"
                       >
                         <LoaderCircleIcon className="size-4 animate-spin" />
-                        {`Optimizing ${pendingComposerImageCount === 1 ? "image" : "images"}…`}
+                        {gt("Optimizing {value, plural, one {image} other {images}}…", {
+                          value: pendingComposerImageCount,
+                        })}
                       </div>
                     )}
                   {!isComposerApprovalState &&
@@ -8122,22 +8142,28 @@ export default function ChatView({
                       : {})}
                     placeholder={
                       isComposerApprovalState
-                        ? "Resolve this approval request to continue"
+                        ? gt("Resolve this approval request to continue")
                         : activePendingProgress
                           ? activePendingProgress.activeQuestion?.options.length === 0
-                            ? "Type your answer to continue"
-                            : "Type your own answer, or leave this blank to use the selected option"
+                            ? gt("Type your answer to continue")
+                            : gt(
+                                "Type your own answer, or leave this blank to use the selected option",
+                              )
                           : showPlanFollowUpPrompt && activeProposedPlan
-                            ? "Add feedback to refine the plan, or leave this blank to implement it"
+                            ? gt(
+                                "Add feedback to refine the plan, or leave this blank to implement it",
+                              )
                             : activeThread?.parentThreadId
-                              ? "Message this subagent"
+                              ? gt("Message this subagent")
                               : // A conversation keeps one placeholder: not one while a turn runs and
                                 // another when it ends (C-48).
                                 timelineEntries.length > 0
-                                ? "Ask for follow-up changes"
+                                ? gt("Ask for follow-up changes")
                                 : standaloneSidechatContext
-                                  ? `Ask about this ${standaloneSidechatItemNoun}`
-                                  : "Do anything in Moss"
+                                  ? gt("Ask about this {standaloneSidechatItemNoun}", {
+                                      standaloneSidechatItemNoun,
+                                    })
+                                  : gt("Do anything in Moss")
                     }
                     disabled={isComposerEditorDisabled}
                   />
@@ -8367,7 +8393,7 @@ export default function ChatView({
             spaceItemReturn={
               activeSpaceItemPageId
                 ? {
-                    label: `回到「${activeThreadDisplayTitle}」`,
+                    label: gt("Back to “{title}”", { title: activeThreadDisplayTitle }),
                     onOpen: () => openSpacePage(activeSpaceItemPageId),
                   }
                 : null
@@ -8600,13 +8626,17 @@ export default function ChatView({
                       data-shell-surface="chat-empty-hero"
                       data-shell-state={chatShellState}
                     >
-                      <MossLogo aria-label="Moss logo" className="size-12" />
+                      <MossLogo aria-label={gt("Moss logo")} className="size-12" />
                       <h2
                         data-testid="empty-landing-heading"
                         aria-label={
                           isEmptyChatLanding
-                            ? "What should we build?"
-                            : `What should we build in ${activeProjectDisplayName ?? "this folder"}?`
+                            ? gt("What should we build?")
+                            : activeProjectDisplayName
+                              ? gt("What should we build in {value}?", {
+                                  value: activeProjectDisplayName,
+                                })
+                              : gt("What should we build in this folder?")
                         }
                         data-hero-heading="true"
                         // Scales with the pane (a dock beside it, a narrow window) and keeps its
@@ -8614,39 +8644,41 @@ export default function ChatView({
                         className="text-[length:clamp(1.25rem,5cqi,1.875rem)] font-normal leading-[1.15] tracking-[-0.015em] text-balance text-foreground/95"
                       >
                         {isEmptyChatLanding ? (
-                          "What should we build?"
+                          gt("What should we build?")
                         ) : (
-                          <>
-                            {"What should we build in "}
-                            {showEmptyLandingProjectPicker ? (
-                              <ProjectPicker
-                                align="center"
-                                side="bottom"
-                                selectionMode="project"
-                                selectedProjectId={activeProject.id}
-                                selectedWorkspaceRoot={activeProject.cwd}
-                                showResetToHome
-                                onSelectProject={handleSelectProjectForEmptyDraft}
-                                onCreateProjectFromPath={handleCreateProjectFromPickerPath}
-                                onResetToHome={handleResetWorkspaceToHome}
-                                renderTrigger={
-                                  <button
-                                    type="button"
-                                    data-testid="empty-landing-heading-project-trigger"
-                                    data-translation-skip="true"
-                                    className="cursor-interaction rounded-sm text-inherit underline decoration-dotted decoration-[1.5px] underline-offset-[6px] transition-colors duration-150 ease-out hover:text-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-reduce:transition-none"
-                                  >
-                                    {activeProjectDisplayName ?? "this folder"}
-                                  </button>
-                                }
-                              />
-                            ) : (
-                              <span className="text-inherit" data-translation-skip="true">
-                                {activeProjectDisplayName ?? "this folder"}
-                              </span>
-                            )}
-                            {"?"}
-                          </>
+                          <T>
+                            What should we build in{" "}
+                            <Var>
+                              {showEmptyLandingProjectPicker ? (
+                                <ProjectPicker
+                                  align="center"
+                                  side="bottom"
+                                  selectionMode="project"
+                                  selectedProjectId={activeProject.id}
+                                  selectedWorkspaceRoot={activeProject.cwd}
+                                  showResetToHome
+                                  onSelectProject={handleSelectProjectForEmptyDraft}
+                                  onCreateProjectFromPath={handleCreateProjectFromPickerPath}
+                                  onResetToHome={handleResetWorkspaceToHome}
+                                  renderTrigger={
+                                    <button
+                                      type="button"
+                                      data-testid="empty-landing-heading-project-trigger"
+                                      data-translation-skip="true"
+                                      className="cursor-interaction rounded-sm text-inherit underline decoration-dotted decoration-[1.5px] underline-offset-[6px] transition-colors duration-150 ease-out hover:text-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-reduce:transition-none"
+                                    >
+                                      {activeProjectDisplayName ?? gt("this folder")}
+                                    </button>
+                                  }
+                                />
+                              ) : (
+                                <span className="text-inherit" data-translation-skip="true">
+                                  {activeProjectDisplayName ?? gt("this folder")}
+                                </span>
+                              )}
+                            </Var>
+                            ?
+                          </T>
                         )}
                       </h2>
                       {isEmptyChatLanding &&

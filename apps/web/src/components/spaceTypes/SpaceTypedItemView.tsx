@@ -43,6 +43,7 @@ import {
 } from "./shared/SpaceEditorChrome";
 import { DeckEditorHost } from "./slides/DeckEditorHost";
 import { createSpaceItem, isTypedSpaceKind, pageTypesQueryKeys } from "./spaceItemTypes";
+import { useGT, useMessages, T, msg } from "gt-react";
 
 const DesignEditor = lazy(() =>
   import("./design/DesignEditor").then((module) => ({ default: module.DesignEditor })),
@@ -54,11 +55,11 @@ const SheetEditorHost = lazy(() =>
 const SAVE_DELAY_MS = 700;
 type SaveState = "saved" | "dirty" | "saving" | "failed" | "conflict";
 const SAVE_LABELS: Record<SaveState, string> = {
-  saved: "已保存",
-  dirty: "未保存",
-  saving: "正在保存…",
-  failed: "保存失败，正在重试",
-  conflict: "内容在别处被修改，已载入最新版本",
+  saved: msg("Saved"),
+  dirty: msg("Unsaved"),
+  saving: msg("Saving…"),
+  failed: msg("Couldn’t save. Retrying"),
+  conflict: msg("Changed elsewhere. Loaded the latest version"),
 };
 
 export function SpaceTypedItemView(props: {
@@ -92,7 +93,7 @@ export function SpaceTypedItemView(props: {
       <div role="alert" className="p-8">
         {query.error.message}
         <Button variant="ghost" onClick={() => void query.refetch()}>
-          重新加载
+          <T>Retry</T>
         </Button>
       </div>
     );
@@ -100,7 +101,7 @@ export function SpaceTypedItemView(props: {
   if (!query.data) {
     return (
       <p role="status" className="p-8 text-muted-foreground">
-        正在打开…
+        <T>Opening…</T>
       </p>
     );
   }
@@ -110,6 +111,9 @@ export function SpaceTypedItemView(props: {
 function TypedItemEditor(
   props: Parameters<typeof SpaceTypedItemView>[0] & { item: PageTypedItem },
 ) {
+  const gt = useGT();
+  const messages = useMessages();
+
   const client = useQueryClient();
   const queryKey = pageTypesQueryKeys.item(props.account, props.scopeSpaceId, props.pageId);
   const [item, setItem] = useState(props.item);
@@ -293,14 +297,14 @@ function TypedItemEditor(
         requestId: `space-template:${crypto.randomUUID()}`,
         scopeSpaceId: props.scopeSpaceId,
         pageId: props.pageId,
-        title: latest.current.title.trim() || "我的模板",
+        title: latest.current.title.trim() || gt("My templates"),
       });
       void client.invalidateQueries({
         queryKey: pageTypesQueryKeys.templates(props.account, props.scopeSpaceId),
       });
-      setTemplateNote(`已存为模板“${template.title}”`);
+      setTemplateNote(gt("Saved as template “{title}”", { title: template.title }));
     } catch (error) {
-      setTemplateNote(error instanceof Error ? error.message : "无法存为模板");
+      setTemplateNote(error instanceof Error ? error.message : gt("Couldn’t save as a template"));
     }
   };
 
@@ -309,7 +313,9 @@ function TypedItemEditor(
     setTemplateNote(null);
     if (!(await save())) return;
     try {
-      const copyTitle = `${latest.current.title.trim() || "未命名"}（副本）`.slice(0, 256);
+      const copyTitle = gt("{title} (copy)", {
+        title: latest.current.title.trim() || gt("Untitled"),
+      }).slice(0, 256);
       const copy = await createSpaceItem(ensureNativeApi(), {
         scopeSpaceId: props.scopeSpaceId,
         kind: item.kind,
@@ -321,7 +327,9 @@ function TypedItemEditor(
       props.onSaved?.(copy);
       props.onOpenCreated?.(copy);
     } catch (error) {
-      setTemplateNote(error instanceof Error ? error.message : "复制失败，请重试");
+      setTemplateNote(
+        error instanceof Error ? error.message : gt("Couldn’t duplicate. Try again."),
+      );
     }
   };
 
@@ -385,7 +393,7 @@ function TypedItemEditor(
       className="shrink-0 text-ui-sm text-muted-foreground"
       data-save-state={state}
     >
-      {readOnly ? "只读" : SAVE_LABELS[state]}
+      {readOnly ? gt("Read only") : messages(SAVE_LABELS[state])}
     </span>
   );
 
@@ -411,7 +419,7 @@ function TypedItemEditor(
       onBack={props.onBack}
       title={{
         value: title,
-        untitled: "未命名",
+        untitled: gt("Untitled"),
         icon: kindMeta.icon,
         readOnly,
         onRename: (next) => {
@@ -490,7 +498,13 @@ function TypedItemEditor(
           {...editorHostBridgeProps}
         />
       ) : item.kind === "sheet" && workbook ? (
-        <Suspense fallback={<p className="p-8 text-muted-foreground">正在载入表格…</p>}>
+        <Suspense
+          fallback={
+            <p className="p-8 text-muted-foreground">
+              <T>Loading sheet…</T>
+            </p>
+          }
+        >
           <SheetEditorHost
             account={props.account}
             item={item}
@@ -510,7 +524,13 @@ function TypedItemEditor(
           />
         </Suspense>
       ) : item.kind === "design" && design ? (
-        <Suspense fallback={<p className="p-8 text-muted-foreground">正在载入设计…</p>}>
+        <Suspense
+          fallback={
+            <p className="p-8 text-muted-foreground">
+              <T>Loading design…</T>
+            </p>
+          }
+        >
           <DesignEditor
             account={props.account}
             scopeSpaceId={props.scopeSpaceId}
@@ -545,7 +565,7 @@ function TypedItemEditor(
         />
       ) : (
         <p role="alert" className="p-8 text-destructive">
-          这个条目的内容无法打开。
+          <T>This item can’t be opened.</T>
         </p>
       )}
     </div>

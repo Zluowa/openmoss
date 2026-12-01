@@ -5,6 +5,8 @@ import {
   parseComputerUseSlashAction,
   summarizeComputerControlToast,
 } from "../composerSlashCommands";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ComputerApi = Pick<
   NonNullable<NativeApi["computer"]>,
@@ -29,8 +31,8 @@ export async function runComputerUseSlashCommand(
   if (!computer) {
     toastAdd({
       type: "warning",
-      title: "Computer Use is unavailable",
-      description: "Open Moss on a supported desktop to use Computer Use.",
+      title: m(msg("Computer Use is unavailable")),
+      description: m(msg("Open Moss on a supported desktop to use Computer Use.")),
     });
     return;
   }
@@ -39,9 +41,10 @@ export async function runComputerUseSlashCommand(
   if (action === "invalid") {
     toastAdd({
       type: "warning",
-      title: "Invalid /computer-use command",
-      description:
-        "Use /computer-use, /computer-use on, /computer-use off, or /computer-use status.",
+      title: m(msg("Invalid /computer-use command")),
+      description: m(
+        msg("Use /computer-use, /computer-use on, /computer-use off, or /computer-use status."),
+      ),
     });
     return;
   }
@@ -51,8 +54,8 @@ export async function runComputerUseSlashCommand(
     if (status.availability.kind === "unsupported-platform") {
       toastAdd({
         type: "info",
-        title: "Computer Use is coming soon on Linux",
-        description: "Moss Computer Use currently supports macOS only.",
+        title: m(msg("Computer Use is coming soon on Linux")),
+        description: m(msg("Moss Computer Use currently supports macOS only.")),
       });
       return;
     }
@@ -62,10 +65,12 @@ export async function runComputerUseSlashCommand(
     if (action !== "off" && looksLikeComputerPermissionsBlocked(provisionSummary)) {
       toastAdd({
         type: "warning",
-        title: "Computer control needs permissions",
+        title: m(msg("Computer control needs permissions")),
         description:
           provisionSummary ||
-          "Grant Accessibility and Screen Recording to Moss in System Settings, then retry.",
+          m(
+            msg("Grant Accessibility and Screen Recording to Moss in System Settings, then retry."),
+          ),
       });
       return;
     }
@@ -79,7 +84,7 @@ export async function runComputerUseSlashCommand(
     if (action === "status") {
       toastAdd({
         type: "info",
-        title: "Computer control status",
+        title: m(msg("Computer control status")),
         description: summarizeComputerControlToast({
           enabled: false,
           availabilityKind,
@@ -101,7 +106,7 @@ export async function runComputerUseSlashCommand(
     }
     toastAdd({
       type: "success",
-      title: enabled ? "Computer control enabled" : "Computer control disabled",
+      title: enabled ? m(msg("Computer control enabled")) : m(msg("Computer control disabled")),
       description: summarizeComputerControlToast({
         enabled,
         availabilityKind,
@@ -114,9 +119,11 @@ export async function runComputerUseSlashCommand(
   } catch (error) {
     toastAdd({
       type: "warning",
-      title: "Computer Use is unavailable",
+      title: m(msg("Computer Use is unavailable")),
       description:
-        error instanceof Error ? error.message : "Moss could not update desktop control status.",
+        error instanceof Error
+          ? error.message
+          : m(msg("Moss could not update desktop control status.")),
     });
   }
 }

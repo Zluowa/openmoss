@@ -6,6 +6,7 @@
 // Layer: UI state store
 // Exports: useMossLibraryItemsStore, MOSS_LIBRARY_ITEMS_STORAGE_KEY
 
+import { msg } from "gt-react";
 import { create } from "zustand";
 
 import type {
@@ -13,6 +14,7 @@ import type {
   LibraryItem as ServerLibraryItem,
 } from "@moss/contracts";
 
+import { m } from "~/i18n/catalog";
 import { buildLocalImageUrl } from "~/lib/localImageUrls";
 import { uploadLibraryFiles, type LibraryUploadFile } from "~/lib/libraryUpload";
 import { readNativeApi } from "~/nativeApi";
@@ -270,7 +272,10 @@ export const useMossLibraryItemsStore = create<MossLibraryItemsStoreState>()((se
       if (version !== refreshVersion) return;
       const api = readNativeApi();
       if (!api || !libraryServerAvailable()) {
-        set({ hydrated: true, loadError: "资料库连接尚未就绪，请刷新后重试。" });
+        set({
+          hydrated: true,
+          loadError: m(msg("The library isn't connected yet. Refresh and try again.")),
+        });
         return;
       }
       try {
@@ -280,7 +285,14 @@ export const useMossLibraryItemsStore = create<MossLibraryItemsStoreState>()((se
         );
         if (version !== refreshVersion) return;
         if (result === null) {
-          set({ hydrated: true, loadError: "资料库读取超时，原资料仍保留，请刷新后重试。" });
+          set({
+            hydrated: true,
+            loadError: m(
+              msg(
+                "Reading the library timed out. Your items are still there; refresh and try again.",
+              ),
+            ),
+          });
           return;
         }
         applyServerItems(result.items, result.folders);
@@ -289,7 +301,14 @@ export const useMossLibraryItemsStore = create<MossLibraryItemsStoreState>()((se
         if (version !== refreshVersion) return;
         // Older server build without the library group: stay in the honest
         // empty state rather than rendering stale rows as live data.
-        set({ hydrated: true, loadError: "资料库暂时无法读取，原资料仍保留，请刷新后重试。" });
+        set({
+          hydrated: true,
+          loadError: m(
+            msg(
+              "The library can't be read right now. Your items are still there; refresh and try again.",
+            ),
+          ),
+        });
       }
     },
 
@@ -321,12 +340,15 @@ export const useMossLibraryItemsStore = create<MossLibraryItemsStoreState>()((se
 
     importFileBlobs: async (files) => {
       const api = readNativeApi();
-      if (!api || !libraryServerAvailable()) throw new Error("资料库连接尚未就绪，请稍后重试。");
+      if (!api || !libraryServerAvailable())
+        throw new Error(m(msg("The library isn't connected yet. Try again shortly.")));
       const version = accountVersion;
       const result = await uploadLibraryFiles(files);
-      if (version !== accountVersion) throw new DOMException("账号已切换。", "AbortError");
+      if (version !== accountVersion)
+        throw new DOMException(m(msg("The account has changed.")), "AbortError");
       await get().refresh();
-      if (version !== accountVersion) throw new DOMException("账号已切换。", "AbortError");
+      if (version !== accountVersion)
+        throw new DOMException(m(msg("The account has changed.")), "AbortError");
       return { imported: result.imported, skipped: result.skipped };
     },
 

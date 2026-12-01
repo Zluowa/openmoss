@@ -1,3 +1,4 @@
+import { T } from "gt-react";
 import { Button } from "~/components/ui/button";
 import { EditProvider, Virtualizer, type CreateEditor } from "@pierre/diffs/react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -36,14 +37,16 @@ export function CodeEditBoundary(props: { children: ReactNode }) {
   if (loadFailed) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
-        <p className="text-ui text-muted-foreground">Could not load the editor.</p>
+        <p className="text-ui text-muted-foreground">
+          <T>Could not load the editor.</T>
+        </p>
         <Button
           variant="outline"
           size="sm"
           type="button"
           onClick={() => setAttempt((previous) => previous + 1)}
         >
-          Retry
+          <T>Retry</T>
         </Button>
       </div>
     );
@@ -52,7 +55,9 @@ export function CodeEditBoundary(props: { children: ReactNode }) {
   if (!createEditor) {
     return (
       <PanelStateMessage density="compact" fill="flex">
-        <p>Loading editor...</p>
+        <p>
+          <T>Loading editor...</T>
+        </p>
       </PanelStateMessage>
     );
   }

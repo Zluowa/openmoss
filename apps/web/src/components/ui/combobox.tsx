@@ -44,6 +44,7 @@ import {
   type Loose,
   type LooseRender,
 } from "./uiSdkProps";
+import { useGT } from "gt-react";
 
 type Slotted = { className?: string | undefined; children?: React.ReactNode };
 
@@ -441,11 +442,13 @@ function ComboboxList({
 
 /** Empties the selection. */
 function ComboboxClear({ className, ...props }: Slotted & Record<string, unknown>) {
+  const gt = useGT();
+
   const combobox = React.useContext(ComboboxContext);
   return (
     <ButtonPrimitive
       type="button"
-      aria-label="Clear"
+      aria-label={gt("Clear")}
       {...definedProps<object, React.ComponentProps<typeof ButtonPrimitive>>({
         ...props,
         className,

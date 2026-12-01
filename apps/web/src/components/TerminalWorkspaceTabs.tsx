@@ -16,6 +16,7 @@ import { cn } from "~/lib/utils";
 
 import TerminalActivityIndicator from "./terminal/TerminalActivityIndicator";
 import { type ThreadTerminalWorkspaceLayout, type ThreadTerminalWorkspaceTab } from "../types";
+import { useGT, T } from "gt-react";
 
 interface TerminalWorkspaceTabsProps {
   activeTab: ThreadTerminalWorkspaceTab;
@@ -34,6 +35,8 @@ export default function TerminalWorkspaceTabs({
   onSelectTab,
   onClose,
 }: TerminalWorkspaceTabsProps) {
+  const gt = useGT();
+
   const stripRef = useRef<HTMLDivElement>(null);
   useHorizontalWheelScroll(stripRef);
   const tabClassName =
@@ -58,7 +61,9 @@ export default function TerminalWorkspaceTabs({
             onSelectTab("terminal");
           }}
         >
-          <span className="font-mono tracking-wide">Terminal</span>
+          <span className="font-mono tracking-wide">
+            <T>Terminal</T>
+          </span>
           {terminalHasRunningActivity ? (
             <TerminalActivityIndicator className="ml-1.5 text-foreground/75" />
           ) : null}
@@ -76,15 +81,17 @@ export default function TerminalWorkspaceTabs({
               onSelectTab("chat");
             }}
           >
-            <span className="font-mono tracking-wide">Chat</span>
+            <span className="font-mono tracking-wide">
+              <T>Chat</T>
+            </span>
             {isWorking ? (
               <span className="ml-1.5 inline-flex size-1.5 rounded-full bg-emerald-500/80" />
             ) : null}
           </button>
         ) : null}
         <IconButton
-          label="Close terminal"
-          tooltip="Close terminal"
+          label={gt("Close terminal")}
+          tooltip={gt("Close terminal")}
           onClick={onClose}
           size="icon-xs"
           variant="chrome"

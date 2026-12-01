@@ -9,6 +9,8 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -20,8 +22,12 @@ export const roomShellPlugin: PageAppShellPlugin = {
   name: "room",
   consent: "standing",
   modes: ["full", "embed", "guest"],
-  label: "实时互动",
-  purpose: "让同时打开这个应用页的人看到彼此、实时互动。其他人会看到你的名字，内容不会保存。",
+  label: m(msg("Live interaction")),
+  purpose: m(
+    msg(
+      "Lets people who have this app page open at the same time see each other and interact live. Others see your name; nothing is saved.",
+    ),
+  ),
   rateLimit: { burst: 120, perMinute: 1_800 },
   call: (ctx, method, args) => {
     const peerId = peers.get(ctx.signal);
@@ -40,7 +46,10 @@ export const roomShellPlugin: PageAppShellPlugin = {
   },
   watch: (ctx, method, args, sink) => {
     if (method !== "join") {
-      sink.end({ code: "invalid_argument", message: `room has no "${method}".` });
+      sink.end({
+        code: "invalid_argument",
+        message: m(msg('room has no "{method}".', { method })),
+      });
       return () => undefined;
     }
     let mine: string | null = null;

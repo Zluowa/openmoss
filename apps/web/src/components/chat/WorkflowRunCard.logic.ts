@@ -14,6 +14,8 @@ import { ThreadId, type OrchestrationThreadActivity } from "@moss/contracts";
 
 import { orderedActivities } from "../../session-logic";
 import { formatSubagentModelLabel, type SubagentStatusKind } from "../../lib/subagentPresentation";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface WorkflowAgentRow {
   taskId: string;
@@ -78,6 +80,7 @@ export interface WorkflowSubagentThreadRef {
 // One composer turn re-invokes the Workflow tool against the persisted script;
 // completed agent() calls replay from cache, so stop-then-resume behaves as pause.
 export function buildWorkflowResumePrompt(scriptPath: string, runId: string): string {
+  // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
   return `Resume the workflow by invoking the Workflow tool with {"scriptPath": ${JSON.stringify(scriptPath)}, "resumeFromRunId": ${JSON.stringify(runId)}}. Do not modify the script.`;
 }
 
@@ -328,7 +331,7 @@ export function collectTaskSnapshots(
       snapshots.set(taskId, {
         taskId,
         startedAt: activity.createdAt,
-        description: asString(payload.detail) ?? "Task",
+        description: asString(payload.detail) ?? m(msg("Task")),
         taskType: asString(payload.taskType),
         subagentType: asString(payload.subagentType),
         workflowName: asString(payload.workflowName),
@@ -415,15 +418,15 @@ function agentStatusPresentation(status: TaskSnapshot["status"]): {
 } {
   switch (status) {
     case "running":
-      return { statusKind: "running", statusLabel: "Running" };
+      return { statusKind: "running", statusLabel: m(msg("Running")) };
     case "paused":
-      return { statusKind: "idle", statusLabel: "Paused" };
+      return { statusKind: "idle", statusLabel: m(msg("Paused")) };
     case "completed":
-      return { statusKind: "completed", statusLabel: "Completed" };
+      return { statusKind: "completed", statusLabel: m(msg("Completed")) };
     case "failed":
-      return { statusKind: "failed", statusLabel: "Failed" };
+      return { statusKind: "failed", statusLabel: m(msg("Failed")) };
     case "stopped":
-      return { statusKind: "stopped", statusLabel: "Stopped" };
+      return { statusKind: "stopped", statusLabel: m(msg("Stopped")) };
   }
 }
 

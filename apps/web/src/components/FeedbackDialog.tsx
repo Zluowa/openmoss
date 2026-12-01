@@ -30,6 +30,7 @@ import { Spinner } from "./ui/spinner";
 import { Tabs } from "./ui/tabs";
 import { Textarea } from "./ui/textarea";
 import { toastManager } from "./ui/toast";
+import { useGT, T } from "gt-react";
 
 export interface FeedbackDialogProps {
   open: boolean;
@@ -139,6 +140,8 @@ function FeedbackDialogForm({
     images: readonly File[],
   ) => Promise<void>;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const [category, setCategory] = useState<FeedbackCategory | null>(null);
   const [details, setDetails] = useState("");
@@ -270,7 +273,7 @@ function FeedbackDialogForm({
 
       <div className="flex flex-col gap-2">
         {images.length > 0 ? (
-          <ul className="flex flex-wrap gap-2" aria-label="Attached images">
+          <ul className="flex flex-wrap gap-2" aria-label={gt("Attached images")}>
             {images.map((image) => (
               <li
                 key={image.id}
@@ -284,7 +287,7 @@ function FeedbackDialogForm({
                 />
                 <button
                   type="button"
-                  aria-label={`Remove image: ${image.file.name}`}
+                  aria-label={gt("Remove image: {name}", { name: image.file.name })}
                   disabled={isSending}
                   className="absolute top-0.5 right-0.5 flex size-5 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-xs transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:hidden"
                   onClick={() => removeImage(image.id)}
@@ -305,12 +308,12 @@ function FeedbackDialogForm({
             onClick={() => fileInputRef.current?.click()}
           >
             <ImageIcon />
-            Add images
+            <T>Add images</T>
           </Button>
           <span className="text-ui-sm text-muted-foreground">
             {dragging
-              ? "Drop images to attach them"
-              : "Paste, drop or choose up to 5 images (PNG, JPG, WebP, 5 MB each)"}
+              ? gt("Drop images to attach them")
+              : gt("Paste, drop or choose up to 5 images (PNG, JPG, WebP, 5 MB each)")}
           </span>
         </div>
         <input
@@ -319,7 +322,7 @@ function FeedbackDialogForm({
           accept={IMAGE_ACCEPT}
           multiple
           hidden
-          aria-label="Choose images"
+          aria-label={gt("Choose images")}
           onChange={(event) => {
             addImages(Array.from(event.target.files ?? []));
             event.target.value = "";

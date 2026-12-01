@@ -9,6 +9,9 @@ import {
   MOSS_PROFILE_AVATAR_MIME_TYPES,
   type MossProfileAvatarMimeType,
 } from "@moss/contracts";
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
 
 // Square output edge in CSS px. 160 covers the compact avatar at 2x; 256 covers the 96px
 // Profile hero circle crisply on retina displays while staying well under the 1 MB limit.
@@ -41,7 +44,8 @@ function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(new AvatarImageError("无法读取所选图片文件。"));
+    reader.onerror = () =>
+      reject(new AvatarImageError(m(msg("Couldn’t read the selected image file."))));
     reader.readAsDataURL(file);
   });
 }
@@ -50,7 +54,8 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new AvatarImageError("所选文件不是有效的图片。"));
+    img.onerror = () =>
+      reject(new AvatarImageError(m(msg("The selected file isn’t a valid image."))));
     img.src = src;
   });
 }
@@ -90,7 +95,7 @@ export async function prepareAvatarUploadFromSource(
   const naturalHeight = img.naturalHeight || img.height;
   const baseEdge = Math.min(naturalWidth, naturalHeight);
   if (baseEdge <= 0) {
-    throw new AvatarImageError("图片尺寸无效。");
+    throw new AvatarImageError(m(msg("The image size is invalid.")));
   }
 
   const zoom = Math.max(1, Math.min(3, crop.zoom ?? 1));
@@ -108,7 +113,7 @@ export async function prepareAvatarUploadFromSource(
   canvas.height = edge;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    throw new AvatarImageError("当前环境不支持裁剪图片。");
+    throw new AvatarImageError(m(msg("Cropping images isn’t supported here.")));
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -134,15 +139,17 @@ export async function prepareAvatarUploadFromSource(
       };
     }
   }
-  throw new AvatarImageError("图片压缩后仍超过 1 MB，请换一张较小的图片。");
+  throw new AvatarImageError(
+    m(msg("The image is still over 1 MB after compression. Choose a smaller image.")),
+  );
 }
 
 export async function readAvatarPreviewUrl(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) {
-    throw new AvatarImageError("请选择 PNG、JPEG 或 WebP 格式的图片。");
+    throw new AvatarImageError(m(msg("Choose a PNG, JPEG, or WebP image.")));
   }
   if (file.size > 10 * MOSS_PROFILE_AVATAR_MAX_BYTES) {
-    throw new AvatarImageError("原图过大，请选择 10 MB 以内的图片。");
+    throw new AvatarImageError(m(msg("The image is too large. Choose one under 10 MB.")));
   }
   return readFileAsDataUrl(file);
 }

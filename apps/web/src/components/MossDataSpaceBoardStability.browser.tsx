@@ -205,14 +205,14 @@ async function mountSpace(themeMode: ThemeMode = "light") {
   await router.load();
   await render(<RouterProvider router={router} />);
   await expect
-    .element(page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }))
+    .element(page.getByRole("navigation").getByRole("button", { name: "All", exact: true }))
     .toBeVisible();
   return router;
 }
 
 async function openSpaceItemByTitle(title: string) {
   await page
-    .getByRole("region", { name: "最近", exact: true })
+    .getByRole("region", { name: "Recent", exact: true })
     .getByRole("button", { name: title, exact: true })
     .click();
 }
@@ -331,12 +331,14 @@ describe("Data Space Whiteboard + Dock stability in real Chromium", () => {
 
     const canvasIframe = page.getByTitle("Moss Canvas", { exact: true });
     await expect.element(canvasIframe).toBeVisible();
-    await expect.element(page.getByText("画布启动失败")).not.toBeInTheDocument();
+    await expect.element(page.getByText("Canvas failed to start")).not.toBeInTheDocument();
     // The panel stays closed until asked, whatever mode was used last.
     expect(document.querySelector("[data-space-canvas-dock='pip']")).toBeNull();
-    await userEvent.click(page.getByRole("button", { name: "问 Moss", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Ask Moss", exact: true }));
     await expect
-      .element(page.getByRole("complementary", { name: "Moss 画布助手浮窗", exact: true }))
+      .element(
+        page.getByRole("complementary", { name: "Moss canvas assistant window", exact: true }),
+      )
       .toBeVisible();
 
     const frameEl = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]');
@@ -344,7 +346,7 @@ describe("Data Space Whiteboard + Dock stability in real Chromium", () => {
 
     // Let timers, ResizeObserver, Canvas bootstrap, and auto-prepare settle to prove zero infinite storm.
     await new Promise((resolve) => setTimeout(resolve, 1_500));
-    await expect.element(page.getByText("画布启动失败")).not.toBeInTheDocument();
+    await expect.element(page.getByText("Canvas failed to start")).not.toBeInTheDocument();
 
     expect(assistantThreadGetCount).toBeLessThanOrEqual(1);
     expect(threadCreateDispatchCount).toBeLessThanOrEqual(1);
@@ -355,21 +357,23 @@ describe("Data Space Whiteboard + Dock stability in real Chromium", () => {
     await shot("whiteboard-dock-pip-light");
 
     // Confirm controls stay responsive across PiP -> Docked -> Collapsed -> PiP.
-    await userEvent.click(page.getByRole("button", { name: "停靠到右侧分栏", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Dock to right panel", exact: true }));
     await expect
       .poll(() => document.querySelector("[data-space-canvas-dock='docked']") !== null)
       .toBe(true);
 
     // Closed: nothing is left floating over the board.
-    await userEvent.click(page.getByRole("button", { name: "问 Moss", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Ask Moss", exact: true }));
     await expect
       .poll(() => document.querySelector("[data-space-canvas-dock='docked']") === null)
       .toBe(true);
     expect(document.querySelector("[data-space-canvas-dock='collapsed']")).toBeNull();
 
-    await userEvent.click(page.getByRole("button", { name: "问 Moss", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Ask Moss", exact: true }));
     await expect
-      .element(page.getByRole("complementary", { name: "Moss 画布助手浮窗", exact: true }))
+      .element(
+        page.getByRole("complementary", { name: "Moss canvas assistant window", exact: true }),
+      )
       .toBeVisible();
   });
 
@@ -381,14 +385,14 @@ describe("Data Space Whiteboard + Dock stability in real Chromium", () => {
 
     const canvasIframe = page.getByTitle("Moss Canvas", { exact: true });
     await expect.element(canvasIframe).toBeVisible();
-    await userEvent.click(page.getByRole("button", { name: "问 Moss", exact: true }));
-    await userEvent.click(page.getByRole("button", { name: "停靠到右侧分栏", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Ask Moss", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Dock to right panel", exact: true }));
     await expect
       .poll(() => document.querySelector("[data-space-canvas-dock='docked']") !== null)
       .toBe(true);
 
     await new Promise((resolve) => setTimeout(resolve, 1_500));
-    await expect.element(page.getByText("画布启动失败")).not.toBeInTheDocument();
+    await expect.element(page.getByText("Canvas failed to start")).not.toBeInTheDocument();
     const iframeBefore = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]');
     expect(iframeBefore).not.toBeNull();
     const getsBefore = assistantThreadGetCount;
@@ -416,9 +420,9 @@ describe("Data Space Whiteboard + Dock stability in real Chromium", () => {
     await expect.element(page.getByTitle("Moss Canvas", { exact: true })).toBeVisible();
 
     const backStart = performance.now();
-    await userEvent.click(page.getByRole("button", { name: "返回资料空间", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Back to Space", exact: true }));
     await expect
-      .element(page.getByRole("main", { name: "资料空间内容", exact: true }))
+      .element(page.getByRole("main", { name: "Space content", exact: true }))
       .toBeVisible();
     await expect.poll(() => document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
     expect(performance.now() - backStart).toBeLessThan(2_000);

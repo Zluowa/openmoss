@@ -28,7 +28,9 @@ describe("durable Page action identity", () => {
     expect(recovered.remember({ ...input, expectedRevision: 2, requestId: "replacement" })).toEqual(
       input,
     );
-    expect(() => recovered.remember({ ...input, content: "Different action" })).toThrow("上次操作");
+    expect(() => recovered.remember({ ...input, content: "Different action" })).toThrow(
+      "The result of the last action",
+    );
     expect(localStorage.getItem("intent")).toContain("request-original");
   });
   it("does not let a late acknowledgement remove a newer action journal", () => {

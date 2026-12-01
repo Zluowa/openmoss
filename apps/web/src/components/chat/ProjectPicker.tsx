@@ -52,6 +52,7 @@ import {
 } from "../ui/combobox";
 import { useWorkspacePathsStore } from "../../workspacePathsStore";
 import { useCreateProjectDialogStore } from "../../createProjectDialogStore";
+import { useGT } from "gt-react";
 
 const NO_SPACES: readonly Space[] = [];
 
@@ -226,6 +227,8 @@ export const ProjectPicker = memo(function ProjectPicker({
   resetActionLabel: resetActionLabelProp,
   searchPlaceholder: searchPlaceholderProp,
 }: ProjectPickerProps) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const defaultCopy = resolveProjectPickerDefaultCopy(t);
   const align = alignProp ?? "start";
@@ -504,7 +507,7 @@ export const ProjectPicker = memo(function ProjectPicker({
         openCreateProjectDialog(true);
         return;
       }
-      setErrorMessage("Choosing a folder needs the desktop app.");
+      setErrorMessage(gt("Choosing a folder needs the desktop app."));
     };
     const api = readNativeApi();
     if (!api) {
@@ -536,7 +539,7 @@ export const ProjectPicker = memo(function ProjectPicker({
       setIsPicking(false);
       setErrorMessage(resolveProjectPickerErrorMessage("open-folder-picker", t, error));
     }
-  }, [isPicking, onCreateProjectFromPath, onSelectWorkspaceRoot, openCreateProjectDialog, t]);
+  }, [isPicking, onCreateProjectFromPath, onSelectWorkspaceRoot, openCreateProjectDialog, t, gt]);
 
   const handleResetToHome = useCallback(() => {
     if (resetInFlightRef.current) {

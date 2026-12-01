@@ -12,6 +12,8 @@ import {
 import { type ReactNode } from "react";
 
 import type { ThreadId } from "@moss/contracts";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * Kept as a public boundary marker for consumers that explicitly reject split
@@ -169,24 +171,36 @@ export function sidebarThreadPlacementAnnouncements() {
     onDragStart({ active }: DragStartEvent) {
       const data = active.data.current as SidebarThreadPlacementDragData | undefined;
       return data?.type === "sidebar-thread-placement-source"
-        ? `Picked up thread ${data.threadId}. Use ArrowUp or ArrowDown to choose a position.`
-        : "Picked up sidebar item.";
+        ? m(
+            msg("Picked up thread {threadId}. Use ArrowUp or ArrowDown to choose a position.", {
+              threadId: data.threadId,
+            }),
+          )
+        : m(msg("Picked up sidebar item."));
     },
     onDragOver({ over }: DragOverEvent) {
       const data = over?.data.current as SidebarThreadPlacementTargetData | undefined;
       if (!data || data.type !== "sidebar-thread-placement-target") return "";
       return data.beforeThreadId
-        ? `Thread will be placed before ${data.beforeThreadId}.`
-        : `Thread will be placed at the end of the ${data.destination} container.`;
+        ? m(
+            msg("Thread will be placed before {beforeThreadId}.", {
+              beforeThreadId: data.beforeThreadId,
+            }),
+          )
+        : m(
+            msg("Thread will be placed at the end of the {destination} container.", {
+              destination: data.destination,
+            }),
+          );
     },
     onDragEnd({ over }: DragEndEvent) {
       const data = over?.data.current as SidebarThreadPlacementTargetData | undefined;
       return data?.type === "sidebar-thread-placement-target"
-        ? "Thread placement committed."
-        : "Thread placement cancelled.";
+        ? m(msg("Thread placement committed."))
+        : m(msg("Thread placement cancelled."));
     },
     onDragCancel() {
-      return "Thread placement cancelled.";
+      return m(msg("Thread placement cancelled."));
     },
   };
 }
@@ -205,6 +219,8 @@ export function SidebarThreadPlacementDnd(props: {
   readonly onPlace: SidebarThreadPlacementHandler;
   readonly children: ReactNode;
 }) {
+  const gt = useGT();
+
   const {
     beforeThreadId = null,
     children,
@@ -250,8 +266,12 @@ export function SidebarThreadPlacementDnd(props: {
       ref={setTargetNodeRef}
       className="relative"
       role="listitem"
-      aria-label={threadId === undefined ? `Drop thread in ${destination}` : `Move ${threadId}`}
-      aria-roledescription="sidebar thread placement"
+      aria-label={
+        threadId === undefined
+          ? gt("Drop thread in {destination}", { destination })
+          : gt("Move {threadId}", { threadId })
+      }
+      aria-roledescription={gt("sidebar thread placement")}
       data-sidebar-thread-placement
       data-thread-id={threadId}
       data-placement-container={`${destination}:${sectionId ?? ""}:${sectionCreatedAt ?? ""}`}
@@ -268,8 +288,8 @@ export function SidebarThreadPlacementDnd(props: {
           {...listeners}
           {...attributes}
           role="button"
-          aria-label={`Reorder ${threadId}`}
-          aria-roledescription="sidebar thread placement handle"
+          aria-label={gt("Reorder {threadId}", { threadId })}
+          aria-roledescription={gt("sidebar thread placement handle")}
           data-sidebar-thread-placement-handle
           className="absolute inset-y-0 left-0 z-10 w-1 cursor-grab active:cursor-grabbing"
         />
@@ -285,8 +305,8 @@ export function SidebarThreadPlacementDnd(props: {
       <span className="sr-only" aria-live="polite">
         {isOver
           ? threadId === undefined
-            ? `Drop thread in ${destination}`
-            : `Drop thread before ${threadId} in ${destination}`
+            ? gt("Drop thread in {destination}", { destination })
+            : gt("Drop thread before {threadId} in {destination}", { threadId, destination })
           : ""}
       </span>
     </div>

@@ -27,6 +27,8 @@ import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { CopyTextButton } from "../ui/copyTextButton";
 import { IconButton } from "../ui/icon-button";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * An inline visual. The box holds the agent's expected height while the
@@ -61,6 +63,8 @@ function InlineVisualFrameBody({
   /** Load a served document (any browser) instead of a `srcdoc` built here (desktop). */
   readonly hosted: boolean;
 }) {
+  const gt = useGT();
+
   const theme = useInlineVisualTheme();
   const visualDocument = useQuery(
     inlineVisualQueryOptions({ threadId, visualId: visual.visualId }),
@@ -132,7 +136,7 @@ function InlineVisualFrameBody({
             {html !== undefined ? (
               <CopyTextButton text={html} label="source" className="text-ui-xs" />
             ) : null}
-            <IconButton label="Reload visual" tooltip="Reload" onClick={reload}>
+            <IconButton label={gt("Reload visual")} tooltip={gt("Reload")} onClick={reload}>
               <RotateCcwIcon className="size-4" />
             </IconButton>
           </div>
@@ -140,16 +144,16 @@ function InlineVisualFrameBody({
       ) : stopped ? (
         <InlineVisualNotice
           title={visual.title}
-          message="This visual stopped because it could not stay isolated."
-          action="Reload"
+          message={gt("This visual stopped because it could not stay isolated.")}
+          action={m(msg("Reload"))}
           onAction={reload}
         />
       ) : failed ? (
         <InlineVisualNotice
           title={visual.title}
-          message="Visual unavailable."
+          message={gt("Visual unavailable.")}
           {...(visualDocument.isError && isRetryable(visualDocument.error)
-            ? { action: "Retry", onAction: () => void visualDocument.refetch() }
+            ? { action: m(msg("Retry")), onAction: () => void visualDocument.refetch() }
             : {})}
         />
       ) : (
@@ -158,7 +162,7 @@ function InlineVisualFrameBody({
           style={{ height: clampInlineVisualHeight(visual.height) }}
           role="status"
         >
-          Loading visual…
+          <T>Loading visual…</T>
         </div>
       )}
     </figure>

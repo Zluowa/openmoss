@@ -22,6 +22,8 @@ import {
 } from "~/lib/pullRequestContext";
 import { randomUUID } from "~/lib/utils";
 import { formatMossTranslation, type TranslationKey } from "~/localization";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type PullRequestChecksTone = "pending" | "success" | "failure" | "none";
 
@@ -241,7 +243,7 @@ export function describePullRequestComment(
     .filter((line) => line.text.length > 0);
   const first = lines[0];
   if (!first) {
-    return { title: "(empty comment)", snippet: null };
+    return { title: m(msg("(empty comment)")), snippet: null };
   }
   // A badge-only first line folds into the next line: "P2" + "Missing null check" reads as
   // one title instead of a cryptic "P2" row.
@@ -277,7 +279,8 @@ function formatFixPromptCommentHeading(comment: GitPullRequestComment): string {
     comment.url ? `at ${formatFixPromptInlineField(comment.url)}` : null,
     comment.author ? `by ${formatFixPromptInlineField(comment.author)}` : null,
   ].filter((part): part is string => part !== null);
-  return context.length > 0 ? `Comment ${context.join(" ")}` : "Comment";
+  // oxlint-disable-next-line moss/no-untranslated-copy -- sent to the agent as written
+  return context.length > 0 ? `Comment ${context.join(" ")}` : m(msg("Comment"));
 }
 
 // Numbered, quoted review comments (bounded) shared by the comments-only and the
@@ -409,7 +412,7 @@ export function buildFixFindingsPrompt(input: {
     })
     .map((comment) => ({
       heading: [
-        comment.kind === "review" ? "Review" : "Review comment",
+        comment.kind === "review" ? m(msg("Review")) : "Review comment",
         comment.path ? `on \`${formatFixPromptInlineField(comment.path)}\`` : null,
         comment.author ? `by ${formatFixPromptInlineField(comment.author.login)}` : null,
         comment.url ? `at ${formatFixPromptInlineField(comment.url)}` : null,
@@ -421,7 +424,7 @@ export function buildFixFindingsPrompt(input: {
   const checkFindings = input.checks
     .filter((check) => check.status === "failure" || check.status === "skipped")
     .map((check) => ({
-      heading: `${check.status === "failure" ? "Failing" : "Skipped"} check${check.url ? ` at ${formatFixPromptInlineField(check.url)}` : ""}`,
+      heading: `${check.status === "failure" ? "Failing" : m(msg("Skipped"))} check${check.url ? ` at ${formatFixPromptInlineField(check.url)}` : ""}`,
       body: `${formatFixPromptInlineField(check.name)}${check.description ? ` — ${formatFixPromptInlineField(check.description)}` : ""}`,
     }));
   const findings = [...commentFindings, ...checkFindings];
@@ -518,17 +521,17 @@ export function describePullRequestAutoFix(
     return {
       checked: false,
       trailing: null,
-      title: "Start a fix turn in this chat when CI fails on this pull request",
+      title: m(msg("Start a fix turn in this chat when CI fails on this pull request")),
     };
   }
   switch (state.status) {
     case "watching":
-      return { checked: true, trailing: null, title: "Watching CI on this pull request" };
+      return { checked: true, trailing: null, title: m(msg("Watching CI on this pull request")) };
     case "fixing":
       return {
         checked: true,
         trailing: "Fixing",
-        title: "A fix turn is running for the failing checks",
+        title: m(msg("A fix turn is running for the failing checks")),
       };
     case "paused":
       return {
@@ -536,10 +539,19 @@ export function describePullRequestAutoFix(
         trailing: "Paused",
         title:
           state.pauseReason === "dispatch-interrupted"
-            ? "The fix request was interrupted. Turn Auto-fix CI on again to resume."
+            ? m(msg("The fix request was interrupted. Turn Auto-fix CI on again to resume."))
             : state.pauseReason === "no-push"
-              ? "Paused: the last fix turn did not push a commit. Turn it on again to retry."
-              : `Paused: checks still failed after ${PULL_REQUEST_AUTO_FIX_MAX_ATTEMPTS} fix attempts. Turn it on again to retry.`,
+              ? m(
+                  msg(
+                    "Paused: the last fix turn did not push a commit. Turn it on again to retry.",
+                  ),
+                )
+              : m(
+                  msg(
+                    "Paused: checks still failed after {PULL_REQUEST_AUTO_FIX_MAX_ATTEMPTS} fix attempts. Turn it on again to retry.",
+                    { PULL_REQUEST_AUTO_FIX_MAX_ATTEMPTS },
+                  ),
+                ),
       };
   }
 }
@@ -583,9 +595,9 @@ function joinCardList(parts: ReadonlyArray<string>): string {
 /** Plain-language state line for the reference card and prompt: "Draft", "Open, has conflicts". */
 function describePullRequestState(pr: PullRequestCardSource): string {
   if (pr.state !== "open") {
-    return pr.state === "merged" ? "Merged" : "Closed";
+    return pr.state === "merged" ? m(msg("Merged")) : m(msg("Closed"));
   }
-  const parts = [pr.isDraft ? "Draft" : "Open"];
+  const parts = [pr.isDraft ? m(msg("Draft")) : m(msg("Open"))];
   if (pr.mergeability === "conflicting") {
     parts.push("has conflicts");
   }
@@ -691,8 +703,8 @@ export function buildPullRequestContextCard(input: {
       return createPullRequestContextDraft({
         scope,
         pr,
-        title: "Merge conflicts",
-        subtitle: `Conflicts with ${pr.baseBranch}`,
+        title: m(msg("Merge conflicts")),
+        subtitle: m(msg("Conflicts with {baseBranch}", { baseBranch: pr.baseBranch })),
         text: buildResolveConflictsPrompt({
           prNumber: pr.number,
           prUrl: pr.url,
@@ -717,7 +729,7 @@ export function buildPullRequestContextCard(input: {
       return createPullRequestContextDraft({
         scope,
         pr,
-        title: `Repair PR #${pr.number}`,
+        title: m(msg("Repair PR #{number}", { number: pr.number })),
         subtitle: joinCardList(parts),
         text: buildRepairEverythingPrompt({
           prNumber: pr.number,
@@ -769,10 +781,10 @@ function formatItemComment(
 ): string {
   const heading = [
     comment.kind === "review"
-      ? "Review"
+      ? m(msg("Review"))
       : comment.kind === "review-comment"
         ? "Review comment"
-        : "Comment",
+        : m(msg("Comment")),
     comment.path ? `on \`${formatFixPromptInlineField(comment.path)}\`` : null,
     comment.author ? `by ${formatFixPromptInlineField(comment.author.login)}` : null,
   ]
@@ -791,7 +803,7 @@ export function buildGitHubItemReferencePrompt(
   item: GitHubItemCardSource,
   options: { checkedOut: boolean },
 ): string {
-  const kindLabel = item.itemKind === "issue" ? "Issue" : "Pull request";
+  const kindLabel = item.itemKind === "issue" ? m(msg("Issue")) : m(msg("Pull request"));
   const noun = item.itemKind === "issue" ? "issue" : "pull request";
   const comments = item.comments.filter((comment) => comment.body.trim().length > 0);
   const included = comments.slice(-ITEM_PROMPT_MAX_COMMENTS);
@@ -838,7 +850,7 @@ export function createGitHubItemContextDraft(
     scope: "reference",
     pr: { number: item.number, url: item.url },
     title: `#${item.number} ${item.title}`,
-    subtitle: `${item.itemKind === "issue" ? "Issue" : "Pull request"} in ${item.repository}`,
+    subtitle: `${item.itemKind === "issue" ? m(msg("Issue")) : m(msg("Pull request"))} in ${item.repository}`,
     // The PR URL is the reference; let the agent read current GitHub details as needed.
     // Keep the title/subtitle for the card without copying the discussion into the prompt.
     text:

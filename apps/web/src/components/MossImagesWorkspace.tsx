@@ -70,6 +70,8 @@ import type { Project } from "~/types";
 import type { RightDockImagePreviewView } from "~/rightDockStore.logic";
 import type { MossCanvasImageFocus } from "~/lib/mossCanvasBridge";
 import { PAGE_TITLE_CLASS_NAME } from "~/surfaceStyles";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export { requestMossImagesGenerate } from "~/lib/mossImagesClient";
 export type { MossImagesGenerateRequest } from "~/lib/mossImagesClient";
@@ -120,7 +122,7 @@ interface MossImagesTab extends MossShellTab {
   } | null;
 }
 
-function createImagesTab(id: string, title = "图像"): MossImagesTab {
+function createImagesTab(id: string, title = m(msg("Images"))): MossImagesTab {
   return {
     id,
     title,
@@ -146,26 +148,33 @@ function createImagesTab(id: string, title = "图像"): MossImagesTab {
 function jobStatusLabel(job: MossImageJob): string {
   switch (job.status) {
     case "queued":
-      return "已排队";
+      return m(msg("Queued"));
     case "running":
-      return "正在生成";
+      return m(msg("Generating"));
     case "succeeded":
-      return "已生成";
+      return m(msg("Generated"));
     case "reconciliation_required":
-      return "等待确认任务与费用";
+      return m(msg("Waiting to confirm task and charge"));
     case "failed_terminal":
-      return "生成未完成";
+      return m(msg("Generation incomplete"));
   }
 }
 function jobFailure(job: MossImageJob): string | null {
   if (job.status === "reconciliation_required")
-    return "任务结果和费用尚待确认，请点击“检查任务与费用”。重复生成可能产生另一笔费用。";
+    return m(
+      msg(
+        "The task result and charge are still unconfirmed. Click “Check task and charge”. Generating again may cause another charge.",
+      ),
+    );
   if (job.status === "failed_terminal")
-    return job.errorMessage || "生成未完成，请检查描述和模型后重试。";
+    return (
+      job.errorMessage ||
+      m(msg("Generation incomplete. Check the description and model, then try again."))
+    );
   return null;
 }
 function imageTitle(prompt: string): string {
-  return prompt.length > 24 ? `${prompt.slice(0, 24)}…` : prompt || "新图像";
+  return prompt.length > 24 ? `${prompt.slice(0, 24)}…` : prompt || m(msg("New image"));
 }
 
 function mergeImageJobs(current: readonly MossImageJob[], incoming: readonly MossImageJob[]) {
@@ -194,6 +203,8 @@ export function MossImagesWorkspace({
   onStartConversation,
   voiceProject,
 }: MossImagesWorkspaceProps) {
+  const gt = useGT();
+
   const usesConversationEntry = onStartConversation !== undefined;
   const { resolvedTheme } = useTheme();
   const accountBoundary = useMossImagesAccountBoundary();
@@ -298,7 +309,7 @@ export function MossImagesWorkspace({
   const newestJob = tabJobs.at(-1);
   const hasAccount = Boolean(visibleCatalog?.account);
   // Signed out (or before the account finishes loading), the composer does not add a provider
-  // sign-in line ("Codex 尚未登录…") under the page's own sign-in/error state.
+  // sign-in line under the page's own sign-in/error state.
   const signInShown = !loading && !catalogError && !hasAccount;
   const canGenerate =
     hasAccount &&
@@ -490,7 +501,11 @@ export function MossImagesWorkspace({
       }
       setCatalogError(
         next.errorCode && next.account
-          ? "模型目录暂时无法读取，已有图像仍可查看。请稍后刷新。"
+          ? m(
+              msg(
+                "The model catalog can't be read right now. Existing images are still viewable. Refresh later.",
+              ),
+            )
           : null,
       );
       setModelId((current) => {
@@ -644,7 +659,9 @@ export function MossImagesWorkspace({
     if ((isEditing || activeTab.references.length > 0) && !supportsRequestReferences) {
       updateTab(tabId, (tab) => ({
         ...tab,
-        error: "该模型不支持参考图编辑，请选择支持编辑的模型。",
+        error: gt(
+          "This model doesn't support editing with a reference image. Choose a model that supports editing.",
+        ),
       }));
       return false;
     }
@@ -655,7 +672,9 @@ export function MossImagesWorkspace({
     ) {
       updateTab(tabId, (tab) => ({
         ...tab,
-        error: "此样式需要参考图，请先添加图片并选择支持参考图的模型。",
+        error: gt(
+          "This style needs a reference image. Add an image first and choose a model that supports reference images.",
+        ),
       }));
       return false;
     }
@@ -664,7 +683,8 @@ export function MossImagesWorkspace({
     updateTab(tabId, (tab) => ({ ...tab, busy: true, error: null }));
     try {
       if (!edit && onStartConversation) {
-        if (!modelSelection) throw new Error("请选择会话 CLI 后发送。");
+        if (!modelSelection)
+          throw new MossImagesError(gt("Choose a chat CLI before sending."), "invalid_request");
         const version = conversationReadVersionRef.current;
         const accountKey = accountRef.current;
         const accountIsCurrent = boundaryRef.current.isCurrent;
@@ -711,15 +731,18 @@ export function MossImagesWorkspace({
       const preparedThreadId = prepareThread ? await prepareThread() : threadId;
       controller.signal.throwIfAborted();
       if (prepareThread && !preparedThreadId)
-        throw new MossImagesError("会话的工作文件夹尚未就绪。", "canvas_workspace_unavailable");
+        throw new MossImagesError(
+          gt("The chat's working folder isn't ready yet."),
+          "canvas_workspace_unavailable",
+        );
       if (preparedThreadId && threadRef.current != null && threadRef.current !== preparedThreadId)
-        throw new MossImagesError("会话已变化，请重新发送。", "canvas_workspace_changed");
+        throw new MossImagesError(gt("The chat changed. Send again."), "canvas_workspace_changed");
       const workspace = preparedThreadId
         ? await loadMossImagesWorkspaceBinding(preparedThreadId, expectedAccount, controller.signal)
         : undefined;
       controller.signal.throwIfAborted();
       if (preparedThreadId && threadRef.current != null && threadRef.current !== preparedThreadId)
-        throw new MossImagesError("会话已变化，请重新发送。", "canvas_workspace_changed");
+        throw new MossImagesError(gt("The chat changed. Send again."), "canvas_workspace_changed");
       const original =
         isEditing && activeImage
           ? edit?.kind === "erase"
@@ -746,7 +769,7 @@ export function MossImagesWorkspace({
         7 * 1024 * 1024
       ) {
         throw new MossImagesError(
-          "参考图总大小过大，请减少参考图或缩小图片。",
+          gt("The reference images are too large in total. Use fewer or smaller images."),
           "reference_too_large",
         );
       }
@@ -921,7 +944,7 @@ export function MossImagesWorkspace({
             ...tab,
             busy: false,
             ...(controller.signal.aborted
-              ? { conversationError: "已停止读取记录，可以重试。" }
+              ? { conversationError: gt("Stopped loading the history. You can try again.") }
               : {}),
           }));
       }
@@ -957,7 +980,10 @@ export function MossImagesWorkspace({
       return false;
     const tabId = activeTab.id;
     if (!supportsReferences) {
-      updateTab(tabId, (tab) => ({ ...tab, error: "所选模型不支持参考图，请更换模型。" }));
+      updateTab(tabId, (tab) => ({
+        ...tab,
+        error: gt("The selected model doesn’t support reference images. Choose a different model."),
+      }));
       return false;
     }
     const version = ++referencesReadRef.current;
@@ -983,7 +1009,9 @@ export function MossImagesWorkspace({
         total > MAX_TOTAL_REFERENCE_BYTES
       ) {
         throw new MossImagesError(
-          "最多使用 4 张参考图（含当前图像），上传文件总大小不能超过 5 MB。",
+          gt(
+            "Use up to 4 reference images (including the current image), with uploads totaling no more than 5 MB.",
+          ),
           "reference_too_large",
         );
       }
@@ -1026,7 +1054,7 @@ export function MossImagesWorkspace({
     }
   };
 
-  // A photo a person picks or drops here is also kept in 资料空间, like any upload there.
+  // A photo a person picks or drops here is also kept in the Space, like any upload there.
   const addPickedPhotos = async (files: FileList | null) => {
     const picked = Array.from(files ?? []);
     const tabId = activeTab.id;
@@ -1156,7 +1184,9 @@ export function MossImagesWorkspace({
     )
       return;
     if (!(await runGenerate({ kind: "erase", source, mask })))
-      throw new Error("擦除请求未被接受，请检查模型与账户状态后重试。");
+      throw new Error(
+        gt("The erase request wasn't accepted. Check the model and account, then try again."),
+      );
   };
 
   const showImageMenu: GeneratedImageContextMenuHandler = (image, event) => {
@@ -1186,14 +1216,14 @@ export function MossImagesWorkspace({
         ? "include"
         : "omit",
       labels: {
-        addToChat: "用作参考图",
-        copyImage: "复制图片",
-        showInFileManager: "在文件夹中显示",
-        downloadCopy: "下载图片",
-        addToChatError: "无法添加参考图",
-        copyError: "无法复制图片",
-        showInFileManagerError: "无法打开文件夹",
-        downloadError: "无法下载图片",
+        addToChat: gt("Use as reference image"),
+        copyImage: gt("Copy image"),
+        showInFileManager: gt("Show in folder"),
+        downloadCopy: gt("Download image"),
+        addToChatError: gt("Couldn't add the reference image"),
+        copyError: gt("Couldn't copy the image"),
+        showInFileManagerError: gt("Couldn't open the folder"),
+        downloadError: gt("Couldn't download the image"),
       },
       onAddToChat: async (file) => {
         await addReferences([file], { promptMode: true });
@@ -1204,8 +1234,8 @@ export function MossImagesWorkspace({
           ? [
               {
                 id: "edit-in-canvas",
-                label: "编辑图像",
-                errorLabel: "无法打开画布",
+                label: gt("Edit image"),
+                errorLabel: gt("Can't open canvas"),
                 onSelect: () => {
                   if (isCurrent())
                     openImageInCanvas({ jobId: job.jobId, imageIndex: index, action: "edit" });
@@ -1215,8 +1245,8 @@ export function MossImagesWorkspace({
           : []),
         {
           id: "open-in-images-tab",
-          label: "在新图像标签打开",
-          errorLabel: "无法打开图像",
+          label: gt("Open in new image tab"),
+          errorLabel: gt("Can't open image"),
           onSelect: () => {
             const tabId = crypto.randomUUID();
             setTabs((previous) => [
@@ -1236,8 +1266,8 @@ export function MossImagesWorkspace({
           ? [
               {
                 id: "copy-image-address",
-                label: "复制原图地址",
-                errorLabel: "无法复制地址",
+                label: gt("Copy original image URL"),
+                errorLabel: gt("Can't copy URL"),
                 onSelect: () => navigator.clipboard.writeText(sourceUrl),
               },
             ]
@@ -1314,11 +1344,13 @@ export function MossImagesWorkspace({
             <div className="mb-2 flex items-center gap-2 rounded-card border border-border p-2 text-ui-sm">
               <img
                 src={currentMarkup.url}
-                alt="标注预览"
+                alt={gt("Annotation preview")}
                 className="size-12 rounded-card object-contain"
               />
               <span className="flex-1">
-                已附加标注{currentMarkup.comments ? "与评论" : ""}，发送后生成编辑结果
+                <T>Annotations attached</T>
+                {currentMarkup.comments ? gt("and comments") : ""}
+                <T>, and an edited result is generated after sending</T>
               </span>
               <Button
                 variant="ghost"
@@ -1326,7 +1358,7 @@ export function MossImagesWorkspace({
                 disabled={activeTab.busy}
                 onClick={() => updateTab(activeTab.id, (tab) => ({ ...tab, markup: null }))}
               >
-                取消标注
+                <T>Cancel annotation</T>
               </Button>
             </div>
           )}
@@ -1341,11 +1373,11 @@ export function MossImagesWorkspace({
                 <span className="flex items-center gap-2 rounded-control border border-border px-2 py-1 text-ui-sm">
                   <img
                     src={activeImage.path}
-                    alt="编辑原图"
+                    alt={gt("Edit original")}
                     referrerPolicy="no-referrer"
                     className="size-8 rounded object-cover"
                   />
-                  当前图像
+                  <T>Current image</T>
                 </span>
               )}
               {activeTab.references.map((reference) => (
@@ -1361,7 +1393,7 @@ export function MossImagesWorkspace({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`移除 ${reference.name}`}
+                    aria-label={gt("Remove {name}", { name: reference.name })}
                     disabled={activeTab.busy}
                     onClick={() =>
                       updateTab(activeTab.id, (tab) => ({
@@ -1383,18 +1415,22 @@ export function MossImagesWorkspace({
           {" "}
           {model && !model.available && (
             <p className="mt-2 px-2 text-ui-sm text-muted-foreground">
-              {model.unavailableReason || "生图服务当前不可用，请稍后再试。"}
+              {model.unavailableReason ||
+                gt("Image generation is unavailable right now. Try again later.")}
             </p>
           )}
           {isEditing && !supportsReferences && (
             <p className="mt-2 px-2 text-ui-sm text-muted-foreground">
-              请选择支持参考图的模型来编辑当前图像。
+              <T>Choose a model that supports reference images to edit the current image.</T>
             </p>
           )}
           {activeTab.style?.requiresReference &&
             (!supportsReferences || (!isEditing && activeTab.references.length === 0)) && (
               <p className="mt-2 px-2 text-ui-sm text-muted-foreground">
-                此样式需要参考图，请添加图片并选择支持参考图的模型。
+                <T>
+                  This style needs a reference image. Add an image and choose a model that supports
+                  reference images.
+                </T>
               </p>
             )}
         </>
@@ -1404,7 +1440,7 @@ export function MossImagesWorkspace({
 
   return (
     <section
-      aria-label="Moss Images"
+      aria-label={gt("Moss Images")}
       data-moss-images-workspace
       data-moss-images-mode={activeTab.mode}
       data-moss-images-tab-count={tabs.length}
@@ -1437,7 +1473,7 @@ export function MossImagesWorkspace({
           aria-hidden="true"
           className="pointer-events-none absolute inset-3 z-50 flex items-center justify-center rounded-panel border-2 border-dashed border-primary bg-surface/90 text-ui-lg"
         >
-          放开以添加参考图
+          <T>Drop to add reference images</T>
         </div>
       )}
       {activeTab.mode === "result" && (
@@ -1450,7 +1486,7 @@ export function MossImagesWorkspace({
           onNewTab={() =>
             setTabs((previous) => [
               ...previous.map((tab) => ({ ...tab, active: false })),
-              createImagesTab(`images-${crypto.randomUUID()}`, "新图像"),
+              createImagesTab(`images-${crypto.randomUUID()}`, gt("New image")),
             ])
           }
         />
@@ -1467,7 +1503,7 @@ export function MossImagesWorkspace({
         multiple
         className="sr-only"
         tabIndex={-1}
-        aria-label="参考图文件"
+        aria-label={gt("Reference image files")}
         onChange={(event) => {
           void addPickedPhotos(event.target.files);
           event.target.value = "";
@@ -1492,7 +1528,7 @@ export function MossImagesWorkspace({
             }))
           }
         >
-          图像
+          <T>Images</T>
         </Button>
         <span className="flex-1" />
         {hasAccount && (
@@ -1504,7 +1540,7 @@ export function MossImagesWorkspace({
               openSettingsDialog({ section: "usage" });
             }}
           >
-            套餐用量
+            <T>Plan usage</T>
           </Button>
         )}
         {activeImage && activeTab.mode === "result" && (
@@ -1513,19 +1549,19 @@ export function MossImagesWorkspace({
             size="sm"
             render={<a href={activeImage.path} target="_blank" rel="noreferrer" />}
           >
-            打开原图
+            <T>Open original</T>
           </Button>
         )}
         <Button variant="ghost" size="sm" render={<Link to="/skills" onClick={onClose} />}>
-          安装模型 Skill
+          <T>Install model Skill</T>
         </Button>
         <Button variant="ghost" size="sm" disabled={loading} onClick={() => void refresh()}>
-          {loading ? "正在刷新…" : "刷新"}
+          {loading ? gt("Refreshing…") : gt("Refresh")}
         </Button>
       </div>
       {visibleCatalog?.mediaWallet?.reviewRequired && (
         <p role="status" className="px-5 py-2 text-ui-sm text-destructive">
-          历史付款记录待核实，暂不能生成。
+          <T>A past payment record needs verification, so generation is unavailable for now.</T>
         </p>
       )}
       {accountReady && catalogError && (
@@ -1538,9 +1574,9 @@ export function MossImagesWorkspace({
           data-moss-images-sign-in
           className="flex items-center gap-3 px-6 pt-4 pb-2 text-ui-sm text-muted-foreground"
         >
-          登录 Moss 账号后使用套餐额度生成图像。
+          <T>Sign in to Moss to generate images with your plan quota.</T>
           <Button variant="ghost" size="sm" render={<Link to="/account" onClick={onClose} />}>
-            登录账号
+            <T>Sign in</T>
           </Button>
         </div>
       )}
@@ -1553,18 +1589,22 @@ export function MossImagesWorkspace({
         <div data-moss-images-prompt className="relative flex min-h-0 flex-1 flex-col">
           <div data-moss-images-gallery className="min-h-0 flex-1 overflow-y-auto px-6 pb-12 pt-8">
             <div className="mx-auto w-full max-w-[1344px]">
-              <h1 className={`mb-5 ${PAGE_TITLE_CLASS_NAME}`}>图像</h1>
+              <h1 className={`mb-5 ${PAGE_TITLE_CLASS_NAME}`}>
+                <T>Images</T>
+              </h1>
               {composer}
               <div className="mx-auto mt-8 max-w-[768px]" data-moss-images-photos>
                 <div className="mb-4 flex min-h-control-lg items-center gap-2">
-                  <h2 className="text-ui-sm font-medium">添加照片</h2>
+                  <h2 className="text-ui-sm font-medium">
+                    <T>Add photos</T>
+                  </h2>
                   <span className="flex-1" />
                   {photoRowScrolls ? (
                     <>
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label="上一组照片"
+                        aria-label={gt("Previous photos")}
                         className="rounded-full border-border/60"
                         onClick={() =>
                           photoRowRef.current?.scrollBy({ left: -300, behavior: "smooth" })
@@ -1575,7 +1615,7 @@ export function MossImagesWorkspace({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label="下一组照片"
+                        aria-label={gt("Next photos")}
                         className="rounded-full border-border/60"
                         onClick={() =>
                           photoRowRef.current?.scrollBy({ left: 300, behavior: "smooth" })
@@ -1589,7 +1629,7 @@ export function MossImagesWorkspace({
                 <div ref={photoRowRef} className="flex gap-3 overflow-x-auto pb-1">
                   <HitArea
                     type="button"
-                    aria-label="上传照片"
+                    aria-label={gt("Upload photo")}
                     className="relative flex h-44 w-36 shrink-0 items-center justify-center rounded-card bg-muted text-muted-foreground transition-colors hover:bg-muted/80 disabled:opacity-100"
                     disabled={!canAttach}
                     onClick={() => {
@@ -1597,13 +1637,15 @@ export function MossImagesWorkspace({
                     }}
                   >
                     <PlusIcon className="size-5" />
-                    <span className="absolute bottom-3 text-ui-xs">上传照片</span>
+                    <span className="absolute bottom-3 text-ui-xs">
+                      <T>Upload photo</T>
+                    </span>
                   </HitArea>
                   {activeTab.references.map((reference, index) => (
                     <HitArea
                       type="button"
                       key={reference.id}
-                      aria-label={`打开照片：${reference.name}`}
+                      aria-label={gt("Open photo: {name}", { name: reference.name })}
                       className="h-44 w-36 shrink-0 overflow-hidden rounded-card"
                       onClick={() =>
                         setExpandedImage({
@@ -1617,7 +1659,7 @@ export function MossImagesWorkspace({
                     >
                       <img
                         src={reference.url}
-                        alt={`已选照片：${reference.name}`}
+                        alt={gt("Selected photo: {name}", { name: reference.name })}
                         className="size-full object-cover"
                       />
                     </HitArea>
@@ -1629,7 +1671,9 @@ export function MossImagesWorkspace({
                       <HitArea
                         type="button"
                         key={job.jobId}
-                        aria-label={`使用“${job.prompt}”作参考图`}
+                        aria-label={gt("Use “{prompt}” as a reference image", {
+                          prompt: job.prompt,
+                        })}
                         className="h-44 w-36 shrink-0 overflow-hidden rounded-card disabled:opacity-100"
                         disabled={!canAttach}
                         onClick={() => {
@@ -1652,19 +1696,26 @@ export function MossImagesWorkspace({
                 !catalogError &&
                 models.length === 0 && (
                   <p className="mt-4 text-center text-ui-sm text-muted-foreground">
-                    尚未安装图像模型。前往插件市场安装官方图像 Skill。
+                    <T>
+                      No image model installed. Go to the plugin marketplace to install the official
+                      image Skill.
+                    </T>
                   </p>
                 )}
               <div className="mt-8 flex items-center justify-between gap-3">
-                <h2 className="text-ui-lg font-medium">我的图像</h2>
+                <h2 className="text-ui-lg font-medium">
+                  <T>My images</T>
+                </h2>
                 <Button variant="outline" size="sm" onClick={openMossLibraryDestination}>
                   <BookIcon className="size-4" />
-                  打开资料库
+                  <T>Open library</T>
                 </Button>
               </div>
               {jobs.length === 0 ? (
                 loading ? (
-                  <p className="mt-5 text-ui-sm text-muted-foreground">正在读取生成记录…</p>
+                  <p className="mt-5 text-ui-sm text-muted-foreground">
+                    <T>Loading generation history…</T>
+                  </p>
                 ) : null
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -1678,7 +1729,7 @@ export function MossImagesWorkspace({
                         <HitArea
                           key={job.jobId}
                           type="button"
-                          aria-label={`打开图像：${job.prompt}`}
+                          aria-label={gt("Open image: {prompt}", { prompt: job.prompt })}
                           className="group block w-full text-left disabled:opacity-100"
                           onContextMenu={(event) =>
                             job.imageUrls[0] &&
@@ -1717,7 +1768,7 @@ export function MossImagesWorkspace({
                             <Button
                               variant="secondary"
                               size="sm"
-                              aria-label={`编辑图像：${job.prompt}`}
+                              aria-label={gt("Edit image: {prompt}", { prompt: job.prompt })}
                               disabled={!hasAccount || activeTab.busy}
                               onClick={() =>
                                 openImageInCanvas({
@@ -1727,7 +1778,7 @@ export function MossImagesWorkspace({
                                 })
                               }
                             >
-                              编辑
+                              <T>Edit</T>
                             </Button>
                           </div>
                         )}
@@ -1752,10 +1803,10 @@ export function MossImagesWorkspace({
                     }
                   >
                     {historyLoading
-                      ? "正在读取记录…"
+                      ? gt("Loading history…")
                       : historyError
-                        ? "重试读取记录"
-                        : "加载更多图像"}
+                        ? gt("Retry loading history")
+                        : gt("Load more images")}
                   </Button>
                 </div>
               )}
@@ -1816,15 +1867,18 @@ export function MossImagesWorkspace({
                   onClick={() => newestJob && void restoreConversation(newestJob, true)}
                 >
                   {activeTab.busy
-                    ? "正在恢复会话…"
+                    ? gt("Restoring chat…")
                     : activeTab.conversationError
-                      ? "重试读取会话"
-                      : "加载更早的图像"}
+                      ? gt("Retry loading chat")
+                      : gt("Load older images")}
                 </Button>
               </div>
             )}
           {activeImage && (
-            <div className="flex shrink-0 justify-center px-4 pb-2" aria-label="图像编辑工具">
+            <div
+              className="flex shrink-0 justify-center px-4 pb-2"
+              aria-label={gt("Image editing tools")}
+            >
               {onEditInCanvas && (
                 <Button
                   variant="outline"
@@ -1839,7 +1893,7 @@ export function MossImagesWorkspace({
                     })
                   }
                 >
-                  编辑图像
+                  <T>Edit image</T>
                 </Button>
               )}
               <Button
@@ -1862,16 +1916,16 @@ export function MossImagesWorkspace({
                 }
               >
                 {visibleMarkupEditor && !visibleMarkupEditor.file
-                  ? "正在读取…"
+                  ? gt("Loading…")
                   : currentMarkup
-                    ? "修改标注"
-                    : "标注"}
+                    ? gt("Edit annotations")
+                    : gt("Annotate")}
               </Button>
               <ModelLimitTooltip
                 reason={
                   onEditInCanvas || model?.supportsMaskEdits === true
                     ? undefined
-                    : "此模型未提供选区擦除能力"
+                    : gt("This model doesn't support erasing a selection")
                 }
               >
                 <Button
@@ -1894,14 +1948,14 @@ export function MossImagesWorkspace({
                       : void openMarkup("erase")
                   }
                 >
-                  擦除
+                  <T>Erase</T>
                 </Button>
               </ModelLimitTooltip>
               <ModelLimitTooltip
                 reason={
                   onEditInCanvas || model?.supportsTransparentBackground === true
                     ? undefined
-                    : "此模型未提供透明背景能力"
+                    : gt("This model doesn't support transparent backgrounds")
                 }
               >
                 <Button
@@ -1926,7 +1980,7 @@ export function MossImagesWorkspace({
                       : void runGenerate({ kind: "remove-background" })
                   }
                 >
-                  移除背景
+                  <T>Remove background</T>
                 </Button>
               </ModelLimitTooltip>
               {onEditInCanvas ? (
@@ -1942,7 +1996,7 @@ export function MossImagesWorkspace({
                     })
                   }
                 >
-                  调整大小
+                  <T>Resize</T>
                 </Button>
               ) : (
                 <Menu key={activeImage.id}>
@@ -1950,15 +2004,15 @@ export function MossImagesWorkspace({
                     disabled={!canGenerate || !supportsReferences || activeTab.busy}
                     render={<Button variant="outline" size="sm" />}
                   >
-                    调整比例
+                    <T>Adjust aspect ratio</T>
                   </MenuTrigger>
                   <MenuPopupBase>
                     {[
-                      ["正方形", "1:1"],
-                      ["竖版", "3:4"],
-                      ["故事", "9:16"],
-                      ["横版", "4:3"],
-                      ["宽屏", "16:9"],
+                      [gt("Square"), "1:1"],
+                      [gt("Portrait"), "3:4"],
+                      [gt("Story"), "9:16"],
+                      [gt("Landscape"), "4:3"],
+                      [gt("Widescreen"), "16:9"],
                     ].map(([label, ratio]) => (
                       <MenuItem
                         key={ratio}
@@ -2001,7 +2055,7 @@ export function MossImagesWorkspace({
                 className="flex h-full items-center justify-center p-8 text-center text-ui text-muted-foreground"
                 role="status"
               >
-                {newestJob ? jobStatusLabel(newestJob) : "提交描述以创建图像"}
+                {newestJob ? jobStatusLabel(newestJob) : gt("Submit description to create image")}
               </div>
             )}
           </div>
@@ -2022,16 +2076,20 @@ export function MossImagesWorkspace({
                   <Button variant="ghost" size="sm" onClick={() => void resumeJob(newestJob)}>
                     {newestJob.status === "reconciliation_required" ||
                     newestJob.status === "succeeded"
-                      ? "检查任务与费用"
-                      : "继续等待"}
+                      ? gt("Check task and charge")
+                      : gt("Keep waiting")}
                   </Button>
                 )}
               <MossImageBilling job={newestJob} />
               {newestJob.persistenceStatus === "ready" && newestJob.assets?.length ? (
-                <span>已保存到此设备</span>
+                <span>
+                  <T>Saved to this device</T>
+                </span>
               ) : null}
               {newestJob.status === "succeeded" && newestJob.persistenceStatus === "failed" && (
-                <span>原图保存失败，请及时下载</span>
+                <span>
+                  <T>Couldn't save the original image. Download it soon.</T>
+                </span>
               )}
             </div>
           )}
@@ -2066,7 +2124,12 @@ export function MossImagesWorkspace({
             if (!isCurrent()) return;
             const added = await addReferences([file], { isCurrent });
             if (!isCurrent()) return;
-            if (!added) throw new Error("草图未能添加，请检查参考图数量与大小后重试。");
+            if (!added)
+              throw new Error(
+                gt(
+                  "Couldn't add the sketch. Check the number and size of reference images, then try again.",
+                ),
+              );
             setSketchEditor((current) => (current?.id === owner ? null : current));
           }}
         />
@@ -2078,8 +2141,12 @@ export function MossImagesWorkspace({
         }}
       >
         <DialogPopup>
-          <DialogTitle>选择最近的图像</DialogTitle>
-          <DialogDescription>选择一张图像添加到参考图。</DialogDescription>
+          <DialogTitle>
+            <T>Choose a recent image</T>
+          </DialogTitle>
+          <DialogDescription>
+            <T>Choose an image to add as a reference.</T>
+          </DialogDescription>
           <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto py-3">
             {jobs
               .filter((job) => job.imageUrls.length > 0)
@@ -2106,12 +2173,12 @@ export function MossImagesWorkspace({
               ))}
             {!jobs.some((job) => job.imageUrls.length) && (
               <p className="col-span-3 text-ui-sm text-muted-foreground">
-                还没有可选的图像，请先上传参考图。
+                <T>No images to choose yet. Upload a reference image first.</T>
               </p>
             )}
           </div>
           <Button variant="outline" onClick={() => setReferencePickerKey(null)}>
-            取消
+            <T>Cancel</T>
           </Button>
         </DialogPopup>
       </Dialog>

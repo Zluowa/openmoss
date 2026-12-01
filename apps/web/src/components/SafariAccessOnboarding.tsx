@@ -13,6 +13,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "./ui/dialog";
+import { T } from "gt-react";
 
 export const SAFARI_ACCESS_STORAGE_KEY = "moss:safari-access-onboarding:v1";
 const OPEN_EVENT = "moss:safari-access-setup";
@@ -52,7 +53,7 @@ export function SafariAccessSetupButton() {
   return (
     <Button size="sm" variant="outline" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
       <SettingsIcon className="size-4" />
-      Safari import setup
+      <T>Safari import setup</T>
     </Button>
   );
 }
@@ -140,25 +141,35 @@ export function SafariAccessOnboarding({
                 draggable={false}
                 className="size-16 select-none drop-shadow-[0_6px_14px_rgba(0,0,0,0.18)]"
               />
-              <DialogTitle className="mt-1">Bring your Safari logins along?</DialogTitle>
+              <DialogTitle className="mt-1">
+                <T>Bring your Safari logins along?</T>
+              </DialogTitle>
               <DialogDescription className="text-balance leading-relaxed">
-                Moss's browser can pick up sites you're already signed into in Safari, so you don't
-                have to log in twice. It's optional, and nothing is copied until you ask.
+                <T>
+                  Moss's browser can pick up sites you're already signed into in Safari, so you
+                  don't have to log in twice. It's optional, and nothing is copied until you ask.
+                </T>
               </DialogDescription>
             </DialogHeader>
 
             {info?.supported ? (
               <ol className="mx-6 mt-5 space-y-3 text-ui leading-relaxed">
                 <Step n={1}>
-                  Open <span className="font-medium text-foreground">System Settings</span> ›
-                  Privacy &amp; Security › Full Disk Access.
+                  <T>
+                    Open{" "}
+                    <span className="font-medium text-foreground">
+                      <T>System Settings</T>
+                    </span>{" "}
+                    › Privacy &amp; Security › Full Disk Access.
+                  </T>
                 </Step>
                 <Step n={2}>
-                  Switch on <span className="font-medium text-foreground">{info.appName}</span>.
+                  <T>Switch on</T>{" "}
+                  <span className="font-medium text-foreground">{info.appName}</span>.
                   {info.appPath ? (
                     <>
                       {" "}
-                      Not listed?{" "}
+                      <T>Not listed?</T>{" "}
                       <button
                         type="button"
                         disabled={busy}
@@ -168,19 +179,23 @@ export function SafariAccessOnboarding({
                         }}
                         className="rounded-inline underline decoration-muted-foreground/40 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
                       >
-                        Show app in Finder
+                        <T>Show app in Finder</T>
                       </button>{" "}
-                      and drag it in.
+                      <T>and drag it in.</T>
                     </>
                   ) : null}
                 </Step>
-                <Step n={3}>Quit and reopen Moss.</Step>
+                <Step n={3}>
+                  <T>Quit and reopen Moss.</T>
+                </Step>
               </ol>
             ) : null}
 
             <p className="mx-6 mt-5 text-ui leading-relaxed text-muted-foreground/80">
-              Full Disk Access is a broad macOS permission that reaches beyond Safari. If you'd
-              rather not, that's fine. You can find this again under Settings › General.
+              <T>
+                Full Disk Access is a broad macOS permission that reaches beyond Safari. If you'd
+                rather not, that's fine. You can find this again under Settings › General.
+              </T>
             </p>
 
             {status ? (
@@ -191,7 +206,7 @@ export function SafariAccessOnboarding({
 
             <DialogFooter className="mt-5 px-6 pb-6 pt-0">
               <Button variant="ghost" onClick={close}>
-                Not now
+                <T>Not now</T>
               </Button>
               <Button
                 disabled={busy}
@@ -199,7 +214,7 @@ export function SafariAccessOnboarding({
                   void run("openSettings");
                 }}
               >
-                Open System Settings
+                <T>Open System Settings</T>
               </Button>
             </DialogFooter>
           </div>

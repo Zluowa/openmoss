@@ -7,6 +7,8 @@ import {
 } from "./composerDraftStore";
 import type { TerminalContextDraft } from "./lib/terminalContext";
 import type { BrowserAnnotationDraft } from "./lib/browserAnnotations";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function makeBrowserAnnotation(
   input: Partial<BrowserAnnotationDraft> & { id: string },
@@ -18,13 +20,13 @@ export function makeBrowserAnnotation(
     documentKey: input.documentKey ?? `sha256:${"0".repeat(64)}`,
     source: input.source ?? {
       url: "https://example.test/docs",
-      pageTitle: "Docs",
+      pageTitle: m(msg("Docs")),
     },
     selector: input.selector ?? "#save",
     tagName: input.tagName ?? "button",
     role: input.role ?? "button",
     name: input.name ?? "Save",
-    text: input.text ?? "Save",
+    text: input.text ?? m(msg("Save")),
     fingerprint: input.fingerprint ?? "button|save",
     comment: input.comment ?? "",
     capturedAt: input.capturedAt ?? "2026-07-23T10:00:00.000Z",
@@ -95,10 +97,10 @@ export function makeTerminalContext(input: {
     id: input.id,
     threadId: ThreadId.makeUnsafe("thread-dedupe"),
     terminalId: input.terminalId ?? "default",
-    terminalLabel: input.terminalLabel ?? "Terminal 1",
+    terminalLabel: input.terminalLabel ?? m(msg("Terminal 1")),
     lineStart: input.lineStart ?? 4,
     lineEnd: input.lineEnd ?? 5,
-    text: input.text ?? "git status\nOn branch main",
+    text: input.text ?? m(msg("git status\nOn branch main")),
     createdAt: "2026-03-13T12:00:00.000Z",
   };
 }
@@ -130,7 +132,7 @@ export function makeQueuedChatTurn(
     id,
     kind: "chat",
     createdAt: "2026-03-13T12:00:00.000Z",
-    previewText: `queued chat ${id}`,
+    previewText: m(msg("queued chat {id}", { id })),
     prompt: "queued chat prompt",
     images: image ? [image] : [],
     files: [],

@@ -29,6 +29,7 @@ import {
 } from "./tasks.logic";
 import { useTaskCanUnlink } from "./taskDelegationState";
 import { useOpenChat } from "./useOpenChat";
+import { useGT, T } from "gt-react";
 
 export function TaskCard({
   row,
@@ -54,6 +55,8 @@ export function TaskCard({
   autoFocusNotes?: boolean;
   className?: string;
 }) {
+  const gt = useGT();
+
   const { todo, status, thread } = row;
   const openChat = useOpenChat(todo.threadId);
   const canUnlink = useTaskCanUnlink(todo, status.kind, now);
@@ -73,7 +76,7 @@ export function TaskCard({
 
   return (
     <section
-      aria-label="Task details"
+      aria-label={gt("Task details")}
       className={cn(
         `${GLASS_RAISED_SURFACE_CLASS_NAME} flex flex-col gap-3.5 overflow-y-auto rounded-panel bg-popover p-4`,
         RAISED_SURFACE_CHROME_CLASS_NAME,
@@ -96,7 +99,7 @@ export function TaskCard({
         autoFocusNotes={autoFocusNotes}
         trailing={
           <IconButton
-            label="Close"
+            label={gt("Close")}
             size="icon-xs"
             variant="ghost"
             className="-mr-1 shrink-0 text-muted-foreground"
@@ -118,9 +121,13 @@ export function TaskCard({
       {/* Done first: a finished delegated to-do still has its chat, and needs the way back. */}
       {status.kind === "done" ? (
         <TaskActionRow>
-          {thread ? <TaskPillButton onClick={openChat}>Open chat</TaskPillButton> : null}
+          {thread ? (
+            <TaskPillButton onClick={openChat}>
+              <T>Open chat</T>
+            </TaskPillButton>
+          ) : null}
           <TaskPillButton onClick={() => onUpdate({ id: todo.id, completed: false })}>
-            Mark as not done
+            <T>Mark as not done</T>
           </TaskPillButton>
         </TaskActionRow>
       ) : thread ? (
@@ -136,13 +143,15 @@ export function TaskCard({
         // Linked, but the chat has not reached this window yet: no second Start meanwhile.
         <>
           <TaskWell>
-            <span className="shimmer text-ui-sm">{status.detail ?? "Starting the agent…"}</span>
+            <span className="shimmer text-ui-sm">{status.detail ?? gt("Starting the agent…")}</span>
           </TaskWell>
           <TaskActionRow>
-            <TaskPillButton onClick={openChat}>Open chat</TaskPillButton>
+            <TaskPillButton onClick={openChat}>
+              <T>Open chat</T>
+            </TaskPillButton>
             {canUnlink ? (
               <TaskPillButton onClick={() => onUpdate(unlinkChatInput(todo))}>
-                Unlink
+                <T>Unlink</T>
               </TaskPillButton>
             ) : null}
           </TaskActionRow>
@@ -152,11 +161,11 @@ export function TaskCard({
           {status.chatMissing ? (
             <TaskWell className="flex-row items-center justify-between gap-3">
               <span className="text-ui-sm text-muted-foreground">
-                The chat this task was handed to no longer exists.
+                <T>The chat this task was handed to no longer exists.</T>
               </span>
               {canUnlink ? (
                 <TaskPillButton onClick={() => onUpdate(unlinkChatInput(todo))}>
-                  Unlink
+                  <T>Unlink</T>
                 </TaskPillButton>
               ) : null}
             </TaskWell>

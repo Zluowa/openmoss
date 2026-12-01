@@ -33,6 +33,7 @@ import {
   themeSkinToChromeThemePatch,
   type ThemeSkinState,
 } from "../theme/themeSkin.logic";
+import { useGT } from "gt-react";
 
 const PANEL_WIDTH = 324;
 const PANEL_GAP = 16;
@@ -72,6 +73,8 @@ interface StoredThemeSkinSnapshot {
 }
 
 export function SidebarThemeSkinSwitcher() {
+  const gt = useGT();
+
   const { resetThemeVariant, resolvedTheme, themeState } = useTheme();
   const initialSnapshotRef = useRef<StoredThemeSkinSnapshot | null>(null);
   const [skin, setSkin] = useState(() => {
@@ -709,7 +712,7 @@ export function SidebarThemeSkinSwitcher() {
       className={`moss-theme-skin-popover ${open ? "is-opening" : "is-closing"}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Theme editor"
+      aria-label={gt("Theme editor")}
       style={{ bottom: `${panelStyle.bottom}px`, left: `${panelStyle.left}px` }}
       onAnimationEnd={(event) => {
         if (event.target !== event.currentTarget || open) {
@@ -730,7 +733,7 @@ export function SidebarThemeSkinSwitcher() {
                 ref={colorSpaceRef}
                 className={`moss-theme-skin-color-space${skin.isGradient ? " has-gradient" : ""}`}
                 tabIndex={0}
-                aria-label="Color wheel"
+                aria-label={gt("Color wheel")}
                 style={{
                   WebkitMaskPosition: `${geometry.position.x - geometry.radius}px ${
                     geometry.position.y - geometry.radius
@@ -809,7 +812,7 @@ export function SidebarThemeSkinSwitcher() {
                     skin.isGradient ? " is-gradient" : ""
                   }`}
                   type="button"
-                  aria-label="Toggle gradient mode"
+                  aria-label={gt("Toggle gradient mode")}
                   data-tooltip={skin.isGradient ? "Apply solid" : "Apply gradient"}
                   onClick={() =>
                     commitSkin((current) => ({ ...current, isGradient: !current.isGradient }))
@@ -823,7 +826,7 @@ export function SidebarThemeSkinSwitcher() {
                 <button
                   className="moss-theme-skin-round-control moss-theme-skin-saturation-control moss-theme-skin-shadow-small"
                   type="button"
-                  aria-label="Adjust saturation"
+                  aria-label={gt("Adjust saturation")}
                   data-tooltip="Adjust saturation"
                   onPointerDown={(event) => {
                     if (!isPrimaryDragPointer(event)) {
@@ -864,7 +867,7 @@ export function SidebarThemeSkinSwitcher() {
                 <button
                   className="moss-theme-skin-round-control moss-theme-skin-surprise-control moss-theme-skin-shadow-small"
                   type="button"
-                  aria-label="Randomize theme"
+                  aria-label={gt("Randomize theme")}
                   data-tooltip="Surprise me"
                   onBlur={resetRandomizeIcon}
                   onClick={randomizeSkin}
@@ -883,7 +886,7 @@ export function SidebarThemeSkinSwitcher() {
             </div>
           </section>
 
-          <section className="moss-theme-skin-presets" aria-label="Theme presets">
+          <section className="moss-theme-skin-presets" aria-label={gt("Theme presets")}>
             {PRESETS.map((preset, index) => {
               const selected = index === currentPresetIndex;
               const isDefaultWhite = preset.name === DEFAULT_WHITE_PRESET_NAME;
@@ -926,7 +929,7 @@ export function SidebarThemeSkinSwitcher() {
             })}
           </section>
 
-          <section className="moss-theme-skin-control-sliders" aria-label="Theme controls">
+          <section className="moss-theme-skin-control-sliders" aria-label={gt("Theme controls")}>
             <div
               className="moss-theme-skin-slider moss-theme-skin-pattern-slider"
               data-role="pattern"
@@ -960,7 +963,9 @@ export function SidebarThemeSkinSwitcher() {
                 className="moss-theme-skin-pattern-preview"
                 role="button"
                 tabIndex={0}
-                aria-label={`Select next texture. Current texture: ${skin.pattern}`}
+                aria-label={gt("Select next texture. Current texture: {pattern}", {
+                  pattern: skin.pattern,
+                })}
                 style={{ backgroundImage: patternBackground(skin.pattern) }}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -981,7 +986,7 @@ export function SidebarThemeSkinSwitcher() {
                 className="moss-theme-skin-slider-handle"
                 role="slider"
                 tabIndex={0}
-                aria-label="Pattern opacity"
+                aria-label={gt("Pattern opacity")}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={skin.patternOpacity}
@@ -1004,7 +1009,7 @@ export function SidebarThemeSkinSwitcher() {
         ref={triggerRef}
         type="button"
         className="moss-theme-skin-trigger"
-        aria-label="Edit theme skin"
+        aria-label={gt("Edit theme skin")}
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="sidebar-theme-skin-trigger"

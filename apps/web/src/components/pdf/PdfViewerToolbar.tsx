@@ -5,6 +5,7 @@
 // Layer: Web PDF viewer chrome
 // Exports: PdfViewerToolbar
 
+import { useGT } from "gt-react";
 import { useState } from "react";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 
@@ -58,6 +59,7 @@ function zoomSelectionValue(mode: PdfZoomMode, scale: number): string {
 }
 
 export const PdfViewerToolbar = function PdfViewerToolbar(props: PdfViewerToolbarProps) {
+  const gt = useGT();
   const selectionValue = zoomSelectionValue(props.zoomMode, props.scale);
 
   return (
@@ -80,7 +82,7 @@ export const PdfViewerToolbar = function PdfViewerToolbar(props: PdfViewerToolba
 
       <div className="flex shrink-0 items-center gap-0.5">
         <ChatHeaderIconButton
-          label="Previous page"
+          label={gt("Previous page")}
           tone="plain"
           disabled={props.currentPage <= 1}
           onClick={() => props.onJumpToPage(props.currentPage - 1)}
@@ -94,7 +96,7 @@ export const PdfViewerToolbar = function PdfViewerToolbar(props: PdfViewerToolba
           onJumpToPage={props.onJumpToPage}
         />
         <ChatHeaderIconButton
-          label="Next page"
+          label={gt("Next page")}
           tone="plain"
           disabled={props.currentPage >= props.numPages}
           onClick={() => props.onJumpToPage(props.currentPage + 1)}
@@ -105,7 +107,7 @@ export const PdfViewerToolbar = function PdfViewerToolbar(props: PdfViewerToolba
 
       <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
         <div className="flex items-center gap-0.5">
-          <ChatHeaderIconButton label="Zoom out" tone="plain" onClick={props.onZoomOut}>
+          <ChatHeaderIconButton label={gt("Zoom out")} tone="plain" onClick={props.onZoomOut}>
             <MinusIcon aria-hidden="true" className="size-4" />
           </ChatHeaderIconButton>
           <Menu>
@@ -133,8 +135,8 @@ export const PdfViewerToolbar = function PdfViewerToolbar(props: PdfViewerToolba
                   }
                 }}
               >
-                <MenuRadioItem value="fit-width">Fit width</MenuRadioItem>
-                <MenuRadioItem value="fit-page">Fit page</MenuRadioItem>
+                <MenuRadioItem value="fit-width">{gt("Fit width")}</MenuRadioItem>
+                <MenuRadioItem value="fit-page">{gt("Fit page")}</MenuRadioItem>
                 <MenuSeparator className="mx-1" />
                 {PDF_ZOOM_PRESETS.map((preset) => {
                   const percent = String(Math.round(preset * 100));
@@ -147,14 +149,14 @@ export const PdfViewerToolbar = function PdfViewerToolbar(props: PdfViewerToolba
               </MenuRadioGroup>
             </ComposerPickerMenuPopup>
           </Menu>
-          <ChatHeaderIconButton label="Zoom in" tone="plain" onClick={props.onZoomIn}>
+          <ChatHeaderIconButton label={gt("Zoom in")} tone="plain" onClick={props.onZoomIn}>
             <PlusIcon aria-hidden="true" className="size-4" />
           </ChatHeaderIconButton>
         </div>
 
         {props.onToggleAnnotations ? (
           <ChatHeaderIconButton
-            label={props.annotationMode ? "Annotating" : "Annotate"}
+            label={props.annotationMode ? gt("Annotating") : gt("Annotate")}
             aria-pressed={props.annotationMode}
             tone="plain"
             className={props.annotationMode ? "bg-foreground/10" : undefined}
@@ -164,7 +166,11 @@ export const PdfViewerToolbar = function PdfViewerToolbar(props: PdfViewerToolba
           </ChatHeaderIconButton>
         ) : null}
         {props.onReload ? (
-          <ChatHeaderIconButton label="Reload file from disk" tone="plain" onClick={props.onReload}>
+          <ChatHeaderIconButton
+            label={gt("Reload file from disk")}
+            tone="plain"
+            onClick={props.onReload}
+          >
             <RefreshCwIcon aria-hidden="true" className="size-4" />
           </ChatHeaderIconButton>
         ) : null}
@@ -189,6 +195,7 @@ function PdfPageIndicator({
 }) {
   // The caller keys this editor by currentPage, so every navigation gets a new
   // draft even when the page sequence returns A -> B -> A.
+  const gt = useGT();
   const [draft, setDraft] = useState(String(currentPage));
 
   const commit = () => {
@@ -209,7 +216,7 @@ function PdfPageIndicator({
       <input
         value={draft}
         inputMode="numeric"
-        aria-label="Current page"
+        aria-label={gt("Current page")}
         className="h-6 w-8 rounded-control-xs border border-border/60 bg-transparent text-center text-ui-sm text-foreground tabular-nums outline-none focus-visible:border-[color:var(--color-border-focus)]"
         onChange={(event) => setDraft(event.target.value.replace(/[^0-9]/g, ""))}
         onBlur={commit}

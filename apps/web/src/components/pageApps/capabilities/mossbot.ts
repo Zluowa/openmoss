@@ -7,6 +7,8 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const METHODS = new Set([
   "listBots",
@@ -20,8 +22,8 @@ export const mossbotShellPlugin: PageAppShellPlugin = {
   name: "mossbot",
   consent: "standing",
   modes: ["full", "embed"],
-  label: "Moss 助手协同",
-  purpose: "允许此应用页邀请 Moss 助手参会并整理纪要",
+  label: m(msg("Moss assistant collaboration")),
+  purpose: m(msg("Lets this app page invite Moss assistants to meetings and write up the notes.")),
   rateLimit: { burst: 10, perMinute: 40 },
   call: (ctx, method, args) => {
     if (!METHODS.has(method)) {

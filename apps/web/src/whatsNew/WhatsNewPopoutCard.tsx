@@ -13,6 +13,7 @@ import { MossLogo } from "~/components/MossLogo";
 import { IconButton } from "~/components/ui/icon-button";
 
 import type { WhatsNewEntry } from "./logic";
+import { useGT, T } from "gt-react";
 
 // The card anchors bottom-left over the thread sidebar, so it must fit inside
 // the sidebar's live width (user-resizable via --sidebar-width) rather than
@@ -75,6 +76,8 @@ export function WhatsNewPopoutCard({
   onDismiss,
   className,
 }: WhatsNewPopoutCardProps) {
+  const gt = useGT();
+
   const cardWidth = useSidebarFittedWidth();
   const heroAlt = entry.heroImageAlt ?? `What's new in v${currentVersion}`;
   const primaryFeature = entry.features[0];
@@ -109,7 +112,7 @@ export function WhatsNewPopoutCard({
       <div
         role="button"
         tabIndex={0}
-        aria-label={`Open What's new in v${currentVersion}`}
+        aria-label={gt("Open What's new in v{currentVersion}", { currentVersion })}
         onClick={onOpen}
         onKeyDown={onKeyDown}
         className={cn(
@@ -123,7 +126,7 @@ export function WhatsNewPopoutCard({
         {/* Close button. `stopPropagation` so dismissing doesn't also fire
             the card's onOpen handler. */}
         <IconButton
-          label="Dismiss What's new"
+          label={gt("Dismiss What's new")}
           size="icon-sm"
           onClick={(event) => {
             event.stopPropagation();
@@ -162,9 +165,12 @@ export function WhatsNewPopoutCard({
         </div>
 
         <div className="flex flex-col px-4 pb-4 pt-2.5">
-          <p className="text-ui leading-snug font-medium text-primary">New · v{currentVersion}</p>
+          <p className="text-ui leading-snug font-medium text-primary">
+            <T>New · v</T>
+            {currentVersion}
+          </p>
           <p className="mt-1 line-clamp-2 text-ui-lg font-medium leading-snug text-foreground">
-            {primaryFeatureTitle ?? `What's new in v${currentVersion}`}
+            {primaryFeatureTitle ?? gt("What's new in v{currentVersion}", { currentVersion })}
           </p>
           {primaryFeatureDescription !== undefined && (
             <p className="mt-1.5 line-clamp-2 text-ui leading-relaxed text-muted-foreground/90">
@@ -172,7 +178,7 @@ export function WhatsNewPopoutCard({
             </p>
           )}
           <p className="mt-2.5 text-ui leading-snug font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-            Find out what&rsquo;s new <span aria-hidden="true">→</span>
+            <T>Find out what&rsquo;s new</T> <span aria-hidden="true">→</span>
           </p>
         </div>
       </div>

@@ -9,6 +9,8 @@ import { PROVIDER_DISPLAY_NAMES } from "@moss/contracts";
 import { APP_BASE_NAME } from "../../branding";
 import type { ComposerTriggerKind } from "../../composer-logic";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type ComposerCommandGroupModel = {
   id: string;
@@ -29,10 +31,10 @@ function slashCommandGroupKey(item: ComposerCommandItem): ComposerCommandGroupKe
     case "provider-native-command":
       return {
         id: `provider:${item.provider}`,
-        label: PROVIDER_DISPLAY_NAMES[item.provider] ?? "Provider",
+        label: PROVIDER_DISPLAY_NAMES[item.provider] ?? m(msg("Provider")),
       };
     case "skill":
-      return { id: "skills", label: "Skills" };
+      return { id: "skills", label: m(msg("Skills")) };
     default:
       // Follow-up pickers (fork target, review target, model) list one kind of row.
       return { id: "other", label: null };
@@ -93,19 +95,19 @@ function groupMentionItems(items: ReadonlyArray<ComposerCommandItem>): ComposerC
     groups.push({ id: "devs-report", label: null, items: devsReportItems });
   }
   if (connectorItems.length > 0) {
-    groups.push({ id: "connectors", label: "Connectors", items: connectorItems });
+    groups.push({ id: "connectors", label: m(msg("Connectors")), items: connectorItems });
   }
   if (pluginItems.length > 0) {
-    groups.push({ id: "plugins", label: "Plugins", items: pluginItems });
+    groups.push({ id: "plugins", label: m(msg("Plugins")), items: pluginItems });
   }
   if (threadItems.length > 0) {
-    groups.push({ id: "chats", label: "Chats", items: threadItems });
+    groups.push({ id: "chats", label: m(msg("Chats")), items: threadItems });
   }
   if (localItems.length > 0) {
-    groups.push({ id: "local", label: "Local", items: localItems });
+    groups.push({ id: "local", label: m(msg("Local")), items: localItems });
   }
   if (agentItems.length > 0) {
-    groups.push({ id: "subagents", label: "Subagents", items: agentItems });
+    groups.push({ id: "subagents", label: m(msg("Subagents")), items: agentItems });
   }
   if (otherItems.length > 0) {
     groups.push({ id: "other", label: null, items: otherItems });

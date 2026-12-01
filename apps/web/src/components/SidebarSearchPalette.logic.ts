@@ -130,14 +130,19 @@ export function getThreadImportFieldCopy(provider: ProviderKind): {
 } {
   switch (provider) {
     case "codex":
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       return { label: "Thread ID", placeholder: "Paste a Codex thread id" };
     case "claudeAgent":
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       return { label: "Session ID", placeholder: "Paste a Claude session id" };
     case "cursor":
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       return { label: "Session ID", placeholder: "Paste a Cursor session id" };
     case "opencode":
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       return { label: "Session ID", placeholder: "Paste an OpenCode session id" };
     case "devin":
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       return { label: "Session ID", placeholder: "Paste a Devin session id" };
     case "gemini":
     case "antigravity":
@@ -150,6 +155,7 @@ export function getThreadImportFieldCopy(provider: ProviderKind): {
     case "kimi":
     case "minimax":
     case "zcode":
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       return { label: "Session ID", placeholder: "Paste a session id" };
   }
 }
@@ -268,19 +274,11 @@ function scoreMessage(
   };
 }
 
-function scoreAction(
-  action: SidebarSearchAction,
-  query: string,
-  translateText?: (value: string) => string,
-): number | null {
+function scoreAction(action: SidebarSearchAction, query: string): number | null {
   if (!query) return 0;
 
   const labels = [normalizeText(action.label)];
   const descriptions = [normalizeText(action.description)];
-  if (translateText) {
-    labels.push(normalizeText(translateText(action.label)));
-    descriptions.push(normalizeText(translateText(action.description)));
-  }
   const keywords = (action.keywords ?? []).map(normalizeText);
 
   if (labels.some((label) => label === query)) return 140;
@@ -340,8 +338,6 @@ function scoreProject(project: SidebarSearchProject, query: string): number | nu
 export function matchSidebarSearchActions(
   actions: readonly SidebarSearchAction[],
   query: string,
-  /** Index visible copy alongside the source English and explicit keywords. */
-  translateText?: (value: string) => string,
 ): SidebarSearchAction[] {
   const normalizedQuery = normalizeText(query);
 
@@ -350,7 +346,7 @@ export function matchSidebarSearchActions(
     .map((action, index) => ({
       action,
       index,
-      score: scoreAction(action, normalizedQuery, translateText),
+      score: scoreAction(action, normalizedQuery),
     }))
     .filter((candidate) => candidate.score !== null)
     .toSorted((left, right) => {

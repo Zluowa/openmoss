@@ -18,6 +18,8 @@ import type {
 import { automationRequiresTargetThread } from "@moss/shared/automationMode";
 
 import type { ChatAutomationExecutionScope } from "./automationIntent";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Heartbeat runs inside a thread the user already owns, so its checkout is the user's
 // concern. Every other mode opens its own thread and may create its own worktree.
@@ -82,33 +84,36 @@ export function buildAutomationDraftWarnings(input: {
   if (input.hasEphemeralContext) {
     warnings.push({
       id: "attachments-not-persisted",
-      title: "Composer context is not persisted",
-      detail:
-        "Attachments, provider mentions, pasted context, and terminal snippets will not be replayed on scheduled runs.",
+      title: m(msg("Composer context is not persisted")),
+      detail: m(
+        msg(
+          "Attachments, provider mentions, pasted context, and terminal snippets will not be replayed on scheduled runs.",
+        ),
+      ),
       requiresAcknowledgement: true,
     });
   }
   if (input.schedule.type === "manual") {
     warnings.push({
       id: "missing-schedule",
-      title: "Manual runs only",
-      detail: "This automation only runs when you press Run now.",
+      title: m(msg("Manual runs only")),
+      detail: m(msg("This automation only runs when you press Run now.")),
       requiresAcknowledgement: false,
     });
   }
   if (input.schedule.type === "interval" && input.schedule.everySeconds < 60) {
     warnings.push({
       id: "fast-recurring-interval",
-      title: "Fast recurring loop",
-      detail: "Intervals under one minute can create noisy unattended runs.",
+      title: m(msg("Fast recurring loop")),
+      detail: m(msg("Intervals under one minute can create noisy unattended runs.")),
       requiresAcknowledgement: true,
     });
   }
   if (input.runtimeMode === "full-access") {
     warnings.push({
       id: "full-access",
-      title: "Full access",
-      detail: "Scheduled full-access runs can make changes without per-step approval.",
+      title: m(msg("Full access")),
+      detail: m(msg("Scheduled full-access runs can make changes without per-step approval.")),
       requiresAcknowledgement: true,
     });
   }
@@ -119,11 +124,17 @@ export function buildAutomationDraftWarnings(input: {
     warnings.push({
       id: "local-checkout",
       title:
-        input.worktreeMode === "auto" ? "Auto fallback may use local checkout" : "Local checkout",
+        input.worktreeMode === "auto"
+          ? m(msg("Auto fallback may use local checkout"))
+          : m(msg("Local checkout")),
       detail:
         input.worktreeMode === "auto"
-          ? "If Moss cannot create a worktree, runs may fall back to editing the active project checkout."
-          : "Runs may edit files in the active project checkout.",
+          ? m(
+              msg(
+                "If Moss cannot create a worktree, runs may fall back to editing the active project checkout.",
+              ),
+            )
+          : m(msg("Runs may edit files in the active project checkout.")),
       requiresAcknowledgement: true,
     });
   }
@@ -133,8 +144,10 @@ export function buildAutomationDraftWarnings(input: {
   ) {
     warnings.push({
       id: "worktree-cleanup",
-      title: "Worktree cleanup",
-      detail: "Generated worktrees or branches are kept after archiving until you remove them.",
+      title: m(msg("Worktree cleanup")),
+      detail: m(
+        msg("Generated worktrees or branches are kept after archiving until you remove them."),
+      ),
       requiresAcknowledgement: false,
     });
   }
@@ -144,17 +157,20 @@ export function buildAutomationDraftWarnings(input: {
   ) {
     warnings.push({
       id: "generated-low-confidence",
-      title: "Review generated fields",
-      detail: "Moss was not fully confident about the parsed automation fields.",
+      title: m(msg("Review generated fields")),
+      detail: m(msg("Moss was not fully confident about the parsed automation fields.")),
       requiresAcknowledgement: false,
     });
   }
   if (containsAutomationSkillReference(input.prompt)) {
     warnings.push({
       id: "skill-reference",
-      title: "Skill reference kept in prompt",
-      detail:
-        "Skill tokens stay as prompt text unless the selected provider can resolve them at run time.",
+      title: m(msg("Skill reference kept in prompt")),
+      detail: m(
+        msg(
+          "Skill tokens stay as prompt text unless the selected provider can resolve them at run time.",
+        ),
+      ),
       requiresAcknowledgement: false,
     });
   }

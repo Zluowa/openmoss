@@ -9,6 +9,7 @@ import { cn } from "~/lib/utils";
 import { COMPOSER_ATTACHMENT_CHIP_CLASS_NAME } from "../composerInlineChip";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { BrowserAnnotationChip } from "./BrowserAnnotationChip";
+import { useGT } from "gt-react";
 
 export const MAX_VISIBLE_BROWSER_ANNOTATIONS = 2;
 
@@ -27,6 +28,8 @@ export function BrowserAnnotationStrip({
   onRemove,
   className,
 }: BrowserAnnotationStripProps) {
+  const gt = useGT();
+
   if (annotations.length === 0) {
     return null;
   }
@@ -60,10 +63,13 @@ export function BrowserAnnotationStrip({
                   COMPOSER_ATTACHMENT_CHIP_CLASS_NAME,
                   "h-6 shrink-0 px-2 transition-colors hover:bg-[var(--color-background-button-secondary-hover)]",
                 )}
-                aria-label={`Show ${hiddenAnnotations.length} more browser ${pluralize(
-                  hiddenAnnotations.length,
-                  "annotation",
-                )}`}
+                aria-label={gt(
+                  "Show {hiddenAnnotationsCount} more browser {value, plural, one {annotation} other {annotations}}",
+                  {
+                    hiddenAnnotationsCount: hiddenAnnotations.length,
+                    value: hiddenAnnotations.length,
+                  },
+                )}
                 data-testid="browser-annotation-overflow"
               >
                 {overflowLabel(hiddenAnnotations.length)}

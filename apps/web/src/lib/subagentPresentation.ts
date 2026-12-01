@@ -9,6 +9,8 @@ import {
   resolveSubagentIdentityFromDirectory,
 } from "@moss/shared/subagents";
 import { formatModelDisplayName } from "@moss/shared/model";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SUBAGENT_ACCENT_PALETTE = [
   "#b84e44",
@@ -134,17 +136,20 @@ function suppressWorkerTierRole(role: string | null): string | null {
   return role !== null && isUnshownSubagentRole(role) ? null : role;
 }
 
-// Moss's own subagent definitions (agentMentions) by role, in Simplified Chinese.
-const ZH_CN_SUBAGENT_ROLES: Readonly<Record<string, string>> = {
-  explore: "探索",
-  review: "审阅",
-  build: "构建",
-  plan: "规划",
-};
-
-/** A subagent role as shown: Moss's own roles in the UI language, others as written. */
+/** A subagent role as shown: Moss's own roles (agentMentions) in the UI language, others as written. */
 export function localizeSubagentRole(role: string, locale: string): string {
-  return locale === "zh-CN" ? (ZH_CN_SUBAGENT_ROLES[role.trim().toLowerCase()] ?? role) : role;
+  switch (role.trim().toLowerCase()) {
+    case "explore":
+      return m(msg("explore", { $context: "subagent role", $locale: locale }));
+    case "review":
+      return m(msg("review", { $context: "subagent role", $locale: locale }));
+    case "build":
+      return m(msg("build", { $context: "subagent role", $locale: locale }));
+    case "plan":
+      return m(msg("plan", { $context: "subagent role", $locale: locale }));
+    default:
+      return role;
+  }
 }
 
 // Placeholders the server persists before identity arrives: "Subagent",
@@ -496,17 +501,17 @@ export function humanizeSubagentStatus(
 
   switch (normalized) {
     case "running":
-      return "Running";
+      return m(msg("Running"));
     case "completed":
-      return "Completed";
+      return m(msg("Completed"));
     case "failed":
-      return "Failed";
+      return m(msg("Failed"));
     case "stopped":
-      return "Stopped";
+      return m(msg("Stopped"));
     case "queued":
-      return "Queued";
+      return m(msg("Queued"));
     case "idle":
-      return "Idle";
+      return m(msg("Idle"));
   }
 }
 

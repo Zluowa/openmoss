@@ -14,10 +14,12 @@ import {
   SIDEBAR_ROW_HEIGHT_CLASS_NAME,
   SIDEBAR_ROW_RADIUS_CLASS_NAME,
 } from "../../sidebarRowStyles";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function TaskQuickAdd({
   inputRef,
-  placeholder = "Add a task",
+  placeholder = m(msg("Add a task")),
   onCreate,
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -25,6 +27,8 @@ export function TaskQuickAdd({
   /** `open` asks to open the new task's card right away (Tab). */
   onCreate: (title: string, options: { open: boolean; onError: () => void }) => void;
 }) {
+  const gt = useGT();
+
   const [draftTitle, setDraftTitle] = useState("");
 
   const addTask = (open: boolean) => {
@@ -73,7 +77,7 @@ export function TaskQuickAdd({
       </svg>
       <input
         ref={inputRef}
-        aria-label="New task"
+        aria-label={gt("New task")}
         placeholder={placeholder}
         value={draftTitle}
         onChange={(event) => setDraftTitle(event.target.value)}

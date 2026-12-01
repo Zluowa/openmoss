@@ -26,15 +26,17 @@ import { ProviderIcon } from "./ProviderIcon";
 import { resolveRuntimeModelDescriptor } from "./chat/runtimeModelCapabilities";
 import {
   PR_STATE_PRESENTATION_ICONS,
+  prStateLabelText,
   resolvePrStatePresentation,
 } from "./pullRequest/pullRequestStatePresentation";
 import { FastModeBadgeIcon } from "./chat/FastModeBadgeIcon";
-import type { ThreadStatusPill } from "./Sidebar.logic";
+import { threadStatusLabelText, type ThreadStatusPill } from "./Sidebar.logic";
 import { SidebarDraftGlyph, SidebarStatusTrailingGlyph } from "./SidebarStatusTrailingGlyph";
 import {
   SIDEBAR_HOVER_CARD_CONTAINER_PADDING_CLASS_NAME,
   SIDEBAR_HOVER_CARD_ROW_CLASS_NAME,
 } from "./sidebarHoverCardStyles";
+import { useGT, T } from "gt-react";
 
 export type ThreadHoverCardContentProps = {
   threadId: ThreadId;
@@ -91,6 +93,8 @@ function ModelRow({
   modelSelection: ModelSelection;
   catalogQueryOptions: ThreadHoverCardContentProps["modelCatalogQueryOptions"];
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const catalog = useQuery({
     ...catalogQueryOptions,
@@ -117,7 +121,7 @@ function ModelRow({
       return null;
     }
     if (status.kind === "ultrathink") {
-      return "Ultrathink";
+      return gt("Ultrathink");
     }
     if (status.kind === "thinking") {
       return t(status.enabled ? "chat.effort.thinkingOn" : "chat.effort.thinkingOff");
@@ -204,7 +208,7 @@ export function ThreadHoverCardContent({
                 </span>
               }
             >
-              {status.label}
+              {threadStatusLabelText(status.label)}
             </MetaRow>
           ) : null}
           {projectName ? (
@@ -268,7 +272,9 @@ function DraftPreviewRow({ threadId }: { threadId: ThreadId }) {
       <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center">
         <SidebarDraftGlyph />
       </span>
-      <span className="sr-only">Unsent draft:</span>
+      <span className="sr-only">
+        <T>Unsent draft:</T>
+      </span>
       <span className="line-clamp-3 min-w-0 whitespace-normal break-words leading-snug">
         {previewText}
       </span>
@@ -291,7 +297,7 @@ function PullRequestRow({
       href={pr.url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`#${pr.number} ${presentation.label}: ${pr.title}`}
+      aria-label={`#${pr.number} ${prStateLabelText(presentation.label)}: ${pr.title}`}
       className={`${META_ROW_CLASS_NAME} cursor-pointer outline-hidden hover:bg-[var(--color-background-button-secondary-hover)] focus-visible:ring-1 focus-visible:ring-ring`}
       onClick={(event) => onOpen(event, pr.url)}
       onAuxClick={(event) => {

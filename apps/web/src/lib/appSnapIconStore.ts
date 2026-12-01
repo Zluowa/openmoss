@@ -4,6 +4,8 @@
 // Depends on: IndexedDB structured-clone support.
 
 import { awaitIdbRequest, openIndexedDbDatabase, waitForIdbTransaction } from "./indexedDb";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const DATABASE_NAME = "moss-appsnap-icons";
 const DATABASE_VERSION = 1;
@@ -81,7 +83,7 @@ function openAppSnapIconDatabase(): Promise<IDBDatabase> {
     version: DATABASE_VERSION,
     storeName: ICON_STORE_NAME,
     keyPath: "bundleIdentifier",
-    label: "AppSnap icon cache",
+    label: m(msg("AppSnap icon cache")),
   });
 }
 

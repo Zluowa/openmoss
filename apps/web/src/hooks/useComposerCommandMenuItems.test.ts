@@ -1,5 +1,5 @@
 import type { McpConnector } from "@moss/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ComposerThreadMentionSource, Project } from "../types";
 import {
@@ -8,6 +8,10 @@ import {
   resolveThreadMentionForThreadId,
   useComposerCommandMenuItems,
 } from "./useComposerCommandMenuItems";
+
+vi.mock("gt-react", async (importOriginal) =>
+  (await import("../test/gtReactHookMock")).gtReactWithoutProvider(importOriginal),
+);
 
 function project(id: string, kind: Project["kind"], name: string): Project {
   return {

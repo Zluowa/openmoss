@@ -14,6 +14,8 @@ import type {
   SpaceTemplateKind,
 } from "@moss/contracts";
 import { isTypedItemKind, type TypedItemKind } from "@moss/shared/spaceItems/itemData";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface SpaceTypedKindDefinition {
   readonly kind: TypedItemKind;
@@ -28,32 +30,32 @@ export interface SpaceTypedKindDefinition {
 export const SPACE_TYPED_KINDS: Record<TypedItemKind, SpaceTypedKindDefinition> = {
   slides: {
     kind: "slides",
-    defaultTitle: "未命名幻灯片",
-    description: "16:9 演示文稿，可演示和导出",
+    defaultTitle: m(msg("Untitled slides")),
+    description: m(msg("16:9 presentation, ready to present and export")),
     templates: true,
   },
   sheet: {
     kind: "sheet",
-    defaultTitle: "未命名电子表格",
-    description: "公式、格式和多张工作表",
+    defaultTitle: m(msg("Untitled sheet")),
+    description: m(msg("Formulas, formatting and multiple sheets")),
     templates: true,
   },
   board: {
     kind: "board",
-    defaultTitle: "未命名画布",
-    description: "在 Moss 画布中自由绘制",
+    defaultTitle: m(msg("Untitled canvas")),
+    description: m(msg("Draw freely in a Moss canvas")),
     templates: false,
   },
   app: {
     kind: "app",
-    defaultTitle: "未命名应用页",
-    description: "跟踪表、投票等可运行的页面",
+    defaultTitle: m(msg("Untitled app page")),
+    description: m(msg("Runnable pages such as trackers and polls")),
     templates: true,
   },
   design: {
     kind: "design",
-    defaultTitle: "未命名设计",
-    description: "网页、应用界面、海报：在画布上排画板",
+    defaultTitle: m(msg("Untitled design")),
+    description: m(msg("Web pages, app screens, posters: arrange artboards on a canvas")),
     templates: true,
   },
 };
@@ -63,11 +65,21 @@ export const isTypedSpaceKind = (kind: string | undefined): kind is TypedItemKin
   isTypedItemKind(kind);
 
 export const TEMPLATE_KIND_LABELS: Record<SpaceTemplateKind, string> = {
-  page: "文档",
-  slides: "幻灯片",
-  sheet: "电子表格",
-  app: "应用页",
-  design: "设计",
+  get page() {
+    return m(msg("Document"));
+  },
+  get slides() {
+    return m(msg("Slides"));
+  },
+  get sheet() {
+    return m(msg("Sheet"));
+  },
+  get app() {
+    return m(msg("App page"));
+  },
+  get design() {
+    return m(msg("Design"));
+  },
 };
 
 export const pageTypesQueryKeys = {
@@ -98,7 +110,9 @@ export function createSpaceItem(
 ): Promise<PageTypedItem> {
   const title =
     input.title?.trim() ||
-    (input.kind === "page" ? "未命名文档" : SPACE_TYPED_KINDS[input.kind].defaultTitle);
+    (input.kind === "page"
+      ? m(msg("Untitled document"))
+      : SPACE_TYPED_KINDS[input.kind].defaultTitle);
   return api.pageTypes.create({
     requestId: requestId(`space-create-${input.kind}`),
     scopeSpaceId: input.scopeSpaceId,
@@ -129,7 +143,7 @@ export async function convertPptxToSlides(
   const item = await createSpaceItem(api, {
     scopeSpaceId: input.scopeSpaceId,
     kind: "slides",
-    title: input.fileName.replace(/\.pptx?$/iu, "").slice(0, 200) || "导入的幻灯片",
+    title: input.fileName.replace(/\.pptx?$/iu, "").slice(0, 200) || m(msg("Imported slides")),
     spaceId: input.spaceId ?? null,
     data: JSON.stringify(deck),
   });
@@ -149,7 +163,7 @@ export async function convertSpreadsheetToSheet(
   return createSpaceItem(api, {
     scopeSpaceId: input.scopeSpaceId,
     kind: "sheet",
-    title: input.file.name.replace(/\.(xlsx|csv)$/iu, "").slice(0, 200) || "导入的表格",
+    title: input.file.name.replace(/\.(xlsx|csv)$/iu, "").slice(0, 200) || m(msg("Imported sheet")),
     spaceId: input.spaceId ?? null,
     data: JSON.stringify(workbook),
   });
@@ -172,7 +186,7 @@ export async function createAppPageFromTemplate(input: {
     requestId: requestId("space-create-app"),
     scopeSpaceId: input.scopeSpaceId,
     spaceId: input.spaceId ?? null,
-    title: input.title.trim().slice(0, 256) || "未命名应用页",
+    title: input.title.trim().slice(0, 256) || m(msg("Untitled app page")),
     html: input.html,
     capabilities: Object.fromEntries(input.capabilities.map((name) => [name, {}])),
     sourceThreadId: null,

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   beginMossGoogleOAuth,
@@ -6,6 +6,11 @@ import {
   parseMossGoogleOAuthPaste,
   requireSupabaseGoogleAuthorizationUrl,
 } from "./mossGoogleOAuth.logic";
+import { setActiveLocale } from "~/i18n/catalog";
+
+// These cases read the Chinese copy.
+beforeEach(() => setActiveLocale("zh-CN"));
+afterEach(() => setActiveLocale("en"));
 
 const flowId = "opaque-flow-value-12345678901234567";
 const expiresAt = "2026-08-14T01:00:00.000Z";

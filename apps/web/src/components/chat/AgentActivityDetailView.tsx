@@ -25,6 +25,7 @@ import {
   formatAgentActivityEntryTitle,
   isReasoningUpdateWorkEntry,
 } from "./agentActivity.logic";
+import { useGT, T } from "gt-react";
 
 const DETAIL_BOTTOM_INSET_PX = 64;
 
@@ -47,6 +48,8 @@ export function AgentActivityDetailView({
   onImageExpand,
   timestampFormat,
 }: AgentActivityDetailViewProps) {
+  const gt = useGT();
+
   const chatTypographyStyle = getChatTranscriptTextStyle(chatFontSizePx);
   const footerTextStyle = getChatMessageFooterTextStyle(chatFontSizePx);
   const scrollStyle: CSSProperties = {
@@ -78,7 +81,9 @@ export function AgentActivityDetailView({
           onClick={onBack}
         >
           <ChevronLeftIcon className="size-4" />
-          <span>Back</span>
+          <span>
+            <T>Back</T>
+          </span>
         </Button>
 
         <div className="mt-3 border-b border-border/55 pb-4">
@@ -105,7 +110,7 @@ export function AgentActivityDetailView({
         </div>
 
         {prompt ? (
-          <AgentActivitySection title="Prompt">
+          <AgentActivitySection title={gt("Prompt")}>
             <ChatMarkdown
               text={prompt}
               cwd={markdownCwd}
@@ -117,7 +122,7 @@ export function AgentActivityDetailView({
         ) : null}
 
         {result ? (
-          <AgentActivitySection title="Result">
+          <AgentActivitySection title={gt("Result")}>
             <ChatMarkdown
               text={result}
               cwd={markdownCwd}
@@ -128,7 +133,7 @@ export function AgentActivityDetailView({
           </AgentActivitySection>
         ) : null}
 
-        <AgentActivitySection title="Activity">
+        <AgentActivitySection title={gt("Activity")}>
           <div className="divide-y divide-border/45">
             {detail.entries.map((entry) => (
               <AgentActivityEventRow

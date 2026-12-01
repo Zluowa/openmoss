@@ -25,6 +25,8 @@ import type { BrowserHistoryEntry } from "../browserStateStore";
 import type { BrowserAnnotationDraft } from "../lib/browserAnnotations";
 import { resolveDesktopDipRectFromCssRect } from "@moss/shared/desktopChrome";
 import { TAB_IDLE_SURFACE_CLASS_NAME, TAB_SELECTED_SURFACE_CLASS_NAME } from "~/surfaceStyles";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function resolveBrowserRuntimePresentation(input: {
   native: boolean;
@@ -385,23 +387,23 @@ const BROWSER_ANNOTATION_THEME_FALLBACKS = {
     mode: "light",
     accent: "rgb(82, 111, 255)",
     surface: "rgb(255, 255, 255)",
-    text: "rgb(23, 23, 23)",
-    mutedText: "rgb(113, 113, 122)",
+    text: m(msg("rgb(23, 23, 23)")),
+    mutedText: m(msg("rgb(113, 113, 122)")),
     border: "rgb(212, 212, 216)",
     focusBorder: "rgb(82, 111, 255)",
     primary: "rgb(23, 23, 23)",
-    primaryText: "rgb(255, 255, 255)",
+    primaryText: m(msg("rgb(255, 255, 255)")),
   },
   dark: {
     mode: "dark",
     accent: "rgb(96, 115, 204)",
     surface: "rgb(27, 27, 29)",
-    text: "rgb(250, 250, 250)",
-    mutedText: "rgb(161, 161, 170)",
+    text: m(msg("rgb(250, 250, 250)")),
+    mutedText: m(msg("rgb(161, 161, 170)")),
     border: "rgb(63, 63, 70)",
     focusBorder: "rgb(96, 115, 204)",
     primary: "rgb(250, 250, 250)",
-    primaryText: "rgb(24, 24, 27)",
+    primaryText: m(msg("rgb(24, 24, 27)")),
   },
 } as const satisfies Record<BrowserAnnotationTheme["mode"], BrowserAnnotationTheme>;
 
@@ -475,24 +477,24 @@ export function formatBrowserAnnotationActionError(
 ): string {
   const message = error instanceof Error ? error.message : "";
   if (/not (?:currently )?visible|must be visible/i.test(message)) {
-    return "Bring the browser tab into view before annotating.";
+    return m(msg("Bring the browser tab into view before annotating."));
   }
   if (/document.*not ready|page.*not ready|still loading/i.test(message)) {
-    return "This page is still loading. Try annotating again in a moment.";
+    return m(msg("This page is still loading. Try annotating again in a moment."));
   }
   if (/guest.*(?:missing|unavailable|not found)|tab.*not found/i.test(message)) {
-    return "This browser tab isn't available for annotation.";
+    return m(msg("This browser tab isn't available for annotation."));
   }
   if (/session.*active|already.*annotat/i.test(message)) {
-    return "Annotation mode is already active.";
+    return m(msg("Annotation mode is already active."));
   }
   if (action === "cancel") {
-    return "Couldn't close annotation mode. Try again.";
+    return m(msg("Couldn't close annotation mode. Try again."));
   }
   if (action === "sync") {
-    return "Couldn't refresh annotation markers.";
+    return m(msg("Couldn't refresh annotation markers."));
   }
-  return "Couldn't start annotation mode. Try again.";
+  return m(msg("Couldn't start annotation mode. Try again."));
 }
 
 // Hides about:blank from the address bar so new tabs behave like real browsers.
@@ -630,14 +632,14 @@ export function resolveBrowserChromeStatus(input: {
   if (!input.hasActiveTab) {
     return {
       tone: "default",
-      label: input.workspaceReady ? "No tabs open" : "Starting browser...",
+      label: input.workspaceReady ? m(msg("No tabs open")) : m(msg("Starting browser...")),
     };
   }
 
   if (input.activeTabStatus === "suspended") {
     return {
       tone: "default",
-      label: "Restoring tab...",
+      label: m(msg("Restoring tab...")),
     };
   }
 

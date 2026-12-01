@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Textarea } from "../ui/textarea";
 import { UserInputQuestionForm } from "./UserInputQuestionForm";
+import { useGT, T } from "gt-react";
 
 export function AsyncUserInputCard({
   messageId,
@@ -23,6 +24,8 @@ export function AsyncUserInputCard({
   input: AsyncUserInput;
   onRespond?: ((messageId: MessageId, answers: readonly string[]) => Promise<void>) | undefined;
 }) {
+  const gt = useGT();
+
   // Native questions have no IDs. Their positions are stable within this message.
   const questions = useMemo<ReadonlyArray<UserInputQuestion>>(
     () =>
@@ -82,7 +85,9 @@ export function AsyncUserInputCard({
       setSubmission({ answers: response, responseSequence: input.responseSequence ?? 0 });
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "The answer could not be submitted. Try again.",
+        cause instanceof Error
+          ? cause.message
+          : gt("The answer could not be submitted. Try again."),
       );
     } finally {
       inFlight.current = false;
@@ -98,7 +103,9 @@ export function AsyncUserInputCard({
         {answered && (
           <>
             <CheckIcon className="size-3" aria-hidden="true" />
-            <span>Answered</span>
+            <span>
+              <T>Answered</T>
+            </span>
           </>
         )}
       </CollapsibleTrigger>
@@ -117,7 +124,7 @@ export function AsyncUserInputCard({
             </dl>
           ) : activeQuestion ? (
             <form
-              aria-label="Questions from Codex"
+              aria-label={gt("Questions from Codex")}
               onSubmit={(event) => {
                 event.preventDefault();
                 void advance();
@@ -145,14 +152,14 @@ export function AsyncUserInputCard({
               >
                 <div className="mt-3 space-y-2">
                   <Textarea
-                    aria-label={`Answer: ${activeQuestion.question}`}
+                    aria-label={gt("Answer: {question}", { question: activeQuestion.question })}
                     value={progress.customAnswer}
                     disabled={disabled}
                     rows={2}
                     placeholder={
                       activeQuestion.options.length > 0
-                        ? "Or type your own answer…"
-                        : "Type your answer…"
+                        ? gt("Or type your own answer…")
+                        : gt("Type your answer…")
                     }
                     onChange={(event) => {
                       const draft = setPendingUserInputCustomAnswer(
@@ -176,7 +183,7 @@ export function AsyncUserInputCard({
                   )}
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ui leading-snug text-muted-foreground">
-                      Codex can keep working
+                      <T>Codex can keep working</T>
                     </span>
                     <Button
                       type="submit"
@@ -188,10 +195,10 @@ export function AsyncUserInputCard({
                       }
                     >
                       {submitting
-                        ? "Submitting…"
+                        ? gt("Submitting…")
                         : progress.isLastQuestion
-                          ? "Send answer"
-                          : "Next"}
+                          ? gt("Send answer")
+                          : gt("Next")}
                     </Button>
                   </div>
                 </div>

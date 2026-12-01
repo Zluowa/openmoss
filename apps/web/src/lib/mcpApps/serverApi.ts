@@ -27,6 +27,8 @@ import {
   type McpAppRpcResponse,
   type McpAppToolResultResponse,
 } from "./contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** A transport or contract failure; its message is for logs and widgets, never for people. */
 export class McpAppServerError extends Error {
@@ -205,7 +207,8 @@ export async function callMcpAppRpc(
     return {
       error: {
         code: typeof body.error.code === "number" ? body.error.code : -32603,
-        message: typeof body.error.message === "string" ? body.error.message : "Request failed.",
+        message:
+          typeof body.error.message === "string" ? body.error.message : m(msg("Request failed.")),
         ...(body.error.data !== undefined ? { data: body.error.data } : {}),
       },
     };
@@ -221,7 +224,7 @@ export async function postMcpAppModelContext(
 ): Promise<string | null> {
   const body = await postJson(MCP_APP_MODEL_CONTEXT_ROUTE_PATH, input, options);
   if (isRecord(body.error)) {
-    return typeof body.error.message === "string" ? body.error.message : "Rejected.";
+    return typeof body.error.message === "string" ? body.error.message : m(msg("Rejected."));
   }
   return null;
 }

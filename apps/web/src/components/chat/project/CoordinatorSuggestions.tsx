@@ -13,6 +13,7 @@ import { Button } from "~/components/ui/button";
 import { XIcon } from "~/lib/icons";
 import { useMossbotCopy } from "~/components/mossbot/mossbot.copy";
 import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
+import { T } from "gt-react";
 
 export function CoordinatorSuggestions({
   chips,
@@ -74,7 +75,9 @@ export function CoordinatorSuggestions({
           </DisclosureRegion>
         ) : (
           <>
-            <div className="text-ui text-muted-foreground">Suggestions</div>
+            <div className="text-ui text-muted-foreground">
+              <T>Suggestions</T>
+            </div>
             <div className="flex flex-wrap gap-2">
               {chips.map((label) => (
                 <Button

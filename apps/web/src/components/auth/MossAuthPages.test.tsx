@@ -50,6 +50,7 @@ async function renderWithQueryClient(
 function textContent(markup: string): string {
   return markup
     .replace(/<[^>]+>/gu, " ")
+    .replace(/&#x27;/gu, "'")
     .replace(/\s+/gu, " ")
     .trim();
 }
@@ -67,13 +68,13 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("登录 Moss");
-    expect(text).toContain("手机号");
-    expect(text).toContain("获取验证码");
-    expect(text).toContain("使用 Google 继续");
-    expect(text).toContain("使用企业密钥登录");
+    expect(text).toContain("Sign in to Moss");
+    expect(text).toContain("Phone number");
+    expect(text).toContain("Get code");
+    expect(text).toContain("Continue with Google");
+    expect(text).toContain("Sign in with an enterprise key");
     expect(markup).toContain('href="/login/api-key"');
-    expect(text).not.toContain("邮箱登录");
+    expect(text).not.toContain("Email");
     expect(text).not.toContain("Moss Key");
     expect(text).not.toMatch(/Aliyun.*Key|MemFire.*Key|service.?role|access.?token/iu);
   });
@@ -106,9 +107,9 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("手机号");
-    expect(text).toContain("获取验证码");
-    expect(text).not.toContain("无法检查登录状态");
+    expect(text).toContain("Phone number");
+    expect(text).toContain("Get code");
+    expect(text).not.toContain("Couldn't check");
     expect(markup).toContain('id="moss-phone-number"');
   });
 
@@ -125,10 +126,10 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("手机号");
-    expect(text).toContain("获取验证码");
-    expect(text).not.toContain("正在检查登录状态");
-    expect(text).not.toContain("无法检查登录状态");
+    expect(text).toContain("Phone number");
+    expect(text).toContain("Get code");
+    expect(text).not.toContain("Checking your sign-in");
+    expect(text).not.toContain("Couldn't check");
     expect(markup).toContain('id="moss-phone-number"');
   });
 
@@ -144,8 +145,8 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("手机号登录服务尚未配置。");
-    expect(text).not.toContain("获取验证码");
+    expect(text).toContain("Phone sign-in isn't configured yet.");
+    expect(text).not.toContain("Get code");
   });
 
   it("shows a noninteractive entering state while an existing phone session redirects", async () => {
@@ -160,9 +161,9 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("正在进入 Moss…");
-    expect(text).not.toContain("正在准备 Moss…");
-    expect(text).not.toContain("获取验证码");
+    expect(text).toContain("Entering Moss…");
+    expect(text).not.toContain("Preparing Moss");
+    expect(text).not.toContain("Get code");
   });
 
   it("redirects an existing Google session into Moss without demanding mainland phone verification", async () => {
@@ -187,8 +188,8 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("正在进入 Moss…");
-    expect(text).not.toContain("获取验证码");
+    expect(text).toContain("Entering Moss…");
+    expect(text).not.toContain("Get code");
     expect(markup).not.toContain('id="moss-phone-number"');
   });
 
@@ -217,7 +218,7 @@ describe("Moss auth pages", () => {
     );
     const text = textContent(markup);
 
-    expect(text).toContain("获取验证码");
+    expect(text).toContain("Get code");
     expect(markup).toContain('id="moss-phone-number"');
   });
 
@@ -262,7 +263,7 @@ describe("Moss auth pages", () => {
 
     expect(text).toContain("Add a Moss account");
     expect(text).toContain("Back to accounts");
-    expect(text).toContain("使用 Google 继续");
+    expect(text).toContain("Continue with Google");
     expect(markup).toContain('href="/account?accountView=google"');
     expect(markup).not.toMatch(/<input\b/u);
     expect(text).not.toMatch(/email address|password/iu);
@@ -351,8 +352,8 @@ describe("Moss auth pages", () => {
 
     expect(text).toContain("Saved accounts");
     expect(text).toContain("Add account");
-    expect(text).not.toContain("国内账号服务");
-    expect(text).not.toContain("手机号已验证");
+    expect(text).not.toContain("Mainland account");
+    expect(text).not.toContain("Phone number verified");
   });
 
   it("signs in with an enterprise key alone, without a phone or Google account", async () => {
@@ -368,9 +369,9 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("使用企业密钥登录");
-    expect(text).toContain("企业密钥");
-    expect(text).toContain("使用其他方式登录");
+    expect(text).toContain("Sign in with an enterprise key");
+    expect(text).toContain("Enterprise key");
+    expect(text).toContain("Sign in another way");
     expect(markup.match(/<input\b/gu)).toHaveLength(1);
     expect(markup).toContain('placeholder="moss_sk_…"');
     expect(text).not.toMatch(/Moss account required|BYOK|OpenRouter|GPT‑5\.6/iu);
@@ -390,8 +391,8 @@ describe("Moss auth pages", () => {
     const text = textContent(markup);
 
     expect(text).toContain("moss_sk_AbCd…");
-    expect(text).toContain("使用已保存的密钥");
-    expect(text).toContain("移除密钥");
+    expect(text).toContain("Use saved key");
+    expect(text).toContain("Remove key");
   });
 
   it("fails closed unless a Google callback contains both code and flow id", async () => {

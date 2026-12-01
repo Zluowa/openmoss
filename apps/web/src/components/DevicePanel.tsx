@@ -76,6 +76,8 @@ import {
 // they carry `positionerProps.anchor`, so every notification this pane raised —
 // save confirmations and input errors alike — was silently discarded.
 import { toastManager } from "./ui/toast";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * How often the pane re-reads setup state while the checklist is up.
@@ -97,6 +99,8 @@ export default function DevicePanel(props: {
   onClosePanel?: (() => void) | undefined;
   onRequestLive?: () => void;
 }) {
+  const gt = useGT();
+
   const { threadId, runtimeMode, isVisible } = props;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const threadState = useDeviceStateStore(selectThreadDeviceState(threadId));
@@ -239,31 +243,34 @@ export default function DevicePanel(props: {
       // Set before the first await: the whole point is that the picker and the
       // screen change on the click, not when a minute-long boot resolves.
       setPendingDevice({ device: entry.device, supersedes: reportedUdid });
-      void runDeviceAction(async () => {
-        try {
-          if (entry.action.kind === "boot-then-attach") {
-            const result = await ensureNativeApi().device.boot({ udid });
-            if (result.kind === "boot-limit-reached") {
-              // A refusal, not a failure: hand the user the devices they can
-              // free instead of a dead end.
-              setPendingDevice(null);
-              setBootLimit({
-                limit: result.limit,
-                candidates: result.mossBooted,
-                pendingUdid: udid,
-                pendingName: entry.device.name,
-              });
-              return;
+      void runDeviceAction(
+        async () => {
+          try {
+            if (entry.action.kind === "boot-then-attach") {
+              const result = await ensureNativeApi().device.boot({ udid });
+              if (result.kind === "boot-limit-reached") {
+                // A refusal, not a failure: hand the user the devices they can
+                // free instead of a dead end.
+                setPendingDevice(null);
+                setBootLimit({
+                  limit: result.limit,
+                  candidates: result.mossBooted,
+                  pendingUdid: udid,
+                  pendingName: entry.device.name,
+                });
+                return;
+              }
             }
+            await attachDevice(udid);
+          } catch (error) {
+            // The optimistic device would otherwise outlive the failure and leave
+            // the pane naming a simulator it never opened.
+            setPendingDevice(null);
+            throw error;
           }
-          await attachDevice(udid);
-        } catch (error) {
-          // The optimistic device would otherwise outlive the failure and leave
-          // the pane naming a simulator it never opened.
-          setPendingDevice(null);
-          throw error;
-        }
-      }, "Could not open that simulator");
+        },
+        m(msg("Could not open that simulator")),
+      );
     },
     [attachDevice, reportedUdid, runDeviceAction],
   );
@@ -277,46 +284,58 @@ export default function DevicePanel(props: {
       // Freeing a slot is the second half of a selection, so the pane commits
       // to the device here too rather than going blank until the boot lands.
       if (requested) setPendingDevice({ device: requested, supersedes: reportedUdid });
-      void runDeviceAction(async () => {
-        try {
-          const api = ensureNativeApi();
-          await api.device.shutdown({ udid: candidate.udid });
-          const result = await api.device.boot({ udid: pending.pendingUdid });
-          if (result.kind === "boot-limit-reached") {
+      void runDeviceAction(
+        async () => {
+          try {
+            const api = ensureNativeApi();
+            await api.device.shutdown({ udid: candidate.udid });
+            const result = await api.device.boot({ udid: pending.pendingUdid });
+            if (result.kind === "boot-limit-reached") {
+              setPendingDevice(null);
+              setBootLimit({ ...pending, limit: result.limit, candidates: result.mossBooted });
+              return;
+            }
+            await attachDevice(pending.pendingUdid);
+          } catch (error) {
             setPendingDevice(null);
-            setBootLimit({ ...pending, limit: result.limit, candidates: result.mossBooted });
-            return;
+            throw error;
           }
-          await attachDevice(pending.pendingUdid);
-        } catch (error) {
-          setPendingDevice(null);
-          throw error;
-        }
-      }, "Could not free a simulator slot");
+        },
+        m(msg("Could not free a simulator slot")),
+      );
     },
     [attachDevice, bootLimit, reportedUdid, runDeviceAction, threadState?.devices],
   );
 
   const detachDevice = useCallback(() => {
     setPendingDevice(null);
-    void runDeviceAction(async () => {
-      upsertThreadState(await ensureNativeApi().device.detach({ threadId }));
-    }, "Could not detach the simulator");
+    void runDeviceAction(
+      async () => {
+        upsertThreadState(await ensureNativeApi().device.detach({ threadId }));
+      },
+      m(msg("Could not detach the simulator")),
+    );
   }, [runDeviceAction, threadId, upsertThreadState]);
 
   const shutdownAttached = useCallback(() => {
     if (!attachedDevice) return;
-    void runDeviceAction(async () => {
-      await ensureNativeApi().device.shutdown({ udid: attachedDevice.udid });
-    }, "Could not shut down the simulator");
+    void runDeviceAction(
+      async () => {
+        await ensureNativeApi().device.shutdown({ udid: attachedDevice.udid });
+      },
+      m(msg("Could not shut down the simulator")),
+    );
   }, [attachedDevice, runDeviceAction]);
 
   const pressButton = useCallback(
     (button: DeviceHardwareButton) => {
       if (!attachedDevice) return;
-      void runDeviceAction(async () => {
-        await ensureNativeApi().device.pressButton({ udid: attachedDevice.udid, button });
-      }, "Could not press that button");
+      void runDeviceAction(
+        async () => {
+          await ensureNativeApi().device.pressButton({ udid: attachedDevice.udid, button });
+        },
+        m(msg("Could not press that button")),
+      );
     },
     [attachedDevice, runDeviceAction],
   );
@@ -357,7 +376,7 @@ export default function DevicePanel(props: {
           setRecording((state) => stepDeviceRecording(state, { kind: "failed" }));
           toastManager.add({
             type: "error",
-            title: "Could not start recording",
+            title: gt("Could not start recording"),
             description: errorMessage(error, "The simulator did not start recording."),
           });
         });
@@ -371,7 +390,7 @@ export default function DevicePanel(props: {
         setRecording((state) => stepDeviceRecording(state, { kind: "stopped" }));
         toastManager.add({
           type: "success",
-          title: "Recording saved",
+          title: gt("Recording saved"),
           description: result.path,
           data: { copyText: result.path },
         });
@@ -380,35 +399,38 @@ export default function DevicePanel(props: {
         setRecording((state) => stepDeviceRecording(state, { kind: "failed" }));
         toastManager.add({
           type: "error",
-          title: "Could not stop recording",
+          title: gt("Could not stop recording"),
           description: errorMessage(error, "The recording may be incomplete."),
         });
       });
-  }, [attachedDevice, recording]);
+  }, [attachedDevice, recording, gt]);
 
   const saveScreenshot = useCallback(() => {
     if (!attachedDevice) return;
-    void runDeviceAction(async () => {
-      // Saved by the server, beside the screen recordings. This used to hand
-      // the base64 to a browser download, which put the PNG wherever the
-      // browser chose — or nowhere at all where downloads are unavailable —
-      // while the record button wrote to the Desktop. Two capture buttons on
-      // one rail have to leave their output in the same place.
-      const shot = await ensureNativeApi().device.screenshot({
-        udid: attachedDevice.udid,
-        save: true,
-      });
-      // `copyText` both expands the toast past its compact form — which shows
-      // only the title — and puts the path on the clipboard, which is the one
-      // thing you want after saving a file somewhere.
-      toastManager.add({
-        type: "success",
-        title: "Screenshot saved",
-        description: shot.path ?? shot.name,
-        ...(shot.path ? { data: { copyText: shot.path } } : {}),
-      });
-    }, "Could not save the screenshot");
-  }, [attachedDevice, runDeviceAction]);
+    void runDeviceAction(
+      async () => {
+        // Saved by the server, beside the screen recordings. This used to hand
+        // the base64 to a browser download, which put the PNG wherever the
+        // browser chose — or nowhere at all where downloads are unavailable —
+        // while the record button wrote to the Desktop. Two capture buttons on
+        // one rail have to leave their output in the same place.
+        const shot = await ensureNativeApi().device.screenshot({
+          udid: attachedDevice.udid,
+          save: true,
+        });
+        // `copyText` both expands the toast past its compact form — which shows
+        // only the title — and puts the path on the clipboard, which is the one
+        // thing you want after saving a file somewhere.
+        toastManager.add({
+          type: "success",
+          title: gt("Screenshot saved"),
+          description: shot.path ?? shot.name,
+          ...(shot.path ? { data: { copyText: shot.path } } : {}),
+        });
+      },
+      m(msg("Could not save the screenshot")),
+    );
+  }, [attachedDevice, runDeviceAction, gt]);
 
   // ── Pointer input ──────────────────────────────────────────────────
 
@@ -540,12 +562,12 @@ export default function DevicePanel(props: {
       void sent.catch((error: unknown) => {
         toastManager.add({
           type: "error",
-          title: "The simulator did not accept that input",
+          title: gt("The simulator did not accept that input"),
           description: errorMessage(error, "The input could not be delivered."),
         });
       });
     },
-    [attachedDevice, pointFromEvent],
+    [attachedDevice, pointFromEvent, gt],
   );
 
   // ── Keyboard passthrough ───────────────────────────────────────────
@@ -621,25 +643,29 @@ export default function DevicePanel(props: {
     <DockPaneHeader
       variant="embedded"
       onClose={props.onClosePanel}
-      closeLabel="Close simulator panel"
+      closeLabel={gt("Close simulator panel")}
       title={
         availabilityView.kind === "blocked" ? (
           <span className="truncate px-2 font-medium text-muted-foreground text-ui leading-snug">
-            iOS Simulator
+            <T>iOS Simulator</T>
           </span>
         ) : (
           <Menu>
             <MenuTrigger
               render={
                 <Button variant="ghost" size="sm" className="min-w-0 gap-1" disabled={busy}>
-                  <span className="truncate">{attachedDevice?.name ?? "Choose a simulator"}</span>
+                  <span className="truncate">
+                    {attachedDevice?.name ?? gt("Choose a simulator")}
+                  </span>
                   <ChevronDownIcon />
                 </Button>
               }
             />
             <ComposerPickerMenuPopup align="start">
               {pickerEntries.length === 0 ? (
-                <MenuItem disabled>No simulators found</MenuItem>
+                <MenuItem disabled>
+                  <T>No simulators found</T>
+                </MenuItem>
               ) : (
                 pickerEntries.map((entry) => (
                   <MenuItem
@@ -681,7 +707,7 @@ export default function DevicePanel(props: {
           }
           footnote={
             availabilityView.steps.length > 0
-              ? "Xcode is a free download from Apple and needs about 10 GB of disk space."
+              ? m(msg("Xcode is a free download from Apple and needs about 10 GB of disk space."))
               : null
           }
           action={
@@ -699,7 +725,7 @@ export default function DevicePanel(props: {
     }
 
     if (!attachedDevice) {
-      return <DeviceEmptyScreen message="Choose a simulator to start streaming it here." />;
+      return <DeviceEmptyScreen message={gt("Choose a simulator to start streaming it here.")} />;
     }
 
     return (
@@ -740,7 +766,7 @@ export default function DevicePanel(props: {
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-[12%]">
             <DeviceVideoOverlay
               status={videoStatus}
-              label={attachStatusLabel ?? "Connecting…"}
+              label={attachStatusLabel ?? gt("Connecting…")}
               runtimeMode={runtimeMode}
               {...(props.onRequestLive ? { onRequestLive: props.onRequestLive } : {})}
             />
@@ -835,15 +861,19 @@ export default function DevicePanel(props: {
         <AlertDialogPopup>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {`Shut down ${attachedDevice?.name ?? "this simulator"}?`}
+              {attachedDevice?.name
+                ? gt("Shut down {value}?", { value: attachedDevice.name })
+                : gt("Shut down this simulator?")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Anything running on the simulator closes. Booting it again takes about a minute.
+              <T>
+                Anything running on the simulator closes. Booting it again takes about a minute.
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" size="sm" />}>
-              Cancel
+              <T>Cancel</T>
             </AlertDialogClose>
             <Button
               variant="destructive"
@@ -853,7 +883,7 @@ export default function DevicePanel(props: {
                 shutdownAttached();
               }}
             >
-              Shut down
+              <T>Shut down</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
@@ -878,7 +908,7 @@ function DeviceVideoOverlay(props: {
         className="pointer-events-auto rounded-full bg-white/95 px-3 py-1.5 font-medium text-ui-xs text-black"
         onClick={props.onRequestLive}
       >
-        Show the live simulator
+        <T>Show the live simulator</T>
       </button>
     );
   }
@@ -886,8 +916,10 @@ function DeviceVideoOverlay(props: {
   if (status.kind === "unsupported") {
     return (
       <p className="text-balance text-center text-ui-xs text-white/70 leading-snug">
-        This browser cannot decode the simulator stream. Chrome, Edge, or Safari 17+ support the
-        WebCodecs video decoder Moss uses.
+        <T>
+          This browser cannot decode the simulator stream. Chrome, Edge, or Safari 17+ support the
+          WebCodecs video decoder Moss uses.
+        </T>
       </p>
     );
   }
@@ -918,13 +950,17 @@ function DeviceBootLimitDialog(props: {
   onDismiss: () => void;
   onShutdown: (candidate: DeviceDescriptor) => void;
 }) {
+  const gt = useGT();
+
   const { state } = props;
 
   return (
     <Dialog open={state !== null} onOpenChange={(open) => (open ? undefined : props.onDismiss())}>
       <DialogPopup>
         <DialogHeader>
-          <DialogTitle>{`Shut down a simulator to start ${props.deviceName}`}</DialogTitle>
+          <DialogTitle>
+            {gt("Shut down a simulator to start {deviceName}", { deviceName: props.deviceName })}
+          </DialogTitle>
           {/*
             The cap is about memory, and saying so is what makes it read as a
             guardrail rather than an arbitrary refusal. The consequence of the
@@ -932,7 +968,10 @@ function DeviceBootLimitDialog(props: {
             and one of them is about to lose whatever is on it.
           */}
           <DialogDescription>
-            {`Moss keeps at most ${state?.limit ?? 0} simulators running at once, because each one holds a few gigabytes of memory. Pick one to shut down — anything running on it closes — and ${props.deviceName} starts in its place.`}
+            {gt(
+              "Moss keeps at most {value} simulators running at once, because each one holds a few gigabytes of memory. Pick one to shut down — anything running on it closes — and {deviceName} starts in its place.",
+              { value: state?.limit ?? 0, deviceName: props.deviceName },
+            )}
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-1">
@@ -944,7 +983,7 @@ function DeviceBootLimitDialog(props: {
                 className="w-full justify-between"
                 onClick={() => props.onShutdown(candidate)}
               >
-                <span className="truncate">{`Shut down ${candidate.name}`}</span>
+                <span className="truncate">{gt("Shut down {name}", { name: candidate.name })}</span>
                 <span className="shrink-0 text-muted-foreground text-ui leading-snug">
                   {candidate.runtime}
                 </span>
@@ -954,7 +993,7 @@ function DeviceBootLimitDialog(props: {
         </ul>
         <DialogFooter>
           <Button variant="ghost" size="sm" onClick={props.onDismiss}>
-            Keep them all running
+            <T>Keep them all running</T>
           </Button>
         </DialogFooter>
       </DialogPopup>

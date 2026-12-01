@@ -71,6 +71,7 @@ import {
   type DesignPeer,
   type DesignRoomStatus,
 } from "./designRoom";
+import { useGT, T } from "gt-react";
 
 const DEFAULT_DESIGN_KITS = ["design"] as const;
 const RUN_TIMEOUT_MS = 10 * 60_000;
@@ -100,6 +101,8 @@ export function DesignEditor(props: {
   onHostActionsChange?: (actions: ReactNode | null) => void;
   onTitleMenuChange?: (caps: SpaceTitleMenuHostCapabilities | null) => void;
 }) {
+  const gt = useGT();
+
   const page = props.item.page;
   const dock = props.dock ?? null;
   const dockRef = useRef(dock);
@@ -140,8 +143,8 @@ export function DesignEditor(props: {
   const [surfaceOpen, setSurfaceOpen] = useState(true);
 
   const identity = useCurrentAccountIdentity();
-  const meRef = useRef({ name: "我" });
-  meRef.current = { name: identity.label || "我" };
+  const meRef = useRef({ name: gt("Me") });
+  meRef.current = { name: identity.label || gt("Me") };
 
   const commitCanvas = useCallback((next: DesignCanvas) => {
     const previous = canvasRef.current;
@@ -284,7 +287,11 @@ export function DesignEditor(props: {
         },
         onSaved: () => undefined,
         onRejected: (message) =>
-          toastManager.add({ type: "error", title: "这个修改没有生效", description: message }),
+          toastManager.add({
+            type: "error",
+            title: gt("This change didn’t take effect"),
+            description: message,
+          }),
       },
     );
     room.current = client;
@@ -295,7 +302,7 @@ export function DesignEditor(props: {
       setRoomStatus("none");
       setPeers([]);
     };
-  }, [page.id, props.readOnly, props.scopeSpaceId, receiveRemoteCanvas]);
+  }, [page.id, props.readOnly, props.scopeSpaceId, receiveRemoteCanvas, gt]);
 
   // Live SSE reload when server-side `moss_design_*` tools write while room WS is offline.
   useEffect(() => {
@@ -398,11 +405,11 @@ export function DesignEditor(props: {
     return {
       kind: "design",
       itemId: page.id,
-      title: latest.current.title || active.pages[0]?.name || "设计",
+      title: latest.current.title || active.pages[0]?.name || gt("Design"),
       boardIds: ordered.slice(0, 4).map((board) => board.id),
-      summary: active.pages[0]?.name || "页面 1",
+      summary: active.pages[0]?.name || gt("Page 1"),
     };
-  }, [page.id]);
+  }, [page.id, gt]);
 
   const dockSetSelection = dock?.setSelection;
   useEffect(() => {
@@ -425,7 +432,8 @@ export function DesignEditor(props: {
       const currentDock = dockRef.current;
       if (currentDock) {
         try {
-          if (!(await flushAll())) throw new Error("请先保存设计，再交给 Moss。");
+          if (!(await flushAll()))
+            throw new Error(gt("Save the design before handing it to Moss."));
           const built = build();
           const selectionContext = currentDockSelection();
           currentDock.setSelection(selectionContext);
@@ -442,7 +450,7 @@ export function DesignEditor(props: {
         } catch (cause) {
           toastManager.add({
             type: "error",
-            title: "没有交给 Moss",
+            title: gt("Not sent to Moss"),
             description: cause instanceof Error ? cause.message : undefined,
           });
           return;
@@ -450,7 +458,7 @@ export function DesignEditor(props: {
       }
       setRuns((current) => [...current, { requestId, startedAt: Date.now() }]);
       try {
-        if (!(await flushAll())) throw new Error("请先保存设计，再交给 Moss。");
+        if (!(await flushAll())) throw new Error(gt("Save the design before handing it to Moss."));
         const saved: PagesReadResult = {
           page: { ...latest.current.item.page, revision: savedRevision() },
           content: "",
@@ -464,12 +472,12 @@ export function DesignEditor(props: {
         setRuns((current) => current.filter((run) => run.requestId !== requestId));
         toastManager.add({
           type: "error",
-          title: "没有交给 Moss",
+          title: gt("Not sent to Moss"),
           description: cause instanceof Error ? cause.message : undefined,
         });
       }
     },
-    [currentDockSelection, flushAll, page.id, page.revision, savedRevision],
+    [currentDockSelection, flushAll, page.id, page.revision, savedRevision, gt],
   );
 
   const generate = useCallback(
@@ -533,8 +541,8 @@ export function DesignEditor(props: {
     commitCanvas(restored);
     setSyncVersion((value) => value + 1);
     setUndoAiSnapshot(null);
-    toastManager.add({ type: "success", title: "已撤销 Moss 的修改" });
-  }, [commitCanvas, page.id, undoAiSnapshot]);
+    toastManager.add({ type: "success", title: gt("Undid Moss’s changes") });
+  }, [commitCanvas, page.id, undoAiSnapshot, gt]);
 
   // ─── Exports (HTML / PNG / SVG / PDF / Copy / Library / Chat) ──────────────────────────
 
@@ -553,92 +561,115 @@ export function DesignEditor(props: {
       } catch (cause) {
         toastManager.add({
           type: "error",
-          title: `导出 ${label} 失败`,
+          title: gt("Failed to export {label}", { label }),
           description: cause instanceof Error ? cause.message : undefined,
         });
       } finally {
         setBusy(null);
       }
     },
-    [],
+    [gt],
   );
 
   const exportPng = useCallback(
     (scale: DesignExportScale) => {
       const boards = exportTargets();
       if (!boards.length)
-        return void toastManager.add({ type: "info", title: "当前设计还没有可导出的画板" });
+        return void toastManager.add({
+          type: "info",
+          title: gt("This design has no artboards to export yet"),
+        });
       void runExport("PNG", () =>
         boards.length === 1
           ? exportBoardPng(boards[0]!, canvasRef.current, scale)
           : exportBoardsPngZip(boards, canvasRef.current, scale, latest.current.title),
       );
     },
-    [exportTargets, runExport],
+    [exportTargets, runExport, gt],
   );
 
   const exportSvg = useCallback(() => {
     const boards = exportTargets();
     if (!boards.length)
-      return void toastManager.add({ type: "info", title: "当前设计还没有可导出的画板" });
+      return void toastManager.add({
+        type: "info",
+        title: gt("This design has no artboards to export yet"),
+      });
     void runExport("SVG", async () => exportBoardSvg(boards[0]!, canvasRef.current));
-  }, [exportTargets, runExport]);
+  }, [exportTargets, runExport, gt]);
 
   const exportPdf = useCallback(
     (paper?: DesignPaper) => {
       const boards = exportTargets();
       if (!boards.length)
-        return void toastManager.add({ type: "info", title: "当前设计还没有可导出的画板" });
+        return void toastManager.add({
+          type: "info",
+          title: gt("This design has no artboards to export yet"),
+        });
       void runExport("PDF", () =>
         exportBoardsPdf(boards, canvasRef.current, latest.current.title, paper),
       );
     },
-    [exportTargets, runExport],
+    [exportTargets, runExport, gt],
   );
 
   const exportHtml = useCallback(() => {
     const boards = exportTargets();
     if (!boards.length)
-      return void toastManager.add({ type: "info", title: "当前设计还没有可导出的画板" });
+      return void toastManager.add({
+        type: "info",
+        title: gt("This design has no artboards to export yet"),
+      });
     void runExport("HTML", () =>
       exportBoardsHtmlZip(boards, canvasRef.current, latest.current.title),
     );
-  }, [exportTargets, runExport]);
+  }, [exportTargets, runExport, gt]);
 
   const copyAsPng = useCallback(() => {
     const boards = exportTargets();
     if (!boards.length)
-      return void toastManager.add({ type: "info", title: "当前设计还没有可复制的画板" });
-    void runExport("复制", async () => {
+      return void toastManager.add({
+        type: "info",
+        title: gt("This design has no artboards to copy yet"),
+      });
+    void runExport("PNG", async () => {
       await copyBoardPng(boards[0]!, canvasRef.current);
-      toastManager.add({ type: "success", title: "已复制为图片" });
+      toastManager.add({ type: "success", title: gt("Copied as image") });
     });
-  }, [exportTargets, runExport]);
+  }, [exportTargets, runExport, gt]);
 
   const copyAsSvg = useCallback(() => {
     const boards = exportTargets();
     if (!boards.length)
-      return void toastManager.add({ type: "info", title: "当前设计还没有可复制的画板" });
-    void runExport("复制", async () => {
+      return void toastManager.add({
+        type: "info",
+        title: gt("This design has no artboards to copy yet"),
+      });
+    void runExport("SVG", async () => {
       await copySvg(await boardSvg(boards[0]!, canvasRef.current));
-      toastManager.add({ type: "success", title: "已复制为 SVG" });
+      toastManager.add({ type: "success", title: gt("Copied as SVG") });
     });
-  }, [exportTargets, runExport]);
+  }, [exportTargets, runExport, gt]);
 
   const copyAsHtml = useCallback(() => {
     const boards = exportTargets();
     if (!boards.length)
-      return void toastManager.add({ type: "info", title: "当前设计还没有可复制的画板" });
+      return void toastManager.add({
+        type: "info",
+        title: gt("This design has no artboards to copy yet"),
+      });
     void copyHtml(boards[0]!.html).then(
-      () => toastManager.add({ type: "success", title: "已复制 HTML" }),
-      () => toastManager.add({ type: "error", title: "浏览器不允许在这里复制" }),
+      () => toastManager.add({ type: "success", title: gt("Copied HTML") }),
+      () =>
+        toastManager.add({ type: "error", title: gt("The browser doesn’t allow copying here") }),
     );
-  }, [exportTargets]);
+  }, [exportTargets, gt]);
 
   const sendToChat = useCallback(() => {
     void (async () => {
       try {
-        if (!(await flushAll())) throw new Error("请先保存设计，再发送到对话。");
+        if (!(await flushAll()))
+          throw new Error(gt("Save the design before sending it to the chat."));
         const currentDock = dockRef.current;
         if (currentDock) {
           const selectionContext = currentDockSelection();
@@ -663,27 +694,33 @@ export function DesignEditor(props: {
       } catch (cause) {
         toastManager.add({
           type: "error",
-          title: "没有发送到对话",
+          title: gt("Not sent to the chat"),
           description: cause instanceof Error ? cause.message : undefined,
         });
       }
     })();
-  }, [currentDockSelection, flushAll, savedRevision]);
+  }, [currentDockSelection, flushAll, savedRevision, gt]);
 
   const saveToLibrary = useCallback(() => {
     const boards = exportTargets();
     if (!boards.length)
-      return void toastManager.add({ type: "info", title: "当前设计还没有可保存的画板" });
-    void runExport("资料库", async () => {
+      return void toastManager.add({
+        type: "info",
+        title: gt("This design has no artboards to save yet"),
+      });
+    void runExport("PNG", async () => {
       const files = [];
       for (const board of boards) {
         const { blob, filename } = await exportBoardPng(board, canvasRef.current, 2);
         files.push({ name: filename, mimeType: "image/png", data: blob });
       }
       const result = await uploadLibraryFiles(files);
-      toastManager.add({ type: "success", title: `已存到资料库：${result.imported} 张图片` });
+      toastManager.add({
+        type: "success",
+        title: gt("Saved to Library: {imported} images", { imported: result.imported }),
+      });
     });
-  }, [exportTargets, runExport]);
+  }, [exportTargets, runExport, gt]);
 
   // ─── Unified Canvas Bridge Props ───────────────────────────────────────────────────────
 
@@ -744,9 +781,10 @@ export function DesignEditor(props: {
           ? request.boardId
           : null) ?? playTarget;
       if (target) setPlayingBoardId(target);
-      else toastManager.add({ type: "info", title: "当前设计还没有可播放的画板" });
+      else
+        toastManager.add({ type: "info", title: gt("This design has no artboards to play yet") });
     },
-    [playTarget],
+    [playTarget, gt],
   );
 
   const handleAskDock = useMemo(() => {
@@ -836,44 +874,66 @@ export function DesignEditor(props: {
               data-design-export=""
             >
               <DownloadIcon className="size-4" />
-              {busy ? `正在导出 ${busy}…` : "导出"}
+              {busy ? gt("Exporting {busy}…", { busy }) : gt("Export")}
             </Button>
           }
         />
         <ComposerPickerMenuPopup align="end" className="w-60 min-w-60">
           <MenuGroup>
-            <MenuGroupLabel>导出全部画板</MenuGroupLabel>
-            <MenuItem onClick={() => chromeRef.current.exportPng(1)}>PNG 1×</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.exportPng(2)}>PNG 2×</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.exportPng(3)}>PNG 3×</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.exportSvg()}>SVG</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.exportPdf()}>PDF（每个画板一页）</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.exportPdf("a4")}>PDF（按 A4 分页）</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.exportPdf("letter")}>
-              PDF（按 Letter 分页）
+            <MenuGroupLabel>
+              <T>Export all artboards</T>
+            </MenuGroupLabel>
+            <MenuItem onClick={() => chromeRef.current.exportPng(1)}>
+              <T>PNG 1×</T>
             </MenuItem>
-            <MenuItem onClick={() => chromeRef.current.exportHtml()}>HTML 网页（.zip）</MenuItem>
+            <MenuItem onClick={() => chromeRef.current.exportPng(2)}>
+              <T>PNG 2×</T>
+            </MenuItem>
+            <MenuItem onClick={() => chromeRef.current.exportPng(3)}>
+              <T>PNG 3×</T>
+            </MenuItem>
+            <MenuItem onClick={() => chromeRef.current.exportSvg()}>SVG</MenuItem>
+            <MenuItem onClick={() => chromeRef.current.exportPdf()}>
+              <T>PDF (one page per artboard)</T>
+            </MenuItem>
+            <MenuItem onClick={() => chromeRef.current.exportPdf("a4")}>
+              <T>PDF (paginated as A4)</T>
+            </MenuItem>
+            <MenuItem onClick={() => chromeRef.current.exportPdf("letter")}>
+              <T>PDF (paginated as Letter)</T>
+            </MenuItem>
+            <MenuItem onClick={() => chromeRef.current.exportHtml()}>
+              <T>HTML web page (.zip)</T>
+            </MenuItem>
           </MenuGroup>
           <MenuSeparator />
           <MenuGroup>
-            <MenuItem onClick={() => chromeRef.current.copyAsPng()}>复制为图片</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.copyAsSvg()}>复制为 SVG</MenuItem>
-            <MenuItem onClick={() => chromeRef.current.copyAsHtml()}>复制 HTML</MenuItem>
+            <MenuItem onClick={() => chromeRef.current.copyAsPng()}>
+              <T>Copy as image</T>
+            </MenuItem>
+            <MenuItem onClick={() => chromeRef.current.copyAsSvg()}>
+              <T>Copy as SVG</T>
+            </MenuItem>
+            <MenuItem onClick={() => chromeRef.current.copyAsHtml()}>
+              <T>Copy HTML</T>
+            </MenuItem>
           </MenuGroup>
           <MenuSeparator />
           <MenuGroup>
-            <MenuGroupLabel>发送到</MenuGroupLabel>
+            <MenuGroupLabel>
+              <T>Send to</T>
+            </MenuGroupLabel>
             <MenuItem onClick={() => chromeRef.current.sendToChat()} disabled={props.readOnly}>
-              对话（让 Moss 接着做）
+              <T>Chat (let Moss keep working)</T>
             </MenuItem>
             <MenuItem onClick={() => chromeRef.current.saveToLibrary()}>
-              资料库（PNG 图片）
+              <T>Library (PNG images)</T>
             </MenuItem>
           </MenuGroup>
         </ComposerPickerMenuPopup>
       </Menu>
     ),
-    [busy, props.readOnly],
+    [busy, props.readOnly, gt],
   );
 
   const hostChromeActions = useMemo(
@@ -901,7 +961,7 @@ export function DesignEditor(props: {
         ) : null}
         {roomStatus === "offline" ? (
           <span role="status" className="text-ui-xs text-muted-foreground">
-            实时连接已断开，改动先存在本机
+            <T>Live connection lost. Changes are saved locally for now.</T>
           </span>
         ) : null}
         {running && !hasDock ? (
@@ -911,7 +971,9 @@ export function DesignEditor(props: {
             className="flex items-center gap-1.5 text-ui-sm text-[var(--primary)]"
           >
             <SparklesIcon className="size-3.5" aria-hidden />
-            <span>Moss · 正在思考...</span>
+            <span>
+              <T>Moss · Thinking...</T>
+            </span>
           </span>
         ) : null}
         {undoAiSnapshot && !props.readOnly ? (
@@ -923,7 +985,9 @@ export function DesignEditor(props: {
             onClick={handleUndoAi}
           >
             <Undo2Icon className="size-3.5" aria-hidden />
-            <span>撤销 Moss 的修改</span>
+            <span>
+              <T>Undo Moss’s changes</T>
+            </span>
           </Button>
         ) : null}
         {exportMenu}
@@ -956,25 +1020,33 @@ export function DesignEditor(props: {
     if (!onTitleMenuChange) return null;
     return {
       exportItems: [
-        { id: "png-1", label: "PNG 1×", onSelect: () => chromeRef.current.exportPng(1) },
-        { id: "png-2", label: "PNG 2×", onSelect: () => chromeRef.current.exportPng(2) },
-        { id: "png-3", label: "PNG 3×", onSelect: () => chromeRef.current.exportPng(3) },
+        { id: "png-1", label: gt("PNG 1×"), onSelect: () => chromeRef.current.exportPng(1) },
+        { id: "png-2", label: gt("PNG 2×"), onSelect: () => chromeRef.current.exportPng(2) },
+        { id: "png-3", label: gt("PNG 3×"), onSelect: () => chromeRef.current.exportPng(3) },
         { id: "svg", label: "SVG", onSelect: () => chromeRef.current.exportSvg() },
-        { id: "pdf", label: "PDF（每个画板一页）", onSelect: () => chromeRef.current.exportPdf() },
+        {
+          id: "pdf",
+          label: gt("PDF (one page per artboard)"),
+          onSelect: () => chromeRef.current.exportPdf(),
+        },
         {
           id: "pdf-a4",
-          label: "PDF（按 A4 分页）",
+          label: gt("PDF (paginated as A4)"),
           onSelect: () => chromeRef.current.exportPdf("a4"),
         },
         {
           id: "pdf-letter",
-          label: "PDF（按 Letter 分页）",
+          label: gt("PDF (paginated as Letter)"),
           onSelect: () => chromeRef.current.exportPdf("letter"),
         },
-        { id: "html", label: "HTML 网页（.zip）", onSelect: () => chromeRef.current.exportHtml() },
+        {
+          id: "html",
+          label: gt("HTML web page (.zip)"),
+          onSelect: () => chromeRef.current.exportHtml(),
+        },
       ],
     };
-  }, [onTitleMenuChange]);
+  }, [onTitleMenuChange, gt]);
   useEffect(() => {
     if (!onTitleMenuChange) return;
     onTitleMenuChange(designTitleMenuCaps);
@@ -1026,11 +1098,13 @@ export function DesignEditor(props: {
               <div className="pointer-events-auto flex w-[420px] max-w-[calc(100%-32px)] flex-col gap-3 rounded-card border border-border bg-background p-4 shadow-sm">
                 <Textarea
                   size="sm"
-                  aria-label="描述你想要的设计"
+                  aria-label={gt("Describe the design you want")}
                   autoFocus
                   rows={3}
                   value={generateText}
-                  placeholder="比如：一个咖啡店的手机点餐应用，三屏，温暖的配色"
+                  placeholder={gt(
+                    "For example: a mobile ordering app for a coffee shop, three screens, warm colors",
+                  )}
                   onChange={(event) => setGenerateText(event.target.value)}
                   onKeyDown={(event) => {
                     event.stopPropagation();
@@ -1050,7 +1124,7 @@ export function DesignEditor(props: {
                     disabled={!generateText.trim()}
                     onClick={() => generate(generateText)}
                   >
-                    <SparklesIcon className="size-4" /> 让 Moss 来做
+                    <SparklesIcon className="size-4" /> <T>Let Moss do it</T>
                   </Button>
                 </div>
               </div>
@@ -1059,9 +1133,11 @@ export function DesignEditor(props: {
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
-          <p className="text-ui-sm">设计画布已关闭。</p>
+          <p className="text-ui-sm">
+            <T>The design canvas has been closed.</T>
+          </p>
           <Button size="sm" variant="outline" onClick={() => setSurfaceOpen(true)}>
-            重新打开画布
+            <T>Reopen canvas</T>
           </Button>
         </div>
       )}
@@ -1081,7 +1157,13 @@ export function DesignEditor(props: {
                     designChangePrompt({
                       page: { ...latest.current.item.page, revision: savedRevision() },
                       canvas: canvasRef.current,
-                      instruction: `修复画板“${board?.name ?? boardId}”播放时的脚本报错：${message}`,
+                      instruction: gt(
+                        "Fix the script error in artboard “{name}” during playback: {message}",
+                        {
+                          name: board?.name ?? boardId,
+                          message,
+                        },
+                      ),
                       view: {
                         pageId: board?.page ?? canvasRef.current.pages[0]?.id ?? "page-1",
                         visibleBoardIds: [boardId],

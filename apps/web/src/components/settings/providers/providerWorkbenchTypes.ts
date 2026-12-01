@@ -3,6 +3,7 @@ import type {
   UnifiedModelProviderConfig,
   UnifiedModelProviderProtocol,
 } from "@moss/contracts";
+import { msg } from "gt-react";
 
 export type ProviderWorkbenchSelection =
   | { readonly kind: "home" }
@@ -12,23 +13,21 @@ export type ProviderWorkbenchSelection =
 
 export type UnifiedProviderCliSource = string;
 
+/** `label` is a `msg()` string, resolved with `m()` where shown. */
 export const UNIFIED_PROTOCOL_LABEL: Record<
   UnifiedModelProviderProtocol,
-  { readonly en: string; readonly zh: string; readonly badge: string }
+  { readonly label: string; readonly badge: string }
 > = {
   "openai-compatible": {
-    en: "OpenAI Compatible",
-    zh: "OpenAI 兼容",
+    label: msg("{api} Compatible", { api: "OpenAI" }),
     badge: "OpenAI",
   },
   "anthropic-compatible": {
-    en: "Anthropic Compatible",
-    zh: "Anthropic 兼容",
+    label: msg("{api} Compatible", { api: "Anthropic" }),
     badge: "Anthropic",
   },
   "gemini-compatible": {
-    en: "Gemini Compatible",
-    zh: "Gemini 兼容",
+    label: msg("{api} Compatible", { api: "Gemini" }),
     badge: "Gemini",
   },
 };

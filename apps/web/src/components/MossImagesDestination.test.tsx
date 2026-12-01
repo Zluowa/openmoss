@@ -146,7 +146,7 @@ describe("ordinary Images and explicit Canvas activation", () => {
       />,
     );
     fireEvent.click(screen.getByText("编辑已有图像"));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("原会话"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("original chat"));
     expect(prepareThread).not.toHaveBeenCalled();
     expect(openOriginal).not.toHaveBeenCalled();
     expect(bridge.open).not.toHaveBeenCalled();

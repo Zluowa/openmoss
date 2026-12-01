@@ -14,6 +14,8 @@ import type { GitHubLinkOpenTarget } from "~/appSettings";
 import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { openExternalLink } from "~/lib/linkChips";
 import { readNativeApi } from "~/nativeApi";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** In-app destinations a chat surface offers for the links it renders. */
 export interface ChatLinkActions {
@@ -105,13 +107,16 @@ export async function showLinkContextMenu(input: {
         ? [
             {
               id: "open-github-item" as const,
-              label: parseGitHubItemUrl(url)?.kind === "issue" ? "Open issue" : "Open pull request",
+              label:
+                parseGitHubItemUrl(url)?.kind === "issue"
+                  ? m(msg("Open issue"))
+                  : m(msg("Open pull request")),
             },
           ]
         : []),
-      ...(actions ? [{ id: "open-in-browser" as const, label: "Open in browser" }] : []),
-      { id: "open-external" as const, label: "Open in external browser" },
-      { id: "copy-link" as const, label: "Copy link", separatorBefore: true },
+      ...(actions ? [{ id: "open-in-browser" as const, label: m(msg("Open in browser")) }] : []),
+      { id: "open-external" as const, label: m(msg("Open in external browser")) },
+      { id: "copy-link" as const, label: m(msg("Copy link")), separatorBefore: true },
     ],
     input.position,
   );

@@ -19,6 +19,7 @@ import {
   COMPOSER_ACTION_CIRCLE_CLASS_NAME,
   COMPOSER_FOOTER_ROW_CLASS_NAME,
 } from "./composerPickerStyles";
+import { useGT, T } from "gt-react";
 interface ChatComposerFooterProps {
   /** Realtime voice slot: when `active`, the controls own the entire action row;
       otherwise the start/return button renders beside the send controls. */
@@ -89,6 +90,8 @@ export function ChatComposerFooter({
   sendState,
   submission,
 }: ChatComposerFooterProps) {
+  const gt = useGT();
+
   // Prop defaults resolve here: an AssignmentPattern in the destructuring makes
   // the React Compiler bail out on this hot component.
   const realtimeVoice = realtimeVoiceProp ?? null;
@@ -133,7 +136,11 @@ export function ChatComposerFooter({
                 size="sm"
                 type="button"
                 onClick={resetInteractionMode}
-                title={`${interactionMode === "plan" ? "Plan" : "Debug"} mode — click to return to normal build mode`}
+                title={
+                  interactionMode === "plan"
+                    ? gt("Plan mode — click to return to normal build mode")
+                    : gt("Debug mode — click to return to normal build mode")
+                }
               >
                 {interactionMode === "plan" ? (
                   <TasksIcon className="size-4" />
@@ -141,7 +148,7 @@ export function ChatComposerFooter({
                   <BugIcon className="size-4" />
                 )}
                 <span className="sr-only sm:not-sr-only">
-                  {interactionMode === "plan" ? "Plan" : "Debug"}
+                  {interactionMode === "plan" ? gt("Plan") : gt("Debug")}
                 </span>
               </Button>
             ) : null}
@@ -225,10 +232,10 @@ export function ChatComposerFooter({
             }
           >
             {pendingInput.responding
-              ? "Submitting..."
+              ? gt("Submitting...")
               : pendingInput.progress.isLastQuestion
-                ? "Submit answers"
-                : "Next question"}
+                ? gt("Submit answers")
+                : gt("Next question")}
           </Button>
         ) : submission.phase === "running" ||
           submission.connecting ||
@@ -264,8 +271,8 @@ export function ChatComposerFooter({
                 size="icon-xs"
                 className={COMPOSER_ACTION_CIRCLE_CLASS_NAME}
                 onClick={submission.onInterrupt}
-                aria-label="Stop generation"
-                title="Stop the current response. On Mac, press Ctrl+C to interrupt."
+                aria-label={gt("Stop generation")}
+                title={gt("Stop the current response. On Mac, press Ctrl+C to interrupt.")}
                 data-moss-visible-stop-control="true"
               >
                 <span aria-hidden="true" className="block size-2 rounded-[1px] bg-current" />
@@ -286,7 +293,7 @@ export function ChatComposerFooter({
                   submission.hasPendingCacheReview
                 }
               >
-                {submission.connecting || submission.busy ? "Sending..." : "Refine"}
+                {submission.connecting || submission.busy ? gt("Sending...") : gt("Refine")}
               </Button>
             ) : (
               <div className="flex items-center">
@@ -301,7 +308,7 @@ export function ChatComposerFooter({
                     submission.hasPendingCacheReview
                   }
                 >
-                  {submission.connecting || submission.busy ? "Sending..." : "Implement"}
+                  {submission.connecting || submission.busy ? gt("Sending...") : gt("Implement")}
                 </Button>
                 <Menu>
                   <MenuTrigger
@@ -310,7 +317,7 @@ export function ChatComposerFooter({
                         size="sm"
                         variant="default"
                         className="h-9 rounded-l-none rounded-r-full border-l-white/12 px-2 sm:h-8"
-                        aria-label="Implementation actions"
+                        aria-label={gt("Implementation actions")}
                         disabled={
                           submission.busy ||
                           submission.connecting ||
@@ -332,7 +339,7 @@ export function ChatComposerFooter({
                       }
                       onClick={() => void submission.onImplementInNewThread()}
                     >
-                      Implement in a new thread
+                      <T>Implement in a new thread</T>
                     </MenuItem>
                   </ComposerPickerMenuPopup>
                 </Menu>
@@ -370,20 +377,20 @@ export function ChatComposerFooter({
                 }
                 aria-label={
                   submission.connecting
-                    ? "Connecting"
+                    ? gt("Connecting")
                     : voice.transcribing
-                      ? "Transcribing voice note"
+                      ? gt("Transcribing voice note")
                       : submission.preparingImages
-                        ? "Optimizing image"
+                        ? gt("Optimizing image")
                         : submission.preparingWorktree
-                          ? "Preparing worktree"
+                          ? gt("Preparing worktree")
                           : submission.busy
-                            ? "Sending"
-                            : "Send message"
+                            ? gt("Sending")
+                            : gt("Send message")
                 }
                 title={
                   submission.hasPendingCacheReview
-                    ? "Choose how to resume the held message above"
+                    ? gt("Choose how to resume the held message above")
                     : undefined
                 }
               >

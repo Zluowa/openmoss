@@ -22,6 +22,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { CHAT_SURFACE_HEADER_DIVIDER_CLASS_NAME, ChatHeaderIconButton } from "./chatHeaderControls";
+import { useGT, T } from "gt-react";
 
 export function workspaceFileEditorBreadcrumbSegments(
   workspaceRoot: string | null,
@@ -51,13 +52,15 @@ interface WorkspaceFileEditorHistoryActionsProps {
 }
 
 export function WorkspaceFileEditorHistoryActions(props: WorkspaceFileEditorHistoryActionsProps) {
+  const gt = useGT();
+
   return (
     <>
       <ChatHeaderIconButton
         type="button"
         tone="plain"
-        label="Undo"
-        title="Undo"
+        label={gt("Undo")}
+        title={gt("Undo")}
         disabled={!props.history.canUndo}
         onClick={props.onUndo}
       >
@@ -66,8 +69,8 @@ export function WorkspaceFileEditorHistoryActions(props: WorkspaceFileEditorHist
       <ChatHeaderIconButton
         type="button"
         tone="plain"
-        label="Redo"
-        title="Redo"
+        label={gt("Redo")}
+        title={gt("Redo")}
         disabled={!props.history.canRedo}
         onClick={props.onRedo}
       >
@@ -76,8 +79,8 @@ export function WorkspaceFileEditorHistoryActions(props: WorkspaceFileEditorHist
       <ChatHeaderIconButton
         type="button"
         tone="plain"
-        label="Revert all changes"
-        title="Revert all changes"
+        label={gt("Revert all changes")}
+        title={gt("Revert all changes")}
         disabled={!props.canRevert}
         onClick={props.onRevert}
       >
@@ -100,6 +103,8 @@ interface WorkspaceFileEditorHeaderProps {
 }
 
 export function WorkspaceFileEditorHeader(props: WorkspaceFileEditorHeaderProps) {
+  const gt = useGT();
+
   const { fileSegment, prefixSegments } = workspaceFileEditorBreadcrumbSegments(
     props.workspaceRoot,
     props.filePath,
@@ -112,7 +117,10 @@ export function WorkspaceFileEditorHeader(props: WorkspaceFileEditorHeaderProps)
         CHAT_SURFACE_HEADER_DIVIDER_CLASS_NAME,
       )}
     >
-      <nav aria-label="File path" className="flex min-w-0 flex-1 items-center text-ui leading-none">
+      <nav
+        aria-label={gt("File path")}
+        className="flex min-w-0 flex-1 items-center text-ui leading-none"
+      >
         <span className="flex min-w-0 shrink-[9999] items-center overflow-hidden">
           {prefixSegments.map((segment) => (
             <Fragment key={segment.key}>
@@ -132,8 +140,8 @@ export function WorkspaceFileEditorHeader(props: WorkspaceFileEditorHeaderProps)
         </span>
         {props.dirty ? (
           <span
-            aria-label="Unsaved changes"
-            title="Unsaved changes"
+            aria-label={gt("Unsaved changes")}
+            title={gt("Unsaved changes")}
             className="ml-2 size-1.5 shrink-0 rounded-full bg-[var(--color-text-accent)]"
           />
         ) : null}
@@ -142,7 +150,7 @@ export function WorkspaceFileEditorHeader(props: WorkspaceFileEditorHeaderProps)
       <span className="shrink-0 text-ui-sm text-muted-foreground/70">{props.title}</span>
 
       <span role="status" className="shrink-0 text-ui-sm text-muted-foreground">
-        {props.saving ? "Saving..." : props.dirty ? "Unsaved changes" : "Saved"}
+        {props.saving ? gt("Saving...") : props.dirty ? gt("Unsaved changes") : gt("Saved")}
       </span>
       <div className="flex shrink-0 items-center gap-1.5">
         {props.actions}
@@ -154,13 +162,13 @@ export function WorkspaceFileEditorHeader(props: WorkspaceFileEditorHeaderProps)
           disabled={!props.canSave || props.saving}
           onClick={props.onSave}
         >
-          {props.saving ? "Saving..." : "Save"}
+          {props.saving ? gt("Saving...") : gt("Save")}
         </Button>
         <ChatHeaderIconButton
           type="button"
           tone="plain"
-          label="Close editor"
-          title="Close editor"
+          label={gt("Close editor")}
+          title={gt("Close editor")}
           onClick={props.onClose}
         >
           <XIcon aria-hidden="true" className="size-4" />
@@ -189,7 +197,7 @@ export function WorkspaceFileEditorDiscardDialog(props: WorkspaceFileEditorDisca
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" size="sm" />}>
-            Cancel
+            <T>Cancel</T>
           </AlertDialogClose>
           <Button variant="destructive" size="sm" onClick={props.onConfirm}>
             {props.confirmLabel}
@@ -224,7 +232,7 @@ export function WorkspaceFileEditorConflictBar(props: WorkspaceFileEditorConflic
         className="!h-6 shrink-0 rounded-control text-ui-sm"
         onClick={props.onReload}
       >
-        Reload from disk
+        <T>Reload from disk</T>
       </Button>
       {props.conflict ? (
         <Button
@@ -234,7 +242,7 @@ export function WorkspaceFileEditorConflictBar(props: WorkspaceFileEditorConflic
           className="!h-6 shrink-0 rounded-control text-ui-sm"
           onClick={props.onOverwrite}
         >
-          Overwrite
+          <T>Overwrite</T>
         </Button>
       ) : null}
     </div>

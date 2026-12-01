@@ -16,6 +16,7 @@ import { ComposerPromptEditor, type ComposerPromptEditorHandle } from "../Compos
 import { ScratchModelPickers } from "../chat/ScratchAgentControls";
 import { Button } from "../ui/button";
 import { MossImagesVoiceInput } from "./MossImagesVoiceInput";
+import { useGT, T } from "gt-react";
 
 /** The normal chat editor, CLI/model picker and voice controls in the Images layout. */
 export function MossImagesComposer(props: {
@@ -44,6 +45,8 @@ export function MossImagesComposer(props: {
   readonly attachments?: ReactNode;
   readonly notice?: ReactNode;
 }) {
+  const gt = useGT();
+
   const { settings } = useAppSettings();
   const { locale } = useTranslation();
   const draft = useScratchComposerDraft({
@@ -83,7 +86,9 @@ export function MossImagesComposer(props: {
   // The admission reason is English product truth; show it the way chat's send button does,
   // in the UI language and with what to do next (e.g. where to sign in).
   const unavailableReason = !draft.selectedModel
-    ? "当前 CLI 尚未提供可用模型，请打开模型选择器刷新或选择其他连接。"
+    ? gt(
+        "This CLI has no models available yet. Open the model picker to refresh, or choose another connection.",
+      )
     : props.requireProviderAdmission !== false && admission.state === "blocked"
       ? localizeProviderSendBlockedReason(locale, {
           provider: selection.provider,
@@ -98,7 +103,9 @@ export function MossImagesComposer(props: {
     if (props.busy || !props.canSend || !draft.selectedModel || unavailableReason) return;
     props.onSend(selection);
   };
-  const placeholder = props.isEditing ? "描述要如何修改当前图像" : "描述要创建的图像";
+  const placeholder = props.isEditing
+    ? gt("Describe how to change the current image")
+    : gt("Describe the image to create");
   return (
     <form
       data-moss-images-composer-frame
@@ -152,7 +159,7 @@ export function MossImagesComposer(props: {
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label="添加参考图"
+          aria-label={gt("Add reference image")}
           disabled={!props.canAttach}
           onClick={props.onAttach}
         >
@@ -180,14 +187,14 @@ export function MossImagesComposer(props: {
         />
         {props.busy ? (
           <Button type="button" variant="ghost" size="sm" onClick={props.onStop}>
-            停止等待
+            <T>Stop waiting</T>
           </Button>
         ) : (
           <Button
             type="submit"
             variant="prominent"
             size="icon-sm"
-            aria-label={props.isEditing ? "编辑图像" : "生成图像"}
+            aria-label={props.isEditing ? gt("Edit image") : gt("Generate image")}
             data-moss-images-generate
             className="rounded-full"
             disabled={!props.canSend || !draft.selectedModel || Boolean(unavailableReason)}

@@ -14,11 +14,13 @@ import { operationLabel, useVersionSummaries } from "../../pages/PageSidePanels"
 import { formatRelativeTime } from "../../space/spaceItems";
 import { Button } from "../../ui/button";
 import { SpaceSidePanel } from "../shared/SpaceEditorChrome";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function who(version: PageVersion): string {
   if (version.author === "agent") return "Moss";
-  if (version.author === "guest") return "访客";
-  return "你";
+  if (version.author === "guest") return m(msg("Guest"));
+  return m(msg("You"));
 }
 
 export function SheetHistoryPanel(props: {
@@ -33,6 +35,8 @@ export function SheetHistoryPanel(props: {
   readonly onOpen: (version: { revision: number; createdAt: string; current: boolean }) => void;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+
   const [now] = useState(() => Date.now());
   const versions = useVersionSummaries({
     account: props.account,
@@ -44,8 +48,8 @@ export function SheetHistoryPanel(props: {
   const list = versions.data?.pages.flatMap((page) => page.versions) ?? [];
   return (
     <SpaceSidePanel
-      title="版本历史"
-      closeLabel="关闭版本历史"
+      title={gt("Version history")}
+      closeLabel={gt("Close version history")}
       onClose={props.onClose}
       testId="sheet-history"
     >
@@ -55,18 +59,20 @@ export function SheetHistoryPanel(props: {
             role="alert"
             className="flex flex-col items-start gap-2 p-1 text-ui-sm text-destructive"
           >
-            <p>版本历史没有加载出来。</p>
+            <p>
+              <T>Version history couldn’t be loaded.</T>
+            </p>
             <Button size="xs" variant="ghost" onClick={() => void versions.refetch()}>
-              重试
+              <T>Retry</T>
             </Button>
           </div>
         ) : null}
         {versions.isPending && !versions.error ? (
           <p role="status" className="p-1 text-ui-sm text-muted-foreground">
-            正在加载版本历史…
+            <T>Loading version history…</T>
           </p>
         ) : null}
-        <ol className="flex flex-col gap-0.5" aria-label="版本历史">
+        <ol className="flex flex-col gap-0.5" aria-label={gt("Version history")}>
           {list.map((version) => {
             const revision = version.page.revision;
             const current = revision === props.revision;
@@ -87,17 +93,21 @@ export function SheetHistoryPanel(props: {
                   <span className="text-ui">
                     {who(version)} {operationLabel(version.operation)}
                     {current ? (
-                      <span className="ms-1.5 text-ui-sm text-muted-foreground">当前</span>
+                      <span className="ms-1.5 text-ui-sm text-muted-foreground">
+                        <T>Active</T>
+                      </span>
                     ) : null}
                     {props.opening === revision ? (
-                      <span className="ms-1.5 text-ui-sm text-muted-foreground">正在打开…</span>
+                      <span className="ms-1.5 text-ui-sm text-muted-foreground">
+                        <T>Opening…</T>
+                      </span>
                     ) : null}
                   </span>
                   <span
                     className="text-ui-sm text-muted-foreground"
                     title={new Date(version.createdAt).toLocaleString()}
                   >
-                    版本 {revision} · {formatRelativeTime(version.createdAt, now)}
+                    <T>Version</T> {revision} · {formatRelativeTime(version.createdAt, now)}
                   </span>
                 </Button>
               </li>
@@ -112,7 +122,7 @@ export function SheetHistoryPanel(props: {
             disabled={versions.isFetchingNextPage}
             onClick={() => void versions.fetchNextPage()}
           >
-            {versions.isFetchingNextPage ? "正在加载…" : "显示更早的版本"}
+            {versions.isFetchingNextPage ? gt("Loading…") : gt("Show earlier versions")}
           </Button>
         ) : null}
       </div>

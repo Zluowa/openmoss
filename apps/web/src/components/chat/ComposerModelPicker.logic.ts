@@ -20,6 +20,8 @@ import {
   supportsComposerFastModeControl,
 } from "./composerTraits";
 import { isMossManagedSourceInstanceId } from "./providerAccountSources";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ComposerTraitSelection = ReturnType<typeof getComposerTraitSelection>;
 
@@ -104,9 +106,9 @@ export function formatStarredTraitsLabel(
   return [
     effortLabel,
     effortLabel === null && starred.thinking !== null
-      ? `Thinking ${starred.thinking ? "On" : "Off"}`
+      ? `Thinking ${starred.thinking ? "On" : m(msg("Off"))}`
       : null,
-    starred.fastMode ? "Fast" : null,
+    starred.fastMode ? m(msg("Fast")) : null,
   ]
     .filter((part): part is string => part !== null)
     .join(" · ");
@@ -259,7 +261,7 @@ export function buildStarredTabRows(input: {
         name,
         detail:
           selectableModel === null
-            ? "Unavailable"
+            ? m(msg("Unavailable"))
             : [accountLabel, traitsLabel].filter(Boolean).join(" · ") || null,
         selected:
           selectableModel !== null &&

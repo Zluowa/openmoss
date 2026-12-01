@@ -6,7 +6,6 @@ import { useMemo, type ReactNode } from "react";
 
 import { isGenericChatThreadTitle } from "@moss/shared/chatThreads";
 import { inferLegacyProviderKindFromModelSelection } from "@moss/shared/providerInstances";
-import { pluralize } from "@moss/shared/text";
 
 import { useThreadHasPendingDraft } from "../composerDraftStore";
 import { useTranslation } from "../localization";
@@ -37,12 +36,20 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { DisclosureChevron } from "./ui/DisclosureChevron";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+import { T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface SidebarThreadTerminalStatus {
   label: "Terminal input needed" | "Terminal task completed" | "Terminal process running";
   colorClass: string;
   pulse: boolean;
 }
+
+const TERMINAL_STATUS_LABEL_TEXT: Record<SidebarThreadTerminalStatus["label"], string> = {
+  "Terminal input needed": msg("Terminal input needed"),
+  "Terminal task completed": msg("Terminal task completed"),
+  "Terminal process running": msg("Terminal process running"),
+};
 
 function ProviderAvatarWithTerminal({
   thread,
@@ -60,8 +67,14 @@ function ProviderAvatarWithTerminal({
   const showBadge = terminalCount > 1 || terminalStatus !== null;
   const badgeTooltip =
     terminalCount > 1
-      ? `${terminalCount} ${pluralize(terminalCount, "terminal")} open`
-      : (terminalStatus?.label ?? "Terminal open");
+      ? m(
+          msg("{terminalCount, plural, one {# terminal} other {# terminals}} open", {
+            terminalCount,
+          }),
+        )
+      : terminalStatus
+        ? m(TERMINAL_STATUS_LABEL_TEXT[terminalStatus.label])
+        : m(msg("Terminal open"));
   const badgeColorClass = terminalStatus?.colorClass ?? "text-muted-foreground/55";
 
   const hasHandoff = Boolean(handoffSourceProvider);
@@ -432,7 +445,7 @@ export function SidebarThreadRowContent({
               sidebarHoverRevealHideClassName("thread-row"),
             )}
           >
-            应用中
+            <T>In app</T>
           </Badge>
         ) : null}
         {variant === "pinned" ? suffix : null}

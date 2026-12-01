@@ -9,6 +9,8 @@ import {
   WS_METHODS,
 } from "@moss/contracts";
 import { redactDiagnosticText } from "@moss/shared/diagnosticsRedaction";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export { diagnosticIssueReason } from "@moss/shared/diagnosticIssue";
 
@@ -111,10 +113,10 @@ export function installRendererErrorDiagnostics(): (() => void) | undefined {
       report(
         event.error instanceof Error
           ? { message: event.error.message || event.error.name, stack: event.error.stack }
-          : { message: event.message || "Unhandled renderer error" },
+          : { message: event.message || m(msg("Unhandled renderer error")) },
       );
     } catch {
-      report({ message: "Renderer error details unavailable" });
+      report({ message: m(msg("Renderer error details unavailable")) });
     }
   };
   const onRejection = (event: PromiseRejectionEvent): void => {
@@ -127,10 +129,10 @@ export function installRendererErrorDiagnostics(): (() => void) | undefined {
           message:
             typeof reason === "string" && reason
               ? reason
-              : "Unhandled promise rejection (non-Error value)",
+              : m(msg("Unhandled promise rejection (non-Error value)")),
         });
     } catch {
-      report({ message: "Renderer rejection details unavailable" });
+      report({ message: m(msg("Renderer rejection details unavailable")) });
     }
   };
   let lastResize = -Infinity;

@@ -6,18 +6,20 @@
 
 import { APP_BASE_NAME, APP_VERSION } from "./branding";
 import { bytesToBase64, encodeDevsReportImage } from "./components/chat/devsReportAttachments";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * `lead` opens the reported summary in the reporter's voice, so the category is
  * readable as a sentence rather than as an enum value.
  */
 export const FEEDBACK_CATEGORIES = [
-  { value: "bug", label: "Bug", lead: "I ran into a bug" },
-  { value: "session", label: "Session", lead: "I hit a session problem" },
+  { value: "bug", label: m(msg("Bug")), lead: "I ran into a bug" },
+  { value: "session", label: m(msg("Session")), lead: "I hit a session problem" },
   { value: "ui", label: "UI", lead: "Something looked wrong" },
-  { value: "performance", label: "Performance", lead: `${APP_BASE_NAME} felt slow` },
-  { value: "idea", label: "Idea", lead: "I have an idea" },
-  { value: "other", label: "Other", lead: "I have some feedback" },
+  { value: "performance", label: m(msg("Performance")), lead: `${APP_BASE_NAME} felt slow` },
+  { value: "idea", label: m(msg("Idea")), lead: "I have an idea" },
+  { value: "other", label: m(msg("Other")), lead: "I have some feedback" },
 ] as const;
 
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number]["value"];

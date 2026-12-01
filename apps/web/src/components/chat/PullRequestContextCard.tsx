@@ -21,6 +21,7 @@ import {
 } from "~/lib/pullRequestContext";
 import { cn } from "~/lib/utils";
 import { AttachmentCard } from "./AttachmentCard";
+import { useGT } from "gt-react";
 
 const SCOPE_ICONS: Record<PullRequestContextScope, ComponentType<{ className?: string }>> = {
   reference: GitPullRequestIcon,
@@ -48,6 +49,8 @@ function PullRequestContextCardShell({
   onRemove,
   className,
 }: PullRequestContextCardShellProps) {
+  const gt = useGT();
+
   const Icon = itemKind === "issue" ? IssueOpenedIcon : SCOPE_ICONS[scope];
   return (
     <AttachmentCard
@@ -57,7 +60,7 @@ function PullRequestContextCardShell({
       title={title}
       subtitle={subtitle.length > 0 ? <span className="truncate">{subtitle}</span> : undefined}
       onRemove={onRemove}
-      removeLabel={`Remove ${title}`}
+      removeLabel={gt("Remove {title}", { title })}
     />
   );
 }
@@ -93,13 +96,17 @@ export function UserMessagePullRequestContextCard({
   subtitle,
   text,
 }: UserMessagePullRequestContextCardProps) {
+  const gt = useGT();
+
   const [expanded, setExpanded] = useState(false);
   return (
     <div className="flex flex-col items-end gap-1">
       <button
         type="button"
         aria-expanded={expanded}
-        title={expanded ? "Hide the prompt this card sent" : "Show the prompt this card sent"}
+        title={
+          expanded ? gt("Hide the prompt this card sent") : gt("Show the prompt this card sent")
+        }
         className="cursor-interaction rounded-card text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         onClick={() => setExpanded((value) => !value)}
       >

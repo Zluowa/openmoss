@@ -12,6 +12,8 @@ import {
 } from "@moss/shared/pageAppCapabilityPlugin";
 
 import { openPageAppCommentComposer } from "../PageAppCommentComposer";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -53,8 +55,8 @@ export const commentsShellPlugin: PageAppShellPlugin = {
   name: "comments",
   consent: "none",
   modes: ["full", "embed", "guest"],
-  label: "评论",
-  purpose: "让这个应用页打开 Moss 的评论框，并显示页面上的评论。",
+  label: m(msg("Comments")),
+  purpose: m(msg("Lets this app page open the Moss comment box and show comments on the page.")),
   rateLimit: { burst: 30, perMinute: 120 },
   call: (ctx, method, args) => {
     switch (method) {
@@ -72,7 +74,10 @@ export const commentsShellPlugin: PageAppShellPlugin = {
   },
   watch: (ctx, method, args, sink) => {
     if (method !== "watch") {
-      sink.end({ code: "invalid_argument", message: `comments has no "${method}".` });
+      sink.end({
+        code: "invalid_argument",
+        message: m(msg('comments has no "{method}".', { method })),
+      });
       return () => undefined;
     }
     return ctx.serverWatch("watch", args, sink);

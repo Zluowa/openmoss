@@ -109,6 +109,8 @@ import {
   MenuTrigger,
 } from "./ui/menu";
 import { Tooltip, TooltipTrigger } from "./ui/tooltip";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const ACTIVITY_LIST_BASE_LIMIT = 20;
 const ACTIVITY_LIST_PAGE_SIZE = 20;
@@ -170,6 +172,8 @@ export function ActivityThreadRow({
   renderHoverCard: (anchorId: string) => ReactNode;
   rowRef?: Ref<HTMLButtonElement>;
 }) {
+  const gt = useGT();
+
   const provider = thread.session?.provider ?? thread.modelSelection.provider;
   const branch = resolveThreadDisplayBranch(thread);
   const isWorktree =
@@ -272,7 +276,7 @@ export function ActivityThreadRow({
             {thread.snoozedUntil != null ? (
               <ClockIcon
                 className={sidebarGlyphClass("meta", "shrink-0 text-info")}
-                aria-label="Scheduled"
+                aria-label={gt("Scheduled")}
               />
             ) : null}
             {hasPendingDraft ? <SidebarDraftGlyph /> : null}
@@ -319,7 +323,7 @@ export function ActivityThreadRow({
                 <span className="inline-flex size-5 shrink-0 items-center justify-center">
                   <WorktreeIcon
                     className={sidebarGlyphClass("meta", "text-muted-foreground/70")}
-                    aria-label="Worktree"
+                    aria-label={gt("Worktree")}
                   />
                 </span>
               ) : null}
@@ -387,8 +391,12 @@ export function ActivityThreadRow({
           />
           <SidebarIconButton
             icon={thread.snoozedUntil != null || isSettled ? Undo2Icon : CircleCheckIcon}
-            label={thread.snoozedUntil != null ? "Return now" : isSettled ? "Undo" : "Done"}
-            title={thread.snoozedUntil != null ? "Return now" : isSettled ? "Undo" : "Done"}
+            label={
+              thread.snoozedUntil != null ? gt("Return now") : isSettled ? gt("Undo") : gt("Done")
+            }
+            title={
+              thread.snoozedUntil != null ? gt("Return now") : isSettled ? gt("Undo") : gt("Done")
+            }
             iconClassName={SIDEBAR_TRAILING_ICON_CLASS}
             className={cn("hover:text-foreground/89", actionToneClassName)}
             onMouseDown={stopRowActivation}
@@ -415,6 +423,8 @@ export function SidebarSnoozedThreadsSection({
   renderThreadRow: (thread: SidebarThreadSummary) => ReactNode;
   onVisibleThreadIdsChange?: (threadIds: readonly ThreadId[]) => void;
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   const [extraPages, setExtraPages] = useState(0);
   const paging = resolveSidebarThreadListPaging({
@@ -442,7 +452,7 @@ export function SidebarSnoozedThreadsSection({
   if (threads.length === 0) return null;
   return (
     <SidebarCollapsibleSection
-      label="Snoozed"
+      label={gt("Snoozed")}
       open={open}
       onToggle={() => setOpen((current) => !current)}
     >
@@ -476,7 +486,7 @@ function ActivityScopeMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   const scopeLabel =
     scopeSelection === null
-      ? "All activity"
+      ? m(msg("All activity"))
       : scopeSelection === "chats"
         ? "Moss"
         : resolveThreadProjectLabel(projectById.get(scopeSelection));
@@ -509,7 +519,7 @@ function ActivityScopeMenu({
       <ComposerPickerMenuPopup align="start" side="bottom" className="min-w-44">
         <MenuGroup>
           <div className="px-2 py-1 sm:text-ui leading-snug font-medium text-muted-foreground">
-            Activity scope
+            <T>Activity scope</T>
           </div>
           <MenuRadioGroup
             value={scopeSelection ?? "all"}
@@ -520,7 +530,7 @@ function ActivityScopeMenu({
             }}
           >
             <MenuRadioItem value="all" className="min-h-7 py-1 sm:text-ui leading-snug">
-              All activity
+              <T>All activity</T>
             </MenuRadioItem>
             {options.map((option) => (
               <MenuRadioItem
@@ -577,17 +587,17 @@ function ActivityFilterMenu({
       <ComposerPickerMenuPopup align="end" side="bottom" className="min-w-44">
         <MenuGroup>
           <div className="px-2 py-1 sm:text-ui leading-snug font-medium text-muted-foreground">
-            Group by
+            <T>Group by</T>
           </div>
           <MenuRadioGroup
             value={groupMode}
             onValueChange={(value) => onChangeGroupMode(value as ActivityGroupMode)}
           >
             <MenuRadioItem value="time" className="min-h-7 py-1 sm:text-ui leading-snug">
-              Time
+              <T>Time</T>
             </MenuRadioItem>
             <MenuRadioItem value="project" className="min-h-7 py-1 sm:text-ui leading-snug">
-              Project
+              <T>Project</T>
             </MenuRadioItem>
           </MenuRadioGroup>
         </MenuGroup>
@@ -597,14 +607,14 @@ function ActivityFilterMenu({
           disabled={markAllReadDisabled}
           onClick={onMarkAllRead}
         >
-          Mark all as read
+          <T>Mark all as read</T>
         </MenuItem>
         <MenuItem
           className="min-h-7 py-1 sm:text-ui leading-snug"
           disabled={clearReadPriorityDisabled}
           onClick={onClearReadPriority}
         >
-          Clear read from Priority
+          <T>Clear read from Priority</T>
         </MenuItem>
       </ComposerPickerMenuPopup>
     </Menu>
@@ -680,6 +690,8 @@ export function SidebarActivityView({
   /** Same "Add project" action the Projects section header runs. */
   onAddProject: () => void;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const [groupMode, setGroupMode] = useState<ActivityGroupMode>("time");
   const [pinnedOpen, setPinnedOpen] = useState(true);
@@ -1026,16 +1038,16 @@ export function SidebarActivityView({
     model.pinned.length === 0;
   const emptyLabel =
     activeScope === null
-      ? "No activity yet"
+      ? m(msg("No activity yet"))
       : activeScope === "chats"
-        ? "No activity in Moss chats"
-        : "No activity for this project";
+        ? m(msg("No activity in Moss chats"))
+        : m(msg("No activity for this project"));
 
   return (
     <div className="flex flex-col gap-3">
       {scopedPinnedThreads.length > 0 ? (
         <SidebarCollapsibleSection
-          label="Pinned"
+          label={gt("Pinned")}
           open={pinnedOpen}
           onToggle={() => setPinnedOpen((open) => !open)}
           revealedChildren={pinnedRows.revealed.map(renderActiveRow)}
@@ -1063,14 +1075,14 @@ export function SidebarActivityView({
           <SidebarIconButton
             icon={NewThreadIcon}
             label={t("sidebar.activity.startNewChatInLastProject")}
-            tooltip="New chat"
+            tooltip={gt("New chat")}
             tooltipSide="bottom"
             onClick={onCreateChat}
           />
           <SidebarIconButton
             icon={AddPlusIcon}
-            label="Add project"
-            tooltip="Add project"
+            label={gt("Add project")}
+            tooltip={gt("Add project")}
             tooltipSide="bottom"
             onClick={onAddProject}
           />
@@ -1087,7 +1099,7 @@ export function SidebarActivityView({
 
       {isEmpty ? (
         <div className="px-2 pt-4 text-center text-ui text-muted-foreground/58">
-          {threadsHydrated ? emptyLabel : "Loading activity..."}
+          {threadsHydrated ? emptyLabel : gt("Loading activity...")}
         </div>
       ) : groupMode === "project" ? (
         pagedProjectGroups.map(({ group, paging, threads: visibleThreads }) => (
@@ -1134,25 +1146,25 @@ export function SidebarActivityView({
         <>
           {priorityThreads.length > 0 ? (
             <div>
-              <SidebarSectionLabel label="Priority" />
+              <SidebarSectionLabel label={gt("Priority")} />
               <div className="flex flex-col gap-0.5">{priorityThreads.map(renderActiveRow)}</div>
             </div>
           ) : null}
           {draftThreads.length > 0 ? (
             <div>
-              <SidebarSectionLabel label="Drafts" />
+              <SidebarSectionLabel label={gt("Drafts")} />
               <div className="flex flex-col gap-0.5">{draftThreads.map(renderActiveRow)}</div>
             </div>
           ) : null}
           {dateBuckets.today.length > 0 ? (
             <div>
-              <SidebarSectionLabel label="Today" />
+              <SidebarSectionLabel label={gt("Today")} />
               <div className="flex flex-col gap-0.5">{dateBuckets.today.map(renderActiveRow)}</div>
             </div>
           ) : null}
           {dateBuckets.yesterday.length > 0 ? (
             <div>
-              <SidebarSectionLabel label="Yesterday" />
+              <SidebarSectionLabel label={gt("Yesterday")} />
               <div className="flex flex-col gap-0.5">
                 {dateBuckets.yesterday.map(renderActiveRow)}
               </div>
@@ -1160,7 +1172,7 @@ export function SidebarActivityView({
           ) : null}
           {dateBuckets.earlier.length > 0 ? (
             <SidebarCollapsibleSection
-              label="Earlier"
+              label={gt("Earlier")}
               open={earlierOpen}
               onToggle={() => setEarlierOpen((open) => !open)}
               revealedChildren={earlierRows.revealed.map(renderActiveRow)}
@@ -1181,7 +1193,7 @@ export function SidebarActivityView({
 
       {model.settled.length > 0 ? (
         <SidebarCollapsibleSection
-          label="Done"
+          label={gt("Done")}
           open={settledOpen}
           onToggle={() => setSettledOpen((open) => !open)}
           revealedChildren={settledRows.revealed.map((thread) => renderRow(thread, true))}

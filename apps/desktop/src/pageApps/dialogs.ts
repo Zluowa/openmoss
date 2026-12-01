@@ -13,6 +13,8 @@ import {
   type DesktopPageAppPermissionAnswer,
   type DesktopPageAppTrustKind,
 } from "./types";
+import { desktopText, getDesktopLocale } from "../nativeMenuLocalization";
+import { PAGE_APP_TEXT, PERMISSION_TEXT } from "./pageAppText";
 
 export const PAGE_APP_DIALOG_PARTITION = "moss-app-dialog";
 const DIALOG_RESULT_TITLE_PREFIX = "__MOSS_DIALOG_RESULT__:";
@@ -40,44 +42,6 @@ const TRASH_ICON_SVG =
   '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">' +
   '<path d="M3.625 5.62L16.375 5.62M4.625 5.62L5.571 14.51C5.678 15.52 5.732 16.03 5.964 16.41C6.168 16.75 6.467 17.02 6.823 17.18C7.227 17.38 7.735 17.38 8.753 17.38L11.247 17.38C12.265 17.38 12.773 17.38 13.177 17.18C13.533 17.02 13.832 16.75 14.036 16.41C14.268 16.03 14.322 15.52 14.429 14.51L15.375 5.62M6.8 5.62L7.396 3.74C7.523 3.34 7.587 3.14 7.708 2.99C7.816 2.86 7.955 2.76 8.112 2.7C8.29 2.62 8.501 2.62 8.922 2.62L11.078 2.62C11.499 2.62 11.71 2.62 11.888 2.7C12.045 2.76 12.184 2.86 12.292 2.99C12.413 3.14 12.477 3.34 12.604 3.74L13.2 5.62M8.38 9.62L8.38 13.38M11.63 9.62L11.63 13.38"/>' +
   "</svg>";
-
-export interface PermissionDialogCopy {
-  readonly name: string;
-  readonly askVerb: string;
-  readonly description: string;
-}
-
-export const PERMISSION_COPY_ZH: Readonly<Record<DesktopPageAppPermission, PermissionDialogCopy>> =
-  {
-    notifications: {
-      name: "发送通知",
-      askVerb: "发送系统通知",
-      description: "允许此应用页在您使用其他应用时显示系统通知。",
-    },
-    shortcuts: {
-      name: "全局快捷键",
-      askVerb: "从任何应用响应快捷键",
-      description: "允许此应用页在您使用其他应用时响应按键组合。",
-    },
-    overlay: {
-      name: "悬浮在其他窗口之上",
-      askVerb: "悬浮在其他窗口之上",
-      description: "允许此应用页在其他窗口上方绘制内容，并读取屏幕上的鼠标位置。",
-    },
-    "menu-bar": {
-      name: "系统托盘图标",
-      askVerb: "在系统托盘添加图标",
-      description:
-        process.platform === "darwin"
-          ? "允许此应用页在打开时向 macOS 菜单栏添加菜单项。"
-          : "安装后，关闭窗口时它会在系统托盘中继续运行。",
-    },
-    "full-access": {
-      name: "完全电脑访问权限",
-      askVerb: "在此电脑上运行命令",
-      description: "允许此应用页运行程序，并读取、修改或删除您电脑上的文件，无需再次询问。",
-    },
-  };
 
 export interface InstallConfirmDialogInput {
   readonly appName: string;
@@ -188,20 +152,22 @@ function resolveInstallPlacesDetail(
   places?: readonly ("start-menu" | "desktop" | "applications")[],
 ): string {
   if (!places || places.length === 0) {
-    return process.platform === "darwin"
-      ? "现在可以在“应用程序 / Moss Apps”中打开它。"
-      : "现在可以从“开始”菜单或桌面直接打开它。";
+    return desktopText(
+      process.platform === "darwin"
+        ? PAGE_APP_TEXT.installPlacesMacDefault
+        : PAGE_APP_TEXT.installPlacesWindowsDefault,
+    );
   }
   if (places.includes("start-menu") && places.includes("desktop")) {
-    return "可以从“开始”菜单或桌面打开它。";
+    return desktopText(PAGE_APP_TEXT.installPlacesStartMenuAndDesktop);
   }
   if (places.includes("desktop")) {
-    return "可以从桌面打开它。";
+    return desktopText(PAGE_APP_TEXT.installPlacesDesktop);
   }
   if (places.includes("applications")) {
-    return "可以从“应用程序 / Moss Apps”文件夹打开它。";
+    return desktopText(PAGE_APP_TEXT.installPlacesApplications);
   }
-  return "可以从“开始”菜单打开它。";
+  return desktopText(PAGE_APP_TEXT.installPlacesStartMenu);
 }
 
 /** Builds the dialog spec for installing an app page as a standalone desktop app. */
@@ -209,12 +175,12 @@ export function buildInstallConfirmDialogSpec(input: InstallConfirmDialogInput):
   return {
     kind: "install-confirm",
     size: "md",
-    title: `将“${input.appName}”安装为应用？`,
-    badge: "测试版",
-    body: `如果继续，“${input.appName}”将作为独立程序安装，拥有独立窗口和用于打开它的快捷方式。未经您的允许，它无法访问您的文件或运行程序。`,
+    title: desktopText(PAGE_APP_TEXT.installConfirmTitle, { app: input.appName }),
+    badge: desktopText(PAGE_APP_TEXT.beta),
+    body: desktopText(PAGE_APP_TEXT.installConfirmBody, { app: input.appName }),
     buttons: [
-      { id: "cancel", label: "取消", role: "cancel", autofocus: true },
-      { id: "install", label: "安装", role: "primary", guarded: true },
+      { id: "cancel", label: desktopText(PAGE_APP_TEXT.cancel), role: "cancel", autofocus: true },
+      { id: "install", label: desktopText(PAGE_APP_TEXT.install), role: "primary", guarded: true },
     ],
   };
 }
@@ -223,11 +189,11 @@ export function buildInstallCompleteDialogSpec(input: InstallCompleteDialogInput
   return {
     kind: "install-complete",
     size: "sm",
-    title: `已安装 “${input.appName}”。`,
+    title: desktopText(PAGE_APP_TEXT.installedTitle, { app: input.appName }),
     body: resolveInstallPlacesDetail(input.places),
     buttons: [
-      { id: "show-in-folder", label: "在文件夹中显示", role: "secondary" },
-      { id: "ok", label: "好", role: "primary", autofocus: true },
+      { id: "show-in-folder", label: desktopText(PAGE_APP_TEXT.showInFolder), role: "secondary" },
+      { id: "ok", label: desktopText(PAGE_APP_TEXT.ok), role: "primary", autofocus: true },
     ],
   };
 }
@@ -236,12 +202,12 @@ export function buildAlreadyInstalledDialogSpec(input: AlreadyInstalledDialogInp
   return {
     kind: "already-installed",
     size: "sm",
-    title: `“${input.appName}” 已安装。`,
-    body: "您可以直接打开此独立应用，或在文件夹中查看快捷方式。",
+    title: desktopText(PAGE_APP_TEXT.alreadyInstalledTitle, { app: input.appName }),
+    body: desktopText(PAGE_APP_TEXT.alreadyInstalledBody),
     buttons: [
-      { id: "close", label: "关闭", role: "cancel", autofocus: true },
-      { id: "show-in-folder", label: "在文件夹中显示", role: "secondary" },
-      { id: "open", label: "打开应用", role: "primary" },
+      { id: "close", label: desktopText(PAGE_APP_TEXT.close), role: "cancel", autofocus: true },
+      { id: "show-in-folder", label: desktopText(PAGE_APP_TEXT.showInFolder), role: "secondary" },
+      { id: "open", label: desktopText(PAGE_APP_TEXT.openApp), role: "primary" },
     ],
   };
 }
@@ -251,31 +217,33 @@ export function buildAlreadyInstalledDialogSpec(input: AlreadyInstalledDialogInp
  * Claude Desktop `Ns` / `Ms` / `js` in `UJzilp8j`.
  */
 export function buildPermissionRequestDialogSpec(input: PermissionRequestDialogInput): DialogSpec {
-  const copy = PERMISSION_COPY_ZH[input.permission];
+  const permissionText = PERMISSION_TEXT[input.permission];
+  const description = desktopText(permissionText.description);
   const isFullAccess = input.permission === "full-access";
   const trustKind: DesktopPageAppTrustKind = input.trustKind ?? "owner";
   const reapprovalBanner = input.isReapproval
-    ? "自您授予此权限以来，此应用页已有更新，因此需要再次征求您的同意。"
+    ? desktopText(PAGE_APP_TEXT.reapprovalBanner)
     : undefined;
-  const title = input.isReapproval
-    ? `是否继续允许 “${input.appName}” ${copy.askVerb}？`
-    : `允许 “${input.appName}” ${copy.askVerb}？`;
+  const title = desktopText(input.isReapproval ? permissionText.reask : permissionText.ask, {
+    app: input.appName,
+  });
 
   if (isFullAccess) {
     if (trustKind === "untrusted") {
       return {
         kind: "permission-tier3-refused",
         size: "sm",
-        title: `Moss 无法授予 “${input.appName}” 完全电脑访问权限`,
-        body: "Moss 无法确认此应用页的创建者或组织归属，因此不能授予它完全电脑访问权限。您仍可在没有完全访问权限的情况下继续使用此应用。",
-        buttons: [{ id: "ok", label: "好", role: "primary", autofocus: true }],
+        title: desktopText(PAGE_APP_TEXT.fullAccessRefusedTitle, { app: input.appName }),
+        body: desktopText(PAGE_APP_TEXT.fullAccessRefusedBody),
+        buttons: [
+          { id: "ok", label: desktopText(PAGE_APP_TEXT.ok), role: "primary", autofocus: true },
+        ],
       };
     }
 
-    const cascadeHint =
-      "开启完全访问权限期间，此应用还可以发送通知、使用全局快捷键、悬浮在其他窗口之上以及添加系统托盘图标。";
-    const refusedHint = input.hasRefusedTier2 ? "您此前拒绝的权限仍将保持关闭。" : "";
-    const endableHint = "您可以随时在应用的“权限…”设置中关闭完全访问权限。";
+    const cascadeHint = desktopText(PAGE_APP_TEXT.cascadeHint);
+    const refusedHint = input.hasRefusedTier2 ? desktopText(PAGE_APP_TEXT.refusedHint) : "";
+    const endableHint = desktopText(PAGE_APP_TEXT.endableHint);
     const fullBodyTail = [cascadeHint, refusedHint, endableHint].filter(Boolean).join(" ");
 
     if (trustKind === "owner") {
@@ -284,18 +252,18 @@ export function buildPermissionRequestDialogSpec(input: PermissionRequestDialogI
         size: "sm",
         title,
         ...(reapprovalBanner ? { reapprovalBanner } : {}),
-        body: `此应用由您创建。${copy.description}\n\n${fullBodyTail}`,
+        body: desktopText(PAGE_APP_TEXT.ownerBody, { description, tail: fullBodyTail }),
         buttons: [
-          { id: "deny", label: "不允许", role: "cancel", autofocus: true },
-          { id: "allow", label: "允许", role: "primary", guarded: true },
+          { id: "deny", label: desktopText(PAGE_APP_TEXT.deny), role: "cancel", autofocus: true },
+          { id: "allow", label: desktopText(PAGE_APP_TEXT.allow), role: "primary", guarded: true },
         ],
       };
     }
 
     if (trustKind === "workspace") {
       const ownership = input.ownerName
-        ? `此应用归您所在组织中的 ${input.ownerName} 所有。`
-        : "此应用归您所在组织成员所有，部分内容可能由协作人员贡献。";
+        ? desktopText(PAGE_APP_TEXT.ownershipNamed, { owner: input.ownerName })
+        : desktopText(PAGE_APP_TEXT.ownershipMembers);
       return {
         kind: "permission-tier3",
         size: "md",
@@ -303,11 +271,11 @@ export function buildPermissionRequestDialogSpec(input: PermissionRequestDialogI
         ...(reapprovalBanner ? { reapprovalBanner } : {}),
         body: fullBodyTail,
         warningTone: "yellow",
-        warningTitle: "这将授予它对您电脑的完全访问权限",
-        warningText: `${ownership}${copy.description} 仅当您信任此应用的贡献者与数据来源时再允许。`,
+        warningTitle: desktopText(PAGE_APP_TEXT.workspaceWarningTitle),
+        warningText: desktopText(PAGE_APP_TEXT.workspaceWarningText, { ownership, description }),
         buttons: [
-          { id: "deny", label: "不允许", role: "cancel", autofocus: true },
-          { id: "allow", label: "允许", role: "primary", guarded: true },
+          { id: "deny", label: desktopText(PAGE_APP_TEXT.deny), role: "cancel", autofocus: true },
+          { id: "allow", label: desktopText(PAGE_APP_TEXT.allow), role: "primary", guarded: true },
         ],
       };
     }
@@ -320,19 +288,18 @@ export function buildPermissionRequestDialogSpec(input: PermissionRequestDialogI
       ...(reapprovalBanner ? { reapprovalBanner } : {}),
       body: fullBodyTail,
       warningTone: "red",
-      warningTitle: "警告：此应用来自外部或未经审核来源",
-      warningText:
-        "如果在此授予完全访问权限，此应用可运行任意程序并读取、修改或删除您的文件。仅当您信任此应用的作者时再允许。",
-      checkboxLabel: "我了解此应用未经 Moss 审核。",
+      warningTitle: desktopText(PAGE_APP_TEXT.externalWarningTitle),
+      warningText: desktopText(PAGE_APP_TEXT.externalFullWarningText),
+      checkboxLabel: desktopText(PAGE_APP_TEXT.ackCheckbox),
       buttons: [
-        { id: "deny", label: "不允许", role: "cancel", autofocus: true },
-        { id: "allow", label: "允许", role: "danger", guarded: true },
+        { id: "deny", label: desktopText(PAGE_APP_TEXT.deny), role: "cancel", autofocus: true },
+        { id: "allow", label: desktopText(PAGE_APP_TEXT.allow), role: "danger", guarded: true },
       ],
     };
   }
 
   // Tier 2 permissions
-  const tier2Tail = "您可以随时在应用的“权限…”设置中更改此项。";
+  const tier2Tail = desktopText(PAGE_APP_TEXT.tier2Tail);
 
   if (trustKind === "external" || trustKind === "untrusted") {
     return {
@@ -344,12 +311,12 @@ export function buildPermissionRequestDialogSpec(input: PermissionRequestDialogI
       warningTone: "red",
       warningTitle:
         trustKind === "external"
-          ? "警告：此应用来自外部或未经审核来源"
-          : "警告：此应用来自未知来源",
-      warningText: `${copy.description} 仅当您信任此应用的作者与来源时再允许。`,
+          ? desktopText(PAGE_APP_TEXT.externalWarningTitle)
+          : desktopText(PAGE_APP_TEXT.unknownWarningTitle),
+      warningText: desktopText(PAGE_APP_TEXT.untrustedTier2Text, { description }),
       buttons: [
-        { id: "deny", label: "不允许", role: "cancel", autofocus: true },
-        { id: "allow", label: "允许", role: "danger", guarded: true },
+        { id: "deny", label: desktopText(PAGE_APP_TEXT.deny), role: "cancel", autofocus: true },
+        { id: "allow", label: desktopText(PAGE_APP_TEXT.allow), role: "danger", guarded: true },
       ],
     };
   }
@@ -359,10 +326,10 @@ export function buildPermissionRequestDialogSpec(input: PermissionRequestDialogI
     size: "sm",
     title,
     ...(reapprovalBanner ? { reapprovalBanner } : {}),
-    body: `${copy.description} ${tier2Tail}`,
+    body: desktopText(PAGE_APP_TEXT.tier2Body, { description, tail: tier2Tail }),
     buttons: [
-      { id: "deny", label: "不允许", role: "cancel", autofocus: true },
-      { id: "allow", label: "允许", role: "primary", guarded: true },
+      { id: "deny", label: desktopText(PAGE_APP_TEXT.deny), role: "cancel", autofocus: true },
+      { id: "allow", label: desktopText(PAGE_APP_TEXT.allow), role: "primary", guarded: true },
     ],
   };
 }
@@ -393,41 +360,46 @@ export function buildPermissionsManagerDialogSpec(
     };
   });
 
-  const policyNames = (input.policyBlockedPermissions ?? []).map(
-    (perm) => PERMISSION_COPY_ZH[perm].name,
+  const policyNames = (input.policyBlockedPermissions ?? []).map((perm) =>
+    desktopText(PERMISSION_TEXT[perm].name),
   );
   let body = "";
   if (input.unavailableReason === "owned-elsewhere") {
-    body =
-      "另一个工作区或组织拥有此应用，因此当前无可用权限。您可以不使用权限继续使用，或在对应工作区重新安装。";
+    body = desktopText(PAGE_APP_TEXT.ownedElsewhere);
   } else if (policyNames.length > 0) {
-    body = `您的组织策略不允许以下权限：${policyNames.join("、")}。`;
+    body = desktopText(PAGE_APP_TEXT.policyBlocked, {
+      names: policyNames.join(desktopText(PAGE_APP_TEXT.listSeparator)),
+    });
   } else if (visibleItems.length === 0) {
     body =
       input.unavailableReason === "unavailable"
-        ? "此应用当前处于加载、未登录或版本更新状态，暂时无法更改权限。已授予的权限可能仍在生效。"
-        : "此应用未请求任何可在此处更改的权限。";
+        ? desktopText(PAGE_APP_TEXT.permissionsUnavailable)
+        : desktopText(PAGE_APP_TEXT.permissionsNone);
   }
 
   const hasAny = visibleItems.length > 0;
   return {
     kind: "permissions-manager",
     size: "md",
-    title: `“${input.appName}” 的权限`,
+    title: desktopText(PAGE_APP_TEXT.permissionsTitle, { app: input.appName }),
     body,
     permissionToggles: toggles,
     ...(hasAny && input.hasActiveRunningApp
       ? {
-          reloadHint:
-            "关闭悬浮窗或完全访问权限后，应用页窗口可能需要重新加载或关闭，未保存的工作可能会丢失。",
+          reloadHint: desktopText(PAGE_APP_TEXT.reloadHint),
         }
       : {}),
     buttons: hasAny
       ? [
-          { id: "cancel", label: "取消", role: "cancel", autofocus: true },
-          { id: "save", label: "保存", role: "primary", guarded: true },
+          {
+            id: "cancel",
+            label: desktopText(PAGE_APP_TEXT.cancel),
+            role: "cancel",
+            autofocus: true,
+          },
+          { id: "save", label: desktopText(PAGE_APP_TEXT.save), role: "primary", guarded: true },
         ]
-      : [{ id: "ok", label: "好", role: "primary", autofocus: true }],
+      : [{ id: "ok", label: desktopText(PAGE_APP_TEXT.ok), role: "primary", autofocus: true }],
   };
 }
 
@@ -435,11 +407,11 @@ export function buildReloadConfirmDialogSpec(input: ReloadConfirmDialogInput): D
   return {
     kind: "reload-confirm",
     size: "sm",
-    title: `要重新加载 “${input.appName}” 吗？`,
-    body: "此应用页在打开期间已有更新，需要重新加载后才能使用已授予的权限。尚未保存的更改可能会丢失。",
+    title: desktopText(PAGE_APP_TEXT.reloadConfirmTitle, { app: input.appName }),
+    body: desktopText(PAGE_APP_TEXT.reloadConfirmBody),
     buttons: [
-      { id: "later", label: "取消", role: "cancel", autofocus: true },
-      { id: "reload", label: "重新加载", role: "primary", guarded: true },
+      { id: "later", label: desktopText(PAGE_APP_TEXT.cancel), role: "cancel", autofocus: true },
+      { id: "reload", label: desktopText(PAGE_APP_TEXT.reload), role: "primary", guarded: true },
     ],
   };
 }
@@ -448,36 +420,47 @@ export function buildUnavailableDialogSpec(input: UnavailableDialogInput): Dialo
   return {
     kind: "app-unavailable",
     size: "sm",
-    title: `“${input.appName}” 已不可用`,
-    body: "此应用页已被删除或不再对您分享，因此无法打开。卸载将移除其快捷方式并关闭此窗口。",
+    title: desktopText(PAGE_APP_TEXT.unavailableTitle, { app: input.appName }),
+    body: desktopText(PAGE_APP_TEXT.unavailableBody),
     tileIcon: "trash",
     buttons: [
-      { id: "keep", label: "保留", role: "cancel", autofocus: true },
-      { id: "uninstall", label: "卸载", role: "danger", guarded: true },
+      { id: "keep", label: desktopText(PAGE_APP_TEXT.keep), role: "cancel", autofocus: true },
+      {
+        id: "uninstall",
+        label: desktopText(PAGE_APP_TEXT.uninstall),
+        role: "danger",
+        guarded: true,
+      },
     ],
   };
 }
 
 export function buildUninstallConfirmDialogSpec(input: UninstallConfirmDialogInput): DialogSpec {
   const isOpen = input.isOpen ?? false;
-  const body =
+  const body = desktopText(
     process.platform === "darwin"
       ? isOpen
-        ? "它将被移入废纸篓，此窗口也会随之关闭。如果它还在程序坞中，请一并拖出。"
-        : "它将被移入废纸篓。如果它还在程序坞中，请一并拖出。"
+        ? PAGE_APP_TEXT.uninstallMacOpen
+        : PAGE_APP_TEXT.uninstallMac
       : isOpen
-        ? "它的快捷方式将被移除，此窗口也会随之关闭。如果已固定到任务栏或“开始”菜单，也请一并取消固定。"
-        : "它的快捷方式将被移除。如果已固定到任务栏或“开始”菜单，也请一并取消固定。";
+        ? PAGE_APP_TEXT.uninstallWindowsOpen
+        : PAGE_APP_TEXT.uninstallWindows,
+  );
 
   return {
     kind: "uninstall-confirm",
     size: "sm",
-    title: `要卸载 “${input.appName}” 吗？`,
+    title: desktopText(PAGE_APP_TEXT.uninstallTitle, { app: input.appName }),
     body,
     tileIcon: "trash",
     buttons: [
-      { id: "cancel", label: "取消", role: "cancel", autofocus: true },
-      { id: "uninstall", label: "卸载", role: "danger", guarded: true },
+      { id: "cancel", label: desktopText(PAGE_APP_TEXT.cancel), role: "cancel", autofocus: true },
+      {
+        id: "uninstall",
+        label: desktopText(PAGE_APP_TEXT.uninstall),
+        role: "danger",
+        guarded: true,
+      },
     ],
   };
 }
@@ -489,29 +472,34 @@ export function buildErrorDialogSpec(input: ErrorDialogInput): DialogSpec {
     title: input.title,
     body: input.body,
     tileIcon: "warning",
-    buttons: [{ id: "ok", label: "好", role: "primary", autofocus: true }],
+    buttons: [{ id: "ok", label: desktopText(PAGE_APP_TEXT.ok), role: "primary", autofocus: true }],
   };
 }
 
 export function buildAboutDialogSpec(input: AboutDialogInput): DialogSpec {
   const parts: string[] = [];
   if (input.gone) {
-    parts.push("此应用页已不可用，无法获取其作者与归属信息。");
+    parts.push(desktopText(PAGE_APP_TEXT.aboutGone));
   } else {
-    parts.push(input.attribution ?? `来自 Moss 的独立应用页（版本 r${input.revision}）。`);
+    parts.push(
+      input.attribution ??
+        desktopText(PAGE_APP_TEXT.aboutAttribution, { revision: input.revision }),
+    );
     if (input.whenText) parts.push(input.whenText);
   }
   parts.push(
     input.trustDisclaimer ??
-      `运行地址：${input.referenceText}。Moss 将其在独立窗口中显示，具体功能由应用页作者决定。`,
+      desktopText(PAGE_APP_TEXT.aboutReference, { reference: input.referenceText }),
   );
   return {
     kind: "about-app",
     size: "md",
-    title: `关于 “${input.appName}”`,
+    title: desktopText(PAGE_APP_TEXT.aboutApp, { app: input.appName }),
     body: parts.join("\n\n"),
     detailMonospace: input.referenceText,
-    buttons: [{ id: "close", label: "好", role: "primary", autofocus: true }],
+    buttons: [
+      { id: "close", label: desktopText(PAGE_APP_TEXT.ok), role: "primary", autofocus: true },
+    ],
   };
 }
 
@@ -816,7 +804,12 @@ export function renderPageAppDialogHtml(
   const bodyBlocks: string[] = [];
   if (spec.warningText) {
     const warnTitle =
-      spec.warningTitle ?? (spec.warningTone === "red" ? "高危权限提示" : "安全提示");
+      spec.warningTitle ??
+      desktopText(
+        spec.warningTone === "red"
+          ? PAGE_APP_TEXT.warningTitleHighRisk
+          : PAGE_APP_TEXT.warningTitleSecurity,
+      );
     bodyBlocks.push(
       `<div class="row warn">${SHIELD_WARNING_SVG}<div><b>${escapeHtml(warnTitle)}</b><span>${escapeHtml(spec.warningText)}</span></div></div>`,
     );
@@ -851,24 +844,25 @@ export function renderPageAppDialogHtml(
   }
   if (spec.permissionToggles) {
     for (const item of spec.permissionToggles) {
-      const copy = PERMISSION_COPY_ZH[item.permission];
+      const permissionText = PERMISSION_TEXT[item.permission];
+      const description = desktopText(permissionText.description);
       const checked = item.state === "granted" ? " checked" : "";
       const followsAttr =
         item.followsIndex !== undefined ? ` data-follows="${item.followsIndex}"` : "";
       const tag =
         item.state === "denied"
-          ? '<span class="perm-tag">已拒绝</span>'
+          ? `<span class="perm-tag">${escapeHtml(desktopText(PAGE_APP_TEXT.tagDenied))}</span>`
           : item.coveredByFullAccess
-            ? '<span class="perm-tag">随完全访问开启</span>'
+            ? `<span class="perm-tag">${escapeHtml(desktopText(PAGE_APP_TEXT.tagWithFullAccess))}</span>`
             : "";
       const desc = item.coveredByFullAccess
-        ? `${copy.description}（当前由完全电脑访问权限覆盖）`
+        ? desktopText(PAGE_APP_TEXT.coveredDescription, { description })
         : item.endsOverlay && item.permission === "full-access"
-          ? `${copy.description} 关闭后可能使悬浮窗重载或关闭。`
-          : copy.description;
+          ? desktopText(PAGE_APP_TEXT.endsOverlayDescription, { description })
+          : description;
       switchRows.push(
         `<label class="switch">` +
-          `<span><b>${escapeHtml(copy.name)}${tag}</b>${escapeHtml(desc)}</span>` +
+          `<span><b>${escapeHtml(desktopText(permissionText.name))}${tag}</b>${escapeHtml(desc)}</span>` +
           `<input type="checkbox" role="switch" class="perm-switch" data-permission="${escapeHtml(item.permission)}" data-explicit-denied="${item.state === "denied" ? "1" : "0"}"${checked}${followsAttr} />` +
           `</label>`,
       );
@@ -893,7 +887,7 @@ export function renderPageAppDialogHtml(
     .join("");
 
   return `<!doctype html>
-<html lang="zh-CN" class="${themeClass}">
+<html lang="${getDesktopLocale()}" class="${themeClass}">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />

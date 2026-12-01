@@ -13,6 +13,8 @@ import {
 } from "@moss/shared/threadEnvironment";
 import { deriveAssociatedWorktreeMetadata } from "@moss/shared/threadWorkspace";
 import type { Thread } from "../types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type ForkThreadTarget = "local" | "worktree";
 
@@ -41,6 +43,19 @@ export interface ThreadEnvironmentPresentation {
   worktreeBadgeLabel: "Worktree" | "Worktree pending" | null;
 }
 
+type ThreadEnvironmentLabel = "Local" | "Worktree" | "Local project" | "Worktree pending";
+
+const THREAD_ENVIRONMENT_LABEL_TEXT: Record<ThreadEnvironmentLabel, string> = {
+  Local: msg("Local"),
+  Worktree: msg("Worktree"),
+  "Local project": msg("Local project"),
+  "Worktree pending": msg("Worktree pending"),
+};
+
+export function threadEnvironmentLabelText(label: ThreadEnvironmentLabel): string {
+  return m(THREAD_ENVIRONMENT_LABEL_TEXT[label]);
+}
+
 export function resolveThreadEnvironmentPresentation(input: {
   envMode?: ThreadEnvironmentMode | null | undefined;
   worktreePath?: string | null | undefined;
@@ -51,14 +66,19 @@ export function resolveThreadEnvironmentPresentation(input: {
   return {
     mode,
     workspaceState,
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     shortLabel: mode === "worktree" ? "Worktree" : "Local",
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     localOptionLabel: "Local project",
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     worktreeOptionLabel: "Worktree",
     worktreeBadgeLabel:
       workspaceState === "worktree-ready"
-        ? "Worktree"
+        ? // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
+          "Worktree"
         : workspaceState === "worktree-pending"
-          ? "Worktree pending"
+          ? // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
+            "Worktree pending"
           : null,
   };
 }
@@ -86,7 +106,7 @@ export function resolveDiffEnvironmentState(input: {
           worktreePath: input.worktreePath,
         }),
     disabledReason: pending
-      ? "Diff and summary will be available once the worktree is ready for this chat."
+      ? m(msg("Diff and summary will be available once the worktree is ready for this chat."))
       : null,
   };
 }

@@ -48,6 +48,8 @@ import {
   type KanbanCard,
   type KanbanColumnKey,
 } from "./kanban.logic";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface RenameTarget {
   threadId: ThreadId;
@@ -117,6 +119,8 @@ async function setThreadPinned(threadId: ThreadId, isPinned: boolean) {
 }
 
 export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
+  const gt = useGT();
+
   const { settings } = useAppSettings();
   const queryClient = useQueryClient();
   const removeWorktreeMutation = useMutation(gitRemoveWorktreeMutationOptions({ queryClient }));
@@ -153,7 +157,7 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
         clearTerminalState(card.threadId);
       },
       removeWorktree: (worktree) => removeWorktreeMutation.mutateAsync(worktree),
-      unknownWorktreeErrorMessage: "Unknown error.",
+      unknownWorktreeErrorMessage: gt("Unknown error."),
     });
   };
 
@@ -183,7 +187,11 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
         [
           ...(isThreadActionCard
             ? [
-                { id: "rename", label: "Rename thread", icon: THREAD_CONTEXT_MENU_ICONS.rename },
+                {
+                  id: "rename",
+                  label: gt("Rename thread"),
+                  icon: THREAD_CONTEXT_MENU_ICONS.rename,
+                },
                 {
                   id: "toggle-pin",
                   label: pinActionLabel("thread", card.thread?.isPinned ?? false),
@@ -192,17 +200,17 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
               ]
             : []),
           ...contextMenuGroup(
-            { id: "move-to", label: "Move to…" },
+            { id: "move-to", label: gt("Move to…") },
             moves.map(({ column }) => ({
               id: `move-to-${column}`,
               label: KANBAN_COLUMN_V2_LABELS[column],
-              standaloneLabel: `Move to ${KANBAN_COLUMN_V2_LABELS[column]}`,
+              standaloneLabel: gt("Move to {value}", { value: KANBAN_COLUMN_V2_LABELS[column] }),
             })),
           ),
           ...contextMenuGroup(
             {
               id: "copy",
-              label: "Copy",
+              label: gt("Copy"),
               icon: THREAD_CONTEXT_MENU_ICONS.copy,
               separatorBefore: true,
             },
@@ -211,8 +219,8 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
                 ? [
                     {
                       id: "copy-path",
-                      label: "Path",
-                      standaloneLabel: "Copy Path",
+                      label: gt("Path"),
+                      standaloneLabel: gt("Copy Path"),
                       icon: THREAD_CONTEXT_MENU_ICONS.copy,
                     },
                   ]
@@ -221,8 +229,8 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
                 ? [
                     {
                       id: "copy-thread-id",
-                      label: "Thread ID",
-                      standaloneLabel: "Copy Thread ID",
+                      label: gt("Thread ID"),
+                      standaloneLabel: gt("Copy Thread ID"),
                       icon: THREAD_CONTEXT_MENU_ICONS.copy,
                     },
                   ]
@@ -233,19 +241,19 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
             ? [
                 {
                   id: "archive",
-                  label: "Archive",
+                  label: gt("Archive"),
                   icon: THREAD_CONTEXT_MENU_ICONS.archive,
                   separatorBefore: true,
                 },
               ]
             : []),
           ...(isDispatchableDraft
-            ? [{ id: "send-as-goal", label: "Send as goal", separatorBefore: true }]
+            ? [{ id: "send-as-goal", label: gt("Send as goal"), separatorBefore: true }]
             : []),
-          ...(isSettableGoalCard ? [{ id: "set-as-goal", label: "Set as goal" }] : []),
+          ...(isSettableGoalCard ? [{ id: "set-as-goal", label: gt("Set as goal") }] : []),
           {
             id: "delete",
-            label: deletesOnlyDraft ? "Delete draft" : "Delete",
+            label: deletesOnlyDraft ? gt("Delete draft") : "Delete",
             icon: THREAD_CONTEXT_MENU_ICONS.delete,
             destructive: true,
             separatorBefore: !isThreadActionCard && !isDispatchableDraft,
@@ -268,7 +276,7 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
         void setThreadPinned(card.threadId, next).catch(() => {
           toastManager.add({
             type: "error",
-            title: next ? "Unable to pin thread" : "Unable to unpin thread",
+            title: next ? gt("Unable to pin thread") : gt("Unable to unpin thread"),
           });
         });
         return;
@@ -288,7 +296,7 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
           const confirmed = await api.dialogs.confirm(
             [
               `Archive thread "${card.title}"?`,
-              "Archived threads are hidden from the sidebar but can be restored later.",
+              m(msg("Archived threads are hidden from the sidebar but can be restored later.")),
             ].join("\n"),
           );
           if (!confirmed) return;
@@ -320,18 +328,18 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
           if (result.deferred) {
             toastManager.add({
               type: "info",
-              title: "Chat send in progress",
+              title: gt("Chat send in progress"),
             });
           } else if (result.warning) {
             toastManager.add({
               type: "warning",
-              title: "Task started",
+              title: gt("Task started"),
               description: result.warning,
             });
           } else {
             toastManager.add({
               type: "success",
-              title: "Goal set",
+              title: gt("Goal set"),
               description: card.title,
             });
           }
@@ -354,8 +362,8 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
         if (goal.length === 0) {
           toastManager.add({
             type: "error",
-            title: "Could not set goal",
-            description: "The thread has no prompt or title to save as its goal.",
+            title: gt("Could not set goal"),
+            description: gt("The thread has no prompt or title to save as its goal."),
           });
           return;
         }
@@ -364,8 +372,14 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
         if (goal.length > THREAD_GOAL_MAX_CHARS) {
           toastManager.add({
             type: "error",
-            title: "Could not set goal",
-            description: `The goal is ${goal.length.toLocaleString()} characters; keep it within ${THREAD_GOAL_MAX_CHARS.toLocaleString()}.`,
+            title: gt("Could not set goal"),
+            description: gt(
+              "The goal is {localeString} characters; keep it within {localeString2}.",
+              {
+                localeString: goal.length.toLocaleString(),
+                localeString2: THREAD_GOAL_MAX_CHARS.toLocaleString(),
+              },
+            ),
           });
           return;
         }
@@ -379,14 +393,14 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: "Could not set goal",
-            description: error instanceof Error ? error.message : "Unknown error.",
+            title: gt("Could not set goal"),
+            description: error instanceof Error ? error.message : gt("Unknown error."),
           });
           return;
         }
         toastManager.add({
           type: "success",
-          title: "Goal set",
+          title: gt("Goal set"),
           description: card.title,
         });
         return;
@@ -395,10 +409,10 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
       if (settings.confirmThreadDelete) {
         const confirmed = await api.dialogs.confirm(
           deletesOnlyDraft
-            ? `Delete this draft? This removes its unsent prompt.`
+            ? gt("Delete this draft? This removes its unsent prompt.")
             : [
                 `Delete thread "${card.title}"?`,
-                "This permanently clears conversation history for this thread.",
+                m(msg("This permanently clears conversation history for this thread.")),
               ].join("\n"),
         );
         if (!confirmed) return;
@@ -424,8 +438,8 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
         if (outcome === "unavailable") {
           toastManager.add({
             type: "error",
-            title: "Not connected",
-            description: "Reconnect to the server before renaming.",
+            title: gt("Not connected"),
+            description: gt("Reconnect to the server before renaming."),
           });
           return;
         }

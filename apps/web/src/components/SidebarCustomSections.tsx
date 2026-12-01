@@ -63,6 +63,7 @@ import {
   SidebarItemPlacementDnd,
   type SidebarItemPlacementHandler,
 } from "./SidebarItemPlacementDnd";
+import { useGT } from "gt-react";
 
 const SECTION_TOOLBAR_RESERVE_CLASS_NAME =
   "pr-12 group-hover/project-header:pr-12 project-header-focus:pr-12";
@@ -108,6 +109,8 @@ type SidebarCustomSectionProps<T extends Pick<SidebarThreadSummary, "id" | "pare
 function SortableSidebarCustomSection<
   T extends Pick<SidebarThreadSummary, "id" | "parentThreadId">,
 >(props: SidebarCustomSectionProps<T>) {
+  const gt = useGT();
+
   const {
     emptyLabel,
     locale,
@@ -196,7 +199,7 @@ function SortableSidebarCustomSection<
           inFlight={projectPlacement.inFlight}
           onPlace={projectPlacement.onPlace}
         >
-          <div className="h-1" aria-label={`Drop project in ${section.name}`} />
+          <div className="h-1" aria-label={gt("Drop project in {name}", { name: section.name })} />
         </SidebarItemPlacementDnd>
       ) : null}
     </>
@@ -214,7 +217,7 @@ function SortableSidebarCustomSection<
             inFlight={threadPlacement.inFlight}
             onPlace={threadPlacement.onPlace}
           >
-            <div className="h-2" aria-label={`Drop thread in ${section.name}`} />
+            <div className="h-2" aria-label={gt("Drop thread in {name}", { name: section.name })} />
           </SidebarThreadPlacementDnd>
         ) : null}
         {projectPlacement ? (
@@ -228,7 +231,10 @@ function SortableSidebarCustomSection<
             inFlight={projectPlacement.inFlight}
             onPlace={projectPlacement.onPlace}
           >
-            <div className="h-2" aria-label={`Drop project in ${section.name}`} />
+            <div
+              className="h-2"
+              aria-label={gt("Drop project in {name}", { name: section.name })}
+            />
           </SidebarItemPlacementDnd>
         ) : null}
       </>
@@ -301,7 +307,7 @@ function SortableSidebarCustomSection<
             <button
               type="button"
               className="absolute right-8 top-1/2 z-10 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-control-xs text-muted-foreground/70 opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/project-header:opacity-100"
-              aria-label={`New chat in ${section.name}`}
+              aria-label={gt("New chat in {name}", { name: section.name })}
               data-sidebar-section-new-chat
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
@@ -481,7 +487,10 @@ function SortableSidebarCustomSection<
                 inFlight={threadPlacement.inFlight}
                 onPlace={threadPlacement.onPlace}
               >
-                <div className="h-1" aria-label={`Drop thread at end of ${section.name}`} />
+                <div
+                  className="h-1"
+                  aria-label={gt("Drop thread at end of {name}", { name: section.name })}
+                />
               </SidebarThreadPlacementDnd>
             ) : null}
             {projectPlacement ? (
@@ -495,7 +504,10 @@ function SortableSidebarCustomSection<
                 inFlight={projectPlacement.inFlight}
                 onPlace={projectPlacement.onPlace}
               >
-                <div className="h-1" aria-label={`Drop project at end of ${section.name}`} />
+                <div
+                  className="h-1"
+                  aria-label={gt("Drop project at end of {name}", { name: section.name })}
+                />
               </SidebarItemPlacementDnd>
             ) : null}
           </>
@@ -585,8 +597,10 @@ export function SidebarCustomSections<
   /** Use the Sidebar-owned context so section and thread drops share one sensor. */
   readonly sharedDndContext?: boolean;
 }) {
+  const gt = useGT();
+
   const {
-    emptyLabel = "No threads in this section",
+    emptyLabel = gt("No threads in this section"),
     locale,
     onArchiveAll,
     onDelete,

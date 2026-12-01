@@ -22,7 +22,6 @@ import { ProviderIcon } from "~/components/ProviderIcon";
 import { MossLogo } from "~/components/MossLogo";
 import { useMossQuotaSummary } from "~/components/auth/useMossQuotaSummary";
 import { isMossManagedSourceInstanceId } from "~/components/chat/providerAccountSources";
-import { useTranslation } from "~/localization";
 import { openSettings } from "~/settingsDialogStore";
 import { MenuTrigger } from "~/components/ui/menu";
 import {
@@ -39,6 +38,7 @@ import {
   EnvironmentRowBody,
   EnvironmentRowChevron,
 } from "./EnvironmentRow";
+import { useGT } from "gt-react";
 
 function EnvironmentUsageAccountRow({
   instance,
@@ -146,7 +146,8 @@ export function EnvironmentUsageSection({
   /** The account the chat runs on. */
   activeInstanceId?: ProviderInstanceId | null;
 }) {
-  const { locale } = useTranslation();
+  const gt = useGT();
+
   const usageQuery = useQuery(serverAllProviderUsageQueryOptions());
   const settingsQuery = useQuery(serverSettingsQueryOptions());
   const onMoss = activeInstanceId !== null && isMossManagedSourceInstanceId(activeInstanceId);
@@ -187,9 +188,7 @@ export function EnvironmentUsageSection({
       !instance.isDefault || providerInstances.length > 1 || instance.displayName !== providerName;
     const accountName =
       instance.isDefault && instance.displayName === providerName
-        ? locale === "zh-CN"
-          ? "默认"
-          : "Default"
+        ? gt("Default")
         : instance.displayName;
     return [
       {
@@ -202,7 +201,7 @@ export function EnvironmentUsageSection({
 
   if (onMoss) {
     return (
-      <EnvironmentLabeledSection label="Usage">
+      <EnvironmentLabeledSection label={gt("Usage")}>
         <EnvironmentMossUsageRow />
       </EnvironmentLabeledSection>
     );
@@ -211,7 +210,7 @@ export function EnvironmentUsageSection({
   if (accounts.length === 0) return null;
 
   return (
-    <EnvironmentLabeledSection label="Usage">
+    <EnvironmentLabeledSection label={gt("Usage")}>
       {accounts.map(({ instance, snapshot, label }) => (
         <EnvironmentUsageAccountRow
           key={instance.instanceId}

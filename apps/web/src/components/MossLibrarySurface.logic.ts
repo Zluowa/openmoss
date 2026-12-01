@@ -11,6 +11,8 @@ import type {
 } from "@moss/contracts";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 import type { TranslationKey } from "~/localization";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Formats a translation key in the reader's language (`format` from useTranslation). */
 export type MossLibraryFormat = (
@@ -26,11 +28,8 @@ export type MossLibrarySortId = "recent" | "name" | "kind";
 
 export interface MossLibrarySection {
   readonly id: MossLibrarySectionId;
-  /** Both languages feed search, so a section is found whatever the UI language. */
-  readonly labelZh: string;
+  /** With `searchTokens`, feeds search, so a section is found whatever the UI language. */
   readonly labelEn: string;
-  /** Empty-state hint — Moss brand only (no OpenAI/Codex product copy). */
-  readonly emptyHintZh: string;
   /** Shown label and empty-state hint, in the reader's language. */
   readonly labelKey: TranslationKey;
   readonly emptyHintKey: TranslationKey;
@@ -53,47 +52,37 @@ export interface MossLibrarySortOption {
 export const MOSS_LIBRARY_SECTIONS: readonly MossLibrarySection[] = [
   {
     id: "recommended",
-    labelZh: "推荐",
     labelEn: "Recommended",
     labelKey: "library.section.recommended",
     emptyHintKey: "library.section.recommended.empty",
-    emptyHintZh: "创建新内容。你创建的内容（如图像和文档）将显示在这里。",
     searchTokens: ["推荐", "recommended"],
   },
   {
     id: "favorites",
-    labelZh: "收藏",
     labelEn: "Favorites",
     labelKey: "library.section.favorites",
     emptyHintKey: "library.section.favorites.empty",
-    emptyHintZh: "暂无收藏。收藏的资料会显示在这里。",
     searchTokens: ["收藏", "favorites", "starred"],
   },
   {
     id: "folders",
-    labelZh: "文件夹",
     labelEn: "Folders",
     labelKey: "library.section.folders",
     emptyHintKey: "library.section.folders.empty",
-    emptyHintZh: "创建你的第一个文件夹。创建文件夹以整理资料库中的项目。",
     searchTokens: ["文件夹", "folders", "folder"],
   },
   {
     id: "images",
-    labelZh: "图像",
     labelEn: "Images",
     labelKey: "library.section.images",
     emptyHintKey: "library.section.images.empty",
-    emptyHintZh: "暂无图像。生成或从 Moss Canvas 保存的图像会显示在这里。",
     searchTokens: ["图像", "images", "image", "canvas"],
   },
   {
     id: "all",
-    labelZh: "全部",
     labelEn: "All",
     labelKey: "library.section.all",
     emptyHintKey: "library.section.all.empty",
-    emptyHintZh: "暂无文件。上传文件，开始构建你的资料库。",
     searchTokens: ["全部", "all", "library", "资料库"],
   },
 ];
@@ -170,9 +159,7 @@ export function mossLibrarySectionMatchesQuery(
 ): boolean {
   const normalized = normalizeMossLibraryQuery(query);
   if (!normalized) return true;
-  const haystack = [section.labelZh, section.labelEn, section.emptyHintZh, ...section.searchTokens]
-    .join(" ")
-    .toLocaleLowerCase();
+  const haystack = [section.labelEn, ...section.searchTokens].join(" ").toLocaleLowerCase();
   return haystack.includes(normalized);
 }
 
@@ -368,17 +355,17 @@ export function inferMossLibrarySourceCliFromPath(
 export function sourceCliLabelZh(cli: MossLibrarySourceCli): string {
   switch (cli) {
     case "codex":
-      return "Codex CLI";
+      return m(msg("Codex CLI"));
     case "claude":
-      return "Claude CLI";
+      return m(msg("Claude CLI"));
     case "opencode":
       return "OpenCode";
     case "grok":
-      return "Grok CLI";
+      return m(msg("Grok CLI"));
     case "moss":
       return "Moss";
     default:
-      return "其他 CLI";
+      return m(msg("Other CLI"));
   }
 }
 
@@ -406,23 +393,23 @@ export function formatMossLibraryItemSubtitle(
   return `${source} · ${format(MOSS_LIBRARY_KIND_LABEL_KEYS[item.kind], {})}`;
 }
 
-// Chinese labels persisted in `subtitleZh`, which also feeds search.
+// Labels in `subtitleZh` (any language, despite the name), which also feeds search.
 function kindLabelZh(kind: MossLibraryItemKind): string {
   switch (kind) {
     case "document":
-      return "文档";
+      return m(msg("Document"));
     case "image":
-      return "图像";
+      return m(msg("Images"));
     case "folder":
-      return "文件夹";
+      return m(msg("Folders"));
     case "code":
-      return "代码";
+      return m(msg("Code"));
     case "video":
-      return "视频";
+      return m(msg("Video"));
     case "archive":
-      return "压缩包";
+      return m(msg("Archive"));
     default:
-      return "文件";
+      return m(msg("File"));
   }
 }
 
@@ -457,7 +444,7 @@ export function ingestMossLibraryItemFromCliFile(
   const thumbnailUrl = input.thumbnailUrl?.trim() || undefined;
   return {
     id,
-    title: input.title.trim() || "未命名",
+    title: input.title.trim() || m(msg("Untitled")),
     kind,
     sourceCli: input.sourceCli,
     updatedAt: input.updatedAt ?? Date.now(),
@@ -477,7 +464,7 @@ export function ingestMossLibraryItemFromDescriptor(
 ): MossLibraryItem {
   const path = descriptor.path;
   const sourceCli = descriptor.sourceCli ?? inferMossLibrarySourceCliFromPath(path);
-  const title = (descriptor.title ?? basenameFromPath(path, "未命名")).trim();
+  const title = (descriptor.title ?? basenameFromPath(path, m(msg("Untitled")))).trim();
   const kind = inferMossLibraryItemKind({
     path,
     ...(descriptor.mimeType ? { mimeType: descriptor.mimeType } : {}),
@@ -785,7 +772,7 @@ export function toggleMossLibrarySelectedId(
 
 /** Create a new folder card (新建 → 新建文件夹). */
 export function createMossLibraryFolder(title: string, now: number = Date.now()): MossLibraryItem {
-  const trimmed = title.trim() || "未命名文件夹";
+  const trimmed = title.trim() || m(msg("Untitled folder"));
   return {
     id: `folder:${now}:${trimmed}`,
     title: trimmed,
@@ -794,7 +781,7 @@ export function createMossLibraryFolder(title: string, now: number = Date.now())
     updatedAt: now,
     favorite: false,
     sectionIds: ["folders"],
-    subtitleZh: "Moss · 文件夹",
+    subtitleZh: `Moss · ${kindLabelZh("folder")}`,
   };
 }
 
@@ -958,7 +945,7 @@ export function mossLibraryFolderItemFromServer(folder: ServerLibraryFolder): Mo
     updatedAt: Date.parse(folder.updatedAt) || 0,
     favorite: false,
     sectionIds: ["folders"],
-    subtitleZh: "Moss · 文件夹",
+    subtitleZh: `Moss · ${kindLabelZh("folder")}`,
   };
 }
 

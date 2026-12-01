@@ -20,12 +20,15 @@ import {
   guestCommentAuthorLabel,
   pageSharingQueryKeys,
 } from "./pageSharing.logic";
+import { useGT, T } from "gt-react";
 
 export function PageShareActivity(props: {
   readonly account: string;
   readonly scopeSpaceId: SpaceId | null;
   readonly pageId: PageId;
 }) {
+  const gt = useGT();
+
   const translation = useTranslation();
   const { account, scopeSpaceId, pageId } = props;
   const client = useQueryClient();
@@ -40,7 +43,11 @@ export function PageShareActivity(props: {
   const [sending, setSending] = useState(false);
 
   if (query.isPending) {
-    return <p className="py-6 text-center text-ui-sm text-muted-foreground">正在读取动态…</p>;
+    return (
+      <p className="py-6 text-center text-ui-sm text-muted-foreground">
+        <T>Loading activity…</T>
+      </p>
+    );
   }
   if (query.isError) {
     return (
@@ -71,11 +78,15 @@ export function PageShareActivity(props: {
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2">
-        <h3 className="text-ui-xs font-medium text-muted-foreground">访客评论</h3>
+        <h3 className="text-ui-xs font-medium text-muted-foreground">
+          <T>Visitor comments</T>
+        </h3>
         {comments.length === 0 ? (
-          <p className="text-ui-sm text-muted-foreground">还没有访客评论。</p>
+          <p className="text-ui-sm text-muted-foreground">
+            <T>No visitor comments yet.</T>
+          </p>
         ) : (
-          <ol aria-label="访客评论" className="flex flex-col gap-3">
+          <ol aria-label={gt("Visitor comments")} className="flex flex-col gap-3">
             {comments.map((comment) => (
               <li key={comment.id} className="flex flex-col gap-0.5">
                 <div className="text-ui-xs text-muted-foreground">
@@ -99,8 +110,8 @@ export function PageShareActivity(props: {
             }}
           >
             <Textarea
-              aria-label="回复访客"
-              placeholder="回复访客，他们打开页面就能看到"
+              aria-label={gt("Reply to guests")}
+              placeholder={gt("Reply to visitors. They’ll see it when they open the page")}
               value={reply}
               maxLength={4000}
               onChange={(event) => setReply(event.target.value)}
@@ -113,18 +124,22 @@ export function PageShareActivity(props: {
             ) : null}
             <div className="flex justify-end">
               <Button type="submit" size="sm" disabled={sending || reply.trim() === ""}>
-                回复
+                <T>Reply</T>
               </Button>
             </div>
           </form>
         ) : null}
       </section>
       <section className="flex flex-col gap-2">
-        <h3 className="text-ui-xs font-medium text-muted-foreground">访问记录</h3>
+        <h3 className="text-ui-xs font-medium text-muted-foreground">
+          <T>Visit history</T>
+        </h3>
         {events.length === 0 ? (
-          <p className="text-ui-sm text-muted-foreground">还没有人打开过分享的页面。</p>
+          <p className="text-ui-sm text-muted-foreground">
+            <T>No one has opened the shared page yet.</T>
+          </p>
         ) : (
-          <ol aria-label="访问记录" className="flex flex-col gap-1.5">
+          <ol aria-label={gt("Visit history")} className="flex flex-col gap-1.5">
             {events.map((event) => (
               <li key={event.id} className="flex items-baseline justify-between gap-3 text-ui-sm">
                 <span className="min-w-0 truncate">

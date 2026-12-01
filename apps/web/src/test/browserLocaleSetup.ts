@@ -6,6 +6,8 @@
 // localeOverride "en" merged in (an explicit test-set override still wins), and
 // an absent key reads as the English default. Writes pass through untouched, so
 // settings assertions keep seeing exactly what the app persisted.
+import "~/i18n/catalog";
+
 const APP_SETTINGS_KEY = "moss:app-settings:v1";
 
 const nativeGetItem = Storage.prototype.getItem;

@@ -10,6 +10,9 @@
 
 import type { PageSpaceId, SpaceId, ThreadId } from "@moss/contracts";
 
+import { msg } from "gt-react";
+
+import { m } from "~/i18n/catalog";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 
 export interface SpacePageApp {
@@ -44,7 +47,10 @@ async function pageAppsRequest<T>(op: "list" | "mutate", body: unknown): Promise
   if (json === null) return null;
   if (!response.ok || (json as { error?: unknown }).error) {
     const error = (json as { error?: { message?: string } } | null)?.error;
-    throw new Error(error?.message ?? `应用页请求失败（HTTP ${response.status}）`);
+    throw new Error(
+      error?.message ??
+        m(msg("The app page request failed (HTTP {status}).", { status: response.status })),
+    );
   }
   return json as T;
 }
@@ -75,7 +81,8 @@ export async function promoteHtmlToPageApp(input: {
     ...(input.spaceId === undefined ? {} : { spaceId: input.spaceId }),
     sourceThreadId: input.sourceThreadId,
   });
-  if (!result) throw new Error("应用页会在这个版本中推出，暂时无法保存。");
+  if (!result)
+    throw new Error(m(msg("App pages arrive in a later version, so this can't be saved yet.")));
   return result.app;
 }
 

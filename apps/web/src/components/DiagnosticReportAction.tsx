@@ -1,8 +1,11 @@
 import type { DesktopDiagnosticReportStatus } from "@moss/contracts";
 import { useEffect, useState } from "react";
 import { CopyTextButton } from "./ui/copyTextButton";
+import { useGT } from "gt-react";
 
 export function DiagnosticReportAction({ id }: { id: string }) {
+  const gt = useGT();
+
   const [report, setReport] = useState<{
     id: string;
     status: DesktopDiagnosticReportStatus;
@@ -31,13 +34,13 @@ export function DiagnosticReportAction({ id }: { id: string }) {
   }, [id]);
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-ui-xs text-muted-foreground">
-      <CopyTextButton text={id} label="diagnostic ID" />
+      <CopyTextButton text={id} label={gt("diagnostic ID")} />
       <span>
         {status === "sent"
-          ? "Report sent"
+          ? gt("Report sent")
           : status === "queued"
-            ? "Report queued locally"
-            : "Upload not confirmed"}
+            ? gt("Report queued locally")
+            : gt("Upload not confirmed")}
       </span>
     </span>
   );

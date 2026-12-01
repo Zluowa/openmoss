@@ -8,6 +8,8 @@ import { isMacNavigatorPlatform } from "~/lib/utils";
 
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../../ui/dialog";
 import { Kbd, KbdGroup } from "../../ui/kbd";
+import { T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Keys as written for Windows; `Mod` is Ctrl there and ⌘ on a Mac. */
 export const PAGE_SHORTCUT_GROUPS: readonly {
@@ -15,51 +17,51 @@ export const PAGE_SHORTCUT_GROUPS: readonly {
   rows: readonly { label: string; keys: readonly string[] }[];
 }[] = [
   {
-    title: "书写",
+    title: m(msg("Writing")),
     rows: [
-      { label: "插入内容", keys: ["/"] },
-      { label: "提及页面、文件或 Moss", keys: ["@"] },
-      { label: "加粗", keys: ["Mod", "B"] },
-      { label: "斜体", keys: ["Mod", "I"] },
-      { label: "删除线", keys: ["Mod", "Shift", "S"] },
-      { label: "行内代码", keys: ["Mod", "E"] },
-      { label: "链接", keys: ["Mod", "K"] },
-      { label: "同一块内换行", keys: ["Shift", "Enter"] },
-      { label: "撤销", keys: ["Mod", "Z"] },
-      { label: "重做", keys: ["Mod", "Shift", "Z"] },
+      { label: m(msg("Insert")), keys: ["/"] },
+      { label: m(msg("Mention a page, file, or Moss")), keys: ["@"] },
+      { label: m(msg("Bold")), keys: ["Mod", "B"] },
+      { label: m(msg("Italic")), keys: ["Mod", "I"] },
+      { label: m(msg("Strikethrough")), keys: ["Mod", "Shift", "S"] },
+      { label: m(msg("Inline code")), keys: ["Mod", "E"] },
+      { label: m(msg("Link")), keys: ["Mod", "K"] },
+      { label: m(msg("New line within the same block")), keys: ["Shift", "Enter"] },
+      { label: m(msg("Undo")), keys: ["Mod", "Z"] },
+      { label: m(msg("Redo")), keys: ["Mod", "Shift", "Z"] },
     ],
   },
   {
-    title: "块",
+    title: m(msg("Blocks")),
     rows: [
-      { label: "标题 1–6", keys: ["Mod", "Alt", "1–6"] },
-      { label: "代码块", keys: ["Mod", "Alt", "8"] },
-      { label: "选中当前块", keys: ["Esc"] },
-      { label: "复制块", keys: ["Mod", "D"] },
-      { label: "上移块", keys: ["Mod", "Shift", "↑"] },
-      { label: "下移块", keys: ["Mod", "Shift", "↓"] },
-      { label: "列表缩进、表格下一格", keys: ["Tab"] },
-      { label: "取消缩进、表格上一格", keys: ["Shift", "Tab"] },
+      { label: m(msg("Heading 1–6")), keys: ["Mod", "Alt", "1–6"] },
+      { label: m(msg("Code block")), keys: ["Mod", "Alt", "8"] },
+      { label: m(msg("Select current block")), keys: ["Esc"] },
+      { label: m(msg("Duplicate block")), keys: ["Mod", "D"] },
+      { label: m(msg("Move block up")), keys: ["Mod", "Shift", "↑"] },
+      { label: m(msg("Move block down")), keys: ["Mod", "Shift", "↓"] },
+      { label: m(msg("Indent list, next table cell")), keys: ["Tab"] },
+      { label: m(msg("Outdent, previous table cell")), keys: ["Shift", "Tab"] },
     ],
   },
   {
-    title: "查找",
+    title: m(msg("Find")),
     rows: [
-      { label: "在页面中查找", keys: ["Mod", "F"] },
-      { label: "查找和替换", keys: ["Mod", "H"] },
-      { label: "下一个结果", keys: ["Enter"] },
-      { label: "上一个结果", keys: ["Shift", "Enter"] },
-      { label: "页面导航", keys: ["Mod", "Shift", "E"] },
+      { label: m(msg("Find in page")), keys: ["Mod", "F"] },
+      { label: m(msg("Find and replace")), keys: ["Mod", "H"] },
+      { label: m(msg("Next result")), keys: ["Enter"] },
+      { label: m(msg("Previous result")), keys: ["Shift", "Enter"] },
+      { label: m(msg("Page navigation")), keys: ["Mod", "Shift", "E"] },
     ],
   },
   {
-    title: "评论和 AI",
+    title: m(msg("Comments and AI")),
     rows: [
-      { label: "评论选中的文字", keys: ["Mod", "Alt", "M"] },
-      { label: "下一条 / 上一条评论", keys: ["Alt", "↓ ↑"] },
-      { label: "用 AI 修改选中的内容", keys: ["Mod", "J"] },
-      { label: "发送评论", keys: ["Enter"] },
-      { label: "评论里换行", keys: ["Shift", "Enter"] },
+      { label: m(msg("Comment on selected text")), keys: ["Mod", "Alt", "M"] },
+      { label: m(msg("Next / previous comment")), keys: ["Alt", "↓ ↑"] },
+      { label: m(msg("Edit selection with AI")), keys: ["Mod", "J"] },
+      { label: m(msg("Send comment")), keys: ["Enter"] },
+      { label: m(msg("New line in comment")), keys: ["Shift", "Enter"] },
     ],
   },
 ];
@@ -75,7 +77,9 @@ export function PageShortcutsDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogPopup className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>键盘快捷键</DialogTitle>
+          <DialogTitle>
+            <T>Keyboard shortcuts</T>
+          </DialogTitle>
         </DialogHeader>
         <DialogPanel>
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2" data-page-shortcuts>

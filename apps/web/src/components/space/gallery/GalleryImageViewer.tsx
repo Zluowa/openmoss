@@ -23,6 +23,7 @@ import { GalleryPicture } from "./GalleryCards";
 import { useGallery, useGalleryImageSource } from "./GalleryContext";
 import { useGalleryLocalStore } from "./galleryLocalStore";
 import { SpaceItemTagEditor } from "./SpaceTagEditor";
+import { useGT, T } from "gt-react";
 
 export function GalleryImageViewer(props: {
   item: SpaceItem;
@@ -32,6 +33,8 @@ export function GalleryImageViewer(props: {
   onTogglePin?: ((item: SpaceItem) => void) | undefined;
   onTrash?: ((item: SpaceItem) => void) | undefined;
 }) {
+  const gt = useGT();
+
   const gallery = useGallery();
   const { item } = props;
   const imageSource = useGalleryImageSource(item, { enabled: true, keepAlive: true });
@@ -45,7 +48,7 @@ export function GalleryImageViewer(props: {
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label={title} data-gallery-image-viewer>
       <header className="flex h-12 shrink-0 items-center gap-1 px-3">
-        <Button size="icon-sm" variant="ghost" aria-label="返回" onClick={props.onBack}>
+        <Button size="icon-sm" variant="ghost" aria-label={gt("Back")} onClick={props.onBack}>
           <ArrowLeftIcon />
         </Button>
         <h1 className="ms-1 min-w-0 flex-1 truncate text-ui font-medium">{title}</h1>
@@ -53,14 +56,14 @@ export function GalleryImageViewer(props: {
           {item.sourceThreadId && props.onContinueInChat ? (
             <PageChromeButton
               icon={ChatBubbleIcon}
-              label="在对话中继续"
+              label={gt("Continue in chat")}
               onClick={() => props.onContinueInChat?.(item)}
             />
           ) : null}
           {props.onTogglePin ? (
             <PageChromeButton
               icon={item.pinned ? PinFilledIcon : PinIcon}
-              label={item.pinned ? "取消收藏" : "收藏"}
+              label={item.pinned ? gt("Remove from favorites") : gt("Favorites")}
               iconOnly
               active={item.pinned}
               onClick={() => props.onTogglePin?.(item)}
@@ -69,7 +72,7 @@ export function GalleryImageViewer(props: {
           {props.onTrash && item.trashedAt === null ? (
             <PageChromeButton
               icon={TrashCanIcon}
-              label="移到回收站"
+              label={gt("Move to trash")}
               iconOnly
               onClick={() => props.onTrash?.(item)}
             />
@@ -103,7 +106,7 @@ export function GalleryImageViewer(props: {
         </div>
         <aside
           className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border px-4 py-4 max-md:hidden"
-          aria-label="图片信息"
+          aria-label={gt("Image info")}
           data-gallery-inspector
         >
           <div className="flex flex-col gap-1">
@@ -111,14 +114,16 @@ export function GalleryImageViewer(props: {
             <Description itemKey={item.key} />
           </div>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
-            <Fact label="尺寸" value={size ? `${size.width} × ${size.height}` : "—"} />
-            <Fact label="格式" value={formatOf(item)} />
-            <Fact label="大小" value={fileSizeOf(item)} />
-            <Fact label="创建时间" value={formatDate(item.createdAt)} wide />
+            <Fact label={gt("Dimensions")} value={size ? `${size.width} × ${size.height}` : "—"} />
+            <Fact label={gt("Format")} value={formatOf(item)} />
+            <Fact label={gt("Size")} value={fileSizeOf(item)} />
+            <Fact label={gt("Opened")} value={formatDate(item.createdAt)} wide />
           </dl>
           {colors.length ? (
             <div className="flex flex-col gap-1.5">
-              <span className="text-ui-xs text-muted-foreground">颜色</span>
+              <span className="text-ui-xs text-muted-foreground">
+                <T>Color</T>
+              </span>
               <div className="flex gap-1.5" data-gallery-colors>
                 {colors.map((color) => (
                   <Tooltip key={color}>
@@ -145,7 +150,9 @@ export function GalleryImageViewer(props: {
           />
           {folder ? (
             <div className="flex flex-col gap-1.5">
-              <span className="text-ui-xs text-muted-foreground">位置</span>
+              <span className="text-ui-xs text-muted-foreground">
+                <T>location</T>
+              </span>
               <Button
                 size="sm"
                 variant="ghost"
@@ -173,14 +180,16 @@ function Fact(props: { label: string; value: string; wide?: boolean }) {
 }
 
 function Description(props: { itemKey: string }) {
+  const gt = useGT();
+
   const saved = useGalleryLocalStore((state) => state.descriptions[props.itemKey] ?? "");
   const setDescription = useGalleryLocalStore((state) => state.setDescription);
   const [draft, setDraft] = useState(saved);
   useEffect(() => setDraft(saved), [saved]);
   return (
     <textarea
-      aria-label="描述"
-      placeholder="添加描述…"
+      aria-label={gt("Description")}
+      placeholder={gt("Add a description…")}
       value={draft}
       rows={2}
       className="resize-none bg-transparent text-ui-sm text-muted-foreground outline-none placeholder:text-muted-foreground/70"

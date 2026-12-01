@@ -12,6 +12,7 @@ import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { useImportTurnedOffAgents } from "~/projectImport/useImportTurnedOffAgents";
 import { ProjectImportPanel } from "./ProjectImportPanel";
 import { useProjectImportDialogStore } from "./projectImportDialogStore";
+import { T } from "gt-react";
 
 export function ProjectImportDialog() {
   const open = useProjectImportDialogStore((store) => store.isOpen);
@@ -29,9 +30,11 @@ export function ProjectImportDialog() {
     >
       <DialogPopup showCloseButton className="max-h-[min(640px,85dvh)] max-w-[520px]">
         <DialogHeader className="gap-1 px-5 pb-0 pt-5">
-          <DialogTitle>Import projects</DialogTitle>
+          <DialogTitle>
+            <T>Import projects</T>
+          </DialogTitle>
           <DialogDescription className="text-ui">
-            Bring the conversations your agents already have on this computer into Moss.
+            <T>Bring the conversations your agents already have on this computer into Moss.</T>
           </DialogDescription>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col px-5 pt-3.5 pb-3">

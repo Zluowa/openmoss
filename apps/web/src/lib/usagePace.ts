@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: usagePace.ts
 // Purpose: Derive OpenUsage-style quota pace indicators from percent-used windows.
 // Used by Settings usage meters to show reserve/deficit and projected run-out timing.
@@ -90,14 +92,18 @@ export function deriveUsagePace(input: {
   const deltaPercent = usedPercent - expectedUsedPercent;
   const amountText = reserveOrDeficitText(deltaPercent);
 
-  let etaText = status === "behind" ? null : "Lasts until reset";
+  let etaText = status === "behind" ? null : m(msg("Lasts until reset"));
   if (status === "behind") {
     const ratePercentPerMs = projectedUsedPercent / durationMs;
     const etaMs = ratePercentPerMs > 0 ? (100 - usedPercent) / ratePercentPerMs : 0;
     const remainingMs = resetMs - nowMs;
     const durationText = etaMs > 0 && etaMs < remainingMs ? compactDuration(etaMs) : null;
     etaText =
-      usedPercent >= 100 ? "Limit reached" : durationText ? `Runs out in ${durationText}` : null;
+      usedPercent >= 100
+        ? m(msg("Limit reached"))
+        : durationText
+          ? `Runs out in ${durationText}`
+          : null;
   }
 
   return {

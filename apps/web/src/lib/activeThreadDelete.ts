@@ -15,6 +15,8 @@ import type { Thread } from "../types";
 import { formatWorktreePathForDisplay, getOrphanedWorktreePathForThread } from "../worktreeCleanup";
 import { reconcileDeletedThreadFromClient } from "./deletedThreadClientReconciliation";
 import { newCommandId } from "./utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // The terminal runtime pulls in xterm and its addons (~223 KB gzip). Importing it
 // statically here anchored the whole terminal stack into the eager sidebar/router
@@ -82,10 +84,10 @@ export async function deleteActiveThreadFromClient<TPrepared = undefined>(input:
     project !== null &&
     (await api.dialogs.confirm(
       [
-        "This thread is the only one linked to this worktree:",
+        m(msg("This thread is the only one linked to this worktree:")),
         displayWorktreePath ?? orphanedWorktreePath,
         "",
-        "Delete the worktree too?",
+        m(msg("Delete the worktree too?")),
       ].join("\n"),
     ));
 
@@ -122,7 +124,7 @@ export async function deleteActiveThreadFromClient<TPrepared = undefined>(input:
     const message =
       error instanceof Error
         ? error.message
-        : (input.unknownWorktreeErrorMessage ?? "Unknown error removing worktree.");
+        : (input.unknownWorktreeErrorMessage ?? m(msg("Unknown error removing worktree.")));
     console.error("Failed to remove orphaned worktree after thread deletion", {
       threadId: input.threadId,
       projectCwd: project.cwd,
@@ -131,8 +133,13 @@ export async function deleteActiveThreadFromClient<TPrepared = undefined>(input:
     });
     toastManager.add({
       type: "error",
-      title: "Thread deleted, but worktree removal failed",
-      description: `Could not remove ${displayWorktreePath ?? orphanedWorktreePath}. ${message}`,
+      title: m(msg("Thread deleted, but worktree removal failed")),
+      description: m(
+        msg("Could not remove {value}. {message}", {
+          value: displayWorktreePath ?? orphanedWorktreePath,
+          message,
+        }),
+      ),
     });
   }
 }

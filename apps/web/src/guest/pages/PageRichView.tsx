@@ -14,6 +14,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
+import { useGT } from "gt-react";
 
 const SAFE_LINK = /^(https?:|mailto:)/i;
 
@@ -406,6 +407,8 @@ export function PageRichView(props: {
   readonly tabsLabel?: string;
   readonly untitledTab?: string;
 }) {
+  const gt = useGT();
+
   let nodes: readonly PageRichNode[] | null = null;
   if (props.richContent !== undefined) {
     try {
@@ -430,7 +433,7 @@ export function PageRichView(props: {
     <div className="flex flex-col gap-2 text-ui-lg leading-relaxed text-foreground">
       {tabs.length ? (
         <nav
-          aria-label={props.tabsLabel ?? "Tabs"}
+          aria-label={props.tabsLabel ?? gt("Tabs")}
           className="-mt-1 mb-2 flex flex-wrap gap-1 border-b border-border pb-2"
           data-guest-tabs
         >

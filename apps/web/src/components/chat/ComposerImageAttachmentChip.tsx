@@ -17,6 +17,8 @@ import {
   DraftAttachmentWarningIcon,
 } from "./DraftAttachmentWarning";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface ComposerImageAttachmentChipProps {
   image: ComposerImageAttachment;
@@ -37,6 +39,8 @@ export function ComposerImageAttachmentChip({
   onOpenPreview,
   onRemoveImage,
 }: ComposerImageAttachmentChipProps) {
+  const gt = useGT();
+
   const { format } = useTranslation();
   // Normalize here so a legacy "appshot" provenance still renders as an AppSnap.
   const appSnapSource = normalizeComposerImageSource(image.source) ?? null;
@@ -57,7 +61,7 @@ export function ComposerImageAttachmentChip({
   };
 
   if (appSnapSource) {
-    const appName = appSnapSource.appName?.trim() || "Captured app";
+    const appName = appSnapSource.appName?.trim() || m(msg("Captured app"));
     const windowTitle = appSnapSource.windowTitle?.trim() || null;
     // Lead with the captured window title, but avoid repeating an app whose title
     // merely echoes its name (e.g. "ChatGPT / ChatGPT").
@@ -83,7 +87,7 @@ export function ComposerImageAttachmentChip({
         <button
           type="button"
           className="relative flex size-full items-center justify-center overflow-hidden bg-[var(--color-background-secondary)] p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          aria-label={`Preview AppSnap from ${appName}`}
+          aria-label={gt("Preview AppSnap from {appName}", { appName })}
           title={provenance}
           onClick={previewImage}
         >
@@ -148,7 +152,7 @@ export function ComposerImageAttachmentChip({
       <button
         type="button"
         className="block size-16 overflow-hidden rounded-card border border-[color:var(--color-border-light)] bg-[var(--color-background-elevated-secondary)] transition-colors hover:border-[color:var(--color-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`Preview ${image.name}`}
+        aria-label={gt("Preview {name}", { name: image.name })}
         title={image.name}
         onClick={previewImage}
       >

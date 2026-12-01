@@ -17,6 +17,8 @@ import {
   MOSSBOT_COMPANION_EYE,
   MOSSBOT_COMPANION_TONES,
 } from "~/theme/mossbotCompanion";
+import { msg } from "gt-react";
+import { m as mt } from "~/i18n/catalog";
 
 const NS = "http://www.w3.org/2000/svg";
 const TAU = Math.PI * 2;
@@ -149,10 +151,10 @@ PROFILES.pinwheel = (function () {
   return bins;
 })();
 const FORMS = {
-  round: { label: "圆团" },
-  pebble: { label: "卵石" },
-  seed: { label: "种子" },
-  cushion: { label: "扁豆" },
+  round: { label: mt(msg("Blob")) },
+  pebble: { label: mt(msg("Pebble")) },
+  seed: { label: mt(msg("Seed")) },
+  cushion: { label: mt(msg("Lentil")) },
 };
 function radiusAt(radii, a) {
   const f = ((((a % TAU) + TAU) % TAU) / TAU) * N,
@@ -192,88 +194,93 @@ const twin = (w, h, tilt = 0, bend = 0, open = 1) => [
   eye(w, h, tilt, bend, open),
 ];
 const EXPRESSIONS = {
-  neutral: { label: "平常", gaze: REST, split: SPLIT, eyes: twin(0.25, 0.55) },
+  neutral: { label: mt(msg("Normal")), gaze: REST, split: SPLIT, eyes: twin(0.25, 0.55) },
   attentive: {
-    label: "专心听",
+    label: mt(msg("Listening closely")),
     gaze: { yaw: 3, pitch: 6, roll: -2 },
     split: 19,
     eyes: twin(0.38, 0.5),
   },
   happy: {
-    label: "开心",
+    label: mt(msg("Happy")),
     gaze: { yaw: 0, pitch: 2, roll: 0 },
     split: 19,
     eyes: twin(0.25, 0.57, 90, -0.27),
   },
   joyful: {
-    label: "大笑",
+    label: mt(msg("Laughing")),
     gaze: { yaw: 0, pitch: 4, roll: 0 },
     split: 19.5,
     eyes: [eye(0.26, 0.6, 86, -0.27), eye(0.26, 0.6, 94, -0.27)],
   },
   surprised: {
-    label: "惊讶",
+    label: mt(msg("Surprised")),
     gaze: { yaw: 0, pitch: 4, roll: 0 },
     split: 19.5,
     eyes: twin(0.46, 0.5),
   },
   wide: {
-    label: "瞪大眼",
+    label: mt(msg("Wide-eyed")),
     gaze: { yaw: 6, pitch: -14, roll: 8 },
     split: 19,
     eyes: twin(0.36, 0.85),
   },
   curious: {
-    label: "好奇",
+    label: mt(msg("Curious")),
     gaze: { yaw: 14, pitch: -6, roll: -14 },
     split: 18,
     eyes: [eye(0.27, 0.58, -8), eye(0.22, 0.46, -8)],
   },
   pondering: {
-    label: "琢磨",
+    label: mt(msg("Pondering")),
     gaze: { yaw: -14, pitch: 26, roll: 8 },
     split: 17,
     eyes: twin(0.22, 0.46, -10),
   },
   focused: {
-    label: "专注",
+    label: mt(msg("Focused")),
     gaze: { yaw: 0, pitch: -6, roll: 0 },
     split: 18,
     eyes: pair(0.24, 0.36, 10),
   },
   proud: {
-    label: "得意",
+    label: mt(msg("Smug")),
     gaze: { yaw: 0, pitch: 16, roll: 0 },
     split: 19,
     eyes: twin(0.23, 0.53, 90, -0.26),
   },
   sleepy: {
-    label: "犯困",
+    label: mt(msg("Sleepy")),
     gaze: { yaw: 0, pitch: -8, roll: -3 },
     split: 18,
     eyes: twin(0.25, 0.55, 0, 0, 0.45),
   },
   sad: {
-    label: "失落",
+    label: mt(msg("Downcast")),
     gaze: { yaw: 0, pitch: -16, roll: 0 },
     split: 18,
     eyes: pair(0.24, 0.5, -30),
   },
-  shy: { label: "害羞", gaze: { yaw: -18, pitch: -12, roll: -6 }, split: 16, eyes: twin(0.2, 0.4) },
+  shy: {
+    label: mt(msg("Shy")),
+    gaze: { yaw: -18, pitch: -12, roll: -6 },
+    split: 16,
+    eyes: twin(0.2, 0.4),
+  },
   wink: {
-    label: "眨眼",
+    label: mt(msg("Winking")),
     gaze: { yaw: -4, pitch: 4, roll: 6 },
     split: 18,
     eyes: [eye(0.25, 0.55), eye(0.11, 0.48, 90, 0.2)],
   },
   squint: {
-    label: "使劲",
+    label: mt(msg("Straining")),
     gaze: { yaw: 0, pitch: 4, roll: 0 },
     split: 19,
     eyes: [eye(0.14, 0.4, 0, 0.45), eye(0.14, 0.4, 0, -0.45)],
   },
   closed: {
-    label: "睡着",
+    label: mt(msg("Asleep")),
     gaze: { yaw: 0, pitch: 3, roll: -2 },
     split: 18,
     eyes: twin(0.11, 0.48, 90, 0.22),
@@ -943,7 +950,7 @@ const poseClose = (a, b) =>
 // morph: body shape override; sprout: {lean, toward, fold, droop, wheel, grow, sway, flap, spores, gust}.
 const STATES = {
   idle: {
-    label: "空闲",
+    label: mt(msg("Idle")),
     motion: "呼吸",
     face: [
       ["neutral", 6],
@@ -957,7 +964,7 @@ const STATES = {
     sprout: {},
   },
   spawn: {
-    label: "新建",
+    label: mt(msg("New")),
     motion: "发芽",
     face: [["neutral", 1]],
     clips: ["sprouting"],
@@ -969,7 +976,7 @@ const STATES = {
     hold: 0.1,
   },
   listening: {
-    label: "在听",
+    label: mt(msg("Listening")),
     motion: "向光",
     face: [["attentive", 1]],
     clips: ["listenLook", "listenNod", "listenTilt", "listenLook"],
@@ -978,7 +985,7 @@ const STATES = {
     sprout: { toward: 0.75 },
   },
   thinking: {
-    label: "思考",
+    label: mt(msg("Thinking")),
     motion: "冒孢子",
     face: [["pondering", 1]],
     clips: ["ponder"],
@@ -987,7 +994,7 @@ const STATES = {
     sprout: { sway: 0.22, spores: true },
   },
   working: {
-    label: "工作中",
+    label: mt(msg("Working")),
     motion: "转风车",
     face: [
       ["focused", 3],
@@ -1000,7 +1007,7 @@ const STATES = {
     sprout: { wheel: true },
   },
   busy: {
-    label: "用电脑",
+    label: mt(msg("Using computer")),
     motion: "化作风车",
     face: [["focused", 1]],
     morph: "pinwheel",
@@ -1010,7 +1017,7 @@ const STATES = {
     sprout: {},
   },
   waiting: {
-    label: "等你确认",
+    label: mt(msg("Waiting for you")),
     motion: "朝你弯",
     face: [
       ["attentive", 3],
@@ -1024,7 +1031,7 @@ const STATES = {
     sprout: { lean: 0.55 },
   },
   notify: {
-    label: "来消息",
+    label: mt(msg("New message")),
     motion: "起风",
     face: [["neutral", 1]],
     clips: ["gust"],
@@ -1033,7 +1040,7 @@ const STATES = {
     sprout: { gust: true },
   },
   done: {
-    label: "完成",
+    label: mt(msg("Done")),
     motion: "长新叶",
     face: [["happy", 1]],
     clips: ["cheer"],
@@ -1044,7 +1051,7 @@ const STATES = {
     hold: 1.4,
   },
   error: {
-    label: "出错",
+    label: mt(msg("errored")),
     motion: "垂叶",
     face: [["sad", 1]],
     clips: ["sigh"],
@@ -1053,7 +1060,7 @@ const STATES = {
     sprout: { droop: 1 },
   },
   sleeping: {
-    label: "休息",
+    label: mt(msg("Resting")),
     motion: "合叶",
     face: [["closed", 1]],
     clips: ["snooze"],
@@ -1064,7 +1071,7 @@ const STATES = {
     sprout: { fold: 1 },
   },
   greeting: {
-    label: "打招呼",
+    label: mt(msg("Waving")),
     motion: "挥叶",
     face: [["joyful", 1]],
     clips: ["wave"],
@@ -1371,7 +1378,7 @@ function create(host, opts = {}) {
     width: size,
     height: size,
     role: "img",
-    "aria-label": opts.label || "Moss 助手",
+    "aria-label": opts.label || mt(msg("Moss assistant")),
   });
   svg.style.cssText =
     "overflow:visible;display:block;width:100%;height:100%" +

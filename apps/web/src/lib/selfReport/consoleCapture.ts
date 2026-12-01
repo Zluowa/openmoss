@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: consoleCapture.ts
 // Purpose: `console_report`: the renderer's errors and warnings since the last call (console
 //          errors and warnings, uncaught errors, unhandled rejections). Installed once, as early as
@@ -69,7 +71,10 @@ export function installConsoleCapture(
     });
   };
   const onRejection = (event: PromiseRejectionEvent) => {
-    record({ level: "error", text: `Unhandled rejection: ${describe(event.reason)}` });
+    record({
+      level: "error",
+      text: m(msg("Unhandled rejection: {value}", { value: describe(event.reason) })),
+    });
   };
   target.addEventListener("error", onError);
   target.addEventListener("unhandledrejection", onRejection);

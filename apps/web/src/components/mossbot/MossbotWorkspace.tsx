@@ -22,6 +22,7 @@ import { MossbotConversationRoster } from "./MossbotConversationRoster";
 import { MossbotFolderDialog, MossbotNewConversationMenu } from "./MossbotConversationFolders";
 import { isMossbot } from "./mossbot.logic";
 import { MossbotCompanion } from "./MossbotCompanion";
+import { T } from "gt-react";
 
 export function MossbotWorkspace() {
   const { t } = useMossbotCopy();
@@ -47,7 +48,9 @@ export function MossbotWorkspace() {
       >
         <RouteSurfaceHeader divider={false}>
           {/* The sidebar already names the page on desktop; phones have no sidebar. */}
-          <span className="min-w-0 flex-1 truncate text-ui font-medium md:invisible">Mossbot</span>
+          <span className="min-w-0 flex-1 truncate text-ui font-medium md:invisible">
+            <T>Mossbot</T>
+          </span>
           <div className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag] md:hidden">
             <MossbotNewConversationMenu
               onAssistant={() => setTemplate("personal")}

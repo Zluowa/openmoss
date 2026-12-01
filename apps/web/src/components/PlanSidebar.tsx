@@ -14,6 +14,7 @@ import { formatTimestamp } from "../timestampFormat";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "../proposedPlan";
 import { ProposedPlanActions } from "./chat/ProposedPlanActions";
 import { DockPaneHeader } from "./chat/DockPaneHeader";
+import { useGT, T } from "gt-react";
 
 function stepStatusIcon(status: string): React.ReactNode {
   if (status === "completed") {
@@ -54,6 +55,8 @@ const PlanSidebar = function PlanSidebar({
   timestampFormat,
   onClose,
 }: PlanSidebarProps) {
+  const gt = useGT();
+
   const [proposedPlanExpanded, setProposedPlanExpanded] = useState(false);
   const planMarkdown = activeProposedPlan?.planMarkdown ?? null;
   const displayedPlanMarkdown = planMarkdown ? stripDisplayedPlanMarkdown(planMarkdown) : null;
@@ -65,7 +68,9 @@ const PlanSidebar = function PlanSidebar({
       <DockPaneHeader
         title={
           <span className="flex min-w-0 items-center gap-2">
-            <span>Plan</span>
+            <span>
+              <T>Plan</T>
+            </span>
             {activeTaskList ? (
               <span className="truncate text-ui-sm font-normal text-muted-foreground/60">
                 {formatTimestamp(activeTaskList.createdAt, timestampFormat)}
@@ -85,7 +90,7 @@ const PlanSidebar = function PlanSidebar({
           ) : null
         }
         onClose={onClose}
-        closeLabel="Close plan sidebar"
+        closeLabel={gt("Close plan sidebar")}
       />
 
       {/* Content */}
@@ -101,7 +106,9 @@ const PlanSidebar = function PlanSidebar({
           {/* Tasks */}
           {activeTaskList && activeTaskList.tasks.length > 0 ? (
             <div className="space-y-1">
-              <p className="mb-2 text-ui-xs font-medium text-muted-foreground/40">Steps</p>
+              <p className="mb-2 text-ui-xs font-medium text-muted-foreground/40">
+                <T>Steps</T>
+              </p>
               {activeTaskList.tasks.map((task) => (
                 <div
                   key={`${task.status}:${task.task}`}
@@ -145,7 +152,7 @@ const PlanSidebar = function PlanSidebar({
                   className="size-3 text-muted-foreground/40"
                 />
                 <span className="text-ui-xs font-medium text-muted-foreground/40 group-hover:text-muted-foreground/60">
-                  {planTitle ?? "Full Plan"}
+                  {planTitle ?? gt("Full Plan")}
                 </span>
               </button>
               <DisclosureRegion open={proposedPlanExpanded}>
@@ -163,7 +170,9 @@ const PlanSidebar = function PlanSidebar({
 
           {/* Empty state */}
           {!activeTaskList && !planMarkdown ? (
-            <Empty>Plans will appear here when generated.</Empty>
+            <Empty>
+              <T>Plans will appear here when generated.</T>
+            </Empty>
           ) : null}
         </div>
       </ScrollArea>

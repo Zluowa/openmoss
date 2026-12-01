@@ -18,6 +18,8 @@ import {
   isRpcCapacityExceededError,
   shouldRetryExpensiveRead,
 } from "./expensiveReadRetry";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 interface CheckpointDiffQueryInput {
   threadId: ThreadId | null;
@@ -94,12 +96,12 @@ function asCheckpointErrorMessage(error: unknown): string {
 function normalizeCheckpointErrorMessage(error: unknown): string {
   const message = asCheckpointErrorMessage(error).trim();
   if (message.length === 0) {
-    return "Failed to load checkpoint diff.";
+    return m(msg("Failed to load checkpoint diff."));
   }
 
   const lower = message.toLowerCase();
   if (lower.includes("not a git repository")) {
-    return "Turn diffs are unavailable because this project is not a git repository.";
+    return m(msg("Turn diffs are unavailable because this project is not a git repository."));
   }
 
   if (

@@ -4,6 +4,8 @@
 
 import type { OrchestrationThread } from "@moss/contracts";
 import { providerUsageLearnMoreHref } from "@moss/shared/providerUsage";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface RateLimitWindow {
   windowId?: string | undefined;
@@ -92,7 +94,7 @@ function toIsoReset(value: unknown): string | undefined {
 
 function windowLabelFromDuration(windowDurationMins: number | undefined): string | undefined {
   if (windowDurationMins === 300) return "5h";
-  if (windowDurationMins === 10_080) return "Weekly";
+  if (windowDurationMins === 10_080) return m(msg("Weekly"));
   return undefined;
 }
 
@@ -100,7 +102,7 @@ export function normalizeRateLimitLabel(
   label: string | undefined,
   windowDurationMins?: number,
 ): string {
-  if (!label) return windowLabelFromDuration(windowDurationMins) ?? "Current";
+  if (!label) return windowLabelFromDuration(windowDurationMins) ?? m(msg("Current"));
 
   const normalized = label
     .trim()
@@ -124,20 +126,20 @@ export function normalizeRateLimitLabel(
     normalized === "weekly_overage" ||
     normalized === "weekly_(overage)"
   ) {
-    return "Fable";
+    return m(msg("Fable"));
   }
   if (
     normalized === "seven_day_sonnet" ||
     normalized === "weekly_sonnet" ||
     normalized === "sonnet"
   ) {
-    return "Sonnet";
+    return m(msg("Sonnet"));
   }
   if (normalized === "seven_day_opus" || normalized === "weekly_opus" || normalized === "opus") {
-    return "Opus";
+    return m(msg("Opus"));
   }
   if (normalized === "overage" || normalized === "usage_credits") {
-    return "Usage credits";
+    return m(msg("Usage credits"));
   }
   const durationLabel = windowLabelFromDuration(windowDurationMins);
   if (durationLabel) return durationLabel;
@@ -145,7 +147,7 @@ export function normalizeRateLimitLabel(
     return "5h";
   }
   if (normalized === "weekly" || normalized === "seven_day" || normalized === "7d") {
-    return "Weekly";
+    return m(msg("Weekly"));
   }
   return humanizeLabel(label);
 }
@@ -241,7 +243,7 @@ function extractLimitsFromCodexPayload(
   const limits: RateLimitWindow[] = [];
 
   if (primary) {
-    const normalized = normalizeLimitWindow("Session", {
+    const normalized = normalizeLimitWindow(m(msg("Session")), {
       usedPercent: primary.usedPercent,
       resetsAt: primary.resetsAt,
       windowDurationMins: primary.windowDurationMins,
@@ -414,22 +416,22 @@ export function formatRateLimitResetCountdown(resetsAt: string): string {
   }
   const diffMs = resetMs - Date.now();
   if (diffMs <= 0) {
-    return "Resets soon";
+    return m(msg("Resets soon"));
   }
   const totalMinutes = Math.floor(diffMs / 60_000);
   const days = Math.floor(totalMinutes / 1_440);
   const hours = Math.floor((totalMinutes % 1_440) / 60);
   const minutes = totalMinutes % 60;
   if (days > 0) {
-    return `Resets in ${days}d ${hours}h`;
+    return m(msg("Resets in {days}d {hours}h", { days, hours }));
   }
   if (hours > 0) {
-    return `Resets in ${hours}h ${minutes}m`;
+    return m(msg("Resets in {hours}h {minutes}m", { hours, minutes }));
   }
   if (minutes > 0) {
-    return `Resets in ${minutes}m`;
+    return m(msg("Resets in {minutes}m", { minutes }));
   }
-  return "Resets soon";
+  return m(msg("Resets soon"));
 }
 
 export function deriveRateLimitLearnMoreHref(

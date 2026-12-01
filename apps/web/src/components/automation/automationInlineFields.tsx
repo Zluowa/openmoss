@@ -11,6 +11,8 @@ import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { CentralIcon } from "~/lib/central-icons";
 import { useCommitDraft, useCommitDraftBlurHandlers } from "~/lib/automationInlineDraft";
 import { cn } from "~/lib/utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type SelectOption = {
   readonly value: string;
@@ -25,9 +27,9 @@ export const MODE_LABELS: Record<AutomationMode, string> = {
 };
 
 export const WORKTREE_OPTIONS: readonly SelectOption[] = [
-  { value: "auto", label: "Auto" },
-  { value: "local", label: "Local" },
-  { value: "worktree", label: "Worktree" },
+  { value: "auto", label: m(msg("Auto")) },
+  { value: "local", label: m(msg("Local")) },
+  { value: "worktree", label: m(msg("Worktree")) },
 ];
 
 export function worktreeModeLabel(mode: AutomationWorktreeMode): string {

@@ -13,6 +13,8 @@ import {
 } from "@moss/contracts";
 
 import type { TranslationKey } from "~/localization";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type UsageAnalyticsRange = "7d" | "30d" | "90d" | "1y";
 export type UsageAnalyticsMetric = "cost" | "tokens";
@@ -64,7 +66,10 @@ export const PROVIDER_SERIES_COLOR: Record<UsageAnalyticsProvider, string> = {
 };
 
 /** The provider's name; `otherLabel` names usage with no known provider. */
-export function providerLabel(provider: UsageAnalyticsProvider, otherLabel = "Other"): string {
+export function providerLabel(
+  provider: UsageAnalyticsProvider,
+  otherLabel = m(msg("Other")),
+): string {
   return provider === "unknown" ? otherLabel : PROVIDER_DISPLAY_NAMES[provider];
 }
 
@@ -264,7 +269,7 @@ export function buildUsageAnalyticsView(
     const key = id ?? "";
     let total = projects.get(key);
     if (!total) {
-      total = { projectId: id, title: title ?? "Chats", tokens: 0, costUsd: 0, turns: 0 };
+      total = { projectId: id, title: title ?? m(msg("Chats")), tokens: 0, costUsd: 0, turns: 0 };
       projects.set(key, total);
     }
     return total;

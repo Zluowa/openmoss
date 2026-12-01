@@ -101,7 +101,7 @@ describe("conversation Canvas local image imports", () => {
     expect(mocks.read).toHaveBeenCalledTimes(2);
     await expect(
       importMossCanvasLocalImages({ ...input, activeImageId: "missing" }),
-    ).rejects.toThrow("当前选中的图片无法读取");
+    ).rejects.toThrow("Can't read the selected image");
     expect(mocks.read).toHaveBeenCalledTimes(3);
     expect(mocks.json).toHaveBeenCalledTimes(1);
   });
@@ -156,7 +156,7 @@ describe("conversation Canvas local image imports", () => {
         binding,
         isCurrent: () => true,
       }),
-    ).rejects.toThrow("画布图片引用无效");
+    ).rejects.toThrow("Invalid Canvas image reference");
     expect(mocks.read).toHaveBeenCalledTimes(1);
   });
 
@@ -187,7 +187,7 @@ describe("conversation Canvas local image imports", () => {
       realm: "memfire-phone",
       workspace: { threadId: "wrong", fingerprint: "a".repeat(64) },
     });
-    await expect(loadMossCanvasBinding("thread-a")).rejects.toThrow("会话或账号已变化");
+    await expect(loadMossCanvasBinding("thread-a")).rejects.toThrow("chat or account has changed");
   });
 
   it("accepts only a bounded authenticated owner and forwards cancellation to the binding reader", async () => {
@@ -205,7 +205,9 @@ describe("conversation Canvas local image imports", () => {
       { method: "GET", signal: controller.signal },
     );
     mocks.json.mockResolvedValue({ authenticated: false, user: null });
-    await expect(loadMossCanvasBinding("thread-a")).rejects.toThrow("登录 Moss 账号后即可使用画布");
+    await expect(loadMossCanvasBinding("thread-a")).rejects.toThrow(
+      "Sign in to your Moss account to use Canvas",
+    );
     expect(await isMossCanvasSignedOut("thread-a")).toBe(true);
     mocks.json.mockResolvedValue(response);
     expect(await isMossCanvasSignedOut("thread-a")).toBe(false);
@@ -220,7 +222,9 @@ describe("conversation Canvas local image imports", () => {
       { workspace: { ...response.workspace, fingerprint: "invalid" } },
     ]) {
       mocks.json.mockResolvedValue({ ...response, ...patch });
-      await expect(loadMossCanvasBinding("thread-a")).rejects.toThrow("会话或账号已变化");
+      await expect(loadMossCanvasBinding("thread-a")).rejects.toThrow(
+        "chat or account has changed",
+      );
     }
   });
 

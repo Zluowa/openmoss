@@ -10,6 +10,8 @@ import { resolveTabAfterClose } from "./lib/tabStrip";
 import { sanitizeMossCanvasImageFocus, type MossCanvasImageFocus } from "./lib/mossCanvasBridge";
 import { isPlainObject, sanitizeStringKeyedRecord } from "./persistedRecord";
 import type { CodexPreviewEntry } from "./lib/codexPreviewClassifier";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Single source of truth for the dock pane kinds. The union type, the runtime
 // validator, the per-kind metadata map, and the add-menu order are all derived
@@ -297,7 +299,7 @@ export function sanitizeRightDockDeckReference(value: unknown): RightDockDeckRef
   const title =
     rawTitle.length > 0 && rawTitle.length <= 256 && !rawTitle.includes("\u0000")
       ? rawTitle
-      : "幻灯片";
+      : m(msg("Slides"));
   return { pageId, scopeSpaceId, title };
 }
 
@@ -311,7 +313,7 @@ export function sanitizeRightDockPageAppReference(
   const title =
     rawTitle.length > 0 && rawTitle.length <= 256 && !rawTitle.includes("\u0000")
       ? rawTitle
-      : "应用";
+      : m(msg("App"));
   return { appId, title };
 }
 

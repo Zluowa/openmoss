@@ -9,15 +9,17 @@ import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { getNavigatorPlatform, isMacPlatform, isWindowsPlatform } from "~/lib/utils";
 import { readNativeApi } from "~/nativeApi";
 import { toastManager } from "~/components/ui/toast";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function getRevealInFolderLabel(platform: string): string {
   if (isWindowsPlatform(platform)) {
-    return "Open in Explorer";
+    return m(msg("Open in Explorer"));
   }
   if (isMacPlatform(platform)) {
-    return "Reveal in Finder";
+    return m(msg("Reveal in Finder"));
   }
-  return "Show in folder";
+  return m(msg("Show in folder"));
 }
 
 // Right-click menu shared by explorer rows, changed-file rows, and the file
@@ -52,16 +54,16 @@ export async function showFileReferenceContextMenu(input: {
   const hasSnippet = typeof reference.snippet === "string" && reference.snippet.trim().length > 0;
   const clicked = await api.contextMenu.show(
     [
-      ...(input.onOpen ? [{ id: "open" as const, label: "Open" }] : []),
+      ...(input.onOpen ? [{ id: "open" as const, label: m(msg("Open")) }] : []),
       ...(input.onReferenceInChat
         ? [
             {
               id: "reference-in-chat" as const,
               label: rangeLabel
-                ? `Reference ${rangeLabel} in chat`
+                ? m(msg("Reference {rangeLabel} in chat", { rangeLabel }))
                 : hasSnippet
-                  ? "Reference selection in chat"
-                  : "Reference in chat",
+                  ? m(msg("Reference selection in chat"))
+                  : m(msg("Reference in chat")),
             },
           ]
         : []),
@@ -69,7 +71,9 @@ export async function showFileReferenceContextMenu(input: {
         ? [
             {
               id: "ask-why-in-chat" as const,
-              label: rangeLabel ? `Ask why ${rangeLabel} changed` : "Ask why this changed",
+              label: rangeLabel
+                ? m(msg("Ask why {rangeLabel} changed", { rangeLabel }))
+                : m(msg("Ask why this changed")),
             },
           ]
         : []),
@@ -81,7 +85,7 @@ export async function showFileReferenceContextMenu(input: {
             },
           ]
         : []),
-      { id: "copy-path" as const, label: "Copy path" },
+      { id: "copy-path" as const, label: m(msg("Copy path")) },
     ],
     input.position,
   );
@@ -103,9 +107,11 @@ export async function showFileReferenceContextMenu(input: {
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: "Unable to reveal file",
+        title: m(msg("Unable to reveal file")),
         description:
-          error instanceof Error ? error.message : "An unknown error occurred opening the file.",
+          error instanceof Error
+            ? error.message
+            : m(msg("An unknown error occurred opening the file.")),
       });
     }
     return;

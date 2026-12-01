@@ -8,8 +8,105 @@
 import fs from "node:fs";
 import type { Menu, MenuItemConstructorOptions, NativeImage } from "electron";
 import { isCloseToTraySupported } from "./desktopPreferences";
-import { normalizeNativeMenuLocale, type NativeMenuLocale } from "./nativeMenuLocalization";
+import {
+  localizeText,
+  normalizeNativeMenuLocale,
+  type LocalizedText,
+  type NativeMenuLocale,
+} from "./nativeMenuLocalization";
 import { extractIcoPngImages } from "./windowsShellIco";
+
+const TRAY_TOOLTIP_RUNNING: LocalizedText = {
+  en: "{app} · {count} running",
+  "zh-CN": "{app} · {count} 个任务运行中",
+  ja: "{app} · {count} 件のタスクを実行中",
+  ko: "{app} · 작업 {count}개 실행 중",
+  de: "{app} · {count} aktiv",
+  fr: "{app} · {count} en cours",
+  es: "{app} · {count} en curso",
+  "pt-BR": "{app} · {count} em execução",
+  ru: "{app} · выполняется: {count}",
+  pl: "{app} · uruchomione: {count}",
+  sv: "{app} · {count} körs",
+};
+const TRAY_STATUS_RUNNING: LocalizedText = {
+  en: "● {count} running",
+  "zh-CN": "● {count} 个任务运行中",
+  ja: "● {count} 件のタスクを実行中",
+  ko: "● 작업 {count}개 실행 중",
+  de: "● {count} aktiv",
+  fr: "● {count} en cours",
+  es: "● {count} en curso",
+  "pt-BR": "● {count} em execução",
+  ru: "● Выполняется: {count}",
+  pl: "● Uruchomione: {count}",
+  sv: "● {count} körs",
+};
+const TRAY_OPEN: LocalizedText = {
+  en: "Open Moss",
+  "zh-CN": "打开 Moss",
+  ja: "Moss を開く",
+  ko: "Moss 열기",
+  de: "Moss öffnen",
+  fr: "Ouvrir Moss",
+  es: "Abrir Moss",
+  "pt-BR": "Abrir o Moss",
+  ru: "Открыть Moss",
+  pl: "Otwórz Moss",
+  sv: "Öppna Moss",
+};
+const TRAY_NEW_CHAT: LocalizedText = {
+  en: "New chat",
+  "zh-CN": "新建对话",
+  ja: "新しいチャット",
+  ko: "새 채팅",
+  de: "Neuer Chat",
+  fr: "Nouvelle conversation",
+  es: "Nuevo chat",
+  "pt-BR": "Nova conversa",
+  ru: "Новый чат",
+  pl: "Nowy czat",
+  sv: "Ny chatt",
+};
+const TRAY_SETTINGS: LocalizedText = {
+  en: "Settings",
+  "zh-CN": "设置",
+  ja: "設定",
+  ko: "설정",
+  de: "Einstellungen",
+  fr: "Paramètres",
+  es: "Ajustes",
+  "pt-BR": "Configurações",
+  ru: "Настройки",
+  pl: "Ustawienia",
+  sv: "Inställningar",
+};
+const TRAY_CHECK_UPDATES: LocalizedText = {
+  en: "Check for updates",
+  "zh-CN": "检查更新",
+  ja: "更新を確認",
+  ko: "업데이트 확인",
+  de: "Nach Updates suchen",
+  fr: "Rechercher des mises à jour",
+  es: "Buscar actualizaciones",
+  "pt-BR": "Verificar atualizações",
+  ru: "Проверить обновления",
+  pl: "Sprawdź aktualizacje",
+  sv: "Sök efter uppdateringar",
+};
+const TRAY_QUIT: LocalizedText = {
+  en: "Quit Moss",
+  "zh-CN": "退出 Moss",
+  ja: "Moss を終了",
+  ko: "Moss 종료",
+  de: "Moss beenden",
+  fr: "Quitter Moss",
+  es: "Salir de Moss",
+  "pt-BR": "Sair do Moss",
+  ru: "Завершить Moss",
+  pl: "Zakończ Moss",
+  sv: "Avsluta Moss",
+};
 
 export const DEFAULT_DESKTOP_TRAY_APP_NAME = "Moss";
 
@@ -67,10 +164,7 @@ export function formatDesktopTrayTooltip(input: {
     return appName;
   }
   const locale = normalizeNativeMenuLocale(toLocaleHint(input.locale));
-  if (locale === "zh-CN") {
-    return `${appName} · ${count} 个任务运行中`;
-  }
-  return `${appName} · ${count} running`;
+  return localizeText(TRAY_TOOLTIP_RUNNING, locale, { app: appName, count });
 }
 
 export interface BuildDesktopTrayMenuTemplateInput {
@@ -88,14 +182,13 @@ export function buildDesktopTrayMenuTemplate(
 ): MenuItemConstructorOptions[] {
   const locale = normalizeNativeMenuLocale(toLocaleHint(input.locale));
   const count = normalizeTrayRunningTaskCount(input.runningTaskCount);
-  const isZhCn = locale === "zh-CN";
 
   const statusItem: MenuItemConstructorOptions[] =
     count > 0
       ? [
           {
             id: "tray-running-status",
-            label: isZhCn ? `● ${count} 个任务运行中` : `● ${count} running`,
+            label: localizeText(TRAY_STATUS_RUNNING, locale, { count }),
             enabled: false,
           },
         ]
@@ -104,30 +197,30 @@ export function buildDesktopTrayMenuTemplate(
   return [
     {
       id: "tray-open",
-      label: isZhCn ? "打开 Moss" : "Open Moss",
+      label: localizeText(TRAY_OPEN, locale),
       click: input.onOpen,
     },
     {
       id: "tray-new-chat",
-      label: isZhCn ? "新建对话" : "New chat",
+      label: localizeText(TRAY_NEW_CHAT, locale),
       click: input.onNewChat,
     },
     { type: "separator" },
     ...statusItem,
     {
       id: "tray-settings",
-      label: isZhCn ? "设置" : "Settings",
+      label: localizeText(TRAY_SETTINGS, locale),
       click: input.onOpenSettings,
     },
     {
       id: "tray-check-updates",
-      label: isZhCn ? "检查更新" : "Check for updates",
+      label: localizeText(TRAY_CHECK_UPDATES, locale),
       click: input.onCheckUpdates,
     },
     { type: "separator" },
     {
       id: "tray-quit",
-      label: isZhCn ? "退出 Moss" : "Quit Moss",
+      label: localizeText(TRAY_QUIT, locale),
       click: input.onQuit,
     },
   ];

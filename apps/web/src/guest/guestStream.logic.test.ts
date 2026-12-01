@@ -20,7 +20,6 @@ import {
   expiryRemaining,
   initialGuestStreamState,
   isGuestAttributedMessage,
-  resolveGuestLocale,
   unplacedGuestMessages,
   type GuestStreamState,
 } from "./guestStream.logic";
@@ -226,17 +225,5 @@ describe("expiryRemaining", () => {
     });
     expect(expiryRemaining("2026-10-29T00:00:00.000Z", now)).toBeNull();
     expect(expiryRemaining("not a date", now)).toBeNull();
-  });
-});
-
-describe("resolveGuestLocale", () => {
-  it("picks Chinese for any zh tag and English otherwise", () => {
-    expect(resolveGuestLocale(["zh-CN"])).toBe("zh-CN");
-    expect(resolveGuestLocale(["zh-Hans-CN", "en"])).toBe("zh-CN");
-    expect(resolveGuestLocale(["ZH-TW"])).toBe("zh-CN");
-    expect(resolveGuestLocale(["en-US", "zh-CN"])).toBe("en");
-    expect(resolveGuestLocale(["fr-FR"])).toBe("en");
-    expect(resolveGuestLocale(["", "zh"])).toBe("zh-CN");
-    expect(resolveGuestLocale([])).toBe("en");
   });
 });

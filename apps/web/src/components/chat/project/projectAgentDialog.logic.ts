@@ -1,6 +1,8 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 export function defaultProjectAgentName(projectName: string): string {
   const trimmed = projectName.trim();
-  return trimmed.length > 0 ? trimmed : "Project Coordinator";
+  return trimmed.length > 0 ? trimmed : m(msg("Project Coordinator"));
 }
 
 export function resolveProjectAgentRowLabel(input: {
@@ -10,7 +12,7 @@ export function resolveProjectAgentRowLabel(input: {
   if (input.configured && input.coordinatorName && input.coordinatorName.trim().length > 0) {
     return input.coordinatorName;
   }
-  return "Set up coordinator";
+  return m(msg("Set up coordinator"));
 }
 
 export function isProjectAgentRowVisible(input: {

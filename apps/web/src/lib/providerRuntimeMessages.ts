@@ -7,10 +7,14 @@ import {
   MOSS_ACCOUNT_SERVICE_UNAVAILABLE_MESSAGE,
   MOSS_MANAGED_SESSION_RENEWED_MESSAGE,
 } from "@moss/shared/mossManagedSession";
-import type { MossLocaleCode } from "../appSettings";
+import { msg } from "gt-react";
 
-export const PERSONAL_CODEX_USAGE_LIMIT_MESSAGE =
-  "Your personal Codex usage limit has been reached. Open ChatGPT Codex usage to buy credits, wait for the reset, or switch providers.";
+import type { MossLocaleCode } from "../appSettings";
+import { m } from "~/i18n/catalog";
+
+export const PERSONAL_CODEX_USAGE_LIMIT_MESSAGE = msg(
+  "Your personal Codex usage limit has been reached. Open ChatGPT Codex usage to buy credits, wait for the reset, or switch providers.",
+);
 
 const RAW_PERSONAL_CODEX_USAGE_LIMIT_PATTERN =
   /(?:\byou(?:'|’)?ve\s+hit\s+your\s+usage\s+limit\b|chatgpt\.com\/codex\/settings\/usage[\s\S]*\bpurchase\s+more\s+credits\b)/iu;
@@ -23,300 +27,466 @@ const CODEX_UNSUPPORTED_SERVICE_TIER_PATTERN =
   /^(\S+) doesn't offer the "([^"\r\n]+)" speed set in your Codex config, so it runs at standard speed\.$/u;
 
 function codexUnsupportedServiceTierMessage(tier: string, model: string): string {
+  // oxlint-disable-next-line moss/no-untranslated-copy -- the recorded English the template below shows in the UI language
   return `${model} doesn't offer the "${tier}" speed set in your Codex config, so it runs at standard speed.`;
 }
 
 // What the server says when a provider session comes back without its own
 // history (ProviderCommandReactor's context-lifecycle notices).
-const ZH_CN_CONTEXT_LIFECYCLE_MESSAGES: Readonly<Record<string, string>> = {
-  "The session restarted without its previous history.": "会话已重新启动，之前的对话记录没有带上。",
-  "The session's history was unavailable for this turn.": "这一轮没能读取到会话的历史记录。",
-  "The session was restarted, so your message included a summary.":
-    "会话已重新启动，你的消息附上了之前对话的摘要。",
-  "The session's history was lost, so the model continues from a summary.":
-    "会话的历史记录丢失了，模型会根据摘要继续。",
-  "Your message included a summary while the session recovered its context.":
-    "会话正在恢复上下文，你的消息附上了之前对话的摘要。",
-  "The turn could not be stopped cleanly, so the session was restarted.":
-    "这一轮没能正常停止，会话已重新启动。",
-  "The turn could not be stopped cleanly, so the session was restarted and your message included a summary.":
-    "这一轮没能正常停止，会话已重新启动，你的消息附上了摘要。",
-  "This fork starts from an earlier turn, so the model continues from the transcript up to that turn.":
-    "这个分支从较早的一轮开始，模型会接着那一轮之前的对话继续。",
-  "This fork starts from an earlier turn without the source session's history.":
-    "这个分支从较早的一轮开始，没有带上原会话的历史记录。",
-};
+const CONTEXT_LIFECYCLE_MESSAGES: readonly string[] = [
+  msg("The session restarted without its previous history."),
+  msg("The session's history was unavailable for this turn."),
+  msg("The session was restarted, so your message included a summary."),
+  msg("The session's history was lost, so the model continues from a summary."),
+  msg("Your message included a summary while the session recovered its context."),
+  msg("The turn could not be stopped cleanly, so the session was restarted."),
+  msg(
+    "The turn could not be stopped cleanly, so the session was restarted and your message included a summary.",
+  ),
+  msg(
+    "This fork starts from an earlier turn, so the model continues from the transcript up to that turn.",
+  ),
+  msg("This fork starts from an earlier turn without the source session's history."),
+];
 
-function localizeSummaryDisclosure(disclosure: string): string {
-  return disclosure
-    .split("; ")
-    .map((part) =>
-      part
-        .replace(/^(\d+) messages? omitted$/u, "省略了 $1 条消息")
-        .replace(/^(\d+) messages? shortened$/u, "缩短了 $1 条消息"),
-    )
-    .join("；");
-}
+const RATE_LIMITED = msg("The model service rate limit was reached. Wait briefly, then retry.");
+const INVALID_REQUEST = msg("The model service rejected the request as invalid.");
+const MODEL_UNAVAILABLE = msg("The selected model is unavailable for this account.");
+const MAX_OUTPUT = msg("The model reached the maximum output length before completing the turn.");
+const TURN_INCOMPLETE = msg("The model service failed to complete the turn.");
+const CLOUD_CREDENTIALS = msg(
+  "The model service could not load its cloud credentials. Check or refresh them, then retry.",
+);
+const SERVER_ERROR = msg("The model service returned a server error. Retry in a moment.");
+const OVERLOADED = msg("The model service is temporarily overloaded. Retry in a moment.");
+const TURN_INTERRUPTED = msg("The turn was interrupted.");
+const TURN_FAILED = msg("The turn failed.");
+const AGENT_STOPPED = msg("The agent stopped and will resume on your next message.");
 
-// Why a turn ended (ClaudeAdapter's reasons and its fallbacks). The model service, not a
-// provider, is named; the "Claude …" wordings older builds recorded read the same way.
-export const ZH_CN_TURN_FAILURE_MESSAGES: Readonly<Record<string, string>> = {
-  "The model service rate limit was reached. Wait briefly, then retry.":
-    "模型服务已达到速率限制，请稍等后重试。",
-  "Claude rate limit reached. Wait briefly, then retry.": "模型服务已达到速率限制，请稍等后重试。",
-  "The model service rejected the request as invalid.": "模型服务认为这次请求无效，已拒绝。",
-  "Claude rejected the request as invalid.": "模型服务认为这次请求无效，已拒绝。",
-  "The selected model is unavailable for this account.": "当前账号不能使用所选模型。",
-  "The selected Claude model is unavailable for this account.": "当前账号不能使用所选模型。",
-  "The model reached the maximum output length before completing the turn.":
-    "模型在完成这一轮之前达到了输出长度上限。",
-  "Claude reached the maximum output length before completing the turn.":
-    "模型在完成这一轮之前达到了输出长度上限。",
-  "The model service failed to complete the turn.": "模型服务没能完成这一轮。",
-  "Claude failed to complete the turn.": "模型服务没能完成这一轮。",
-  "The model service could not load its cloud credentials. Check or refresh them, then retry.":
-    "模型服务没能加载云端凭据，请检查或刷新后重试。",
+// Why a turn ended (ClaudeAdapter's reasons and its fallbacks), keyed by what a turn recorded.
+// The model service, not a provider, is named; the "Claude …" wordings older builds recorded
+// read the same way.
+export const TURN_FAILURE_MESSAGES: Readonly<Record<string, string>> = {
+  [RATE_LIMITED]: RATE_LIMITED,
+  "Claude rate limit reached. Wait briefly, then retry.": RATE_LIMITED,
+  [INVALID_REQUEST]: INVALID_REQUEST,
+  "Claude rejected the request as invalid.": INVALID_REQUEST,
+  [MODEL_UNAVAILABLE]: MODEL_UNAVAILABLE,
+  "The selected Claude model is unavailable for this account.": MODEL_UNAVAILABLE,
+  [MAX_OUTPUT]: MAX_OUTPUT,
+  "Claude reached the maximum output length before completing the turn.": MAX_OUTPUT,
+  [TURN_INCOMPLETE]: TURN_INCOMPLETE,
+  "Claude failed to complete the turn.": TURN_INCOMPLETE,
+  [CLOUD_CREDENTIALS]: CLOUD_CREDENTIALS,
   "Claude could not load its cloud credentials. Check or refresh them, then retry.":
-    "模型服务没能加载云端凭据，请检查或刷新后重试。",
-  "Claude returned a server error. Retry in a moment.": "模型服务返回了服务器错误，请稍后重试。",
-  "Claude is temporarily overloaded. Retry in a moment.": "模型服务暂时过载，请稍后重试。",
-  "The turn was interrupted.": "这一轮已中断。",
-  "Claude runtime interrupted.": "这一轮已中断。",
-  "The turn failed.": "这一轮没有完成。",
-  "Claude turn failed.": "这一轮没有完成。",
-  "The agent stopped and will resume on your next message.":
-    "智能体已停止，你发送下一条消息时会继续。",
-  "Claude runtime stopped and will resume on your next message.":
-    "智能体已停止，你发送下一条消息时会继续。",
-  "Claude runtime stream failed.": "这一轮没有完成。",
-  "Claude runtime stream ended.": "这一轮已中断。",
+    CLOUD_CREDENTIALS,
+  "Claude returned a server error. Retry in a moment.": SERVER_ERROR,
+  "Claude is temporarily overloaded. Retry in a moment.": OVERLOADED,
+  [TURN_INTERRUPTED]: TURN_INTERRUPTED,
+  "Claude runtime interrupted.": TURN_INTERRUPTED,
+  [TURN_FAILED]: TURN_FAILED,
+  "Claude turn failed.": TURN_FAILED,
+  [AGENT_STOPPED]: AGENT_STOPPED,
+  "Claude runtime stopped and will resume on your next message.": AGENT_STOPPED,
+  "Claude runtime stream failed.": TURN_FAILED,
+  "Claude runtime stream ended.": TURN_INTERRUPTED,
 };
 
-const ZH_CN_EXACT_MESSAGES: Readonly<Record<string, string>> = {
-  ...ZH_CN_CONTEXT_LIFECYCLE_MESSAGES,
+const KNOWN_MESSAGES: readonly string[] = [
+  ...CONTEXT_LIFECYCLE_MESSAGES,
   // Send failures around a backend restart. The first is wsTransportEvents'
   // WS_MESSAGE_NOT_SENT_DETAIL; the second is the server's settlement verdict.
-  "Moss could not reach its backend, so this message was not sent. It is still in the composer.":
-    "Moss 暂时连不上后端，这条消息没有发出，内容还在输入框里。",
-  "The connection was interrupted before this message was accepted. Please send it again.":
-    "消息还没被接收，连接就中断了。请再发一次。",
+  msg(
+    "Moss could not reach its backend, so this message was not sent. It is still in the composer.",
+  ),
+  msg("The connection was interrupted before this message was accepted. Please send it again."),
   // Why a Claude turn failed (ClaudeAdapter), and the rows shown while a provider retries.
-  "The model service returned a server error. Retry in a moment.":
-    "模型服务返回了服务器错误，请稍后重试。",
-  "The model service is temporarily overloaded. Retry in a moment.":
-    "模型服务暂时过载，请稍后重试。",
-  // Older turns recorded these with the provider's name; they read the same as above.
-  ...ZH_CN_TURN_FAILURE_MESSAGES,
-  "The connection to the model service dropped. Try again.": "与模型服务的连接中断了，请重试。",
+  SERVER_ERROR,
+  OVERLOADED,
+  msg("The connection to the model service dropped. Try again."),
   // A Moss Codex chat whose sign-in runtime is missing or revoked (threadErrorPresentation).
-  "Moss's models aren't ready for this chat. Sign in to Moss again, or switch to another provider, then retry.":
-    "Moss 模型服务还没为这个对话准备好。请重新登录 Moss，或换一个服务商后重试。",
-  "OpenCode retrying": "OpenCode 正在重试",
-  "Connection reset by server": "连接被服务器重置",
+  msg(
+    "Moss's models aren't ready for this chat. Sign in to Moss again, or switch to another provider, then retry.",
+  ),
+  msg("OpenCode retrying"),
+  msg("Connection reset by server"),
   // The Moss gateway's own failure sentences (see threadErrorPresentation).
-  "The model service is temporarily unavailable.": "模型服务暂时不可用，请稍后重试。",
-  "The model service timed out.": "模型服务响应超时，请稍后重试。",
-  "The model provider's balance for this model is used up. Choose another model or try again later.":
-    "这个模型的服务商额度已用完，请换一个模型，或稍后再试。",
-  "The model service returned an empty response; the request was not replayed.":
-    "模型服务返回了空响应，这次请求没有重发。请稍后重试。",
-  "The model service credential is temporarily unavailable.": "模型服务暂时不可用，请稍后重试。",
-  "The upstream model service rejected the request.":
-    "模型服务拒绝了这次请求。可以换个模型，或修改内容后重试。",
-  "The upstream provider rejected this request under its access policy.":
-    "模型服务商根据其访问政策拒绝了这次请求。",
-  "The upstream provider rejected this request.": "模型服务商拒绝了这次请求。",
-  "The selected model is not available from this region or provider account.":
-    "这个模型在当前地区或账号下不可用，请换一个模型。",
-  "This model is not available for this Moss sign-in method.":
-    "当前的 Moss 登录方式不能使用这个模型，请换一个模型。",
-  "The model cannot represent these tool definitions or tool choices.":
-    "这个模型用不了这次对话需要的某个工具。换一个模型，再点「继续任务」就能接着做。",
-  "The model response could not be safely accounted for.":
-    "这次回复无法完成用量核算，已中止。请重试。",
-  "Account quota verification is temporarily unavailable.": "暂时无法核对账号额度，请稍后重试。",
-  "Account verification is temporarily unavailable.": "暂时无法验证账号，请稍后重试。",
-  "The Moss account session is invalid or expired.": "Moss 登录已失效，请重新登录。",
-  [MOSS_MANAGED_SESSION_RENEWED_MESSAGE]: "Moss 已在任务进行中更新登录状态，请重新发送消息继续。",
-  [MOSS_ACCOUNT_SERVICE_UNAVAILABLE_MESSAGE]: "Moss 账号服务暂时不可用，恢复后会自动继续。",
-  "A valid Moss account session is required.": "需要有效的 Moss 登录，请重新登录。",
-  "This request id is already in use.": "这个请求 ID 正在使用中，请重试。",
-  "An identical request is still running. Retry when it finishes.":
-    "相同的请求还在运行，等它结束后再试。",
+  msg("The model service is temporarily unavailable."),
+  msg("The model service timed out."),
+  msg(
+    "The model provider's balance for this model is used up. Choose another model or try again later.",
+  ),
+  msg("The model service returned an empty response; the request was not replayed."),
+  msg("The model service credential is temporarily unavailable."),
+  msg("The upstream model service rejected the request."),
+  msg("The upstream provider rejected this request under its access policy."),
+  msg("The upstream provider rejected this request."),
+  msg("The selected model is not available from this region or provider account."),
+  msg("This model is not available for this Moss sign-in method."),
+  msg("The model cannot represent these tool definitions or tool choices."),
+  msg("The model response could not be safely accounted for."),
+  msg("Account quota verification is temporarily unavailable."),
+  msg("Account verification is temporarily unavailable."),
+  msg("The Moss account session is invalid or expired."),
+  msg("A valid Moss account session is required."),
+  msg("This request id is already in use."),
+  msg("An identical request is still running. Retry when it finishes."),
   // What a turn says when an agent's own login is missing.
-  "Kimi Code is not signed in. Run `kimi login` in a terminal (with the same KIMI_CODE_HOME, if set) and retry.":
-    "Kimi Code 尚未登录。请在终端中运行 `kimi login`（如已设置 KIMI_CODE_HOME，请使用相同的值），然后重试。",
-  "MiniMax Code is not signed in. Run `mcode login` in a terminal (add --region cn or --region global if needed) and retry.":
-    "MiniMax Code 尚未登录。请在终端中运行 `mcode login`（如有需要，请加上 --region cn 或 --region global），然后重试。",
-  "No ZCode credentials found. Sign in to the ZCode desktop app, or run `zcode-acp setup --provider bigmodel` (or `--provider zai`) to save a GLM Coding Plan key, then retry.":
-    "没有找到 ZCode 凭据。请登录 ZCode 桌面应用，或运行 `zcode-acp setup --provider bigmodel`（或 `--provider zai`）保存 GLM Coding Plan 密钥，然后重试。",
+  msg(
+    "Kimi Code is not signed in. Run `kimi login` in a terminal (with the same KIMI_CODE_HOME, if set) and retry.",
+  ),
+  msg(
+    "MiniMax Code is not signed in. Run `mcode login` in a terminal (add --region cn or --region global if needed) and retry.",
+  ),
+  msg(
+    "No ZCode credentials found. Sign in to the ZCode desktop app, or run `zcode-acp setup --provider bigmodel` (or `--provider zai`) to save a GLM Coding Plan key, then retry.",
+  ),
   // What a turn says when an agent's own CLI could not start.
-  "The ZCode CLI could not be started. Install the ZCode desktop app (it bundles the CLI) or set ZCODE_BIN to the zcode CLI path, then retry.":
-    "无法启动 ZCode CLI。请安装 ZCode 桌面应用（已内置该 CLI），或把 ZCODE_BIN 设为 zcode CLI 的路径，然后重试。",
-  "Kimi Code needs Git Bash on Windows, and Moss could not find it. Install Git for Windows, or set KIMI_SHELL_PATH to a bash.exe, then retry.":
-    "在 Windows 上，Kimi Code 需要 Git Bash，但 Moss 没有找到。请安装 Git for Windows，或把 KIMI_SHELL_PATH 设为 bash.exe 的路径，然后重试。",
+  msg(
+    "The ZCode CLI could not be started. Install the ZCode desktop app (it bundles the CLI) or set ZCODE_BIN to the zcode CLI path, then retry.",
+  ),
+  msg(
+    "Kimi Code needs Git Bash on Windows, and Moss could not find it. Install Git for Windows, or set KIMI_SHELL_PATH to a bash.exe, then retry.",
+  ),
   // Context-compaction rows are provider runtime records rendered by
   // TimelineWorkEntryRow, so they must be localized at this seam rather than
   // only in the UI-copy helper used by command and toast builders.
-  "Compacting context": "正在压缩上下文",
-  "Context compacted": "上下文已压缩",
-  "Context automatically compacting": "正在自动压缩上下文",
-  "Context automatically compacted": "上下文已自动压缩",
-  "Optimizing the conversation": "正在优化对话",
-  "Optimized the conversation": "已优化对话",
-  "Manual context compaction failed": "手动压缩上下文失败",
-  "Automatic context compaction failed": "自动压缩上下文失败",
-  "Context compaction cancelled": "已取消压缩上下文",
-  "Runtime warning": "运行提示",
-  "Provider retrying": "正在重试",
-  "Provider task stop failed": "停止服务商任务失败",
-  "Provider task background failed": "将服务商任务转入后台失败",
-  "No active provider session is bound to this thread.": "此线程未绑定活动的服务商会话。",
-  "No active provider session with workspace cwd is bound to this thread.":
-    "此线程未绑定含工作区目录的活动服务商会话。",
-  "The Moss model gateway is rate limiting requests right now. Try again in a moment.":
-    "Moss 当前请求较多，请稍后再试。",
-  "Moss model service is temporarily unavailable. Try again shortly.":
-    "Moss 模型服务暂时不可用，请稍后再试。",
-  "The provider could not complete this request. Try again shortly.":
-    "服务商暂时无法完成此请求，请稍后重试。",
-  "Please run grok login": "请运行 grok login",
-  "(empty response)": "没有返回内容",
-  "The model finished without returning visible text.": "模型已结束，但没有返回可见内容。",
-  "Your Moss package usage allowance is exhausted.": "套餐额度已用完。",
-  "Moss account quota is exhausted for this period. Top up your plan or wait for the quota to reset.":
-    "本周期的 Moss 使用额度已用完，请升级套餐或等待额度重置。",
-  "The current Moss account does not have model access. Sign in again; if this continues, contact support.":
-    "当前 Moss 账号没有模型使用权限。请重新登录；若仍然出现，请联系支持。",
-  [PERSONAL_CODEX_USAGE_LIMIT_MESSAGE]:
-    "个人 Codex 使用额度已达上限。请在 ChatGPT Codex 用量页购买额度、等待重置，或切换服务商。",
+  msg("Compacting context"),
+  msg("Context compacted"),
+  msg("Context automatically compacting"),
+  msg("Context automatically compacted"),
+  msg("Optimizing the conversation"),
+  msg("Optimized the conversation"),
+  msg("Manual context compaction failed"),
+  msg("Automatic context compaction failed"),
+  msg("Context compaction cancelled"),
+  msg("Runtime warning"),
+  msg("Provider retrying"),
+  msg("Provider task stop failed"),
+  msg("Provider task background failed"),
+  msg("No active provider session is bound to this thread."),
+  msg("No active provider session with workspace cwd is bound to this thread."),
+  msg("The Moss model gateway is rate limiting requests right now. Try again in a moment."),
+  msg("Moss model service is temporarily unavailable. Try again shortly."),
+  msg("The provider could not complete this request. Try again shortly."),
+  msg("Please run grok login"),
+  msg("(empty response)"),
+  msg("The model finished without returning visible text."),
+  msg("Your Moss package usage allowance is exhausted."),
+  msg(
+    "Moss account quota is exhausted for this period. Top up your plan or wait for the quota to reset.",
+  ),
+  msg(
+    "The current Moss account does not have model access. Sign in again; if this continues, contact support.",
+  ),
+  PERSONAL_CODEX_USAGE_LIMIT_MESSAGE,
+];
+
+const EXACT_MESSAGES: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(KNOWN_MESSAGES.map((message) => [message, message])),
+  ...TURN_FAILURE_MESSAGES,
+  [MOSS_MANAGED_SESSION_RENEWED_MESSAGE]: msg(
+    "Moss renewed its sign-in while this task was running. Send the message again to continue.",
+  ),
+  [MOSS_ACCOUNT_SERVICE_UNAVAILABLE_MESSAGE]: msg(
+    "The Moss account service is temporarily unavailable. Moss continues automatically once it is back.",
+  ),
 };
+
+const CONTEXT_LIFECYCLE_SET: ReadonlySet<string> = new Set(CONTEXT_LIFECYCLE_MESSAGES);
+
+function localizeSummary(disclosure: string, notice: string, locale: MossLocaleCode): string {
+  const omitted = /(?:^|; )(\d+) messages? omitted(?:;|$)/u.exec(disclosure)?.[1];
+  const shortened = /(?:^|; )(\d+) messages? shortened(?:;|$)/u.exec(disclosure)?.[1];
+  const shownNotice = CONTEXT_LIFECYCLE_SET.has(notice) ? m(notice, { $locale: locale }) : notice;
+  if (omitted !== undefined && shortened !== undefined) {
+    return m(
+      msg(
+        "Summary: {omitted, plural, one {# message omitted} other {# messages omitted}}; {shortened, plural, one {# message shortened} other {# messages shortened}}. {notice}",
+        {
+          $locale: locale,
+          omitted: Number(omitted),
+          shortened: Number(shortened),
+          notice: shownNotice,
+        },
+      ),
+    );
+  }
+  if (omitted !== undefined) {
+    return m(
+      msg(
+        "Summary: {count, plural, one {# message omitted} other {# messages omitted}}. {notice}",
+        { $locale: locale, count: Number(omitted), notice: shownNotice },
+      ),
+    );
+  }
+  return m(
+    msg(
+      "Summary: {count, plural, one {# message shortened} other {# messages shortened}}. {notice}",
+      { $locale: locale, count: Number(shortened ?? 0), notice: shownNotice },
+    ),
+  );
+}
 
 interface ProviderRuntimeTemplate {
   readonly pattern: RegExp;
-  readonly localize: (match: RegExpExecArray) => string;
+  readonly localize: (match: RegExpExecArray, locale: MossLocaleCode) => string;
 }
 
-const ZH_CN_TEMPLATE_MESSAGES: readonly ProviderRuntimeTemplate[] = [
+const TEMPLATE_MESSAGES: readonly ProviderRuntimeTemplate[] = [
   // A Codex MCP server that failed to start: the server name and the vendor's own
   // refusal stay verbatim.
   {
     pattern: /^MCP server "([^"\n]+)" is not signed in\. Its tools are unavailable for now\.$/u,
-    localize: (match) => `MCP 连接器「${match[1]}」未登录，相关工具暂不可用。`,
+    localize: (match, locale) =>
+      m(
+        msg('MCP server "{name}" is not signed in. Its tools are unavailable for now.', {
+          $locale: locale,
+          name: match[1],
+        }),
+      ),
   },
   {
     pattern: /^MCP server "([^"\n]+)" could not start\. Its tools are unavailable for now\.$/u,
-    localize: (match) => `MCP 连接器「${match[1]}」无法启动，相关工具暂不可用。`,
+    localize: (match, locale) => mcpCouldNotStart(match[1] ?? "", locale),
   },
   {
     pattern:
       /^MCP server "([^"\n]+)" refused access \(([\s\S]+)\)\. Its tools are unavailable for now\.$/u,
-    localize: (match) => `MCP 连接器「${match[1]}」拒绝访问（${match[2]}），相关工具暂不可用。`,
+    localize: (match, locale) =>
+      m(
+        msg('MCP server "{name}" refused access ({reason}). Its tools are unavailable for now.', {
+          $locale: locale,
+          name: match[1],
+          reason: match[2],
+        }),
+      ),
   },
   // Rows stored by 1.0.7 candidates, before the sentence above.
   {
     pattern: /^MCP server "([^"\n]+)" failed to start(?: \(HTTP 403\))?: [\s\S]+$/u,
-    localize: (match) => `MCP 连接器「${match[1]}」无法启动，相关工具暂不可用。`,
+    localize: (match, locale) => mcpCouldNotStart(match[1] ?? "", locale),
   },
   {
     pattern:
       /^This Pi account has no sign-in for (.+)\. Switch to Moss or another model to continue\.$/u,
-    localize: (match) =>
-      `本机的 Pi 还没登录能用「${match[1]}」的账号。换成 Moss 或其他模型就能继续。`,
+    localize: (match, locale) =>
+      m(
+        msg(
+          "This Pi account has no sign-in for {model}. Switch to Moss or another model to continue.",
+          { $locale: locale, model: match[1] },
+        ),
+      ),
   },
   {
     pattern: /^Request retry (\d+)\/(\d+) in (\d+)s \(connection error\)\.$/u,
-    localize: (match) => `连接中断，${match[3]} 秒后重试（第 ${match[1]}/${match[2]} 次）。`,
+    localize: (match, locale) =>
+      m(
+        msg("Request retry {attempt}/{total} in {seconds}s (connection error).", {
+          $locale: locale,
+          attempt: match[1],
+          total: match[2],
+          seconds: match[3],
+        }),
+      ),
   },
   {
     pattern: /^Request retry (\d+)\/(\d+) in (\d+)s \(HTTP (\d+)\)\.$/u,
-    localize: (match) =>
-      `请求失败（HTTP ${match[4]}），${match[3]} 秒后重试（第 ${match[1]}/${match[2]} 次）。`,
+    localize: (match, locale) =>
+      m(
+        msg("Request retry {attempt}/{total} in {seconds}s (HTTP {status}).", {
+          $locale: locale,
+          attempt: match[1],
+          total: match[2],
+          seconds: match[3],
+          status: match[4],
+        }),
+      ),
   },
   {
     // The provider's own error text follows; it's transport detail, so it stays out.
     pattern: /^Pi retrying after provider error \(attempt (\d+)\/(\d+), retrying in ([\d.]+)s\)/u,
-    localize: (match) => `服务商出错，${match[3]} 秒后重试（第 ${match[1]}/${match[2]} 次）。`,
+    localize: (match, locale) =>
+      m(
+        msg(
+          "Pi retrying after provider error (attempt {attempt}/{total}, retrying in {seconds}s)",
+          { $locale: locale, attempt: match[1], total: match[2], seconds: match[3] },
+        ),
+      ),
   },
   {
     pattern:
-      /^([A-Za-z][A-Za-z0-9 .-]{0,30}) stopped responding \(no activity for (\d+)s\); the turn was (?:aborted|timed out)\.$/u,
-    localize: (match) => `${match[1]} 已停止响应（${match[2]} 秒没有活动），本次对话已中止。`,
+      /^([A-Za-z][A-Za-z0-9 .-]{0,30}) stopped responding \(no activity for (\d+)s\); the turn was (aborted|timed out)\.$/u,
+    localize: (match, locale) =>
+      match[3] === "aborted"
+        ? m(
+            msg(
+              "{provider} stopped responding (no activity for {seconds}s); the turn was aborted.",
+              { $locale: locale, provider: match[1], seconds: match[2] },
+            ),
+          )
+        : m(
+            msg(
+              "{provider} stopped responding (no activity for {seconds}s); the turn was timed out.",
+              { $locale: locale, provider: match[1], seconds: match[2] },
+            ),
+          ),
   },
   {
     // "Summary: 2 messages omitted; 1 message shortened. <notice>"
     pattern: /^Summary: ((?:\d+ messages? (?:omitted|shortened)(?:; )?)+)\. (.+)$/u,
-    localize: (match) => {
-      const notice = match[2] ?? "";
-      return `摘要：${localizeSummaryDisclosure(match[1] ?? "")}。${ZH_CN_CONTEXT_LIFECYCLE_MESSAGES[notice] ?? notice}`;
-    },
+    localize: (match, locale) => localizeSummary(match[1] ?? "", match[2] ?? "", locale),
   },
   {
     pattern: /^Subagent '([^'\r\n]+)' already finished; the message was not delivered\.$/u,
-    localize: (match) => `子智能体 '${match[1]}' 已结束；消息未发送。`,
+    localize: (match, locale) =>
+      m(
+        msg("Subagent ''{name}'' already finished; the message was not delivered.", {
+          $locale: locale,
+          name: match[1],
+        }),
+      ),
   },
   {
     pattern: /^Failed to stop subagent task '([^'\r\n]+)'\.$/u,
-    localize: (match) => `停止子智能体任务 '${match[1]}' 失败。`,
+    localize: (match, locale) =>
+      m(msg("Failed to stop subagent task ''{name}''.", { $locale: locale, name: match[1] })),
   },
   {
     pattern:
       /^Cannot stop provider task '([^'\r\n]+)' because the provider runtime is not active\.$/u,
-    localize: (match) => `无法停止服务商任务 '${match[1]}'，因为服务商运行时未处于活动状态。`,
+    localize: (match, locale) =>
+      m(
+        msg("Cannot stop provider task ''{task}'' because the provider runtime is not active.", {
+          $locale: locale,
+          task: match[1],
+        }),
+      ),
   },
   {
     pattern: /^Provider '([^'\r\n]+)' does not support stopping a provider task\.$/u,
-    localize: (match) => `服务商 '${match[1]}' 不支持停止服务商任务。`,
+    localize: (match, locale) =>
+      m(
+        msg("Provider ''{provider}'' does not support stopping a provider task.", {
+          $locale: locale,
+          provider: match[1],
+        }),
+      ),
   },
   {
     pattern:
       /^Cannot background provider task '([^'\r\n]+)' because the provider runtime is not active\.$/u,
-    localize: (match) =>
-      `无法将服务商任务 '${match[1]}' 转入后台，因为服务商运行时未处于活动状态。`,
+    localize: (match, locale) =>
+      m(
+        msg(
+          "Cannot background provider task ''{task}'' because the provider runtime is not active.",
+          { $locale: locale, task: match[1] },
+        ),
+      ),
   },
   {
     pattern: /^Provider '([^'\r\n]+)' does not support backgrounding a provider task\.$/u,
-    localize: (match) => `服务商 '${match[1]}' 不支持将服务商任务转入后台。`,
+    localize: (match, locale) =>
+      m(
+        msg("Provider ''{provider}'' does not support backgrounding a provider task.", {
+          $locale: locale,
+          provider: match[1],
+        }),
+      ),
   },
   {
     pattern:
       /^Cannot message subagent '([^'\r\n]+)' because the provider runtime is not active\.$/u,
-    localize: (match) => `无法向子智能体 '${match[1]}' 发送消息，因为服务商运行时未处于活动状态。`,
+    localize: (match, locale) =>
+      m(
+        msg("Cannot message subagent ''{name}'' because the provider runtime is not active.", {
+          $locale: locale,
+          name: match[1],
+        }),
+      ),
   },
   {
     pattern: /^Provider '([^'\r\n]+)' does not support messaging a running subagent\.$/u,
-    localize: (match) => `服务商 '${match[1]}' 不支持向运行中的子智能体发送消息。`,
+    localize: (match, locale) =>
+      m(
+        msg("Provider ''{provider}'' does not support messaging a running subagent.", {
+          $locale: locale,
+          provider: match[1],
+        }),
+      ),
   },
   {
     pattern:
       /^The Moss model gateway is rate limiting requests right now\. Try again in about ([^\r\n]+)\.$/u,
-    localize: (match) => `Moss 当前请求较多，请约 ${match[1]} 后重试。`,
+    localize: (match, locale) =>
+      m(
+        msg(
+          "The Moss model gateway is rate limiting requests right now. Try again in about {duration}.",
+          { $locale: locale, duration: match[1] },
+        ),
+      ),
   },
   {
     pattern:
       /^Moss account quota is exhausted for this period\. Top up your plan, or try again in about ([^\r\n]+)\.$/u,
-    localize: (match) => `本周期的 Moss 使用额度已用完，请升级套餐，或约 ${match[1]} 后重试。`,
+    localize: (match, locale) =>
+      m(
+        msg(
+          "Moss account quota is exhausted for this period. Top up your plan, or try again in about {duration}.",
+          { $locale: locale, duration: match[1] },
+        ),
+      ),
   },
   {
     pattern:
       /^exceeded retry limit, last status:\s*429 Too Many Requests(?:,\s*request id:\s*[^\r\n]+)?$/iu,
-    localize: () => "Moss 当前请求较多，请稍后再试。",
+    localize: (_match, locale) =>
+      m(msg("The Moss model gateway is rate limiting requests right now. Try again in a moment."), {
+        $locale: locale,
+      }),
   },
   {
     pattern:
       /^([^\r\n]+) ended the turn without a reply\. The Moss model service may have refused the request\. Check your plan or try again\.$/u,
-    localize: (match) =>
-      `${match[1]} 没有回复就结束了这一轮。Moss 模型服务可能拒绝了这次请求，请检查套餐后重试。`,
+    localize: (match, locale) =>
+      m(
+        msg(
+          "{provider} ended the turn without a reply. The Moss model service may have refused the request. Check your plan or try again.",
+          { $locale: locale, provider: match[1] },
+        ),
+      ),
   },
   {
     pattern: /^(\d+) tasks: ([^\r\n]+)$/u,
-    localize: (match) => `${match[1]} 个任务：${match[2]}`,
+    localize: (match, locale) =>
+      m(
+        msg("{count, plural, one {# task} other {# tasks}}: {tasks}", {
+          $locale: locale,
+          count: Number(match[1]),
+          tasks: match[2],
+        }),
+      ),
   },
   {
     pattern: CODEX_UNSUPPORTED_SERVICE_TIER_PATTERN,
-    localize: (match) => `${match[1]} 不支持 Codex 配置里的“${match[2]}”速度，本次按标准速度运行。`,
+    localize: (match, locale) =>
+      m(
+        msg(
+          '{model} doesn\'t offer the "{tier}" speed set in your Codex config, so it runs at standard speed.',
+          { $locale: locale, model: match[1], tier: match[2] },
+        ),
+      ),
   },
 ];
+
+function mcpCouldNotStart(name: string, locale: MossLocaleCode): string {
+  return m(
+    msg('MCP server "{name}" could not start. Its tools are unavailable for now.', {
+      $locale: locale,
+      name,
+    }),
+  );
+}
 
 export function normalizeProviderRuntimeMessage(message: string): string {
   const trimmed = message.trim();
@@ -329,23 +499,27 @@ export function normalizeProviderRuntimeMessage(message: string): string {
     : message;
 }
 
-export function localizeProviderRuntimeMessage(message: string, locale: MossLocaleCode): string {
-  const normalized = normalizeProviderRuntimeMessage(message);
-  if (locale !== "zh-CN") {
-    return normalized;
-  }
-
-  const exact = ZH_CN_EXACT_MESSAGES[normalized];
+function localizeKnown(normalized: string, locale: MossLocaleCode): string | null {
+  const exact = EXACT_MESSAGES[normalized];
   if (exact !== undefined) {
-    return exact;
+    return m(exact, { $locale: locale });
   }
 
-  for (const template of ZH_CN_TEMPLATE_MESSAGES) {
+  for (const template of TEMPLATE_MESSAGES) {
     const match = template.pattern.exec(normalized);
     if (match) {
-      return template.localize(match);
+      return template.localize(match, locale);
     }
   }
 
-  return normalized;
+  return null;
+}
+
+export function isKnownProviderRuntimeMessage(message: string): boolean {
+  return localizeKnown(normalizeProviderRuntimeMessage(message), "en") !== null;
+}
+
+export function localizeProviderRuntimeMessage(message: string, locale: MossLocaleCode): string {
+  const normalized = normalizeProviderRuntimeMessage(message);
+  return localizeKnown(normalized, locale) ?? normalized;
 }

@@ -25,6 +25,8 @@ import {
   type PageAppShellContext,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type WindowWithDesktopGlobals = Window & {
   mossDesktop?: DesktopPageAppNativeGlobal;
@@ -253,8 +255,8 @@ export const desktopShellPlugin: PageAppShellPlugin = {
   name: "desktop",
   consent: "none",
   modes: ["full", "embed"],
-  label: "桌面应用",
-  purpose: "使用桌面窗口与系统能力",
+  label: m(msg("Desktop app")),
+  purpose: m(msg("Use desktop windows and system features.")),
   rateLimit: { burst: 60, perMinute: 600 },
   call: async (ctx, method, args) => {
     if (method !== "invoke") {
@@ -304,7 +306,10 @@ export const desktopShellPlugin: PageAppShellPlugin = {
   },
   watch: (ctx, method, _args, sink) => {
     if (method !== "events") {
-      sink.end({ code: "invalid_argument", message: `desktop watch has no "${method}".` });
+      sink.end({
+        code: "invalid_argument",
+        message: m(msg('desktop watch has no "{method}".', { method })),
+      });
       return () => undefined;
     }
 
@@ -328,7 +333,7 @@ export const desktopShellPlugin: PageAppShellPlugin = {
     }
 
     if (unsubs.length === 0) {
-      sink.end({ code: "unavailable", message: "Desktop events are unavailable." });
+      sink.end({ code: "unavailable", message: m(msg("Desktop events are unavailable.")) });
       return () => undefined;
     }
 

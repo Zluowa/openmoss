@@ -25,6 +25,7 @@ import { formatWorktreePathForDisplay, isThreadAssociatedWithWorktree } from "~/
 import { toastManager } from "../ui/toast";
 import { Alert, AlertTitle } from "~/components/ui/alert";
 import { SettingsEmptyState, SettingsListRow, SettingsSection } from "./SettingsPanelPrimitives";
+import { useGT, T } from "gt-react";
 import { failureSentence } from "~/lib/localizedError";
 
 type ArchivedSortableThread = {
@@ -52,6 +53,8 @@ function WorktreesStatus(props: { children: string; error?: boolean }) {
 }
 
 export function WorktreesSettingsPanel({ active }: { readonly active: boolean }) {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const worktreesQuery = useQuery(serverWorktreesQueryOptions());
   const removeWorktreeMutation = useMutation(gitRemoveWorktreeMutationOptions({ queryClient }));
@@ -101,8 +104,8 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
       if (snapshot === null) {
         toastManager.add({
           type: "error",
-          title: "Could not verify linked conversations",
-          description: "Retry once the app reconnects to the server.",
+          title: gt("Could not verify linked conversations"),
+          description: gt("Retry once the app reconnects to the server."),
         });
         return;
       }
@@ -147,33 +150,40 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
         await queryClient.invalidateQueries({ queryKey: serverQueryKeys.worktrees() });
         toastManager.add({
           type: "success",
-          title: "Worktree deleted",
+          title: gt("Worktree deleted"),
           description:
             linkedArchivedThreadIds.length > 0
-              ? `${displayName} was removed and ${linkedArchivedThreadIds.length} archived ${pluralize(linkedArchivedThreadIds.length, "conversation")} were deleted.`
-              : `${displayName} was removed.`,
+              ? gt(
+                  "{displayName} was removed and {linkedArchivedThreadIdsCount} archived {value, plural, one {conversation} other {conversations}} were deleted.",
+                  {
+                    displayName,
+                    linkedArchivedThreadIdsCount: linkedArchivedThreadIds.length,
+                    value: linkedArchivedThreadIds.length,
+                  },
+                )
+              : gt("{displayName} was removed.", { displayName }),
         });
       } catch {
-        toastManager.add({ type: "error", title: "Could not delete worktree" });
+        toastManager.add({ type: "error", title: gt("Could not delete worktree") });
       }
     },
-    [queryClient, removeDeletedThreadFromClientState, removeWorktreeMutation],
+    [queryClient, removeDeletedThreadFromClientState, removeWorktreeMutation, gt],
   );
 
   if (!active) return null;
 
   if (worktreesQuery.isLoading) {
-    return <WorktreesStatus>Loading managed worktrees...</WorktreesStatus>;
+    return <WorktreesStatus>{gt("Loading managed worktrees...")}</WorktreesStatus>;
   }
   if (worktreesQuery.isError) {
     return (
       <WorktreesStatus error>
-        {failureSentence(worktreesQuery.error, "Unable to load worktrees.")}
+        {failureSentence(worktreesQuery.error, gt("Unable to load worktrees."))}
       </WorktreesStatus>
     );
   }
   if (worktreesByWorkspaceRoot.length === 0) {
-    return <WorktreesStatus>No app-managed worktrees found yet.</WorktreesStatus>;
+    return <WorktreesStatus>{gt("No app-managed worktrees found yet.")}</WorktreesStatus>;
   }
 
   return (
@@ -184,7 +194,7 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
             <SettingsListRow
               key={worktree.path}
               align="start"
-              title="Worktree"
+              title={gt("Worktree")}
               description={
                 <div className="space-y-2">
                   <div
@@ -194,7 +204,7 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
                   </div>
                   <div className="space-y-1">
                     <div className="text-ui-sm font-medium text-muted-foreground">
-                      Conversations
+                      <T>Conversations</T>
                     </div>
                     {worktree.linkedThreads.length > 0 ? (
                       <div className="space-y-1">
@@ -212,7 +222,7 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
                       </div>
                     ) : (
                       <div className={SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME}>
-                        No conversations linked to this worktree.
+                        <T>No conversations linked to this worktree.</T>
                       </div>
                     )}
                   </div>
@@ -240,7 +250,7 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
                         "max-w-40 text-right",
                       )}
                     >
-                      Linked conversations exist. Deleting will ask for confirmation.
+                      <T>Linked conversations exist. Deleting will ask for confirmation.</T>
                     </p>
                   ) : null}
                 </div>
@@ -254,6 +264,8 @@ export function WorktreesSettingsPanel({ active }: { readonly active: boolean })
 }
 
 export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) {
+  const gt = useGT();
+
   const { locale, t, format } = useTranslation();
   const removeDeletedThreadFromClientState = useStore(
     (store) => store.removeDeletedThreadFromClientState,
@@ -331,7 +343,10 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
       const api = readNativeApi();
       if (!api) return;
       const confirmed = await api.dialogs.confirm(
-        `Permanently delete "${threadTitle}"?\n\nThis will remove the thread and its conversation history forever.`,
+        gt(
+          'Permanently delete "{threadTitle}"?\n\nThis will remove the thread and its conversation history forever.',
+          { threadTitle },
+        ),
       );
       if (!confirmed) return;
       try {
@@ -342,14 +357,14 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
         });
         toastManager.add({
           type: "success",
-          title: "Thread deleted",
-          description: "The archived thread has been permanently removed.",
+          title: gt("Thread deleted"),
+          description: gt("The archived thread has been permanently removed."),
         });
       } catch {
-        toastManager.add({ type: "error", title: "Could not delete thread" });
+        toastManager.add({ type: "error", title: gt("Could not delete thread") });
       }
     },
-    [collectSubtreeDeletionOrder, removeDeletedThreadFromClientState],
+    [collectSubtreeDeletionOrder, removeDeletedThreadFromClientState, gt],
   );
 
   const archivedThreadCount = archivedGroups.reduce(
@@ -365,7 +380,13 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
     );
     if (rootThreadIds.length === 0) return;
     const confirmed = await api.dialogs.confirm(
-      `Permanently delete all ${rootThreadIds.length} archived ${pluralize(rootThreadIds.length, "thread")}?\n\nThis will remove them and their conversation history forever.`,
+      gt(
+        "Permanently delete all {rootThreadIdsCount} archived {value, plural, one {thread} other {threads}}?\n\nThis will remove them and their conversation history forever.",
+        {
+          rootThreadIdsCount: rootThreadIds.length,
+          value: rootThreadIds.length,
+        },
+      ),
     );
     if (!confirmed) return;
     setIsDeletingAll(true);
@@ -377,15 +398,21 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
       });
       toastManager.add({
         type: "success",
-        title: "Archived threads deleted",
-        description: `${rootThreadIds.length} archived ${pluralize(rootThreadIds.length, "thread was", "threads were")} permanently removed.`,
+        title: gt("Archived threads deleted"),
+        description: gt(
+          "{rootThreadIdsCount} archived {value, plural, one {thread was} other {threads were}} permanently removed.",
+          {
+            rootThreadIdsCount: rootThreadIds.length,
+            value: rootThreadIds.length,
+          },
+        ),
       });
     } catch {
-      toastManager.add({ type: "error", title: "Could not delete all archived threads" });
+      toastManager.add({ type: "error", title: gt("Could not delete all archived threads") });
     } finally {
       setIsDeletingAll(false);
     }
-  }, [archivedGroups, collectSubtreeDeletionOrder, removeDeletedThreadFromClientState]);
+  }, [archivedGroups, collectSubtreeDeletionOrder, removeDeletedThreadFromClientState, gt]);
 
   const handleContextMenu = useCallback(
     async (threadId: ThreadId, threadTitle: string, position: { x: number; y: number }) => {
@@ -393,7 +420,7 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
       if (!api) return;
       const clicked = await api.contextMenu.show(
         [
-          { id: "restore", label: "Restore" },
+          { id: "restore", label: gt("Restore") },
           { id: "delete", label: "Delete", destructive: true },
         ],
         position,
@@ -404,7 +431,7 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
         await deleteArchivedThread(threadId, threadTitle);
       }
     },
-    [deleteArchivedThread, unarchiveThread],
+    [deleteArchivedThread, unarchiveThread, gt],
   );
 
   if (!active) return null;
@@ -412,7 +439,7 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
   if (archivedGroups.length === 0) {
     return (
       <SettingsEmptyState>
-        Archived threads will appear here and can be restored to the sidebar.
+        <T>Archived threads will appear here and can be restored to the sidebar.</T>
       </SettingsEmptyState>
     );
   }
@@ -432,19 +459,21 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
           disabled={isDeletingAll}
           onClick={() => void deleteAllArchivedThreads()}
         >
-          Delete all
+          <T>Delete all</T>
         </Button>
       </div>
       {archivedGroups.map(({ project, threads }) => (
         <SettingsSection
           key={project?.id ?? "unknown-project"}
-          title={project?.name ?? "Unknown project"}
+          title={project?.name ?? gt("Unknown project")}
         >
           {threads.map((thread) => (
             <SettingsListRow
               key={thread.id}
               title={thread.title}
-              description={`Archived ${formatRelativeTime(thread.archivedAt ?? thread.createdAt, locale)}`}
+              description={gt("Archived {relativeTime}", {
+                relativeTime: formatRelativeTime(thread.archivedAt ?? thread.createdAt, locale),
+              })}
               onContextMenu={(event) => {
                 event.preventDefault();
                 void handleContextMenu(thread.id, thread.title, {
@@ -459,7 +488,7 @@ export function ArchivedSettingsPanel({ active }: { readonly active: boolean }) 
                     variant="outline"
                     onClick={() => void unarchiveThread(thread.id)}
                   >
-                    Restore
+                    <T>Restore</T>
                   </Button>
                   <Button
                     size="xs"

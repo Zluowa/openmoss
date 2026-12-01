@@ -1,97 +1,79 @@
 // FILE: timeFormat.ts
-// Purpose: The one way Moss writes times a person reads: "time ago" labels (刚刚, 2 分钟前,
-//          3 小时前 / just now, 2m ago) and duration units (59 秒, 1 小时 22 分钟 / 59s, 1h 22m),
-//          so code review, the Tasks board and the chat timeline never mix "4h" with
-//          "4 小时" or "30秒" with "59 秒".
+// Purpose: The one way Moss writes times a person reads: "time ago" labels (just now, 2m ago)
+//          and duration units (59s, 1h 22m), in the language on screen, so code review, the
+//          Tasks board and the chat timeline never mix two spellings of the same duration.
 // Layer: Web UI utility
 // Exports: currentUiLocale, isChineseLocale, formatDurationUnit, localizeCodexDurationUnits,
 //          formatTimeAgo
 
-/** zh-CN duration units, written with the standard space after the number ("59 秒"). */
-const ZH_DURATION_UNIT = {
-  day: "天",
-  hour: "小时",
-  minute: "分钟",
-  second: "秒",
-} as const;
+import { msg } from "gt-react";
 
-export type DurationUnit = keyof typeof ZH_DURATION_UNIT;
+import { activeMossLocale, m } from "~/i18n/catalog";
 
-const durationUnitFormatters = new Map<string, Intl.NumberFormat>();
+export type DurationUnit = "day" | "hour" | "minute" | "second";
 
-/**
- * The language the app is showing right now (MossLocalizationProvider writes it onto
- * <html>), for formatters called outside React. Tests and SSR without a document read "en".
- */
+/** The language the app is showing right now, for formatters called outside React. */
 export function currentUiLocale(): string {
-  if (typeof document === "undefined") return "en";
-  const root = document.documentElement;
-  return root.dataset.mossLocale || root.lang || "en";
+  return activeMossLocale();
 }
 
 export function isChineseLocale(locale: string): boolean {
   return locale.toLowerCase().split("-")[0] === "zh";
 }
 
-/** One duration unit: zh-CN "59 秒", "3 分钟", "1 小时", "2 天"; other languages Intl narrow. */
+/** One duration unit in the language on screen: "59s", "3m", "1h", "2d". */
 export function formatDurationUnit(value: number, unit: DurationUnit, locale: string): string {
-  if (isChineseLocale(locale)) return `${value} ${ZH_DURATION_UNIT[unit]}`;
-  const cacheKey = `${locale}:${unit}`;
-  let formatter = durationUnitFormatters.get(cacheKey);
-  if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" });
-    durationUnitFormatters.set(cacheKey, formatter);
+  switch (unit) {
+    case "day":
+      return m(msg("{days}d", { $locale: locale, days: value }));
+    case "hour":
+      return m(msg("{hours}h", { $locale: locale, hours: value }));
+    case "minute":
+      return m(msg("{minutes}m", { $locale: locale, minutes: value }));
+    case "second":
+      return m(msg("{seconds}s", { $locale: locale, seconds: value }));
   }
-  if (locale.toLowerCase().split("-")[0] === "hu") {
-    return formatter
-      .formatToParts(value)
-      .filter((part) => part.type !== "literal")
-      .map((part) => part.value)
-      .join("");
-  }
-  return formatter.format(value);
 }
 
-const ZH_CLOCK_UNIT: Record<string, string> = {
-  ms: "毫秒",
-  d: "天",
-  h: "小时",
-  m: "分钟",
-  s: "秒",
+const CODEX_CLOCK_UNIT: Record<string, DurationUnit> = {
+  d: "day",
+  h: "hour",
+  m: "minute",
+  s: "second",
 };
 
-// Settled headers are formatted in English compact units first. zh-CN swaps
-// the units so `1m 23s` reads `1 分钟 23 秒`, the same spacing as every other duration.
+// Settled headers are formatted in English compact units first; this rewrites each unit in the
+// language on screen so `1m 23s` reads like every other duration.
 export function localizeCodexDurationUnits(label: string, locale: string): string {
-  if (!locale.toLowerCase().startsWith("zh")) return label;
-  return label.replace(
-    /(\d+(?:\.\d+)?)(ms|d|h|m|s)\b/g,
-    (_match, amount: string, unit: string) => `${amount} ${ZH_CLOCK_UNIT[unit] ?? unit}`,
-  );
+  return label.replace(/(\d+(?:\.\d+)?)(ms|d|h|m|s)\b/g, (_match, amount: string, unit: string) => {
+    const value = Number(amount);
+    const durationUnit = CODEX_CLOCK_UNIT[unit];
+    return durationUnit
+      ? formatDurationUnit(value, durationUnit, locale)
+      : m(msg("{milliseconds}ms", { $locale: locale, milliseconds: value }));
+  });
 }
 
 /**
- * How long ago `iso` was: zh-CN 刚刚 / 2 分钟前 / 3 小时前 / 2 天前 / 1 周前 / 5 个月前 / 1 年前,
- * English just now / 2m ago / 3h ago / 2d ago / 1w ago / 5mo ago / 1y ago. Future timestamps
- * (clock skew) read as now. The locale defaults to the language the app is showing.
+ * How long ago `iso` was: just now / 2m ago / 3h ago / 2d ago / 1w ago / 5mo ago / 1y ago, in
+ * the language on screen. Future timestamps (clock skew) read as now.
  */
 export function formatTimeAgo(
   iso: string,
   options: { locale?: string | undefined; now?: number | undefined } = {},
 ): string {
   const locale = options.locale ?? currentUiLocale();
-  const zh = isChineseLocale(locale);
   const diff = Math.max(0, (options.now ?? Date.now()) - new Date(iso).getTime());
   const minutes = Number.isFinite(diff) ? Math.floor(diff / 60_000) : 0;
-  if (minutes < 1) return zh ? "刚刚" : "just now";
-  const span = (count: number, zhUnit: string, enUnit: string) =>
-    zh ? `${count} ${zhUnit}前` : `${count}${enUnit} ago`;
-  if (minutes < 60) return span(minutes, "分钟", "m");
+  if (minutes < 1) return m(msg("just now", { $locale: locale }));
+  if (minutes < 60) return m(msg("{minutes}m ago", { $locale: locale, minutes }));
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return span(hours, "小时", "h");
+  if (hours < 24) return m(msg("{hours}h ago", { $locale: locale, hours }));
   const days = Math.floor(hours / 24);
-  if (days < 7) return span(days, "天", "d");
-  if (days < 30) return span(Math.floor(days / 7), "周", "w");
-  if (days < 365) return span(Math.floor(days / 30), "个月", "mo");
-  return span(Math.floor(days / 365), "年", "y");
+  if (days < 7) return m(msg("{days}d ago", { $locale: locale, days }));
+  if (days < 30) return m(msg("{weeks}w ago", { $locale: locale, weeks: Math.floor(days / 7) }));
+  if (days < 365) {
+    return m(msg("{months}mo ago", { $locale: locale, months: Math.floor(days / 30) }));
+  }
+  return m(msg("{years}y ago", { $locale: locale, years: Math.floor(days / 365) }));
 }

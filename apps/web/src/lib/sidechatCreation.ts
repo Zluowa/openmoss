@@ -20,6 +20,8 @@ import { autoRuntimeModeSelectionIssue } from "@moss/shared/runtimeMode";
 import { newCommandId, newMessageId, newThreadId } from "./utils";
 import { buildThreadHandoffImportedMessages } from "./threadHandoff";
 import type { Project, Thread } from "../types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SIDECHAT_MISSING_GRACE_MS = 15_000;
 type SidechatPaneRetention = { kind: "syncing" } | { kind: "grace"; untilMs: number };
@@ -255,7 +257,7 @@ export async function createSidechatThread(input: {
     sourceThreadId: input.sourceThread.id,
     sidechatSourceThreadId: input.sourceThread.id,
     projectId: input.project.id,
-    title: `Sidechat: ${titleSeed}`,
+    title: m(msg("Sidechat: {titleSeed}", { titleSeed })),
     modelSelection: input.selectedModelSelection,
     runtimeMode,
     interactionMode: "default",
@@ -357,7 +359,7 @@ export async function createStandaloneSidechat(input: {
     commandId: newCommandId(),
     threadId,
     projectId: input.projectId,
-    title: `Sidechat: ${input.itemTitle}`,
+    title: m(msg("Sidechat: {itemTitle}", { itemTitle: input.itemTitle })),
     modelSelection: input.modelSelection,
     runtimeMode: resolveSidechatRuntimeMode(input.runtimeMode, input.modelSelection),
     interactionMode: "default",

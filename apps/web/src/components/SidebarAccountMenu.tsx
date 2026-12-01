@@ -46,6 +46,8 @@ import { Menu, MenuGroup, MenuItem, MenuSeparator, MenuShortcut, MenuTrigger } f
 import { SidebarMenuButton } from "./ui/sidebar";
 import { toastManager } from "./ui/toast";
 import { openSettings as openSettingsDialog } from "~/settingsDialogStore";
+import { msg, useGT } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type SidebarAccountIdentityKind =
   | "authenticated"
@@ -150,7 +152,7 @@ export function resolveSidebarAccountLane(states: MossAccessLaneStates) {
 }
 
 /** What an enterprise key is called wherever a person reads it; the key itself has no name. */
-export const ENTERPRISE_KEY_ACCOUNT_NAME = "企业密钥";
+export const ENTERPRISE_KEY_ACCOUNT_NAME = m(msg("Enterprise key"));
 
 /** A name the person gave themselves on the profile page, or "" when they never did. */
 export function customProfileName(profileState: MossProfileState | null | undefined): string {
@@ -224,7 +226,7 @@ export function resolveSidebarAccountIdentity(input: {
     return {
       kind: "authenticated",
       label: ENTERPRISE_KEY_ACCOUNT_NAME,
-      initials: "企",
+      initials: ENTERPRISE_KEY_ACCOUNT_NAME.charAt(0).toLocaleUpperCase(),
       title: ENTERPRISE_KEY_ACCOUNT_NAME,
       menuLabel: ENTERPRISE_KEY_ACCOUNT_NAME,
       menuTitle: ENTERPRISE_KEY_ACCOUNT_NAME,
@@ -350,6 +352,8 @@ function SidebarAccountMenuPopupSections({
   onOpenHelp,
   onSignOut,
 }: SidebarAccountMenuPopupSectionsProps) {
+  const gt = useGT();
+
   const accountRowDisabled =
     identity.kind === "loading" || identity.kind === "unavailable" || identity.kind === "anonymous";
   const accountRowLabel =
@@ -401,7 +405,7 @@ function SidebarAccountMenuPopupSections({
               onClick={onOpenProfile ?? onOpenAccount}
             >
               <UserIcon aria-hidden="true" className="size-4" />
-              <span className="min-w-0 flex-1 truncate">{labels.profile ?? "个人资料"}</span>
+              <span className="min-w-0 flex-1 truncate">{labels.profile ?? gt("Profile")}</span>
             </MenuItem>
             <MenuItem className={ACCOUNT_MENU_ITEM_CLASS_NAME} onClick={onOpenUsage}>
               <GaugeIcon aria-hidden="true" className="size-4" />
@@ -452,11 +456,11 @@ function SidebarAccountMenuPopupSections({
 }
 
 // Plans the catalog doesn't list (free starter tier, enterprise keys) still need a readable name,
-// not the raw code. The English names go through the zh-CN copy table like catalog names do.
+// not the raw code.
 const KNOWN_MOSS_PLAN_NAMES: Readonly<Record<string, string>> = {
-  free: "Free",
-  "starter-trial": "Free",
-  enterprise: "Enterprise",
+  free: msg("Free"),
+  "starter-trial": msg("Free"),
+  enterprise: msg("Enterprise"),
 };
 
 export function fallbackMossPlanName(planCode: string, freePlanLabel?: string): string {
@@ -464,7 +468,8 @@ export function fallbackMossPlanName(planCode: string, freePlanLabel?: string): 
   if ((normalized === "free" || normalized === "starter-trial") && freePlanLabel) {
     return freePlanLabel;
   }
-  return KNOWN_MOSS_PLAN_NAMES[normalized] ?? planCode;
+  const known = KNOWN_MOSS_PLAN_NAMES[normalized];
+  return known ? m(known) : planCode;
 }
 
 export function SidebarAccountMenuView({

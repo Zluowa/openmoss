@@ -17,6 +17,8 @@ import { formatRelativeTime } from "../../space/spaceItems";
 import { Button } from "../../ui/button";
 import { SpaceSidePanel } from "../shared/SpaceEditorChrome";
 import { cellHistoryEntries, type CellHistoryTarget } from "./sheetCellHistory.logic";
+import { T, msg, useGT } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type { CellHistoryTarget } from "./sheetCellHistory.logic";
 
@@ -33,7 +35,7 @@ function cellShown(cell: SheetCell | undefined): string | null {
 }
 
 function who(author: PageVersion["author"]): string {
-  return author === "agent" ? "Moss" : author === "guest" ? "访客" : "你";
+  return author === "agent" ? "Moss" : author === "guest" ? m(msg("Guest")) : m(msg("You"));
 }
 
 export function SheetCellHistory(props: {
@@ -48,6 +50,8 @@ export function SheetCellHistory(props: {
   }) => void;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+
   const [now] = useState(() => Date.now());
   /** How many batches of versions back the history reads. */
   const [batches, setBatches] = useState(1);
@@ -135,15 +139,15 @@ export function SheetCellHistory(props: {
   });
   return (
     <SpaceSidePanel
-      title={`编辑历史 · ${target.label}`}
-      closeLabel="关闭编辑历史"
+      title={gt("Edit history · {label}", { label: target.label })}
+      closeLabel={gt("Close edit history")}
       onClose={props.onClose}
       testId="sheet-cell-history"
     >
       <div className="flex flex-col gap-2 p-2">
         {history.isPending ? (
           <p role="status" className="p-1 text-ui-sm text-muted-foreground">
-            正在读取这个单元格的历史…
+            <T>Loading this cell’s history…</T>
           </p>
         ) : null}
         {history.error ? (
@@ -151,16 +155,23 @@ export function SheetCellHistory(props: {
             role="alert"
             className="flex flex-col items-start gap-2 p-1 text-ui-sm text-destructive"
           >
-            <p>编辑历史没有读出来。</p>
+            <p>
+              <T>Couldn’t load the edit history.</T>
+            </p>
             <Button size="xs" variant="ghost" onClick={() => void history.refetch()}>
-              重试
+              <T>Retry</T>
             </Button>
           </div>
         ) : null}
         {history.data && history.data.entries.length === 0 ? (
-          <p className="p-1 text-ui-sm text-muted-foreground">最近的版本里这个单元格一直是空的。</p>
+          <p className="p-1 text-ui-sm text-muted-foreground">
+            <T>This cell has been empty in recent versions.</T>
+          </p>
         ) : null}
-        <ol className="flex flex-col gap-0.5" aria-label={`${target.label} 的编辑历史`}>
+        <ol
+          className="flex flex-col gap-0.5"
+          aria-label={gt("Edit history for {label}", { label: target.label })}
+        >
           {history.data?.entries.map((entry) => (
             <li key={entry.revision}>
               <Button
@@ -177,13 +188,15 @@ export function SheetCellHistory(props: {
               >
                 <span className="w-full truncate text-ui">
                   {who(entry.author)}
-                  {entry.shown === null ? " 清空了它" : ` 改成 ${entry.shown}`}
+                  {entry.shown === null
+                    ? gt(" cleared it")
+                    : gt(" changed it to {shown}", { shown: entry.shown })}
                 </span>
                 <span
                   className="text-ui-sm text-muted-foreground"
                   title={new Date(entry.createdAt).toLocaleString()}
                 >
-                  版本 {entry.revision} · {formatRelativeTime(entry.createdAt, now)}
+                  <T>Version</T> {entry.revision} · {formatRelativeTime(entry.createdAt, now)}
                 </span>
               </Button>
             </li>
@@ -192,7 +205,7 @@ export function SheetCellHistory(props: {
         {history.data && !history.data.complete ? (
           <div className="flex flex-col items-start gap-1 p-1">
             <p className="text-ui-sm text-muted-foreground">
-              看了最近 {history.data.looked} 个版本。
+              <T>Looked at the last</T> {history.data.looked} <T>versions.</T>
             </p>
             <Button
               size="xs"
@@ -200,7 +213,9 @@ export function SheetCellHistory(props: {
               disabled={history.isFetching}
               onClick={() => setBatches((n) => n + 1)}
             >
-              {history.isFetching ? "正在读取…" : `再往前看 ${VERSIONS_LOOKED_AT} 个版本`}
+              {history.isFetching
+                ? gt("Loading…")
+                : gt("Look back {VERSIONS_LOOKED_AT} more versions", { VERSIONS_LOOKED_AT })}
             </Button>
           </div>
         ) : null}

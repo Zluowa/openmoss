@@ -3,6 +3,7 @@ import type { DevsReportState, ThreadId } from "@moss/contracts";
 import { useTranslation } from "../../localization";
 import { readNativeApi } from "../../nativeApi";
 import { DEVS_REPORT_CHANGED, getLocalDevsReportIds } from "./handleDevsReportSend";
+import { T, Var } from "gt-react";
 
 /**
  * The card says what is true now: still sending, received, Codex working, fix submitted, a
@@ -104,7 +105,10 @@ export function DevsReportStatus({ threadId }: { threadId: ThreadId }) {
             data-status={report.resolution ?? report.status}
           >
             <p className="font-medium">
-              @devs · {engine} · {t(copy.title)}
+              <T>
+                @devs · <Var>{engine}</Var> ·
+              </T>{" "}
+              {t(copy.title)}
             </p>
             <p className="line-clamp-2 text-muted-foreground">{report.description}</p>
             <p className="text-muted-foreground">{format(copy.detail, { engine })}</p>

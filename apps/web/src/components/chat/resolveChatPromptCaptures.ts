@@ -15,6 +15,8 @@ import {
 } from "../../lib/devicePromptContext";
 import { type Thread } from "../../types";
 import { toastManager } from "../ui/toast";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 interface Input {
   api: NonNullable<ReturnType<typeof readNativeApi>>;
   activeThread: Thread;
@@ -54,9 +56,16 @@ export async function resolveChatPromptCaptures({
     } else {
       toastManager.add({
         type: "warning",
-        title: `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.`,
-        description:
-          "The current browser screenshot was skipped because this message is already at the attachment limit.",
+        title: m(
+          msg("You can attach up to {PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.", {
+            PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+          }),
+        ),
+        description: m(
+          msg(
+            "The current browser screenshot was skipped because this message is already at the attachment limit.",
+          ),
+        ),
       });
     }
   } else if (browserPromptAttachment.requested) {
@@ -70,7 +79,7 @@ export async function resolveChatPromptCaptures({
             : "The current browser context could not be attached.";
     toastManager.add({
       type: "warning",
-      title: "Couldn’t attach the in-app browser context",
+      title: m(msg("Couldn’t attach the in-app browser context")),
       description,
     });
   }
@@ -97,9 +106,16 @@ export async function resolveChatPromptCaptures({
     } else {
       toastManager.add({
         type: "warning",
-        title: `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.`,
-        description:
-          "The simulator screenshot was skipped because this message is already at the attachment limit.",
+        title: m(
+          msg("You can attach up to {PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.", {
+            PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+          }),
+        ),
+        description: m(
+          msg(
+            "The simulator screenshot was skipped because this message is already at the attachment limit.",
+          ),
+        ),
       });
     }
   } else if (devicePromptAttachment.requested) {
@@ -113,7 +129,7 @@ export async function resolveChatPromptCaptures({
             : "The current simulator context could not be attached.";
     toastManager.add({
       type: "warning",
-      title: "Couldn’t attach the simulator screen",
+      title: m(msg("Couldn’t attach the simulator screen")),
       description,
     });
   }

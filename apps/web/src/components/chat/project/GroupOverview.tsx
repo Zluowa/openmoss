@@ -15,7 +15,10 @@ import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
 import { PanelStateMessage } from "~/components/chat/PanelStateMessage";
 import { PrStateChip } from "~/components/pullRequest/PrStateChip";
-import { resolvePrStatePresentation } from "~/components/pullRequest/pullRequestStatePresentation";
+import {
+  prStateLabelText,
+  resolvePrStatePresentation,
+} from "~/components/pullRequest/pullRequestStatePresentation";
 import {
   EnvironmentCollapsibleSection,
   EnvironmentSectionLabel,
@@ -42,6 +45,8 @@ import {
   type GroupThreadSectionId,
 } from "./groupOverview.logic";
 import type { useProjectAgent } from "./useProjectAgent";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type ProjectAgent = ReturnType<typeof useProjectAgent>;
 type Automations = ReturnType<typeof useAutomations>;
@@ -76,6 +81,8 @@ export function GroupThreadsSection({
   readonly onOpenThread: (threadId: ThreadId) => void;
   readonly onOpenThreadSplit: (threadId: ThreadId) => void;
 }) {
+  const gt = useGT();
+
   const visibleSections = sectionIds
     ? GROUP_THREAD_SECTIONS.filter((section) => sectionIds.includes(section.id))
     : GROUP_THREAD_SECTIONS;
@@ -88,7 +95,7 @@ export function GroupThreadsSection({
       <PanelStateMessage density="compact" className={GROUP_PANEL_EMPTY_STATE_CLASS_NAME}>
         <p>
           {emptyMessage ??
-            "No threads yet. Ask the coordinator for work and it will start threads here."}
+            gt("No threads yet. Ask the coordinator for work and it will start threads here.")}
         </p>
       </PanelStateMessage>
     );
@@ -145,6 +152,8 @@ export function GroupThreadRow({
   readonly onOpenThread: (threadId: ThreadId) => void;
   readonly onOpenThreadSplit: (threadId: ThreadId) => void;
 }) {
+  const gt = useGT();
+
   const section = GROUP_THREAD_SECTIONS.find((candidate) => candidate.id === row.state);
   const dotClassName = section?.dotClass ?? "bg-muted-foreground/40";
   const pulse = section?.pulse === true;
@@ -152,7 +161,8 @@ export function GroupThreadRow({
   const markResolved = () => {
     if (row.task) {
       void agent.updateTaskStatus(row.task, { status: "done" }).then((ok) => {
-        if (!ok) toastManager.add({ type: "error", title: "Could not mark the task resolved." });
+        if (!ok)
+          toastManager.add({ type: "error", title: gt("Could not mark the task resolved.") });
       });
       return;
     }
@@ -161,7 +171,7 @@ export function GroupThreadRow({
     void archiveThreadFromClient(api.orchestration, row.thread.id).catch((cause: unknown) => {
       toastManager.add({
         type: "error",
-        title: "Could not archive the thread.",
+        title: gt("Could not archive the thread."),
         description: formatThreadArchiveErrorMessage(cause, "archive"),
       });
     });
@@ -170,7 +180,7 @@ export function GroupThreadRow({
   const reopen = () => {
     if (row.task) {
       void agent.updateTaskStatus(row.task, { status: "ready", archived: false }).then((ok) => {
-        if (!ok) toastManager.add({ type: "error", title: "Could not reopen the task." });
+        if (!ok) toastManager.add({ type: "error", title: gt("Could not reopen the task.") });
       });
       return;
     }
@@ -179,7 +189,7 @@ export function GroupThreadRow({
     void unarchiveThreadFromClient(api.orchestration, row.thread.id).catch((cause: unknown) => {
       toastManager.add({
         type: "error",
-        title: "Could not reopen the thread.",
+        title: gt("Could not reopen the thread."),
         description: formatThreadArchiveErrorMessage(cause, "restore"),
       });
     });
@@ -191,11 +201,11 @@ export function GroupThreadRow({
     const clicked = await api.contextMenu.show(
       [
         row.state === "resolved"
-          ? { id: "reopen" as const, label: "Reopen", icon: REOPEN_MENU_ICON }
-          : { id: "resolve" as const, label: "Mark resolved", icon: RESOLVE_MENU_ICON },
+          ? { id: "reopen" as const, label: gt("Reopen"), icon: REOPEN_MENU_ICON }
+          : { id: "resolve" as const, label: gt("Mark resolved"), icon: RESOLVE_MENU_ICON },
         {
           id: "split" as const,
-          label: "Open in split view",
+          label: gt("Open in split view"),
           icon: SPLIT_VIEW_MENU_ICON,
           separatorBefore: true,
         },
@@ -212,7 +222,7 @@ export function GroupThreadRow({
     void showRowMenu({ x: event.clientX, y: event.clientY });
   };
 
-  const threadTitle = row.thread.title.trim() || "Untitled thread";
+  const threadTitle = row.thread.title.trim() || m(msg("Untitled thread"));
   const updatedLabel = formatRelativeTime(row.thread.updatedAt ?? row.thread.createdAt);
   // One line per thread: state dot, title, and a quiet trailing meta that gives
   // way to the actions button on hover. The task line rides in the tooltip.
@@ -244,8 +254,8 @@ export function GroupThreadRow({
       </span>
       <IconButton
         type="button"
-        label={`Thread actions for ${threadTitle}`}
-        tooltip="Thread actions"
+        label={gt("Thread actions for {threadTitle}", { threadTitle })}
+        tooltip={gt("Thread actions")}
         className="hidden group-focus-within/grouprow:inline-flex group-hover/grouprow:inline-flex"
         onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
@@ -267,10 +277,14 @@ export function GroupPullRequestsSection({
   readonly rows: readonly GroupPullRequestRow[];
   readonly onOpenThread: (threadId: ThreadId) => void;
 }) {
+  const gt = useGT();
+
   if (rows.length === 0) {
     return (
       <PanelStateMessage density="compact" className={GROUP_PANEL_EMPTY_STATE_CLASS_NAME}>
-        <p>No pull requests yet. PRs opened by hub threads land here.</p>
+        <p>
+          <T>No pull requests yet. PRs opened by hub threads land here.</T>
+        </p>
       </PanelStateMessage>
     );
   }
@@ -293,15 +307,17 @@ export function GroupPullRequestsSection({
                 <span className={GROUP_OVERVIEW_ROW_TITLE_CLASS_NAME}>{row.pullRequest.title}</span>
               </span>
               <span className="flex items-center gap-1.5 text-ui-xs text-muted-foreground">
-                <span>{presentation.label}</span>
+                <span>{prStateLabelText(presentation.label)}</span>
                 {row.projectName ? <span className="truncate">{row.projectName}</span> : null}
-                <span className="truncate">in {row.thread.title}</span>
+                <span className="truncate">
+                  {m(msg("in {title}", { title: row.thread.title }))}
+                </span>
               </span>
             </button>
             <IconButton
               type="button"
-              label={`Open #${row.pullRequest.number} on GitHub`}
-              tooltip="Open on GitHub"
+              label={gt("Open #{number} on GitHub", { number: row.pullRequest.number })}
+              tooltip={gt("Open on GitHub")}
               onClick={() => {
                 void readNativeApi()?.shell.openExternal(row.pullRequest.url);
               }}
@@ -329,14 +345,18 @@ export function GroupAutomationsSection({
   if (automations.isLoading && definitions.length === 0) {
     return (
       <PanelStateMessage density="compact" className={GROUP_PANEL_EMPTY_STATE_CLASS_NAME}>
-        <p>Loading automations…</p>
+        <p>
+          <T>Loading automations…</T>
+        </p>
       </PanelStateMessage>
     );
   }
   if (definitions.length === 0) {
     return (
       <PanelStateMessage density="compact" className={GROUP_PANEL_EMPTY_STATE_CLASS_NAME}>
-        <p>No automations yet. Ask the coordinator to check something on a schedule.</p>
+        <p>
+          <T>No automations yet. Ask the coordinator to check something on a schedule.</T>
+        </p>
       </PanelStateMessage>
     );
   }
@@ -371,6 +391,8 @@ function GroupAutomationRow({
   readonly onToggleEnabled: (enabled: boolean) => void;
   readonly onOpen: () => void;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const name = automationDisplayName(definition, locale);
   return (
@@ -384,14 +406,18 @@ function GroupAutomationRow({
         <span className="flex items-center gap-1.5 text-ui-xs text-muted-foreground">
           <span className="truncate">{formatSchedule(definition.schedule)}</span>
           <span>
-            {lastRun ? `Last run ${formatRelativeTime(lastRun.scheduledFor)}` : "Never run"}
+            {lastRun
+              ? gt("Last run {relativeTime}", {
+                  relativeTime: formatRelativeTime(lastRun.scheduledFor),
+                })
+              : gt("Never run")}
           </span>
         </span>
       </button>
       <Switch
         checked={definition.enabled}
         disabled={pending}
-        aria-label={`Enable ${name}`}
+        aria-label={gt("Enable {name}", { name })}
         onCheckedChange={onToggleEnabled}
       />
     </div>

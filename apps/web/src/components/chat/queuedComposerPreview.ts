@@ -12,6 +12,8 @@ import {
   type PullRequestContextDraft,
 } from "../../lib/pullRequestContext";
 import { formatTerminalContextLabel, type TerminalContextDraft } from "../../lib/terminalContext";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function buildQueuedComposerPreviewText(input: {
   trimmedPrompt: string;
@@ -29,11 +31,11 @@ export function buildQueuedComposerPreviewText(input: {
   }
   const firstImage = input.images[0];
   if (firstImage) {
-    return `Image: ${firstImage.name}`;
+    return m(msg("Image: {name}", { name: firstImage.name }));
   }
   const firstFile = input.files[0];
   if (firstFile) {
-    return `File: ${firstFile.name}`;
+    return m(msg("File: {name}", { name: firstFile.name }));
   }
   if (input.assistantSelections.length > 0) {
     return formatAssistantSelectionQueuePreview(input.assistantSelections.length);
@@ -58,7 +60,7 @@ export function buildQueuedComposerPreviewText(input: {
   if (pullRequestTitle) {
     return pullRequestTitle;
   }
-  return "Queued follow-up";
+  return m(msg("Queued follow-up"));
 }
 
 export function formatPastedTextTitleSeed(

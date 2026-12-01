@@ -27,134 +27,28 @@ import type { SpacePageApp } from "~/lib/spacePageApps";
 import { isMacNavigatorPlatform } from "~/lib/utils";
 
 import { createSpaceItem } from "../../spaceTypes/spaceItemTypes";
+import { msg } from "gt-react";
+import { activeMossLocale, m } from "~/i18n/catalog";
 
-/** The folder the samples live in: a 资料空间 and the 资料库 folder of the same name. */
-export const WELCOME_FOLDER_TITLE = "苔";
+/** The book's name, and the folder the samples live in: a 资料空间 and the 资料库 folder of the same name. */
+export function welcomeFolderTitle(): string {
+  return m(msg("Moss", { $context: "the plant, as a title" }));
+}
 
 interface WelcomeNote {
   readonly title: string;
   readonly content: string;
 }
 
-/** Stands on the home beside the folder: the first thing a person reads. */
-const WELCOME_NOTE: WelcomeNote = {
-  title: "欢迎来到资料空间",
-  content: [
-    "资料空间是你和智能体共用的地方。笔记、图片、幻灯片、表格放在一起，彼此照应，谁都找得到。",
-    "",
-    "旁边的「苔」是一本正在做的小书，随手翻一翻。",
-    "",
-    "### 先试试这几件事",
-    "- [x] 打开资料空间",
-    `- [ ] 按 ${isMacNavigatorPlatform() ? "⌘K" : "Ctrl+K"}，输入「苔」，看诗和图一起出来`,
-    "- [ ] 打开一张图，在右边给它加个标签",
-    "- [ ] 右上角切到「画布」，把这本书摊开在墙上",
-    "- [ ] 在对话里说：「读一读《苔》，帮我把展览提案补完整」",
-    "",
-    "### 几个小规则",
-    "- 在笔记里写 #入门 这样的词，它会出现在左边的「标签」里",
-    "- 资料库里同名的文件夹，会合在一起显示",
-    "- 用不着这些示例了？把「苔」和这一页移到回收站就好",
-    "",
-    "#入门",
-  ].join("\n"),
-};
+interface WelcomePicture {
+  readonly name: string;
+  readonly tags: readonly string[];
+}
 
-/** A poem as a note: one couplet per line, then who wrote it. */
+/** A poem as a note: one couplet per line, then who wrote it. The poem stays as written. */
 const poem = (title: string, couplets: readonly string[], by: string): WelcomeNote => ({
   title,
   content: [...couplets, `—— ${by}`].join("\n\n"),
-});
-
-const NOTES = {
-  book: {
-    title: "苔：一本关于慢的小书",
-    content: [
-      "### 为什么是苔",
-      "苔不开我们以为的那种花。它长在白日照不到的地方，一年只长几毫米，却能把一整块石头慢慢变成绿色。",
-      "做这本书，是想把注意力放回那些很小、很慢、但一直在生长的东西上。",
-      "",
-      "### 五章，五首诗",
-      "- 光 · 返景入深林，复照青苔上",
-      "- 阶 · 苔痕上阶绿，草色入帘青",
-      "- 花 · 苔花如米小，也学牡丹开",
-      "- 衣 · 坐看苍苔色，欲上人衣来",
-      "- 门 · 应怜屐齿印苍苔",
-      "",
-      "### 设计上的几个决定",
-      "- 每章一张大图、一首诗，不加说明",
-      "- 正文只用一种字体、两种字重",
-      "- 颜色只取苔的五种绿，其余留白",
-      "- 用略带纤维的米白纸，让绿色显得湿润",
-      "",
-      "### 接下来",
-      "- [x] 选定五首诗",
-      "- [x] 拍完五章的照片",
-      "- [ ] 打一份样张，看纸和绿色",
-      "- [ ] 把展览提案带去书店聊一聊",
-      "",
-      "#苔 #书籍设计",
-    ].join("\n"),
-  },
-  light: poem("鹿柴", ["空山不见人，但闻人语响。", "返景入深林，复照青苔上。"], "唐 · 王维"),
-  steps: poem(
-    "陋室铭（节选）",
-    [
-      "山不在高，有仙则名。",
-      "水不在深，有龙则灵。",
-      "斯是陋室，惟吾德馨。",
-      "苔痕上阶绿，草色入帘青。",
-    ],
-    "唐 · 刘禹锡",
-  ),
-  bloom: poem("苔", ["白日不到处，青春恰自来。", "苔花如米小，也学牡丹开。"], "清 · 袁枚"),
-  eaves: poem("书事", ["轻阴阁小雨，深院昼慵开。", "坐看苍苔色，欲上人衣来。"], "唐 · 王维"),
-  gate: poem(
-    "游园不值",
-    ["应怜屐齿印苍苔，小扣柴扉久不开。", "春色满园关不住，一枝红杏出墙来。"],
-    "宋 · 叶绍翁",
-  ),
-} as const satisfies Record<string, WelcomeNote>;
-
-/** The book's exhibition proposal, in the 青瓷 theme: real content, not a template. */
-const DECK = deckFromOutline({
-  title: "苔",
-  subtitle: "一场关于慢慢生长的小展览",
-  theme: "celadon",
-  slides: [
-    {
-      title: "为什么是苔",
-      body: "苔长在白日照不到的地方，一年只长几毫米，却能把一整块石头慢慢变成绿色。这场展览想请人停下来，看一看很小、很慢、却一直在生长的东西。",
-    },
-    { quote: "苔花如米小，也学牡丹开。", attribution: "清 · 袁枚《苔》" },
-    {
-      title: "五章",
-      bullets: [
-        "光 · 返景入深林，复照青苔上",
-        "阶 · 苔痕上阶绿，草色入帘青",
-        "花 · 苔花如米小，也学牡丹开",
-        "衣 · 坐看苍苔色，欲上人衣来",
-        "门 · 应怜屐齿印苍苔",
-      ],
-    },
-    {
-      title: "展览与书",
-      leftTitle: "展览",
-      left: "- 五张大图，五首诗\n- 一面五种绿的颜色墙\n- 只用自然光",
-      rightTitle: "书",
-      right: "- 64 页，骑马钉\n- 米白纤维纸，专色绿\n- 首印 500 册",
-    },
-    {
-      title: "日程",
-      table: [
-        ["时间", "事项"],
-        ["十二月", "打样，定纸和绿色"],
-        ["一月", "付印，布展"],
-        ["二月", "开幕，展四周"],
-      ],
-    },
-  ],
-  closing: "慢慢来",
 });
 
 function sheetCells(
@@ -183,61 +77,272 @@ function sheetCells(
   return cells;
 }
 
-/** The book's print budget: quantities and unit prices, with the sums as formulas. */
-const BUDGET = {
-  version: 1,
-  sheets: [
-    {
-      id: "sheet1",
-      name: "印制预算",
-      cells: sheetCells(
-        [
-          ["项目", "数量", "单价", "小计"],
-          ["米白纤维纸 · 64 页", 500, 6.8, "=B2*C2"],
-          ["四色印刷 + 专色绿", 500, 9.5, "=B3*C3"],
-          ["骑马钉装订", 500, 1.2, "=B4*C4"],
-          ["样张打样", 3, 180, "=B5*C5"],
-          ["展墙喷绘", 5, 260, "=B6*C6"],
-          ["合计", null, null, "=SUM(D2:D6)"],
-        ],
-        { 2: "0.00", 3: "#,##0.00" },
+/** The samples in the window's language, written when they are created. */
+function welcomeSamples() {
+  const folder = welcomeFolderTitle();
+
+  /** One-word tags the samples carry; a tag cannot hold a space. */
+  const tag = {
+    start: m(msg("basics", { $context: "a one-word tag, no spaces" })),
+    moss: m(msg("moss", { $context: "a one-word tag, no spaces" })),
+    light: m(msg("light", { $context: "a one-word tag, no spaces" })),
+    steps: m(msg("steps", { $context: "a one-word tag, no spaces" })),
+    flowers: m(msg("flowers", { $context: "a one-word tag, no spaces" })),
+    rain: m(msg("rain", { $context: "a one-word tag, no spaces" })),
+    gate: m(msg("gate", { $context: "a one-word tag, no spaces" })),
+    palette: m(msg("palette", { $context: "a one-word tag, no spaces" })),
+    bookDesign: m(msg("book-design", { $context: "a one-word tag, no spaces" })),
+    specimens: m(msg("specimens", { $context: "a one-word tag, no spaces" })),
+    poster: m(msg("poster", { $context: "a one-word tag, no spaces" })),
+  };
+
+  const shortcut = isMacNavigatorPlatform() ? "⌘K" : "Ctrl+K";
+
+  /** Stands on the home beside the folder: the first thing a person reads. */
+  const welcomeNote: WelcomeNote = {
+    title: m(msg("Welcome to Space")),
+    content: [
+      m(
+        msg(
+          "Space is where you and your agents work together. Notes, pictures, slides and sheets sit side by side, refer to each other, and are easy for anyone to find.",
+        ),
       ),
-      columnWidths: { "0": 180, "1": 80, "2": 90, "3": 110 },
-      frozenRows: 1,
+      "",
+      m(
+        msg("“{folder}” next to this is a small book in the making. Have a look through it.", {
+          folder,
+        }),
+      ),
+      "",
+      `### ${m(msg("Things to try first"))}`,
+      `- [x] ${m(msg("Open Space"))}`,
+      `- [ ] ${m(
+        msg("Press {shortcut}, type “{folder}”, and see the poems and pictures come up together", {
+          shortcut,
+          folder,
+        }),
+      )}`,
+      `- [ ] ${m(msg("Open a picture and add a tag to it on the right"))}`,
+      `- [ ] ${m(msg("Switch to Canvas at the top right and spread the book out on the wall"))}`,
+      `- [ ] ${m(
+        msg("In a chat, say: “Read {folder} and help me finish the exhibition proposal”", {
+          folder,
+        }),
+      )}`,
+      "",
+      `### ${m(msg("A few small rules"))}`,
+      `- ${m(
+        msg("Write a word like {tag} in a note and it shows up under Tags on the left", {
+          tag: `#${tag.start}`,
+        }),
+      )}`,
+      `- ${m(msg("Library folders with the same name are shown together"))}`,
+      `- ${m(
+        msg("Done with these samples? Just move “{folder}” and this page to the trash", {
+          folder,
+        }),
+      )}`,
+      "",
+      `#${tag.start}`,
+    ].join("\n"),
+  };
+
+  /** The book's five chapters, each named for a line of its poem. */
+  const chapters = [
+    `${m(msg("Light", { $context: "a chapter of a book about moss" }))} · 返景入深林，复照青苔上`,
+    `${m(msg("Steps", { $context: "a chapter of a book about moss" }))} · 苔痕上阶绿，草色入帘青`,
+    `${m(msg("Flowers", { $context: "a chapter of a book about moss" }))} · 苔花如米小，也学牡丹开`,
+    `${m(msg("Clothes", { $context: "a chapter of a book about moss" }))} · 坐看苍苔色，欲上人衣来`,
+    `${m(msg("Gate", { $context: "a chapter of a book about moss" }))} · 应怜屐齿印苍苔`,
+  ];
+
+  const notes = {
+    book: {
+      title: m(msg("Moss: a little book about slowness")),
+      content: [
+        `### ${m(msg("Why moss"))}`,
+        m(
+          msg(
+            "Moss doesn't bloom the way we think flowers do. It grows where the daylight doesn't reach, only a few millimetres a year, yet slowly turns a whole stone green.",
+          ),
+        ),
+        m(
+          msg(
+            "This book is a way of turning our attention back to things that are very small and very slow, but always growing.",
+          ),
+        ),
+        "",
+        `### ${m(msg("Five chapters, five poems"))}`,
+        ...chapters.map((chapter) => `- ${chapter}`),
+        "",
+        `### ${m(msg("Design decisions"))}`,
+        `- ${m(msg("One large picture and one poem per chapter, with no captions"))}`,
+        `- ${m(msg("One typeface and two weights for the text"))}`,
+        `- ${m(msg("Colour only from moss's five greens; everything else left white"))}`,
+        `- ${m(msg("Off-white paper with a little fibre, so the greens look damp"))}`,
+        "",
+        `### ${m(msg("Next steps"))}`,
+        `- [x] ${m(msg("Choose the five poems"))}`,
+        `- [x] ${m(msg("Shoot the photos for all five chapters"))}`,
+        `- [ ] ${m(msg("Print a proof to check the paper and the greens"))}`,
+        `- [ ] ${m(msg("Take the exhibition proposal to the bookshop to talk it over"))}`,
+        "",
+        `#${tag.moss} #${tag.bookDesign}`,
+      ].join("\n"),
     },
-  ],
-} as unknown as SheetWorkbook;
+    light: poem(
+      m(msg("Deer Park")),
+      ["空山不见人，但闻人语响。", "返景入深林，复照青苔上。"],
+      m(msg("Tang · Wang Wei")),
+    ),
+    steps: poem(
+      m(msg("Inscription for a Humble Dwelling (excerpt)")),
+      [
+        "山不在高，有仙则名。",
+        "水不在深，有龙则灵。",
+        "斯是陋室，惟吾德馨。",
+        "苔痕上阶绿，草色入帘青。",
+      ],
+      m(msg("Tang · Liu Yuxi")),
+    ),
+    bloom: poem(
+      folder,
+      ["白日不到处，青春恰自来。", "苔花如米小，也学牡丹开。"],
+      m(msg("Qing · Yuan Mei")),
+    ),
+    eaves: poem(
+      m(msg("Written on the Day")),
+      ["轻阴阁小雨，深院昼慵开。", "坐看苍苔色，欲上人衣来。"],
+      m(msg("Tang · Wang Wei")),
+    ),
+    gate: poem(
+      m(msg("Visiting a Garden, Finding No One Home")),
+      ["应怜屐齿印苍苔，小扣柴扉久不开。", "春色满园关不住，一枝红杏出墙来。"],
+      m(msg("Song · Ye Shaoweng")),
+    ),
+  } as const satisfies Record<string, WelcomeNote>;
 
-const TYPED = {
-  deck: { kind: "slides", title: "展览提案", data: JSON.stringify(DECK) },
-  budget: { kind: "sheet", title: "印制预算", data: JSON.stringify(BUDGET) },
-} as const;
+  /** The book's exhibition proposal, in the 青瓷 theme: real content, not a template. */
+  const deck = deckFromOutline({
+    title: folder,
+    subtitle: m(msg("A small exhibition about growing slowly")),
+    theme: "celadon",
+    slides: [
+      {
+        title: m(msg("Why moss")),
+        body: m(
+          msg(
+            "Moss grows where the daylight doesn't reach, only a few millimetres a year, yet slowly turns a whole stone green. This exhibition asks people to stop and look at things that are very small and very slow, but always growing.",
+          ),
+        ),
+      },
+      {
+        quote: "苔花如米小，也学牡丹开。",
+        attribution: m(msg("Qing · Yuan Mei, “{title}”", { title: folder })),
+      },
+      {
+        title: m(msg("Five chapters")),
+        bullets: chapters,
+      },
+      {
+        title: m(msg("Exhibition and book")),
+        leftTitle: m(msg("Exhibition")),
+        left: [
+          m(msg("Five large pictures, five poems")),
+          m(msg("A colour wall in five greens")),
+          m(msg("Natural light only")),
+        ]
+          .map((line) => `- ${line}`)
+          .join("\n"),
+        rightTitle: m(msg("Book")),
+        right: [
+          m(msg("64 pages, saddle-stitched")),
+          m(msg("Off-white fibre paper, spot green")),
+          m(msg("First printing of 500 copies")),
+        ]
+          .map((line) => `- ${line}`)
+          .join("\n"),
+      },
+      {
+        title: m(msg("Schedule")),
+        table: [
+          [
+            m(msg("When", { $context: "a column header in a schedule" })),
+            m(msg("What", { $context: "a column header in a schedule" })),
+          ],
+          [m(msg("December")), m(msg("Proofs; settle the paper and the greens"))],
+          [m(msg("January")), m(msg("Go to print; set up the exhibition"))],
+          [m(msg("February")), m(msg("Opening; four weeks on show"))],
+        ],
+      },
+    ],
+    closing: m(msg("Take it slowly")),
+  });
 
-interface WelcomePicture {
-  readonly name: string;
-  readonly tags: readonly string[];
+  /** The book's print budget: quantities and unit prices, with the sums as formulas. */
+  const budget = {
+    version: 1,
+    sheets: [
+      {
+        id: "sheet1",
+        name: m(msg("Print budget")),
+        cells: sheetCells(
+          [
+            [m(msg("Item")), m(msg("Quantity")), m(msg("Unit price")), m(msg("Subtotal"))],
+            [m(msg("Off-white fibre paper · 64 pages")), 500, 6.8, "=B2*C2"],
+            [m(msg("Four-colour printing + spot green")), 500, 9.5, "=B3*C3"],
+            [m(msg("Saddle-stitch binding")), 500, 1.2, "=B4*C4"],
+            [m(msg("Proofs")), 3, 180, "=B5*C5"],
+            [m(msg("Exhibition wall prints")), 5, 260, "=B6*C6"],
+            [m(msg("Total")), null, null, "=SUM(D2:D6)"],
+          ],
+          { 2: "0.00", 3: "#,##0.00" },
+        ),
+        columnWidths: { "0": 180, "1": 80, "2": 90, "3": 110 },
+        frozenRows: 1,
+      },
+    ],
+  } as unknown as SheetWorkbook;
+
+  const typed = {
+    deck: { kind: "slides", title: m(msg("Exhibition proposal")), data: JSON.stringify(deck) },
+    budget: { kind: "sheet", title: m(msg("Print budget")), data: JSON.stringify(budget) },
+  } as const;
+
+  /** At `/images/space-welcome/<id>.webp`; prompts in docs/design/space-welcome-image-provenance.json. */
+  const pictures = {
+    "light-1": {
+      name: m(msg("Evening light in the empty hills · 1")),
+      tags: [tag.moss, tag.light],
+    },
+    "light-2": {
+      name: m(msg("Evening light in the empty hills · 2")),
+      tags: [tag.moss, tag.light],
+    },
+    "light-3": {
+      name: m(msg("Evening light in the empty hills · 3")),
+      tags: [tag.moss, tag.light],
+    },
+    steps: { name: m(msg("Moss climbing the steps")), tags: [tag.moss, tag.steps] },
+    bloom: { name: m(msg("Moss flowers like grains of rice")), tags: [tag.moss, tag.flowers] },
+    eaves: { name: m(msg("Under the eaves after rain")), tags: [tag.moss, tag.rain] },
+    gate: { name: m(msg("Brushwood gate and red apricot")), tags: [tag.moss, tag.gate] },
+    greens: { name: m(msg("Five greens of moss")), tags: [tag.palette, tag.bookDesign] },
+    specimens: { name: m(msg("Nine mosses")), tags: [tag.moss, tag.specimens] },
+    spread: { name: m(msg("Book proofs")), tags: [tag.bookDesign] },
+    poster: { name: m(msg("Exhibition poster")), tags: [tag.bookDesign, tag.poster] },
+    table: { name: m(msg("Workbench")), tags: [tag.bookDesign] },
+  } as const satisfies Record<string, WelcomePicture>;
+
+  return { folder, welcomeNote, notes, typed, pictures };
 }
 
-/** At `/images/space-welcome/<id>.webp`; prompts in docs/design/space-welcome-image-provenance.json. */
-const PICTURES = {
-  "light-1": { name: "空山返照 · 一", tags: ["苔", "光"] },
-  "light-2": { name: "空山返照 · 二", tags: ["苔", "光"] },
-  "light-3": { name: "空山返照 · 三", tags: ["苔", "光"] },
-  steps: { name: "苔痕上阶", tags: ["苔", "阶"] },
-  bloom: { name: "苔花如米", tags: ["苔", "花"] },
-  eaves: { name: "雨后檐下", tags: ["苔", "雨"] },
-  gate: { name: "柴扉与红杏", tags: ["苔", "门"] },
-  greens: { name: "苔的五种绿", tags: ["配色", "书籍设计"] },
-  specimens: { name: "九种苔", tags: ["苔", "标本"] },
-  spread: { name: "书的样张", tags: ["书籍设计"] },
-  poster: { name: "展览海报", tags: ["书籍设计", "海报"] },
-  table: { name: "工作台", tags: ["书籍设计"] },
-} as const satisfies Record<string, WelcomePicture>;
+type WelcomeSamples = ReturnType<typeof welcomeSamples>;
 
 type Step =
-  | { readonly note: keyof typeof NOTES }
-  | { readonly typed: keyof typeof TYPED }
-  | { readonly picture: keyof typeof PICTURES };
+  | { readonly note: keyof WelcomeSamples["notes"] }
+  | { readonly typed: keyof WelcomeSamples["typed"] }
+  | { readonly picture: keyof WelcomeSamples["pictures"] };
 
 /**
  * How 「苔」 reads, first card first. The three panels of 空山返照 open the first row and the
@@ -329,6 +434,7 @@ export interface WelcomeDeps {
 /** Puts the samples in place. Each part stands alone: a failed part leaves the others. */
 export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
   const { api, scopeSpaceId } = deps;
+  const { folder: folderTitle, welcomeNote, notes, typed, pictures } = welcomeSamples();
   const existingSpaces =
     typeof api.pages.spaces === "function"
       ? await api.pages
@@ -337,18 +443,18 @@ export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
           .catch(() => [] as readonly PageSpace[])
       : [];
   let space = existingSpaces.find(
-    (entry) => entry.trashedAt === null && entry.title === WELCOME_FOLDER_TITLE,
+    (entry) => entry.trashedAt === null && entry.title === folderTitle,
   );
   if (!space) {
     const created = await api.pages.mutate({
       op: "create-space",
       requestId: crypto.randomUUID(),
       scopeSpaceId,
-      title: WELCOME_FOLDER_TITLE,
+      title: folderTitle,
     });
     space = created.space;
   }
-  if (!space) throw new Error("示例资料没有建好。");
+  if (!space) throw new Error(m(msg("The samples couldn't be set up.")));
   const spaceId: PageSpaceId = space.id;
   const existingPages =
     typeof api.pages.list === "function"
@@ -379,19 +485,19 @@ export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
       .map((page) => `${page.kind}:${page.title}`),
   );
   const hasWelcomeNote = existingPages.some(
-    (page) => page.spaceId === null && page.title === WELCOME_NOTE.title,
+    (page) => page.spaceId === null && page.title === welcomeNote.title,
   );
   const loadPicture = deps.loadPicture ?? fetchPicture;
   const failures = new Set<string>();
   let folderId: string | null =
-    existingLibrary.folders.find((folder) => folder.title === WELCOME_FOLDER_TITLE)?.id ?? null;
+    existingLibrary.folders.find((folder) => folder.title === folderTitle)?.id ?? null;
   if (!folderId) {
     try {
       const id = crypto.randomUUID();
-      await api.library.createFolder({ id, title: WELCOME_FOLDER_TITLE });
+      await api.library.createFolder({ id, title: folderTitle });
       folderId = id;
     } catch {
-      failures.add("图片");
+      failures.add(m(msg("Pictures")));
     }
   }
   const existingPictureTitles = new Set(
@@ -405,7 +511,7 @@ export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
   for (const step of SEQUENCE.toReversed()) {
     try {
       if ("note" in step) {
-        const note = NOTES[step.note];
+        const note = notes[step.note];
         if (existingSpaceNotes.has(note.title)) continue;
         await api.pages.mutate({
           op: "create",
@@ -418,7 +524,7 @@ export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
         });
         existingSpaceNotes.add(note.title);
       } else if ("typed" in step) {
-        const item = TYPED[step.typed];
+        const item = typed[step.typed];
         const typedKey = `${item.kind}:${item.title}`;
         if (existingSpaceTyped.has(typedKey)) continue;
         await createSpaceItem(api, {
@@ -431,7 +537,7 @@ export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
         });
         existingSpaceTyped.add(typedKey);
       } else if (folderId) {
-        const picture = PICTURES[step.picture];
+        const picture = pictures[step.picture];
         const fileName = `${picture.name}.webp`;
         if (existingPictureTitles.has(fileName) || existingPictureTitles.has(picture.name))
           continue;
@@ -450,10 +556,10 @@ export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
     } catch {
       failures.add(
         "note" in step
-          ? NOTES[step.note].title
+          ? notes[step.note].title
           : "typed" in step
-            ? TYPED[step.typed].title
-            : "图片",
+            ? typed[step.typed].title
+            : m(msg("Pictures")),
       );
     }
   }
@@ -465,16 +571,21 @@ export async function seedWelcomeSpace(deps: WelcomeDeps): Promise<void> {
         op: "create",
         requestId: crypto.randomUUID(),
         scopeSpaceId,
-        title: WELCOME_NOTE.title,
-        content: WELCOME_NOTE.content,
+        title: welcomeNote.title,
+        content: welcomeNote.content,
         spaceId: null,
         parentPageId: null,
       });
     } catch {
-      failures.add(WELCOME_NOTE.title);
+      failures.add(welcomeNote.title);
     }
   }
-  if (failures.size) throw new Error(`示例资料里的${[...failures].join("、")}没有放好。`);
+  if (failures.size) {
+    const parts = new Intl.ListFormat(activeMossLocale(), { type: "conjunction" }).format([
+      ...failures,
+    ]);
+    throw new Error(m(msg("Some samples weren't put in place: {parts}.", { parts })));
+  }
 }
 
 export function welcomePictureUrl(

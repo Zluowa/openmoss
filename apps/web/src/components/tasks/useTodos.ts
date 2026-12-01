@@ -35,6 +35,7 @@ import {
   unmarkTodoDeleted,
   upsertTodo,
 } from "./tasks.logic";
+import { useGT } from "gt-react";
 
 // Creates still on their way to the server, retries included. An update or delete of the
 // same to-do waits for the whole create, so the server sees them in the order the user
@@ -183,6 +184,8 @@ function showMutationError(title: string) {
 }
 
 export function useTodoMutations() {
+  const gt = useGT();
+
   const queryClient = useQueryClient();
   const setList = (update: (todos: readonly Todo[]) => Todo[]) =>
     queryClient.setQueryData<TodoListResult>(todoQueryKey, (prev) => ({
@@ -232,7 +235,7 @@ export function useTodoMutations() {
     onError: (error, input) => {
       failedCreateIds.add(input.id);
       setList((todos) => todos.filter((todo) => todo.id !== input.id));
-      showMutationError("Couldn't add the task")(error);
+      showMutationError(gt("Couldn't add the task"))(error);
     },
     onSettled: (_todo, _error, input) => {
       endPendingCreate(input.id);
@@ -276,7 +279,7 @@ export function useTodoMutations() {
           ),
         );
       }
-      showMutationError("Couldn't update the task")(error);
+      showMutationError(gt("Couldn't update the task"))(error);
     },
     onSettled: (_todo, _error, input) => {
       endPendingUpdate(input);
@@ -320,7 +323,7 @@ export function useTodoMutations() {
       if (previous && !failedCreateIds.has(id)) {
         setList((todos) => upsertTodo(todos, previous));
       }
-      showMutationError("Couldn't delete the task")(error);
+      showMutationError(gt("Couldn't delete the task"))(error);
     },
     onSettled: reconcileList,
   });

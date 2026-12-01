@@ -1,12 +1,13 @@
 import type { UnifiedModelProviderProtocol } from "@moss/contracts";
 import type { ProviderBrandIconId } from "~/theme/providerBrandTheme";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type UnifiedProviderPresetCategory = "direct" | "relay" | "self-hosted";
 
 export interface UnifiedProviderPreset {
   readonly presetId: string;
   readonly name: string;
-  readonly nameZh: string;
   readonly iconId: ProviderBrandIconId;
   readonly category: UnifiedProviderPresetCategory;
   readonly protocol: UnifiedModelProviderProtocol;
@@ -19,7 +20,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "deepseek",
     name: "DeepSeek",
-    nameZh: "DeepSeek",
     iconId: "deepseek",
     category: "direct",
     protocol: "openai-compatible",
@@ -30,7 +30,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "openai",
     name: "OpenAI",
-    nameZh: "OpenAI",
     iconId: "openai",
     category: "direct",
     protocol: "openai-compatible",
@@ -41,7 +40,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "anthropic",
     name: "Anthropic",
-    nameZh: "Anthropic",
     iconId: "anthropic",
     category: "direct",
     protocol: "anthropic-compatible",
@@ -52,7 +50,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "gemini",
     name: "Google Gemini",
-    nameZh: "Google Gemini",
     iconId: "gemini",
     category: "direct",
     protocol: "gemini-compatible",
@@ -62,8 +59,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "qwen",
-    name: "Qwen (DashScope)",
-    nameZh: "通义千问 (百炼)",
+    name: m(msg("Qwen (DashScope)")),
     iconId: "qwen",
     category: "direct",
     protocol: "openai-compatible",
@@ -73,8 +69,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "zhipu",
-    name: "Zhipu GLM",
-    nameZh: "智谱清言 (GLM)",
+    name: m(msg("Zhipu GLM")),
     iconId: "zhipu",
     category: "direct",
     protocol: "anthropic-compatible",
@@ -84,8 +79,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "kimi",
-    name: "Moonshot Kimi",
-    nameZh: "月之暗面 Kimi",
+    name: m(msg("Moonshot Kimi")),
     iconId: "kimi",
     category: "direct",
     protocol: "anthropic-compatible",
@@ -96,7 +90,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "minimax",
     name: "MiniMax",
-    nameZh: "MiniMax",
     iconId: "minimax",
     category: "direct",
     protocol: "anthropic-compatible",
@@ -106,8 +99,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "bytedance",
-    name: "Volcengine Ark",
-    nameZh: "火山方舟 (豆包)",
+    name: m(msg("Volcengine Ark")),
     iconId: "bytedance",
     category: "direct",
     protocol: "openai-compatible",
@@ -117,8 +109,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "stepfun",
-    name: "StepFun",
-    nameZh: "阶跃星辰",
+    name: m(msg("StepFun")),
     iconId: "stepfun",
     category: "direct",
     protocol: "openai-compatible",
@@ -128,8 +119,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "xiaomi",
-    name: "Xiaomi MiMo",
-    nameZh: "小米 MiMo",
+    name: m(msg("Xiaomi MiMo")),
     iconId: "xiaomi",
     category: "direct",
     protocol: "openai-compatible",
@@ -139,8 +129,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "tencent",
-    name: "Tencent Hunyuan",
-    nameZh: "腾讯混元",
+    name: m(msg("Tencent Hunyuan")),
     iconId: "tencent",
     category: "direct",
     protocol: "openai-compatible",
@@ -150,8 +139,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "baidu",
-    name: "Baidu Qianfan",
-    nameZh: "百度千帆",
+    name: m(msg("Baidu Qianfan")),
     iconId: "baidu",
     category: "direct",
     protocol: "openai-compatible",
@@ -162,7 +150,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "xai",
     name: "xAI Grok",
-    nameZh: "xAI Grok",
     iconId: "xai",
     category: "direct",
     protocol: "openai-compatible",
@@ -173,7 +160,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "mistral",
     name: "Mistral AI",
-    nameZh: "Mistral AI",
     iconId: "mistral",
     category: "direct",
     protocol: "openai-compatible",
@@ -184,7 +170,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "openrouter",
     name: "OpenRouter",
-    nameZh: "OpenRouter",
     iconId: "openrouter",
     category: "relay",
     protocol: "openai-compatible",
@@ -194,8 +179,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "siliconflow",
-    name: "SiliconFlow",
-    nameZh: "硅基流动",
+    name: m(msg("SiliconFlow")),
     iconId: "siliconflow",
     category: "relay",
     protocol: "openai-compatible",
@@ -205,8 +189,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "cloudflare",
-    name: "Cloudflare AI Gateway",
-    nameZh: "Cloudflare 网关",
+    name: m(msg("Cloudflare AI Gateway")),
     iconId: "cloudflare",
     category: "relay",
     protocol: "openai-compatible",
@@ -217,7 +200,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "groq",
     name: "Groq",
-    nameZh: "Groq",
     iconId: "groq",
     category: "relay",
     protocol: "openai-compatible",
@@ -228,7 +210,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "together",
     name: "Together AI",
-    nameZh: "Together AI",
     iconId: "together",
     category: "relay",
     protocol: "openai-compatible",
@@ -239,7 +220,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "fireworks",
     name: "Fireworks AI",
-    nameZh: "Fireworks AI",
     iconId: "fireworks",
     category: "relay",
     protocol: "openai-compatible",
@@ -249,8 +229,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "modelscope",
-    name: "ModelScope",
-    nameZh: "魔搭社区 ModelScope",
+    name: m(msg("ModelScope")),
     iconId: "modelscope",
     category: "relay",
     protocol: "openai-compatible",
@@ -261,7 +240,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "huggingface",
     name: "Hugging Face",
-    nameZh: "Hugging Face",
     iconId: "huggingface",
     category: "relay",
     protocol: "openai-compatible",
@@ -272,7 +250,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "github",
     name: "GitHub Models",
-    nameZh: "GitHub Models",
     iconId: "github",
     category: "relay",
     protocol: "openai-compatible",
@@ -283,7 +260,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "vercel",
     name: "Vercel AI Gateway",
-    nameZh: "Vercel AI Gateway",
     iconId: "vercel",
     category: "relay",
     protocol: "openai-compatible",
@@ -294,7 +270,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "perplexity",
     name: "Perplexity",
-    nameZh: "Perplexity",
     iconId: "perplexity",
     category: "relay",
     protocol: "openai-compatible",
@@ -305,7 +280,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "nvidia",
     name: "NVIDIA NIM",
-    nameZh: "NVIDIA NIM",
     iconId: "nvidia",
     category: "relay",
     protocol: "openai-compatible",
@@ -315,8 +289,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "ollama",
-    name: "Ollama (Local)",
-    nameZh: "Ollama 本地",
+    name: m(msg("Ollama (Local)")),
     iconId: "ollama",
     category: "self-hosted",
     protocol: "openai-compatible",
@@ -326,8 +299,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "lmstudio",
-    name: "LM Studio",
-    nameZh: "LM Studio 本地",
+    name: m(msg("LM Studio")),
     iconId: "lmstudio",
     category: "self-hosted",
     protocol: "openai-compatible",
@@ -337,8 +309,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "vllm",
-    name: "vLLM",
-    nameZh: "vLLM 自建",
+    name: m(msg("vLLM")),
     iconId: "vllm",
     category: "self-hosted",
     protocol: "openai-compatible",
@@ -349,7 +320,6 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   {
     presetId: "azure",
     name: "Azure OpenAI",
-    nameZh: "Azure OpenAI",
     iconId: "azure",
     category: "self-hosted",
     protocol: "openai-compatible",
@@ -359,8 +329,7 @@ export const UNIFIED_PROVIDER_PRESETS: ReadonlyArray<UnifiedProviderPreset> = [
   },
   {
     presetId: "custom",
-    name: "Custom Server",
-    nameZh: "自定义中转 / 私有服务器",
+    name: m(msg("Custom Server")),
     iconId: "server-cloud",
     category: "self-hosted",
     protocol: "openai-compatible",

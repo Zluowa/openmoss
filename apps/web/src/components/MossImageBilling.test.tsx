@@ -1,7 +1,12 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MossImageBilling } from "./MossImageBilling";
 import type { MossImageJob } from "~/lib/mossImagesClient";
+import { MossLocaleScope } from "~/localization";
+
+const zh = (node: ReactNode) =>
+  renderToStaticMarkup(<MossLocaleScope locale="zh-CN">{node}</MossLocaleScope>);
 
 describe("exact media billing display", () => {
   const job: MossImageJob = {
@@ -22,7 +27,7 @@ describe("exact media billing display", () => {
   it("shows how a job counts against usage, never an amount of money", () => {
     const statuses = ["pending", "captured", "released", "exempt", "unknown"] as const;
     const lines = statuses.map((billingStatus) =>
-      renderToStaticMarkup(
+      zh(
         <MossImageBilling
           job={{ ...job, billingStatus, billing: { ...job.billing, chargedNanoCny: "123000000" } }}
         />,

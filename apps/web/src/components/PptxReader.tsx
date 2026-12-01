@@ -8,6 +8,7 @@ import { buildLocalImageUrl } from "~/lib/localImageUrls";
 import type { PresentationPreview } from "~/lib/preview/presentationModel";
 
 import { PresentationReader, type PresentationAnnotation } from "./preview/presentationReader";
+import { T, Var } from "gt-react";
 
 export interface PptxReaderProps {
   filePath: string;
@@ -79,7 +80,7 @@ export function PptxReader(props: PptxReaderProps) {
         className="flex min-h-0 flex-1 items-center justify-center gap-2 text-ui-lg text-muted-foreground"
       >
         <Spinner decorative className="size-4" />
-        Loading presentation…
+        <T>Loading presentation…</T>
       </div>
     );
   }
@@ -90,14 +91,18 @@ export function PptxReader(props: PptxReaderProps) {
         className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-ui-lg text-muted-foreground"
       >
         <TriangleAlertIcon className="size-5" />
-        <p>Unable to preview {basenameOfPath(props.filePath)}.</p>
+        <p>
+          <T>
+            Unable to preview <Var>{basenameOfPath(props.filePath)}</Var>.
+          </T>
+        </p>
         <a
           className="inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-ui-sm font-medium"
           href={downloadUrl}
           download={basenameOfPath(props.filePath)}
         >
           <DownloadIcon className="size-4" />
-          Download file
+          <T>Download file</T>
         </a>
       </div>
     );

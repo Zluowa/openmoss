@@ -30,6 +30,7 @@ import { spaceItemDisplayTitle, type SpaceItem } from "../spaceItems";
 import { useOptionalGallery } from "./GalleryContext";
 import { useGalleryLocalStore } from "./galleryLocalStore";
 import { countTags, normalizeTag, parseTagInput, type TagCount } from "./galleryModel";
+import { useGT, T } from "gt-react";
 
 const SUGGESTION_IDLE_LIMIT = 10;
 
@@ -40,6 +41,8 @@ export function SpaceItemTagEditor(props: {
   readonly onNavigateTag?: ((tag: string) => void) | undefined;
   readonly onDraftCommitRef?: { current: (() => void) | null } | undefined;
 }) {
+  const gt = useGT();
+
   const { items, compact = false, autoFocus = false, onNavigateTag, onDraftCommitRef } = props;
   const gallery = useOptionalGallery();
   const localTags = useGalleryLocalStore((state) => state.tags);
@@ -167,7 +170,11 @@ export function SpaceItemTagEditor(props: {
       data-gallery-tags
       onBlur={handleContainerBlur}
     >
-      {compact ? <span className="text-ui-xs text-muted-foreground">标签</span> : null}
+      {compact ? (
+        <span className="text-ui-xs text-muted-foreground">
+          <T>Labels</T>
+        </span>
+      ) : null}
       {compact && appliedTags.length > 0 ? (
         <div
           className={cn(compact ? "flex flex-col gap-0.5" : "flex flex-wrap gap-1.5")}
@@ -188,7 +195,7 @@ export function SpaceItemTagEditor(props: {
                   size="xs"
                   variant="ghost"
                   className="justify-start px-1.5"
-                  aria-label={`标签 ${tag}`}
+                  aria-label={gt("Tag {tag}", { tag })}
                   onClick={() => onNavigateTag?.(tag)}
                 >
                   <span className="text-muted-foreground">#</span>
@@ -199,7 +206,7 @@ export function SpaceItemTagEditor(props: {
                   size="xs"
                   variant="ghost"
                   className="h-auto gap-1 rounded-full px-1 py-0 text-ui-xs text-muted-foreground hover:text-foreground"
-                  aria-label={`为全部所选项添加标签 ${tag}`}
+                  aria-label={gt("Add tag {tag} to all selected items", { tag })}
                   onClick={() => addTagsToItems(itemKeys, [tag])}
                 >
                   <span>#{tag}</span>
@@ -216,7 +223,7 @@ export function SpaceItemTagEditor(props: {
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={`移除标签 ${tag}`}
+                aria-label={gt("Remove tag {tag}", { tag })}
                 className={cn(
                   "rounded-full",
                   compact && "opacity-0 group-hover/tag:opacity-100 focus-visible:opacity-100",
@@ -237,8 +244,8 @@ export function SpaceItemTagEditor(props: {
               ref={inputRef}
               size="sm"
               autoFocus={autoFocus || compact}
-              aria-label="添加标签"
-              placeholder={compact ? "输入标签名称" : "搜索或新建标签"}
+              aria-label={gt("Add labels")}
+              placeholder={compact ? gt("Enter tag name") : gt("Search or create a tag")}
               value={draft}
               onChange={(event) => setDraft(event.currentTarget.value)}
               onKeyDown={handleKeyDown}
@@ -253,7 +260,7 @@ export function SpaceItemTagEditor(props: {
                   inputRef.current?.focus();
                 }}
               >
-                添加
+                <T>Add</T>
               </Button>
             ) : null}
           </div>
@@ -271,7 +278,7 @@ export function SpaceItemTagEditor(props: {
             >
               <PlusIcon aria-hidden className="size-3.5 text-muted-foreground" />
               <span className="truncate">
-                新建标签 {newTagsInDraft.map((tag) => `#${tag}`).join(" ")}
+                <T>New tag</T> {newTagsInDraft.map((tag) => `#${tag}`).join(" ")}
               </span>
             </Button>
           ) : null}
@@ -283,7 +290,7 @@ export function SpaceItemTagEditor(props: {
                 compact ? "max-h-[148px]" : "max-h-[208px]",
               )}
               role="group"
-              aria-label="已有标签"
+              aria-label={gt("Existing tags")}
               data-space-tag-suggestions
             >
               {suggestions.map((entry) => {
@@ -333,7 +340,7 @@ export function SpaceItemTagEditor(props: {
           onClick={() => setAdding(true)}
         >
           <PlusIcon aria-hidden />
-          添加标签
+          <T>Add labels</T>
         </Button>
       )}
     </div>
@@ -347,11 +354,14 @@ export function SpaceTagDialog(props: {
   readonly onNavigateTag?: ((tag: string) => void) | undefined;
 }) {
   const { items, open, onOpenChange, onNavigateTag } = props;
+  const gt = useGT();
   const commitRef = useRef<(() => void) | null>(null);
   const title =
     items.length === 1
-      ? `管理标签 · ${spaceItemDisplayTitle(items[0]!)}`
-      : `管理标签（已选 ${items.length} 项）`;
+      ? gt("Manage tags · {title}", { title: spaceItemDisplayTitle(items[0]!) })
+      : gt("Manage tags ({count, plural, one {# selected} other {# selected}})", {
+          count: items.length,
+        });
 
   return (
     <Dialog open={open && items.length > 0} onOpenChange={onOpenChange}>
@@ -379,7 +389,7 @@ export function SpaceTagDialog(props: {
                 onOpenChange(false);
               }}
             >
-              完成
+              <T>Done</T>
             </Button>
           </DialogFooter>
         </DialogPopup>

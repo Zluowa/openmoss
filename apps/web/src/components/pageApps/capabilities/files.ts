@@ -17,6 +17,8 @@ import {
 } from "@moss/shared/pageAppCapabilityPlugin";
 
 import { formatBytes, sanitizeDownloadName } from "./downloads";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const BLOCKED_DOWNLOAD =
   /\.(?:exe|msi|msix|bat|cmd|com|scr|pif|ps1|psm1|vbs|vbe|js|jse|mjs|cjs|wsf|wsh|hta|cpl|jar|lnk|reg|sh|bash|zsh|app|dmg|pkg|deb|rpm|apk|appx)$/iu;
@@ -63,9 +65,13 @@ async function download(ctx: PageAppShellContext, args: unknown) {
   if (info.size > PAGE_APP_FILES_MAX_DOWNLOAD_BYTES)
     throw new PageAppCapabilityError("too_large", "This file is over 200 MB.");
   const ok = await ctx.confirm({
-    title: "保存项目文件？",
-    body: `「${ctx.title}」想把项目里的一个文件保存到你的电脑。`,
-    confirmLabel: "保存",
+    title: m(msg("Save project file?")),
+    body: m(
+      msg("“{title}” wants to save a file from the project to your computer.", {
+        title: ctx.title,
+      }),
+    ),
+    confirmLabel: m(msg("Save")),
     details: [name, path, formatBytes(info.size)],
   });
   if (!ok) throw new PageAppCapabilityError("declined", "The viewer declined the save.");
@@ -107,8 +113,12 @@ export const filesShellPlugin: PageAppShellPlugin = {
   name: "files",
   consent: "standing",
   modes: ["full", "embed"],
-  label: "读取项目文件",
-  purpose: "让这个应用页读取一个 Moss 项目里的文件（只读，不会修改）。保存文件到电脑时会再问你。",
+  label: m(msg("Read project files")),
+  purpose: m(
+    msg(
+      "Lets this app page read files in a Moss project (read-only, nothing is changed). You’ll be asked again before a file is saved to your computer.",
+    ),
+  ),
   rateLimit: { burst: 60, perMinute: 300 },
   call: (ctx, method, args) => {
     switch (method) {

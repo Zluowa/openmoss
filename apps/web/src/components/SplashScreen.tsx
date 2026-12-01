@@ -5,6 +5,7 @@
 import { Button } from "~/components/ui/button";
 import { MossLogo } from "~/components/MossLogo";
 import { RouteInsetSurface } from "~/components/RouteInsetSurface";
+import { T } from "gt-react";
 
 export function SplashScreen({
   errorMessage,
@@ -43,7 +44,7 @@ export function SplashScreen({
                   className="transition-colors"
                   onClick={onRetry ?? undefined}
                 >
-                  Retry
+                  <T>Retry</T>
                 </Button>
               ) : null}
             </div>

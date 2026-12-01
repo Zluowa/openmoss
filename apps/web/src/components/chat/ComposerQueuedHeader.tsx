@@ -27,6 +27,8 @@ import {
 } from "./composerStackedPanelStyles";
 import { COMPOSER_INLINE_ACTION_PILL_CLASS_NAME } from "./composerPickerStyles";
 import { QueuedComposerActions } from "./QueuedComposerActions";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const PAUSE_DETAIL_KEY_BY_REASON = {
   stopped: "chat.queue.pausedStopped",
@@ -96,10 +98,10 @@ function firstNonEmptyLine(value: string): string {
 export function compactQueuedComposerPreviewMarkdown(value: string): string {
   const firstLine = firstNonEmptyLine(value);
   if (firstLine.length === 0) {
-    return "Queued follow-up";
+    return m(msg("Queued follow-up"));
   }
   if (/^(?:`{3,}|~{3,})/.test(firstLine)) {
-    return "Code block";
+    return m(msg("Code block"));
   }
   const normalized = firstLine
     .replace(/^#{1,6}\s+/, "")
@@ -108,7 +110,7 @@ export function compactQueuedComposerPreviewMarkdown(value: string): string {
     .replace(/^[-*+]\s+/, "")
     .replace(/^\d+[.)]\s+/, "")
     .trim();
-  return normalized.length > 0 ? normalized : "Queued follow-up";
+  return normalized.length > 0 ? normalized : m(msg("Queued follow-up"));
 }
 
 interface ComposerQueuedHeaderProps {

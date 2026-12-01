@@ -16,6 +16,8 @@ import { toastManager } from "~/components/ui/toast";
 import { buildGroupDeletedNotice } from "./groupLifecycle.logic";
 import type { useProjectAgent } from "../project/useProjectAgent";
 import { useMossbotCopy } from "~/components/mossbot/mossbot.copy";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function GroupLifecycleSection(props: {
   readonly agent: ReturnType<typeof useProjectAgent>;
@@ -24,6 +26,8 @@ export function GroupLifecycleSection(props: {
   readonly deleteOnly?: boolean;
   readonly initialConfirmDelete?: boolean;
 }) {
+  const gt = useGT();
+
   const { agent, projectName } = props;
   const { t } = useMossbotCopy();
   const [confirmName, setConfirmName] = useState("");
@@ -33,7 +37,7 @@ export function GroupLifecycleSection(props: {
   const config = agent.overview?.config ?? null;
   if (!config) return null;
   const personal = config.agentKind === "mossbot";
-  const deleteLabel = personal ? t("Delete assistant") : "Delete hub";
+  const deleteLabel = personal ? t("Delete assistant") : m(msg("Delete hub"));
   const paused = config.pausedAt != null;
   const archived = config.archivedAt != null;
   const busy = agent.busy || deleting;
@@ -45,7 +49,7 @@ export function GroupLifecycleSection(props: {
       toastManager.add({
         type: "error",
         title: errorTitle,
-        description: agent.error ?? "An error occurred.",
+        description: agent.error ?? gt("An error occurred."),
       });
     }
   };
@@ -58,8 +62,8 @@ export function GroupLifecycleSection(props: {
     if (result === null) {
       toastManager.add({
         type: "error",
-        title: personal ? t("Could not delete assistant") : "Unable to delete hub",
-        description: agent.error ?? "An error occurred.",
+        title: personal ? t("Could not delete assistant") : gt("Unable to delete hub"),
+        description: agent.error ?? gt("An error occurred."),
       });
       return;
     }
@@ -67,7 +71,7 @@ export function GroupLifecycleSection(props: {
     if (notice) {
       toastManager.add({
         type: "info",
-        title: personal ? t("Assistant deleted") : "Hub deleted",
+        title: personal ? t("Assistant deleted") : gt("Hub deleted"),
         description: notice.description,
         data: { copyItems: notice.copyItems },
       });
@@ -78,7 +82,7 @@ export function GroupLifecycleSection(props: {
   return (
     <div className="space-y-6 pt-6">
       {!props.deleteOnly && (
-        <SettingsSectionShell title="Lifecycle">
+        <SettingsSectionShell title={gt("Lifecycle")}>
           <SettingsCard>
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
@@ -86,13 +90,13 @@ export function GroupLifecycleSection(props: {
                   {personal
                     ? t(paused ? "Resume assistant" : "Pause assistant")
                     : paused
-                      ? "Resume hub"
-                      : "Pause hub"}
+                      ? gt("Resume hub")
+                      : gt("Pause hub")}
                 </p>
                 <p className="text-ui-sm text-muted-foreground">
                   {paused
-                    ? "Threads and automations are stopped until you resume."
-                    : "Interrupts running threads and stops new coordinator wakes."}
+                    ? gt("Threads and automations are stopped until you resume.")
+                    : gt("Interrupts running threads and stops new coordinator wakes.")}
                 </p>
               </div>
               <Button
@@ -110,14 +114,16 @@ export function GroupLifecycleSection(props: {
                   )
                 }
               >
-                {paused ? "Resume" : "Pause"}
+                {paused ? gt("Resume") : gt("Pause")}
               </Button>
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className="text-ui font-medium">Restart coordinator</p>
+                <p className="text-ui font-medium">
+                  <T>Restart coordinator</T>
+                </p>
                 <p className="text-ui-sm text-muted-foreground">
-                  Stops and restarts the coordinator's session. Transcript is kept.
+                  <T>Stops and restarts the coordinator's session. Transcript is kept.</T>
                 </p>
               </div>
               <Button
@@ -132,16 +138,16 @@ export function GroupLifecycleSection(props: {
                   )
                 }
               >
-                Restart
+                <T>Restart</T>
               </Button>
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="text-ui font-medium">
-                  {personal ? t("Archive assistant") : "Archive hub"}
+                  {personal ? t("Archive assistant") : gt("Archive hub")}
                 </p>
                 <p className="text-ui-sm text-muted-foreground">
-                  Archives every thread and hides the hub in the sidebar until unarchived.
+                  <T>Archives every thread and hides the hub in the sidebar until unarchived.</T>
                 </p>
               </div>
               <Button
@@ -153,14 +159,14 @@ export function GroupLifecycleSection(props: {
                   void run(() => agent.archiveGroup(config.projectId), "Unable to archive hub")
                 }
               >
-                Archive
+                <T>Archive</T>
               </Button>
             </div>
           </SettingsCard>
         </SettingsSectionShell>
       )}
 
-      <SettingsSectionShell title="Danger zone">
+      <SettingsSectionShell title={gt("Danger zone")}>
         <SettingsCard>
           <div className="space-y-3 px-4 py-3">
             <div className="min-w-0">
@@ -172,11 +178,13 @@ export function GroupLifecycleSection(props: {
                   )
                 ) : (
                   <>
-                    Deletes the hub, its coordinator, context, and automations. The Library is moved
-                    to the trash when possible. The hub folder under ~/Documents/Moss/Groups is
-                    removed only when it holds nothing but Moss-generated files; if it has your
-                    files it is kept and you get its path. Linked repositories and their threads are
-                    untouched.
+                    <T>
+                      Deletes the hub, its coordinator, context, and automations. The Library is
+                      moved to the trash when possible. The hub folder under ~/Documents/Moss/Groups
+                      is removed only when it holds nothing but Moss-generated files; if it has your
+                      files it is kept and you get its path. Linked repositories and their threads
+                      are untouched.
+                    </T>
                   </>
                 )}
               </p>
@@ -186,11 +194,11 @@ export function GroupLifecycleSection(props: {
                 <Input
                   value={confirmName}
                   onChange={(event) => setConfirmName(event.target.value)}
-                  placeholder={`Type ${projectName} to confirm`}
+                  placeholder={gt("Type {projectName} to confirm", { projectName })}
                   aria-label={
                     personal
                       ? t("Type the assistant name to confirm deletion")
-                      : "Type the hub name to confirm deletion"
+                      : gt("Type the hub name to confirm deletion")
                   }
                 />
                 <div className="flex items-center gap-2">
@@ -201,7 +209,7 @@ export function GroupLifecycleSection(props: {
                     disabled={!nameMatches || busy}
                     onClick={() => void handleDelete()}
                   >
-                    {deleting ? "Deleting..." : deleteLabel}
+                    {deleting ? gt("Deleting...") : deleteLabel}
                   </Button>
                   <Button
                     type="button"
@@ -213,7 +221,7 @@ export function GroupLifecycleSection(props: {
                       setConfirmName("");
                     }}
                   >
-                    Cancel
+                    <T>Cancel</T>
                   </Button>
                 </div>
               </div>
@@ -225,7 +233,7 @@ export function GroupLifecycleSection(props: {
                 disabled={busy}
                 onClick={() => setConfirmOpen(true)}
               >
-                {personal ? t("Delete assistant…") : "Delete hub…"}
+                {personal ? t("Delete assistant…") : gt("Delete hub…")}
               </Button>
             )}
           </div>

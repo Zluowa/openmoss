@@ -13,12 +13,21 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "../../ui/alert-dialog";
+import { T, msg, useMessages } from "gt-react";
 
 const POINTS = [
-  "站点会通过 Moss 的分享服务对外提供，按你选择的可见性，可能被你不认识的人看到。",
-  "请只发布你有权公开的内容，不要发布他人的隐私、账号密钥或违法信息。",
-  "访客看到的是发布时的版本。你可以随时更新、改为仅自己可见，或取消发布。",
-  "发布需要登录 Moss 账号，站点会记在这个账号名下；违反使用规则的站点可能被停止访问。",
+  msg(
+    "Sites are served through Moss’s sharing service. Depending on the visibility you choose, people you don’t know may see them.",
+  ),
+  msg(
+    "Only publish content you have the right to make public. Don’t publish other people’s private information, account keys or illegal content.",
+  ),
+  msg(
+    "Visitors see the version from when you published. You can update it, make it visible only to you, or unpublish it at any time.",
+  ),
+  msg(
+    "Publishing requires signing in to a Moss account, and the site is recorded under that account. Sites that break the usage rules may be taken offline.",
+  ),
 ];
 
 export function PublishTermsDialog(props: {
@@ -26,25 +35,28 @@ export function PublishTermsDialog(props: {
   readonly onOpenChange: (open: boolean) => void;
   readonly onAccept: () => void;
 }) {
+  const m = useMessages();
   return (
     <AlertDialog open={props.open} onOpenChange={props.onOpenChange}>
       <AlertDialogPopup className="max-w-md">
         <AlertDialogHeader>
-          <AlertDialogTitle>发布前请确认</AlertDialogTitle>
+          <AlertDialogTitle>
+            <T>Before you publish</T>
+          </AlertDialogTitle>
           <AlertDialogDescription render={<div />}>
             <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-4 text-ui-sm">
               {POINTS.map((point) => (
-                <li key={point}>{point}</li>
+                <li key={point}>{m(point)}</li>
               ))}
             </ul>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button size="sm" variant="ghost" onClick={() => props.onOpenChange(false)}>
-            取消
+            <T>Cancel</T>
           </Button>
           <Button size="sm" onClick={props.onAccept}>
-            我已了解，继续发布
+            <T>I understand, continue publishing</T>
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>

@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: composerPastedText.ts
 // Purpose: Shared helpers for the composer "collapsed big paste" feature. A large
 //   paste is held as an attachment card above the composer (not inline text); its
@@ -106,7 +108,7 @@ export function pastedTextTitle(text: string): string {
       return trimmed.length > 140 ? `${trimmed.slice(0, 137)}...` : trimmed;
     }
   }
-  return "Pasted text";
+  return m(msg("Pasted text"));
 }
 
 // --- Send-time serialization (cards -> trailing block)

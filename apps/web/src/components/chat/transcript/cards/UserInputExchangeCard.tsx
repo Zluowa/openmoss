@@ -10,6 +10,7 @@ import { cn } from "~/lib/utils";
 import { MUTED_LABEL_TEXT_CLASS_NAME } from "~/surfaceStyles";
 import type { WorkLogUserInputExchangeItem } from "../../../../workLog";
 import { USER_INPUT_EXCHANGE_BUBBLE_CLASS_NAME } from "../../chatTypography";
+import { useGT, T } from "gt-react";
 
 // An answered agent question: the question as a left bubble and the submitted
 // answer as a right bubble, both dashed so they read as part of the agent's run.
@@ -19,6 +20,8 @@ export function UserInputExchange(props: {
   answerTypographyStyle: CSSProperties;
   labelStyle: CSSProperties;
 }) {
+  const gt = useGT();
+
   return (
     <div className="flex min-w-0 flex-col gap-2 py-0.5">
       {props.items.map((item) => (
@@ -38,10 +41,10 @@ export function UserInputExchange(props: {
           </div>
           <div className={cn(USER_INPUT_EXCHANGE_BUBBLE_CLASS_NAME, "self-end")}>
             <p className={MUTED_LABEL_TEXT_CLASS_NAME} style={props.labelStyle}>
-              Answer
+              <T>Answer</T>
             </p>
             <p className="whitespace-pre-wrap break-words" style={props.answerTypographyStyle}>
-              {item.answer ?? "No answer"}
+              {item.answer ?? gt("No answer")}
             </p>
           </div>
         </div>

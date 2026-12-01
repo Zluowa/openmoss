@@ -25,6 +25,7 @@ import {
   type MossGoogleOAuthPurpose,
   recordMossGoogleOAuthPurpose,
 } from "./mossGoogleOAuthPurpose";
+import { useGT } from "gt-react";
 
 /** How long the browser gets to come back before the paste step is offered. */
 const PASTE_OFFER_DELAY_MS = 5_000;
@@ -63,6 +64,8 @@ export function MossGoogleOAuthButton({
   readonly purpose?: MossGoogleOAuthPurpose | undefined;
   readonly onError?: ((message: string | null) => void) | undefined;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const navigate = useNavigate();
   const accountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
@@ -171,7 +174,7 @@ export function MossGoogleOAuthButton({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <Button
-        aria-label="使用 Google 继续"
+        aria-label={gt("Continue with Google")}
         className="w-full gap-2"
         disabled={mutation.isPending}
         onClick={() => void start()}
@@ -180,7 +183,7 @@ export function MossGoogleOAuthButton({
         variant="outline"
       >
         <SiGoogle aria-hidden="true" className="size-4" />
-        {mutation.isPending ? "正在打开 Google…" : "使用 Google 继续"}
+        {mutation.isPending ? gt("Opening Google…") : gt("Continue with Google")}
       </Button>
       {onError ? null : <MossAuthFieldMessage error={ownError} id="moss-google-error" />}
       {waitingFlow && pasteOffered && !pasteOpen ? (

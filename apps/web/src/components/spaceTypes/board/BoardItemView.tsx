@@ -14,6 +14,7 @@ import type {
 import { Button } from "../../ui/button";
 import { MossCanvasWebSurface } from "../../MossCanvasWebSurface";
 import type { SpaceTitleMenuHostCapabilities } from "../shared/SpaceEditorChrome";
+import { useGT, T } from "gt-react";
 
 const CanvasIcon = spaceKindMeta("board").icon;
 
@@ -41,6 +42,8 @@ export function BoardItemView(props: {
   onHostActionsChange?: (actions: ReactNode | null) => void;
   onTitleMenuChange?: (caps: SpaceTitleMenuHostCapabilities | null) => void;
 }) {
+  const gt = useGT();
+
   const board = useMemo(() => {
     try {
       return parseBoardItem(props.data);
@@ -106,17 +109,17 @@ export function BoardItemView(props: {
         selection: {
           kind: "board",
           itemId: props.pageId,
-          title: "画布",
+          title: gt("Canvas"),
           ...(request.selectedShapeIds?.length ? { boardIds: request.selectedShapeIds } : {}),
           ...(request.selectionText ? { summary: request.selectionText } : {}),
         },
       });
     };
-  }, [props.dock, props.onAskDock, props.pageId]);
+  }, [props.dock, props.onAskDock, props.pageId, gt]);
   if (!board) {
     return (
       <p role="alert" className="p-8 text-destructive">
-        这个画布的内容无法读取。
+        <T>This canvas can’t be read.</T>
       </p>
     );
   }
@@ -136,9 +139,11 @@ export function BoardItemView(props: {
   ) : (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
       <CanvasIcon className="size-8" aria-hidden />
-      <p className="text-ui-sm">在 Moss 画布中打开。</p>
+      <p className="text-ui-sm">
+        <T>Open in a Moss canvas.</T>
+      </p>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        打开画布
+        <T>Open canvas</T>
       </Button>
     </div>
   );

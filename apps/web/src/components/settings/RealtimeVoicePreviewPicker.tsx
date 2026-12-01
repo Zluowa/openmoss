@@ -16,6 +16,8 @@ import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 
 import type { RealtimeVoicePreviewUrls } from "./realtimeVoicePreviewManifest";
+import { useGT, T, Var, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type PreviewState = "ended" | "error" | "idle" | "playing";
 
@@ -42,6 +44,8 @@ export function RealtimeVoicePreviewPicker({
   readonly voices: readonly RealtimeVoiceDescriptor[];
   readonly onVoiceChange: (voice: RealtimeVoiceDescriptor) => void;
 }) {
+  const gt = useGT();
+
   const { locale } = useTranslation();
   const pickerLabelId = useId();
   const optionIdPrefix = useId();
@@ -123,7 +127,7 @@ export function RealtimeVoicePreviewPicker({
   if (!selectedVoice) {
     return (
       <p role="status" className="text-ui-lg text-muted-foreground">
-        No compatible voices are available
+        <T>No compatible voices are available</T>
       </p>
     );
   }
@@ -143,9 +147,9 @@ export function RealtimeVoicePreviewPicker({
           : `Play ${selectedVoice.displayName} preview`;
   const previewMessage =
     previewAvailability === "loading"
-      ? "Loading preview…"
+      ? m(msg("Loading preview…"))
       : previewMissing || previewState === "error"
-        ? "Preview unavailable"
+        ? m(msg("Preview unavailable"))
         : null;
   const handlePickerKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     let nextIndex: number | null = null;
@@ -198,7 +202,7 @@ export function RealtimeVoicePreviewPicker({
 
       <div className="mt-3 flex items-center gap-6">
         <IconButton
-          label="Previous voice"
+          label={gt("Previous voice")}
           size="icon"
           disabled={voices.length < 2}
           onClick={() => selectVoice(selectedIndex - 1)}
@@ -210,7 +214,7 @@ export function RealtimeVoicePreviewPicker({
           <p className="text-ui-lg text-muted-foreground">{selectedVoice.description}</p>
         </div>
         <IconButton
-          label="Next voice"
+          label={gt("Next voice")}
           size="icon"
           disabled={voices.length < 2}
           onClick={() => selectVoice(selectedIndex + 1)}
@@ -238,7 +242,7 @@ export function RealtimeVoicePreviewPicker({
         onKeyDown={handlePickerKeyDown}
       >
         <span id={pickerLabelId} className="sr-only">
-          Choose a voice
+          <T>Choose a voice</T>
         </span>
         {voices.map((voice, index) => {
           const selected = voice.id === selectedVoice.id;
@@ -264,7 +268,10 @@ export function RealtimeVoicePreviewPicker({
         })}
       </div>
       <span className="sr-only" aria-live="polite">
-        Selected voice: {selectedVoice.displayName}. {selectedVoice.description}
+        <T>
+          Selected voice: <Var>{selectedVoice.displayName}</Var>.
+        </T>{" "}
+        {selectedVoice.description}
       </span>
     </div>
   );

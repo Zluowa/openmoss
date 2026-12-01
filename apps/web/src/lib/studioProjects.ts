@@ -24,6 +24,8 @@ import {
   waitForSnapshotMatch,
 } from "./projectCreateRecovery";
 import { newCommandId, newProjectId } from "./utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const pendingStudioCreationByWorkspaceRoot = new Map<string, Promise<ProjectId | null>>();
 
@@ -202,7 +204,7 @@ export async function ensureStudioProject(paths: ServerWorkspacePaths): Promise<
         commandId: newCommandId(),
         projectId,
         kind: "studio",
-        title: "Studio",
+        title: m(msg("Studio")),
         workspaceRoot,
         createWorkspaceRootIfMissing: true,
         createdAt: new Date().toISOString(),

@@ -27,6 +27,8 @@ import type { TurnDiffFileChange } from "~/types";
 
 import { isChatHtmlPagePath, readHtmlDocumentTitle } from "./chatFileKind";
 import { MentionChipIcon } from "./MentionChipIcon";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const MAX_PAGE_CARDS = 3;
 
@@ -67,7 +69,7 @@ function TurnPageCard(props: {
   const title =
     (fileQuery.data?.contents ? readHtmlDocumentTitle(fileQuery.data.contents) : null) ??
     (basenameOfPath(path) || path);
-  const status = isCreatedKind(props.file.kind) ? "Created" : "Edited";
+  const status = isCreatedKind(props.file.kind) ? m(msg("Created")) : m(msg("Edited"));
   const canOpen = opener !== null || openSharedFile !== null;
   return (
     <div className="my-1.5 flex w-full flex-col">

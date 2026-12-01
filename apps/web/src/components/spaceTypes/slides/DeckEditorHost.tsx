@@ -62,6 +62,8 @@ import {
 import type { SpaceTitleMenuHostCapabilities } from "../shared/SpaceEditorChrome";
 import { DeckViewer } from "./DeckViewer";
 import { SlidesPresenter } from "./SlidesPresenter";
+import { useGT, T, msg } from "gt-react";
+import { m, WINDOW_LOCALE } from "~/i18n/catalog";
 
 const EDITOR_TIMEOUT_MS = 12_000;
 const RUN_TIMEOUT_MS = 10 * 60_000;
@@ -108,7 +110,7 @@ const fileName = (title: string, ext: string) =>
     title
       .replace(/[\\/:*?"<>|]/gu, "_")
       .trim()
-      .slice(0, 80) || "幻灯片"
+      .slice(0, 80) || m(msg("Slides"))
   }.${ext}`;
 
 const pickFile = (accept: string) =>
@@ -152,6 +154,8 @@ export function DeckEditorHost(props: {
   onHostActionsChange?: (actions: ReactNode | null) => void;
   onTitleMenuChange?: (caps: SpaceTitleMenuHostCapabilities | null) => void;
 }) {
+  const gt = useGT();
+
   const client = useQueryClient();
   const { resolvedTheme } = useTheme();
   const frame = useRef<HTMLIFrameElement | null>(null);
@@ -178,6 +182,7 @@ export function DeckEditorHost(props: {
     const url = new URL(resolveWsHttpUrl("/canvas/deck-editor.html"), window.location.origin);
     url.searchParams.delete("token");
     url.searchParams.set("moss_deck_editor", "1");
+    url.searchParams.set("moss_locale", WINDOW_LOCALE);
     url.searchParams.set("sessionNonce", nonce);
     url.searchParams.set("moss_parent_origin", window.location.origin);
     return url.toString();
@@ -289,7 +294,8 @@ export function DeckEditorHost(props: {
       try {
         // The agent reads the saved deck, so unsaved edits are saved first.
         await channel.flush();
-        if (!(await latest.current.flush())) throw new Error("请先保存幻灯片，再提出修改请求。");
+        if (!(await latest.current.flush()))
+          throw new Error(gt("Save the slides before asking for changes."));
         const saved: PagesReadResult = {
           page: { ...latest.current.item.page, revision: latest.current.revision() },
           content: "",
@@ -306,13 +312,17 @@ export function DeckEditorHost(props: {
         );
         return threadId;
       } catch (cause) {
-        const message = cause instanceof Error ? cause.message : "无法交给 Moss 处理";
+        const message = cause instanceof Error ? cause.message : gt("Couldn’t hand this to Moss");
         setRuns((current) => current.filter((run) => run.requestId !== requestId));
-        toastManager.add({ type: "error", title: "修改请求没有发出", description: message });
+        toastManager.add({
+          type: "error",
+          title: gt("Edit request wasn’t sent"),
+          description: message,
+        });
         return null;
       }
     },
-    [channel],
+    [channel, gt],
   );
 
   const requestChange = useCallback(
@@ -345,8 +355,8 @@ export function DeckEditorHost(props: {
     () =>
       identity.kind === "authenticated" || identity.kind === "saved"
         ? { name: identity.label, initials: identity.initials }
-        : { name: "我", initials: pageCommentInitials("我") },
-    [identity],
+        : { name: gt("Me"), initials: pageCommentInitials(gt("Me")) },
+    [identity, gt],
   );
   const meRef = useRef(me);
   meRef.current = me;
@@ -404,7 +414,7 @@ export function DeckEditorHost(props: {
       if (!draftIds.length) return;
       try {
         if (action === "accept" && !(await latest.current.flush()))
-          throw new Error("修改没有保存，请稍后再试。");
+          throw new Error(gt("The change wasn’t saved. Try again later."));
         await ensureNativeApi().pages.draftsMutate({
           op: "resolve",
           scopeSpaceId: props.scopeSpaceId,
@@ -416,14 +426,17 @@ export function DeckEditorHost(props: {
       } catch (cause) {
         toastManager.add({
           type: "error",
-          title: action === "accept" ? "无法接受修改" : "无法放弃修改",
+          title:
+            action === "accept"
+              ? gt("Couldn’t accept the changes")
+              : gt("Couldn’t discard the changes"),
           description: cause instanceof Error ? cause.message : undefined,
         });
       } finally {
         await refreshDrafts();
       }
     },
-    [page.id, props.scopeSpaceId, refreshDrafts],
+    [page.id, props.scopeSpaceId, refreshDrafts, gt],
   );
 
   /** Moss's own accept (viewer mode, or an editor without review): apply, save, record. */
@@ -444,12 +457,14 @@ export function DeckEditorHost(props: {
       if (failed.length)
         toastManager.add({
           type: "warning",
-          title: "有修改无法应用",
-          description: "它改到的幻灯片或元素已被删除或改动。可以放弃它，再重新提出请求。",
+          title: gt("Some changes can’t be applied"),
+          description: gt(
+            "The slide or element it changed has been deleted or modified. You can discard it and make the request again.",
+          ),
         });
       await recordResolution(accepted, "accept");
     },
-    [drafts, recordResolution],
+    [drafts, recordResolution, gt],
   );
   const discard = useCallback(
     (ids: string[]) => void recordResolution(ids, "discard"),
@@ -469,10 +484,11 @@ export function DeckEditorHost(props: {
         },
       ]);
       const entry = result.items[0];
-      if (!entry?.previewPath) throw new Error("图片已上传，但没有可用的预览地址。");
+      if (!entry?.previewPath)
+        throw new Error(gt("The image was uploaded, but it has no preview address."));
       return { src: entry.previewPath, alt: entry.title };
     },
-    [],
+    [gt],
   );
   const uploadImage = useCallback(async (): Promise<{ src: string; alt: string } | null> => {
     const file = await pickFile("image/png,image/jpeg,image/webp,image/gif");
@@ -493,7 +509,7 @@ export function DeckEditorHost(props: {
     ) => {
       const { slideIds, slideId } = options;
       const current = latest.current;
-      const title = current.title || "幻灯片";
+      const title = current.title || gt("Slides");
       try {
         if (format === "pptx") {
           const { exportDeckToPptx } = await import("./slidesPptx");
@@ -510,7 +526,7 @@ export function DeckEditorHost(props: {
           if (report.notes.length)
             toastManager.add({
               type: "info",
-              title: "已导出 PowerPoint",
+              title: gt("Exported to PowerPoint"),
               description: report.notes.join(" "),
             });
         } else if (format === "pdf") {
@@ -548,12 +564,12 @@ export function DeckEditorHost(props: {
       } catch (cause) {
         toastManager.add({
           type: "error",
-          title: "导出失败",
+          title: gt("Export failed"),
           description: cause instanceof Error ? cause.message : undefined,
         });
       }
     },
-    [],
+    [gt],
   );
 
   const present = useCallback((slideId: string | null, surface: "fullscreen" | "presenter") => {
@@ -592,8 +608,8 @@ export function DeckEditorHost(props: {
           if (event.failed.length)
             toastManager.add({
               type: "warning",
-              title: "有修改无法应用",
-              description: "它改到的幻灯片或元素已被删除或改动。",
+              title: gt("Some changes can’t be applied"),
+              description: gt("The slide or element it changed has been deleted or modified."),
             });
           return;
         }
@@ -610,14 +626,14 @@ export function DeckEditorHost(props: {
                 channel.imageResult({
                   requestId: event.requestId,
                   ok: false,
-                  error: cause instanceof Error ? cause.message : "上传失败",
+                  error: cause instanceof Error ? cause.message : gt("Upload failed"),
                 });
               },
             );
           } else {
             void startRun(
               event.requestId,
-              event.prompt ?? "生成图像",
+              event.prompt ?? gt("Generate image"),
               {
                 slideIds: [event.target.slideId],
                 elementIds: event.target.elementId ? [event.target.elementId] : [],
@@ -647,12 +663,12 @@ export function DeckEditorHost(props: {
           const link = spacePageSlideLink(page.id, event.slideNumber);
           void navigator.clipboard
             .writeText(link)
-            .then(() => toastManager.add({ type: "success", title: "已拷贝这张幻灯片的链接" }))
+            .then(() => toastManager.add({ type: "success", title: gt("Slide link copied") }))
             .catch(() =>
               toastManager.add({
                 type: "error",
-                title: "没能拷贝链接",
-                description: "请再试一次。",
+                title: gt("Couldn’t copy the link"),
+                description: gt("Try again."),
               }),
             );
           return;
@@ -683,8 +699,8 @@ export function DeckEditorHost(props: {
           if (event.sendToAgent && !canAsk.current)
             toastManager.add({
               type: "info",
-              title: "评论已保存",
-              description: "这个幻灯片现在不能交给 Moss 修改。",
+              title: gt("Comment saved"),
+              description: gt("These slides can’t be handed to Moss for editing right now."),
             });
           return;
         case "comment-resolve":
@@ -715,7 +731,7 @@ export function DeckEditorHost(props: {
               selection: {
                 kind: "slides",
                 itemId: page.id,
-                title: current.title || "幻灯片",
+                title: current.title || gt("Slides"),
                 ...(event.target?.slideIds?.length ? { slideIds: event.target.slideIds } : {}),
                 ...(event.target?.elementIds?.length
                   ? { elementIds: event.target.elementIds }
@@ -803,7 +819,7 @@ export function DeckEditorHost(props: {
       readOnly: props.readOnly,
       mode: props.readOnly ? "view" : "edit",
       theme: resolvedTheme === "dark" ? "dark" : "light",
-      locale: navigator.language.toLowerCase().startsWith("zh") ? "zh-CN" : "en",
+      locale: WINDOW_LOCALE === "zh-CN" ? "zh-CN" : "en",
       ...(effectiveHostChrome ? { hostChrome: effectiveHostChrome } : {}),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -818,13 +834,13 @@ export function DeckEditorHost(props: {
     return {
       onShare: () => setSharing(true),
       exportItems: [
-        { id: "pptx", label: "PowerPoint (.pptx)", onSelect: () => void exportAs("pptx") },
-        { id: "pdf", label: "PDF (.pdf)", onSelect: () => void exportAs("pdf") },
-        { id: "html", label: "网页 (.html)", onSelect: () => void exportAs("html") },
-        { id: "png", label: "当前幻灯片 (.png)", onSelect: () => void exportAs("png") },
+        { id: "pptx", label: gt("PowerPoint (.pptx)"), onSelect: () => void exportAs("pptx") },
+        { id: "pdf", label: gt("PDF (.pdf)"), onSelect: () => void exportAs("pdf") },
+        { id: "html", label: gt("Web page (.html)"), onSelect: () => void exportAs("html") },
+        { id: "png", label: gt("Current slide (.png)"), onSelect: () => void exportAs("png") },
       ],
     };
-  }, [exportAs, onTitleMenuChange]);
+  }, [exportAs, onTitleMenuChange, gt]);
   useEffect(() => {
     if (!onTitleMenuChange) return;
     onTitleMenuChange(deckTitleMenuCaps);
@@ -836,10 +852,11 @@ export function DeckEditorHost(props: {
   useEffect(() => channel.setReadOnly(props.readOnly), [channel, props.readOnly]);
   useEffect(() => {
     if (props.saveState === "saved") channel.saveStatus("saved");
-    else if (props.saveState === "failed") channel.saveStatus("error", "保存失败，正在重试");
+    else if (props.saveState === "failed")
+      channel.saveStatus("error", gt("Save failed. Retrying…"));
     else if (props.saveState === "conflict")
-      channel.saveStatus("error", "内容在别处被修改，已载入最新版本");
-  }, [channel, props.saveState, ready]);
+      channel.saveStatus("error", gt("Changed elsewhere. Loaded the latest version."));
+  }, [channel, props.saveState, ready, gt]);
   useEffect(
     () => channel.setPresentation(resolvedTheme === "dark" ? "dark" : "light"),
     [channel, resolvedTheme],
@@ -878,7 +895,9 @@ export function DeckEditorHost(props: {
           deck={props.deck}
           title={props.title}
           readOnly={props.readOnly}
-          notice={error ?? "幻灯片画布编辑器没有加载，正在用 Moss 查看器打开。"}
+          notice={
+            error ?? gt("The slide canvas editor didn’t load. Opening in the Moss viewer instead.")
+          }
           drafts={drafts}
           highlight={highlight}
           running={runs}
@@ -904,7 +923,7 @@ export function DeckEditorHost(props: {
       <iframe
         ref={frame}
         src={src}
-        title="幻灯片编辑器"
+        title={gt("Slide editor")}
         allow="fullscreen"
         className={
           unavailable || error ? "hidden" : "min-h-80 w-full flex-1 border-0 bg-background"
@@ -919,17 +938,19 @@ export function DeckEditorHost(props: {
           role="status"
           className="absolute inset-0 flex items-center justify-center bg-background text-ui-sm text-muted-foreground"
         >
-          正在打开幻灯片编辑器…
+          <T>Opening slide editor…</T>
         </div>
       ) : null}
       {ready && !editorReviews && drafts.length ? (
         <div className="absolute right-4 bottom-4 flex items-center gap-2 rounded-panel border border-border bg-popover px-3 py-2 shadow-md">
-          <span className="text-ui-sm">{drafts.length} 处修改建议</span>
+          <span className="text-ui-sm">
+            {drafts.length} <T>suggested changes</T>
+          </span>
           <Button size="xs" onClick={() => void acceptHere(drafts.map((d) => d.draft.id))}>
-            全部接受
+            <T>Accept all</T>
           </Button>
           <Button size="xs" variant="ghost" onClick={() => discard(drafts.map((d) => d.draft.id))}>
-            放弃
+            <T>Discard</T>
           </Button>
         </div>
       ) : null}

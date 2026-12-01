@@ -4,6 +4,8 @@
 // Layer: Web presentation helper
 
 import type { ProviderInstanceId, ProviderKind } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const MISSING_PROVIDER_INSTANCE_LABEL = "Missing account";
 
@@ -83,11 +85,13 @@ export function validateProviderAccountId(
   existingIds: ReadonlySet<string>,
 ): string | null {
   const trimmed = accountId.trim();
-  if (trimmed.length === 0) return "Account ID is required.";
-  if (trimmed.length > ACCOUNT_ID_MAX_CHARS) return "Account ID must be 64 characters or fewer.";
+  if (trimmed.length === 0) return m(msg("Account ID is required."));
+  if (trimmed.length > ACCOUNT_ID_MAX_CHARS)
+    return m(msg("Account ID must be 64 characters or fewer."));
   if (!ACCOUNT_ID_PATTERN.test(trimmed)) {
-    return "Account ID must start with a letter and use only letters, digits, '-', or '_'.";
+    return m(msg("Account ID must start with a letter and use only letters, digits, '-', or '_'."));
   }
-  if (existingIds.has(trimmed)) return `An account with the ID '${trimmed}' already exists.`;
+  if (existingIds.has(trimmed))
+    return m(msg("An account with the ID ''{trimmed}'' already exists.", { trimmed }));
   return null;
 }

@@ -4,6 +4,8 @@
 // Layer: Chat composer and transcript helpers
 
 import { randomUUID } from "./utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Inline comments authored against a file/line range in the editor gutter. They
 // live on the composer draft like terminal contexts (not wire attachments) and
@@ -109,7 +111,7 @@ export function formatFileCommentLabel(selection: {
 }
 
 export function formatFileCommentTitleSeed(commentCount: number): string {
-  return commentCount === 1 ? "File comment" : "File comments";
+  return commentCount === 1 ? m(msg("File comment")) : m(msg("File comments"));
 }
 
 export function buildFileCommentsPromptBlock(

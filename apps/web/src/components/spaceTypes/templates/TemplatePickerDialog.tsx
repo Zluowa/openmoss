@@ -38,6 +38,8 @@ import { DesignThumbnail } from "../design/DesignThumbnail";
 import { DashboardThumbnail } from "../dashboard/DashboardPanels";
 import { coverSlide, SlideView } from "../slides/SlideView";
 import { createSpaceItem, pageTypesQueryKeys } from "../spaceItemTypes";
+import { useGT, useMessages, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Template thumbnails are fixed-scale miniatures (like the slide cover beside them), so their text
 // keeps a fixed size instead of following the UI text size from Settings.
@@ -52,12 +54,12 @@ const KIND_ICONS: Record<SpaceTemplateKind, LucideIcon> = {
   design: PaletteIcon,
 };
 const FILTERS: ReadonlyArray<{ id: SpaceTemplateKind | "all"; label: string }> = [
-  { id: "all", label: "全部" },
-  { id: "page", label: "文档" },
-  { id: "slides", label: "幻灯片" },
-  { id: "sheet", label: "电子表格" },
-  { id: "app", label: "应用页" },
-  { id: "design", label: "设计" },
+  { id: "all", label: msg("All") },
+  { id: "page", label: msg("Document") },
+  { id: "slides", label: msg("Slides") },
+  { id: "sheet", label: msg("Sheet") },
+  { id: "app", label: msg("App page") },
+  { id: "design", label: msg("Design") },
 ];
 const builtInData = new Map(BUILT_IN_TEMPLATES.map((template) => [template.id, template]));
 
@@ -79,47 +81,69 @@ export const STARTER_TEMPLATE_PROMPTS: Readonly<
   Record<string, { readonly starterPrompt: string; readonly autoRun?: boolean }>
 > = {
   "builtin:meeting-notes": {
-    starterPrompt: "根据本次会议议程与参与人，整理核心结论并补充下一步行动清单",
+    starterPrompt: msg(
+      "From this meeting’s agenda and attendees, sum up the key conclusions and add a list of next steps",
+    ),
     autoRun: false,
   },
   "builtin:project-brief": {
-    starterPrompt: "围绕项目背景、核心目标、里程碑与风险，生成可直接评审的项目简报",
+    starterPrompt: msg(
+      "Write a review-ready project brief covering the background, core goals, milestones and risks",
+    ),
     autoRun: false,
   },
   "builtin:weekly-report-deck": {
-    starterPrompt: "根据本周核心进展、关键指标与下周计划，生成一版结构清晰的汇报幻灯片",
+    starterPrompt: msg(
+      "From this week’s key progress, metrics and next week’s plan, make a clearly structured report deck",
+    ),
     autoRun: false,
   },
   "builtin:pitch-deck": {
-    starterPrompt: "按问题陈述、方案亮点、商业模式与路线图完善每页演讲内容与要点",
+    starterPrompt: msg(
+      "Fill in each slide’s talking points following the problem, solution highlights, business model and roadmap",
+    ),
     autoRun: false,
   },
   "builtin:budget-sheet": {
-    starterPrompt: "按月度与费用类别补全预算明细、自动求和公式与超支提醒说明",
+    starterPrompt: msg(
+      "Complete the budget details by month and expense category, with sum formulas and notes on overspending alerts",
+    ),
     autoRun: false,
   },
   "builtin:task-sheet": {
-    starterPrompt: "按优先级、负责人与截止日期梳理任务列表，并补充状态汇总统计",
+    starterPrompt: msg(
+      "Organize the task list by priority, owner and due date, and add a status summary",
+    ),
     autoRun: false,
   },
   "builtin:sales-dashboard": {
-    starterPrompt: "分析销售趋势、区域分布与高价值客户指标，提炼三条关键业务洞察",
+    starterPrompt: msg(
+      "Analyze sales trends, regional distribution and high-value customer metrics, and draw out three key business insights",
+    ),
     autoRun: false,
   },
   "builtin:kpi-dashboard": {
-    starterPrompt: "对比本季度目标与实际达成率，标出重点波动指标与改进建议",
+    starterPrompt: msg(
+      "Compare this quarter’s targets with actual attainment, and flag the metrics that moved most with suggestions to improve",
+    ),
     autoRun: false,
   },
   "builtin:tracker": {
-    starterPrompt: "按阶段梳理待办追踪状态、潜在阻塞点与下一步推进动作",
+    starterPrompt: msg(
+      "Go through the tracked items by stage: their status, possible blockers and next actions",
+    ),
     autoRun: false,
   },
   "builtin:poll-signup": {
-    starterPrompt: "优化活动报名字段顺序与提交成功提示，方便参与者快速填写",
+    starterPrompt: msg(
+      "Improve the order of the sign-up fields and the success message so people can fill it in quickly",
+    ),
     autoRun: false,
   },
   "builtin:design-landing": {
-    starterPrompt: "优化首屏主标题、卖点模块与行动按钮的视觉层级与留白排版",
+    starterPrompt: msg(
+      "Improve the visual hierarchy and spacing of the hero headline, feature sections and call-to-action buttons",
+    ),
     autoRun: false,
   },
 };
@@ -129,10 +153,21 @@ export function getTemplateLaunchMetadata(
   options?: { autoRun?: boolean },
 ): SpaceTemplateLaunchMetadata {
   const preset = STARTER_TEMPLATE_PROMPTS[template.id];
-  const fallback = template.description?.trim()
-    ? `基于「${template.title}」模板继续完善：${template.description.trim()}`
-    : `帮我完善「${template.title}」的内容结构与关键细节`;
-  const starterPrompt = preset?.starterPrompt ?? fallback;
+  const description = template.description?.trim();
+  const starterPrompt = preset
+    ? m(preset.starterPrompt)
+    : description
+      ? m(
+          msg("Keep refining the “{title}” template: {description}", {
+            title: template.title,
+            description,
+          }),
+        )
+      : m(
+          msg("Help me refine the structure and key details of “{title}”", {
+            title: template.title,
+          }),
+        );
   return {
     templateId: template.id,
     kind: template.kind,
@@ -161,6 +196,8 @@ function builtInApp(id: string) {
 }
 
 function TemplatePreview({ template }: { template: SpaceTemplate }) {
+  const gt = useGT();
+
   const source = builtInData.get(template.id);
   const Icon = KIND_ICONS[template.kind];
   const preview = useMemo(() => {
@@ -189,7 +226,7 @@ function TemplatePreview({ template }: { template: SpaceTemplate }) {
                         r === 0 && "bg-[var(--color-background-elevated-secondary)] font-medium",
                       )}
                     >
-                      {value === null ? (read.formulas[r]?.[c] ? "ƒx" : "") : String(value)}
+                      {value === null ? (read.formulas[r]?.[c] ? gt("ƒx") : "") : String(value)}
                     </td>
                   ))}
                 </tr>
@@ -283,6 +320,9 @@ export function TemplatePickerDialog(props: {
     capabilities: readonly string[];
   }) => Promise<void>;
 }) {
+  const gt = useGT();
+  const messages = useMessages();
+
   const client = useQueryClient();
   const [filter, setFilter] = useState<SpaceTemplateKind | "all">(props.initialKind ?? "all");
   const [busy, setBusy] = useState<string | null>(null);
@@ -330,7 +370,7 @@ export function TemplatePickerDialog(props: {
       props.onCreated(item, launch);
       props.onLaunchTemplate?.({ item, launch });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "无法从这个模板创建。");
+      setError(cause instanceof Error ? cause.message : gt("Can’t create from this template."));
     } finally {
       setBusy(null);
     }
@@ -343,7 +383,7 @@ export function TemplatePickerDialog(props: {
       });
       await client.invalidateQueries({ queryKey: templatesKey });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "无法删除这个模板。");
+      setError(cause instanceof Error ? cause.message : gt("Can’t delete this template."));
     }
   };
 
@@ -364,7 +404,9 @@ export function TemplatePickerDialog(props: {
               <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               <span className="truncate text-ui font-medium">{template.title}</span>
               {busy === template.id ? (
-                <span className="ml-auto text-ui-xs text-muted-foreground">正在创建…</span>
+                <span className="ml-auto text-ui-xs text-muted-foreground">
+                  <T>Creating…</T>
+                </span>
               ) : null}
             </span>
           </button>
@@ -383,7 +425,7 @@ export function TemplatePickerDialog(props: {
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={`删除模板 ${template.title}`}
+                aria-label={gt("Delete template {title}", { title: template.title })}
                 className="absolute top-3 right-3 bg-background opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 onClick={() => void remove(template)}
               >
@@ -400,8 +442,10 @@ export function TemplatePickerDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogPopup className="max-w-[880px]" data-template-picker>
         <div className="flex max-h-[80vh] flex-col gap-4 p-5">
-          <DialogTitle>从模板开始</DialogTitle>
-          <div className="flex gap-1" role="tablist" aria-label="模板类型">
+          <DialogTitle>
+            <T>Start from template</T>
+          </DialogTitle>
+          <div className="flex gap-1" role="tablist" aria-label={gt("Template type")}>
             {FILTERS.map((entry) => (
               <Button
                 key={entry.id}
@@ -413,7 +457,7 @@ export function TemplatePickerDialog(props: {
                 variant={filter === entry.id ? "secondary" : "ghost"}
                 onClick={() => setFilter(entry.id)}
               >
-                {entry.label}
+                {messages(entry.label)}
               </Button>
             ))}
           </div>
@@ -425,12 +469,14 @@ export function TemplatePickerDialog(props: {
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
             {query.isLoading ? (
               <p role="status" className="text-muted-foreground">
-                正在载入模板…
+                <T>Loading templates…</T>
               </p>
             ) : null}
             {personal.length ? (
               <section className="space-y-2">
-                <h3 className="text-ui-sm font-medium text-muted-foreground">我的模板</h3>
+                <h3 className="text-ui-sm font-medium text-muted-foreground">
+                  <T>My templates</T>
+                </h3>
                 {grid(personal)}
               </section>
             ) : null}
@@ -438,13 +484,17 @@ export function TemplatePickerDialog(props: {
               <section className="space-y-2">
                 {/* Only worth naming when the person has templates of their own above. */}
                 {personal.length ? (
-                  <h3 className="text-ui-sm font-medium text-muted-foreground">Moss 模板</h3>
+                  <h3 className="text-ui-sm font-medium text-muted-foreground">
+                    <T>Moss templates</T>
+                  </h3>
                 ) : null}
                 {grid(builtIn)}
               </section>
             ) : null}
             {!query.isLoading && templates.length === 0 ? (
-              <p className="text-ui-sm text-muted-foreground">这一类还没有模板</p>
+              <p className="text-ui-sm text-muted-foreground">
+                <T>No templates in this category yet</T>
+              </p>
             ) : null}
           </div>
         </div>

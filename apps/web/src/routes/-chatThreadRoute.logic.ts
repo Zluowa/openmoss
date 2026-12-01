@@ -15,6 +15,8 @@ import { resolveThreadWorkspaceCwd } from "@moss/shared/threadEnvironment";
 import type { ChatRightPanel, DiffRouteSearch } from "../diffRouteSearch";
 import { resolveSplitViewThreadIds, type SplitView } from "../splitViewStore";
 import type { ThreadDetailSyncFailureCode } from "../storeState";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ChatPanelStateSnapshot {
   panel: ChatRightPanel | null;
@@ -49,7 +51,7 @@ export type SplitPaneCloseDecision =
     };
 
 export function resolveThreadPickerTitle(title: string | null): string {
-  return title || "New chat";
+  return title || m(msg("New chat"));
 }
 
 // File previews follow the thread runtime cwd so worktree chats open the files they actually edit.

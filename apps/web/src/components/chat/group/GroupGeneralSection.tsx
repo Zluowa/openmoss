@@ -21,6 +21,8 @@ import {
   GROUP_NAME_MAX_CHARS,
   type GroupSettingsDraft,
 } from "./groupSettingsDialog.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // One option tile for the icon and colour grids: quiet until hovered, with a
 // hairline ring and a soft fill when selected.
@@ -43,31 +45,39 @@ export function GroupGeneralSection(props: {
   readonly projectCwd: string;
   readonly onChange: (patch: Partial<GroupSettingsDraft>) => void;
 }) {
+  const gt = useGT();
+
   const { draft, onChange } = props;
   const selectedColorClassName =
     COORDINATOR_COLOR_OPTIONS.find((option) => option.key === draft.coordinatorColor)
       ?.iconClassName ?? "";
   return (
     <div className="space-y-6">
-      <SettingsSectionShell title={props.personal ? "Assistant profile" : "Hub"}>
+      <SettingsSectionShell title={props.personal ? gt("Assistant profile") : gt("Hub")}>
         <SettingsCard>
           <div className="space-y-1.5 px-4 py-3">
-            <p className={cn(dialogFieldLabelClassName)}>Name</p>
+            <p className={cn(dialogFieldLabelClassName)}>
+              <T>Name</T>
+            </p>
             <Input
               value={draft.name}
               maxLength={GROUP_NAME_MAX_CHARS}
               onChange={(event) => onChange({ name: event.target.value })}
-              placeholder={props.personal ? "Assistant name" : "Hub name"}
-              aria-label={props.personal ? "Assistant name" : "Hub name"}
+              placeholder={props.personal ? gt("Assistant name") : gt("Hub name")}
+              aria-label={props.personal ? gt("Assistant name") : gt("Hub name")}
             />
           </div>
           <div className="space-y-1.5 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
-              <p className={cn(dialogFieldLabelClassName)}>Icon</p>
+              <p className={cn(dialogFieldLabelClassName)}>
+                <T>Icon</T>
+              </p>
               <button
                 type="button"
                 aria-label={
-                  props.personal ? "Use the default assistant avatar" : "Use the default hub icon"
+                  props.personal
+                    ? gt("Use the default assistant avatar")
+                    : gt("Use the default hub icon")
                 }
                 className={cn(
                   "cursor-interaction rounded-inline text-ui-sm text-muted-foreground transition-colors hover:text-foreground",
@@ -75,7 +85,7 @@ export function GroupGeneralSection(props: {
                 )}
                 onClick={() => onChange({ coordinatorIcon: "", coordinatorColor: "" })}
               >
-                Use default
+                <T>Use default</T>
               </button>
             </div>
             {props.personal ? (
@@ -85,7 +95,11 @@ export function GroupGeneralSection(props: {
                 onChange={(coordinatorIcon) => onChange({ coordinatorIcon })}
               />
             ) : (
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Hub icon">
+              <div
+                className="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label={gt("Hub icon")}
+              >
                 {COORDINATOR_ICON_OPTIONS.map(({ key, label, Icon }) => {
                   const selected = draft.coordinatorIcon === key;
                   return (
@@ -94,7 +108,7 @@ export function GroupGeneralSection(props: {
                       type="button"
                       data-appearance-option="hub-icon"
                       title={label}
-                      aria-label={`Hub icon ${label}`}
+                      aria-label={gt("Hub icon {label}", { label })}
                       aria-pressed={selected}
                       className={appearanceOptionClassName(selected)}
                       onClick={() => onChange({ coordinatorIcon: selected ? "" : key })}
@@ -108,7 +122,7 @@ export function GroupGeneralSection(props: {
             <div
               className="flex flex-wrap items-center gap-1 pt-1"
               role="group"
-              aria-label={props.personal ? "Assistant color" : "Hub icon color"}
+              aria-label={props.personal ? gt("Assistant color") : gt("Hub icon color")}
             >
               {COORDINATOR_COLOR_OPTIONS.map((option) => {
                 const selected = draft.coordinatorColor === option.key;
@@ -118,7 +132,7 @@ export function GroupGeneralSection(props: {
                     type="button"
                     data-appearance-option="color"
                     title={option.label}
-                    aria-label={`${props.personal ? "Assistant color" : "Hub icon color"} ${option.label}`}
+                    aria-label={`${props.personal ? m(msg("Assistant color")) : m(msg("Hub icon color"))} ${option.label}`}
                     aria-pressed={selected}
                     className={appearanceOptionClassName(selected)}
                     onClick={() => onChange({ coordinatorColor: selected ? "" : option.key })}
@@ -133,32 +147,34 @@ export function GroupGeneralSection(props: {
             </div>
           </div>
           <div className="px-4 py-3">
-            <p className={cn(dialogFieldLabelClassName, "mb-1.5")}>Goal</p>
+            <p className={cn(dialogFieldLabelClassName, "mb-1.5")}>
+              <T>Goal</T>
+            </p>
             <CharacterCountTextarea
               value={draft.goal}
               maxChars={GROUP_GOAL_MAX_CHARS}
               helper={
                 props.personal
-                  ? "The outcome you want this assistant to work toward."
-                  : "The outcome you want the coordinator to work toward."
+                  ? m(msg("The outcome you want this assistant to work toward."))
+                  : m(msg("The outcome you want the coordinator to work toward."))
               }
               placeholder={
                 props.personal
-                  ? "What should this assistant help you with?"
-                  : "What should this hub accomplish?"
+                  ? gt("What should this assistant help you with?")
+                  : gt("What should this hub accomplish?")
               }
-              aria-label={props.personal ? "Assistant goal" : "Hub goal"}
+              aria-label={props.personal ? gt("Assistant goal") : gt("Hub goal")}
               onChange={(event) => onChange({ goal: event.target.value })}
             />
           </div>
         </SettingsCard>
       </SettingsSectionShell>
 
-      <SettingsSectionShell title="Execution">
+      <SettingsSectionShell title={gt("Execution")}>
         <SettingsCard>
           <SettingsRow
-            title="Parallel threads"
-            description="Additional work waits in the queue until a slot is available."
+            title={gt("Parallel threads")}
+            description={gt("Additional work waits in the queue until a slot is available.")}
             control={
               <SettingsSelectControl
                 value={String(draft.maxConcurrentWorkers)}
@@ -168,7 +184,7 @@ export function GroupGeneralSection(props: {
                     DEFAULT_PROJECT_AGENT_LIMITS.maxConcurrentWorkers,
                   ),
                 )}
-                ariaLabel="Parallel threads"
+                ariaLabel={gt("Parallel threads")}
                 onValueChange={(value) => onChange({ maxConcurrentWorkers: Number(value) })}
               >
                 {Array.from(
@@ -185,34 +201,34 @@ export function GroupGeneralSection(props: {
         </SettingsCard>
       </SettingsSectionShell>
 
-      <SettingsSectionShell title="Models">
+      <SettingsSectionShell title={gt("Models")}>
         <SettingsCard>
           <GroupModelRow
-            title={props.personal ? "Assistant CLI & model" : "Coordinator model"}
-            description="Model for managing and creating threads."
+            title={props.personal ? gt("Assistant CLI & model") : gt("Coordinator model")}
+            description={gt("Model for managing and creating threads.")}
             selection={draft.coordinatorModelSelection}
             defaultSelection={props.defaultModelSelection}
             projectCwd={props.projectCwd}
             onChange={(next) => onChange({ coordinatorModelSelection: next })}
           />
           <GroupEffortRow
-            title={props.personal ? "Assistant effort" : "Coordinator effort"}
-            description="Effort for managing and creating threads."
+            title={props.personal ? gt("Assistant effort") : gt("Coordinator effort")}
+            description={gt("Effort for managing and creating threads.")}
             selection={draft.coordinatorModelSelection}
             projectCwd={props.projectCwd}
             onChange={(next) => onChange({ coordinatorModelSelection: next })}
           />
           <GroupModelRow
-            title="Thread model"
-            description="Default model for new threads."
+            title={gt("Thread model")}
+            description={gt("Default model for new threads.")}
             selection={draft.workerModelSelection}
             defaultSelection={props.defaultModelSelection}
             projectCwd={props.projectCwd}
             onChange={(next) => onChange({ workerModelSelection: next })}
           />
           <GroupEffortRow
-            title="Thread effort"
-            description="Default effort for new threads."
+            title={gt("Thread effort")}
+            description={gt("Default effort for new threads.")}
             selection={draft.workerModelSelection}
             projectCwd={props.projectCwd}
             onChange={(next) => onChange({ workerModelSelection: next })}

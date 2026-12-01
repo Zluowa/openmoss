@@ -3,6 +3,8 @@ import {
   sanitizeProjectDigestFocusTitle,
   sanitizeProjectDigestSummary,
 } from "@moss/shared/projectAgent";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export { sanitizeProjectDigestFocusTitle, sanitizeProjectDigestSummary };
 
@@ -61,7 +63,7 @@ export function rewriteThreadIdsAsMarkdownLinks(
   );
   for (const thread of threads) {
     const escapedId = thread.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const label = thread.title.trim().length > 0 ? thread.title.trim() : "Thread";
+    const label = thread.title.trim().length > 0 ? thread.title.trim() : m(msg("Thread"));
     const markdownLink = `[${label}](thread://${thread.id})`;
     next = next.replace(
       new RegExp(`\\[([^\\]]+)\\]\\(thread://${escapedId}\\)`, "g"),

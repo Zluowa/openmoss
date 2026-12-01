@@ -7,6 +7,8 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const CALLS = new Set(["get", "set", "update", "delete", "query", "acquire"]);
 const WATCHES = new Set(["watchDoc", "watchQuery"]);
@@ -15,8 +17,10 @@ export const dbShellPlugin: PageAppShellPlugin = {
   name: "db",
   consent: "standing",
   modes: ["full", "embed", "guest"],
-  label: "保存数据",
-  purpose: "在这个应用页里保存和读取数据，打开它的人能看到共享的部分。",
+  label: m(msg("Save data")),
+  purpose: m(
+    msg("Saves and reads data in this app page. People who open it can see the shared parts."),
+  ),
   rateLimit: { burst: 120, perMinute: 600 },
   call: (ctx, method, args) => {
     if (!CALLS.has(method))
@@ -25,7 +29,7 @@ export const dbShellPlugin: PageAppShellPlugin = {
   },
   watch: (ctx, method, args, sink) => {
     if (!WATCHES.has(method)) {
-      sink.end({ code: "invalid_argument", message: `db has no "${method}".` });
+      sink.end({ code: "invalid_argument", message: m(msg('db has no "{method}".', { method })) });
       return () => undefined;
     }
     return ctx.serverWatch(method, args, sink);

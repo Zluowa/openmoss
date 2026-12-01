@@ -42,6 +42,8 @@ import {
   isWorkspaceSearchFilesystemPathQuery,
   resolveWorkspaceSearchFilesystemTarget,
 } from "./WorkspaceSearchPalette.logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type WorkspaceSearchPaletteMode = "files" | "snippets";
 
@@ -94,18 +96,18 @@ const MODE_COPY: Record<
   }
 > = {
   files: {
-    groupLabel: "Files",
-    placeholder: "Search files",
+    groupLabel: m(msg("Files")),
+    placeholder: m(msg("Search files")),
     prompt: "Type to search for files",
     noResults: "No matching files",
-    error: "File search failed. Try again.",
+    error: m(msg("File search failed. Try again.")),
   },
   snippets: {
-    groupLabel: "Matches",
-    placeholder: "Search code",
+    groupLabel: m(msg("Matches")),
+    placeholder: m(msg("Search code")),
     prompt: `Type at least ${PROJECT_SEARCH_CONTENT_MIN_QUERY_LENGTH} characters to search code`,
     noResults: "No matches",
-    error: "Code search failed. Try again.",
+    error: m(msg("Code search failed. Try again.")),
   },
 };
 
@@ -203,6 +205,8 @@ const FileResultRow = memo(function FileResultRow(props: {
   onOpenFile: (relativePath: string) => void;
   onOpenDirectory: (relativePath: string) => void;
 }) {
+  const gt = useGT();
+
   const { base, dir } = splitPath(props.entry.path.replace(/\\/g, "/"));
   return (
     <CommandItem
@@ -222,7 +226,7 @@ const FileResultRow = memo(function FileResultRow(props: {
         className={ICON_CLASS}
       />
       <span className="min-w-0 flex-1 truncate text-ui-lg">
-        <FileNameText text={base || "Workspace root"} query={props.highlightQuery} />
+        <FileNameText text={base || gt("Workspace root")} query={props.highlightQuery} />
       </span>
       {dir ? <DirectoryText className="max-w-[45%] shrink-0" dir={dir} /> : null}
     </CommandItem>
@@ -441,7 +445,9 @@ function WorkspaceSearchPaletteContent(props: WorkspaceSearchPaletteProps) {
       <CommandList className={LIST_CLASS}>
         {props.mode === "files" && openPathTarget ? (
           <CommandGroup>
-            <CommandGroupLabel className={GROUP_LABEL_CLASS}>Open path</CommandGroupLabel>
+            <CommandGroupLabel className={GROUP_LABEL_CLASS}>
+              <T>Open path</T>
+            </CommandGroupLabel>
             <FileResultRow
               entry={openPathTarget}
               index={0}

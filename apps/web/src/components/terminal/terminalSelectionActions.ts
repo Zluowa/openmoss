@@ -2,6 +2,8 @@
 // Purpose: Keep pure selection-action positioning helpers separate from the browser-heavy drawer.
 // Layer: Chat terminal workspace helpers
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import type { ContextMenuItem } from "@moss/contracts";
 
 const MULTI_CLICK_SELECTION_ACTION_DELAY_MS = 260;
@@ -9,7 +11,7 @@ const MULTI_CLICK_SELECTION_ACTION_DELAY_MS = 260;
 export function resolveTerminalSelectionContextMenuItems(
   hasComposerTarget: boolean,
 ): readonly ContextMenuItem<"add-to-chat">[] {
-  return hasComposerTarget ? [{ id: "add-to-chat", label: "Add to chat" }] : [];
+  return hasComposerTarget ? [{ id: "add-to-chat", label: m(msg("Add to chat")) }] : [];
 }
 
 export function resolveTerminalSelectionActionPosition(options: {

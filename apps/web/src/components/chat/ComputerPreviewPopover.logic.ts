@@ -19,6 +19,8 @@
 // visible, so background agent work never steals the chat the user is reading.
 
 import type { ThreadComputerState, ThreadId } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type ComputerPreviewPhase = "armed" | "live" | "hidden-for-task" | "ended";
 
@@ -240,8 +242,8 @@ export function computerPreviewStatusLabel(input: {
 }): string | null {
   // The Escape kill outranks "live": frames may still arrive, but nothing the
   // chip could say about activity is true while input admission is closed.
-  if (input.inputStopped === true) return "Stopped via Escape";
-  if (input.agentActive) return input.currentActivity ?? input.lastActionLabel ?? "Live";
+  if (input.inputStopped === true) return m(msg("Stopped via Escape"));
+  if (input.agentActive) return input.currentActivity ?? input.lastActionLabel ?? m(msg("Live"));
   return input.lastActionLabel;
 }
 

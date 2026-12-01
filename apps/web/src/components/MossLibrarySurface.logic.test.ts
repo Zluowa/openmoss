@@ -46,12 +46,12 @@ const en = (key: TranslationKey, values: Record<string, string | number> = {}) =
 
 describe("MossLibrarySurface logic", () => {
   it("exposes Codex-aligned 资料库 sections", () => {
-    expect(MOSS_LIBRARY_SECTIONS.map((section) => section.labelZh)).toEqual([
-      "推荐",
-      "收藏",
-      "文件夹",
-      "图像",
-      "全部",
+    expect(MOSS_LIBRARY_SECTIONS.map((section) => section.labelEn)).toEqual([
+      "Recommended",
+      "Favorites",
+      "Folders",
+      "Images",
+      "All",
     ]);
   });
 
@@ -61,7 +61,7 @@ describe("MossLibrarySurface logic", () => {
   });
 
   it("carries empty-state hints and masonry tile scaffold", () => {
-    expect(resolveMossLibrarySection("images").emptyHintZh).toContain("Moss Canvas");
+    expect(resolveMossLibrarySection("images").emptyHintKey).toBe("library.section.images.empty");
     expect(MOSS_LIBRARY_EMPTY_TILE_HEIGHTS.length).toBeGreaterThanOrEqual(12);
   });
 

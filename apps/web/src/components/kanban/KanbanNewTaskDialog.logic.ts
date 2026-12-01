@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: KanbanNewTaskDialog.logic.ts
 // Purpose: Pure helpers for the kanban new-task composer dialog.
 // Layer: Kanban UI logic (no React/store side effects)
@@ -47,12 +49,12 @@ export function buildKanbanTaskPreview(input: {
     return input.trimmedPrompt;
   }
   if (input.firstImageName) {
-    return `Image: ${input.firstImageName}`;
+    return m(msg("Image: {firstImageName}", { firstImageName: input.firstImageName }));
   }
   if (input.assistantSelectionCount > 0) {
-    return "Referenced assistant selection";
+    return m(msg("Referenced assistant selection"));
   }
-  return "New task";
+  return m(msg("New task"));
 }
 
 export function truncateKanbanTaskPreview(preview: string, maxLength = 80): string {

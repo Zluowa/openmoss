@@ -319,8 +319,8 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
         expect(document.querySelector('[role="menu"]')).not.toBeNull();
       });
       expect(router.state.location.pathname).toBe("/thread-1");
-      await expect.element(page.getByRole("menuitem", { name: "个人资料" })).toBeVisible();
-      await page.getByRole("menuitem", { name: "个人资料" }).click();
+      await expect.element(page.getByRole("menuitem", { name: "Profile" })).toBeVisible();
+      await page.getByRole("menuitem", { name: "Profile" }).click();
       await expect.poll(() => router.state.location.pathname).toBe("/profile");
       await expect.element(page.getByTestId("moss-profile-page")).toBeVisible();
 
@@ -339,9 +339,9 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
       expect(statsRow.element().textContent).toContain("当前连续天数");
 
       // Token activity heatmap shows Chinese labels and daily/weekly/cumulative toggles.
-      await expect.element(page.getByRole("heading", { name: "用量活动" })).toBeVisible();
-      await expect.element(page.getByRole("radio", { name: "每天" })).toBeVisible();
-      await expect.element(page.getByRole("radio", { name: "每周" })).toBeVisible();
+      await expect.element(page.getByRole("heading", { name: "tokens activity" })).toBeVisible();
+      await expect.element(page.getByRole("radio", { name: "Daily" })).toBeVisible();
+      await expect.element(page.getByRole("radio", { name: "Weekly" })).toBeVisible();
       await expect.element(page.getByRole("radio", { name: "累计总量" })).toBeVisible();
 
       // Recent project and popular plugins rendered from Moss data.
@@ -529,14 +529,14 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
     try {
       await expect.element(page.getByTestId("settings-account-phone")).toBeVisible();
       await expect.element(page.getByText("+8613800138000 · 手机号已验证")).toBeVisible();
-      await expect.element(page.getByText("登录方式")).toBeVisible();
-      await expect.element(page.getByText("会员与用量")).toBeVisible();
-      expect(document.body.textContent).not.toContain("用量按实际上游成本计费");
+      await expect.element(page.getByText("Sign-in method")).toBeVisible();
+      await expect.element(page.getByText("Membership and usage")).toBeVisible();
+      expect(document.body.textContent).not.toContain("Usage is charged at actual upstream cost");
       expect(document.body.textContent).not.toContain("实际周期");
       // Explaining lines removed from this page stay removed.
       expect(document.body.textContent).not.toContain("登录状态已安全保存在本机");
       expect(document.body.textContent).not.toContain("在设置 → 用量与限额查看剩余额度并充值");
-      await expect.element(page.getByText("用量与会员")).toBeVisible();
+      await expect.element(page.getByText("Usage and plan")).toBeVisible();
       await expect.element(page.getByRole("button", { name: "打开个人资料" })).toBeVisible();
       await expect.element(page.getByRole("button", { name: "退出登录" })).toBeVisible();
 
@@ -598,7 +598,9 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
 
     const screen = await render(<SignedOutAvatarHarness />);
     try {
-      await expect.element(page.getByRole("heading", { level: 2, name: "未登录" })).toBeVisible();
+      await expect
+        .element(page.getByRole("heading", { level: 2, name: "Not signed in" }))
+        .toBeVisible();
       await page.getByTestId("profile-avatar-trigger").click();
       await expect.element(page.getByTestId("avatar-picker-dialog")).toBeVisible();
       const presetGrid = page.getByTestId("avatar-preset-grid").element();
@@ -612,7 +614,9 @@ describe("Profile page, avatar presets, and Settings → 账号", () => {
         const heroImg = page.getByTestId("profile-avatar-trigger").element().querySelector("img");
         expect(heroImg?.getAttribute("src")).toBe("/avatars/moss-cat.svg");
       });
-      await expect.element(page.getByRole("heading", { level: 2, name: "未登录" })).toBeVisible();
+      await expect
+        .element(page.getByRole("heading", { level: 2, name: "Not signed in" }))
+        .toBeVisible();
       expect(page.getByRole("heading", { level: 2, name: "milo" }).elements()).toHaveLength(0);
     } finally {
       await screen.unmount();

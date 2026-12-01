@@ -7,6 +7,8 @@ import { createElement, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { toJpeg, toPng } from "html-to-image";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 import {
   resolveColor,
@@ -74,7 +76,11 @@ function notesPage(deck: SlidesDeck, slide: Slide, number: number): ReactElement
         { style: { border: "2px solid #DEDBD3", borderRadius: 12, overflow: "hidden" } },
         createElement(SlideView, { slide, theme: deck.theme, width: 1040 }),
       ),
-      createElement("span", { style: { fontSize: 24, color: "#6B6A66" } }, `第 ${number} 张`),
+      createElement(
+        "span",
+        { style: { fontSize: 24, color: "#6B6A66" } },
+        m(msg("Slide {number}", { number })),
+      ),
     ),
     createElement(
       "div",
@@ -87,7 +93,7 @@ function notesPage(deck: SlidesDeck, slide: Slide, number: number): ReactElement
           overflow: "hidden",
         },
       },
-      slide.notes || "（没有备注）",
+      slide.notes || m(msg("(No notes)")),
     ),
   );
 }
@@ -172,7 +178,7 @@ export async function exportDeckToPdf(
 /** One slide as a 1920×1080 PNG. */
 export async function exportSlideToPng(deck: SlidesDeck, slideId: string): Promise<Uint8Array> {
   const slide = deck.slides.find((item) => item.id === slideId) ?? deck.slides[0];
-  if (!slide) throw new Error("这个演示文稿里没有幻灯片。");
+  if (!slide) throw new Error(m(msg("This presentation has no slides.")));
   const [png] = await paint(deck, [slide], async (node) =>
     dataUrlToBytes(
       await toPng(node, {

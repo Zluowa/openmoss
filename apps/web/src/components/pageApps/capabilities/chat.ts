@@ -8,6 +8,8 @@ import {
   PageAppCapabilityError,
   type PageAppShellPlugin,
 } from "@moss/shared/pageAppCapabilityPlugin";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -16,8 +18,8 @@ export const chatShellPlugin: PageAppShellPlugin = {
   name: "chat",
   consent: "standing",
   modes: ["full", "embed"],
-  label: "对话与侧边提问",
-  purpose: "允许此应用页向 Moss 提问或开启侧边对话",
+  label: m(msg("Chats and side questions")),
+  purpose: m(msg("Lets this app page ask Moss questions or start a side chat.")),
   rateLimit: { burst: 8, perMinute: 30 },
   call: async (ctx, method, args) => {
     if (method === "ask") {
@@ -44,7 +46,10 @@ export const chatShellPlugin: PageAppShellPlugin = {
   },
   watch: (ctx, method, args, sink) => {
     if (method !== "ask") {
-      sink.end({ code: "invalid_argument", message: `chat has no "${method}".` });
+      sink.end({
+        code: "invalid_argument",
+        message: m(msg('chat has no "{method}".', { method })),
+      });
       return () => undefined;
     }
     return ctx.serverWatch("ask", args, sink);

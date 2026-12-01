@@ -4,6 +4,7 @@
 
 import type { ProviderKind } from "@moss/contracts";
 import { formatProviderLabel } from "./profileFormatting";
+import { T } from "gt-react";
 
 export function ProfileUsageCoverage({
   unavailableProviders,
@@ -17,9 +18,11 @@ export function ProfileUsageCoverage({
   }
   return (
     <p className={className}>
-      Token usage is unavailable or zero for{" "}
-      {unavailableProviders.map(formatProviderLabel).join(", ")}. Percentages reflect tracked tokens
-      only. Their turns still count toward activity totals.
+      <T>Token usage is unavailable or zero for</T>{" "}
+      {unavailableProviders.map(formatProviderLabel).join(", ")}
+      <T>
+        . Percentages reflect tracked tokens only. Their turns still count toward activity totals.
+      </T>
     </p>
   );
 }

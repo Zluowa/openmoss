@@ -8,11 +8,12 @@
 //          background + color variants; everything else composes from those.
 
 import { cn } from "~/lib/utils";
-import { translateZhCnPresentationText } from "~/localization/zhCN";
 import {
   COMPOSER_EDITOR_LINE_HEIGHT_CLASS_NAME,
   COMPOSER_EDITOR_TEXT_CLASS_NAME,
 } from "./chat/composerPickerStyles";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // ── Shared spacing ────────────────────────────────────────────────────
 // One gap token for block sides (vs plain text) and icon→label inside the block.
@@ -119,15 +120,15 @@ export interface AgentChipColor {
 }
 export const DEFAULT_AGENT_CHIP_COLOR: AgentChipColor = {
   bg: "rgb(245 158 11 / 0.15)",
-  text: "rgb(245 158 11)",
+  text: m(msg("rgb(245 158 11)")),
 };
 const AGENT_CHIP_COLOR_BY_NAME: Record<string, AgentChipColor> = {
-  violet: { bg: "rgb(139 92 246 / 0.15)", text: "rgb(139 92 246)" },
-  fuchsia: { bg: "rgb(217 70 239 / 0.15)", text: "rgb(217 70 239)" },
-  teal: { bg: "rgb(20 184 166 / 0.15)", text: "rgb(20 184 166)" },
-  cyan: { bg: "rgb(6 182 212 / 0.15)", text: "rgb(6 182 212)" },
+  violet: { bg: "rgb(139 92 246 / 0.15)", text: m(msg("rgb(139 92 246)")) },
+  fuchsia: { bg: "rgb(217 70 239 / 0.15)", text: m(msg("rgb(217 70 239)")) },
+  teal: { bg: "rgb(20 184 166 / 0.15)", text: m(msg("rgb(20 184 166)")) },
+  cyan: { bg: "rgb(6 182 212 / 0.15)", text: m(msg("rgb(6 182 212)")) },
   amber: DEFAULT_AGENT_CHIP_COLOR,
-  orange: { bg: "rgb(249 115 22 / 0.15)", text: "rgb(249 115 22)" },
+  orange: { bg: "rgb(249 115 22 / 0.15)", text: m(msg("rgb(249 115 22)")) },
 };
 export function resolveAgentChipColor(color: string | undefined): AgentChipColor {
   return (color ? AGENT_CHIP_COLOR_BY_NAME[color] : undefined) ?? DEFAULT_AGENT_CHIP_COLOR;
@@ -174,24 +175,18 @@ function formatComposerInlineTokenLabel(name: string): string {
 }
 
 // Moss's own creator skills carry a translated name; every other skill keeps the label
-// made from its id. The chip lives in the composer's editable text, which the page-wide
-// translation skips, so the chip translates itself.
-const BUILT_IN_SKILL_CHIP_NAMES: ReadonlySet<string> = new Set([
-  "skill-creator",
-  "plugin-creator",
-  "moss-developer",
-]);
-
-function currentUiLocale(): string | undefined {
-  return typeof document === "undefined" ? undefined : document.documentElement.dataset.mossLocale;
-}
+// made from its id.
+const BUILT_IN_SKILL_CHIP_LABELS: Readonly<Record<string, string>> = {
+  "skill-creator": msg("Skill Creator"),
+  "plugin-creator": msg("Plugin Creator"),
+  "moss-developer": msg("Moss Developer"),
+};
 
 // Formats raw skill ids like `check-code` into the label used by inline skill chips.
 export function formatComposerSkillChipLabel(name: string): string {
   const baseName = name.slice(name.lastIndexOf(":") + 1);
-  if (!BUILT_IN_SKILL_CHIP_NAMES.has(baseName)) return formatComposerInlineTokenLabel(name);
-  const label = formatComposerInlineTokenLabel(baseName);
-  return currentUiLocale() === "zh-CN" ? translateZhCnPresentationText(label) : label;
+  const builtIn = BUILT_IN_SKILL_CHIP_LABELS[baseName];
+  return builtIn ? m(builtIn) : formatComposerInlineTokenLabel(name);
 }
 
 export function formatComposerSlashCommandChipLabel(command: string): string {

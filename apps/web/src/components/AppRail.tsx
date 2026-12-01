@@ -29,6 +29,7 @@ import { ProjectSidebarIcon } from "./ProjectSidebarIcon";
 import type { SidebarActionBadge } from "./Sidebar.logic";
 import { SidebarIconButton } from "./SidebarIconButton";
 import { StatusDot } from "./ui/status-chip";
+import { useGT } from "gt-react";
 
 type RailGlyph = ComponentType<{ className?: string }>;
 /** A rail button's glyph pair. Both are the same outline glyph: like Claude's sidebar, the
@@ -182,9 +183,11 @@ export function AppRail({
   bottomTrailingSlot,
   onContextMenu,
 }: AppRailProps) {
+  const gt = useGT();
+
   return (
     <nav
-      aria-label="Primary"
+      aria-label={gt("Primary")}
       onContextMenu={onContextMenu}
       className="flex w-(--app-rail-width) shrink-0 flex-col items-center gap-2 pt-2 pb-2.5 font-system-ui"
     >

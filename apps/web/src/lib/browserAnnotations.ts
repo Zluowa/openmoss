@@ -22,6 +22,8 @@ import {
   sanitizeBrowserAnnotationPageTitle,
   sanitizeBrowserAnnotationUrl,
 } from "@moss/shared/browserAnnotations";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const BROWSER_ANNOTATIONS_VERSION = 2 as const;
 export const BROWSER_ANNOTATION_MAX_COUNT = 32;
@@ -179,7 +181,7 @@ export function formatBrowserAnnotationLabel(
     annotation.text?.trim().split(/\r?\n/)[0]?.trim() ||
     annotation.tagName.trim() ||
     annotation.selector.trim() ||
-    "Page element"
+    m(msg("Page element"))
   );
 }
 

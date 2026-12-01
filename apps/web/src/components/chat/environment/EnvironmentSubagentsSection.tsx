@@ -15,6 +15,8 @@ import {
   EnvironmentSectionLabel,
 } from "./EnvironmentRow";
 import type { EnvironmentSubagentRoster } from "./EnvironmentSubagentsSection.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const SUMMARY_AVATAR_LIMIT = 3;
 
@@ -62,7 +64,8 @@ export function EnvironmentSubagentsSection({
         ? format("environment.subagents.done", { count: previous.length })
         : `${previous.length} done`
       : null;
-  const heading = locale === "zh-CN" ? format("environment.subagents.heading", {}) : "Subagents";
+  const heading =
+    locale === "zh-CN" ? format("environment.subagents.heading", {}) : m(msg("Subagents"));
   const openLabel =
     locale === "zh-CN"
       ? format("environment.subagents.open", {

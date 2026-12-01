@@ -2,6 +2,8 @@
 // Purpose: Own the long-lived xterm runtime lifecycle behind the terminal runtime registry.
 // Layer: Terminal runtime infrastructure
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { ClipboardAddon } from "@xterm/addon-clipboard";
 import { FitAddon } from "@xterm/addon-fit";
 import { ImageAddon } from "@xterm/addon-image";
@@ -984,14 +986,20 @@ export function createRuntimeEntry(config: TerminalRuntimeConfig): TerminalRunti
 
               if (match.kind === "url") {
                 void api.shell.openExternal(match.text).catch((error) => {
-                  writeSystemMessage(terminal, describeErrorMessage(error, "Unable to open link"));
+                  writeSystemMessage(
+                    terminal,
+                    describeErrorMessage(error, m(msg("Unable to open link"))),
+                  );
                 });
                 return;
               }
 
               const target = resolvePathLinkTarget(match.text, entry.cwd);
               void openInPreferredEditor(api, target).catch((error) => {
-                writeSystemMessage(terminal, describeErrorMessage(error, "Unable to open path"));
+                writeSystemMessage(
+                  terminal,
+                  describeErrorMessage(error, m(msg("Unable to open path"))),
+                );
               });
             },
           })),
@@ -1071,7 +1079,9 @@ export function createRuntimeEntry(config: TerminalRuntimeConfig): TerminalRunti
           entry.terminalCliKind = event.cliKind;
           entry.callbacks.onTerminalMetadataChange(entry.terminalId, {
             cliKind: event.cliKind,
-            label: event.cliKind ? defaultTerminalTitleForCliKind(event.cliKind) : "Terminal",
+            label: event.cliKind
+              ? defaultTerminalTitleForCliKind(event.cliKind)
+              : m(msg("Terminal")),
           });
         }
         entry.callbacks.onTerminalActivityChange(entry.terminalId, {

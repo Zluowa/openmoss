@@ -17,6 +17,8 @@ import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
 import { SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface AppSnapPermissionPaneDescriptor {
   readonly pane: DesktopAppSnapSettingsPane;
@@ -25,8 +27,8 @@ export interface AppSnapPermissionPaneDescriptor {
 
 /** The AppSnap panel's rows: the legacy pair the feature itself needs. */
 export const APP_SNAP_PERMISSION_PANES: readonly AppSnapPermissionPaneDescriptor[] = [
-  { pane: "input-monitoring", title: "Input Monitoring" },
-  { pane: "screen-recording", title: "Screen Recording" },
+  { pane: "input-monitoring", title: m(msg("Input Monitoring")) },
+  { pane: "screen-recording", title: m(msg("Screen Recording")) },
 ];
 
 /**
@@ -35,9 +37,9 @@ export const APP_SNAP_PERMISSION_PANES: readonly AppSnapPermissionPaneDescriptor
  * `@moss/shared/computerGrants`.
  */
 export const COMPUTER_PERMISSION_PANES: readonly AppSnapPermissionPaneDescriptor[] = [
-  { pane: "accessibility", title: "Accessibility" },
-  { pane: "screen-recording", title: "Screen Recording" },
-  { pane: "input-monitoring", title: "Input Monitoring" },
+  { pane: "accessibility", title: m(msg("Accessibility")) },
+  { pane: "screen-recording", title: m(msg("Screen Recording")) },
+  { pane: "input-monitoring", title: m(msg("Input Monitoring")) },
 ];
 
 const PANE_LABELS: Record<DesktopAppSnapSettingsPane, string> = {
@@ -135,6 +137,8 @@ export function AppSnapPermissionSection({
   readonly guidePane: DesktopAppSnapSettingsPane | null;
   readonly onGuidePaneChange: (pane: DesktopAppSnapSettingsPane | null) => void;
 }) {
+  const gt = useGT();
+
   const onStateChangeRef = useRef(onStateChange);
   onStateChangeRef.current = onStateChange;
 
@@ -192,13 +196,13 @@ export function AppSnapPermissionSection({
     onGuidePaneChange(null);
     toastManager.add({
       type: "success",
-      title: "Permission granted",
-      description: `${paneLabel} is ready for ${feature}.`,
+      title: gt("Permission granted"),
+      description: gt("{paneLabel} is ready for {feature}.", { paneLabel, feature }),
     });
-  }, [guidePane, state, feature, onGuidePaneChange]);
+  }, [guidePane, state, feature, onGuidePaneChange, gt]);
 
   return (
-    <SettingsSection title="macOS permissions">
+    <SettingsSection title={gt("macOS permissions")}>
       {panes.map(({ pane, title }) => {
         const granted = appSnapPanePermission(state, pane) === "granted";
         return (
@@ -207,7 +211,9 @@ export function AppSnapPermissionSection({
             title={title}
             control={
               granted ? (
-                <span className="text-ui-sm text-muted-foreground">Granted</span>
+                <span className="text-ui-sm text-muted-foreground">
+                  <T>Granted</T>
+                </span>
               ) : (
                 <Button
                   type="button"
@@ -221,7 +227,7 @@ export function AppSnapPermissionSection({
                   }}
                 >
                   {guidePane === pane ? <Spinner className="size-3" /> : null}
-                  Grant
+                  <T>Grant</T>
                 </Button>
               )
             }

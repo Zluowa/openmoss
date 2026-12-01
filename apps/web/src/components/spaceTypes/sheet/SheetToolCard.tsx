@@ -95,6 +95,8 @@ import {
 import { Popover, PopoverPopup, PopoverTrigger } from "../../ui/popover";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../ui/tooltip";
 import { SpaceToolbarButton, SpaceToolbarDivider } from "../shared/SpaceEditorChrome";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type SheetBorderEdges =
   | "all"
@@ -175,57 +177,84 @@ export const NUMBER_FORMAT_CHOICES: readonly {
   readonly pattern: string;
   readonly sample: number;
 }[] = [
-  { label: "常规", pattern: SHEET_NUMBER_FORMATS.general, sample: 1234.5 },
-  { label: "数字", pattern: SHEET_NUMBER_FORMATS.number, sample: 1234.5 },
-  { label: "数字（取整）", pattern: SHEET_NUMBER_FORMATS.numberRounded, sample: 1234.5 },
-  { label: "数字（负数加括号）", pattern: SHEET_NUMBER_FORMATS.numberParentheses, sample: -1234.5 },
-  { label: "人民币", pattern: SHEET_NUMBER_FORMATS.currency, sample: 1234.5 },
-  { label: "人民币（取整）", pattern: SHEET_NUMBER_FORMATS.currencyRounded, sample: 1234.5 },
-  { label: "美元", pattern: SHEET_NUMBER_FORMATS.currencyDollar, sample: 1234.5 },
-  { label: "百分比", pattern: SHEET_NUMBER_FORMATS.percent, sample: 0.1234 },
-  { label: "百分比（取整）", pattern: SHEET_NUMBER_FORMATS.percentRounded, sample: 0.1234 },
-  { label: "科学计数", pattern: SHEET_NUMBER_FORMATS.scientific, sample: 1234.5 },
-  { label: "分数", pattern: SHEET_NUMBER_FORMATS.fraction, sample: 1.5 },
-  { label: "日期", pattern: SHEET_NUMBER_FORMATS.date, sample: 46096 },
-  { label: "长日期", pattern: SHEET_NUMBER_FORMATS.dateLong, sample: 46096 },
-  { label: "时间", pattern: SHEET_NUMBER_FORMATS.time, sample: 0.6041667 },
-  { label: "日期和时间", pattern: SHEET_NUMBER_FORMATS.dateTime, sample: 46096.6041667 },
-  { label: "时长", pattern: SHEET_NUMBER_FORMATS.duration, sample: 1.0416667 },
-  { label: "纯文本", pattern: SHEET_NUMBER_FORMATS.text, sample: 1234.5 },
+  { label: m(msg("General")), pattern: SHEET_NUMBER_FORMATS.general, sample: 1234.5 },
+  { label: m(msg("Number")), pattern: SHEET_NUMBER_FORMATS.number, sample: 1234.5 },
+  {
+    label: m(msg("Number (rounded)")),
+    pattern: SHEET_NUMBER_FORMATS.numberRounded,
+    sample: 1234.5,
+  },
+  {
+    label: m(msg("Number (negatives in parentheses)")),
+    pattern: SHEET_NUMBER_FORMATS.numberParentheses,
+    sample: -1234.5,
+  },
+  { label: m(msg("CNY")), pattern: SHEET_NUMBER_FORMATS.currency, sample: 1234.5 },
+  { label: m(msg("CNY (rounded)")), pattern: SHEET_NUMBER_FORMATS.currencyRounded, sample: 1234.5 },
+  { label: m(msg("USD")), pattern: SHEET_NUMBER_FORMATS.currencyDollar, sample: 1234.5 },
+  { label: m(msg("Percent")), pattern: SHEET_NUMBER_FORMATS.percent, sample: 0.1234 },
+  {
+    label: m(msg("Percent (rounded)")),
+    pattern: SHEET_NUMBER_FORMATS.percentRounded,
+    sample: 0.1234,
+  },
+  { label: m(msg("Scientific")), pattern: SHEET_NUMBER_FORMATS.scientific, sample: 1234.5 },
+  { label: m(msg("Fraction")), pattern: SHEET_NUMBER_FORMATS.fraction, sample: 1.5 },
+  { label: m(msg("Date")), pattern: SHEET_NUMBER_FORMATS.date, sample: 46096 },
+  { label: m(msg("Long date")), pattern: SHEET_NUMBER_FORMATS.dateLong, sample: 46096 },
+  { label: m(msg("Time")), pattern: SHEET_NUMBER_FORMATS.time, sample: 0.6041667 },
+  { label: m(msg("Date and time")), pattern: SHEET_NUMBER_FORMATS.dateTime, sample: 46096.6041667 },
+  { label: m(msg("Duration")), pattern: SHEET_NUMBER_FORMATS.duration, sample: 1.0416667 },
+  { label: m(msg("Plaintext")), pattern: SHEET_NUMBER_FORMATS.text, sample: 1234.5 },
 ];
 
 const FONT_SIZES = [8, 9, 10, 11, 12, 14, 18, 24, 36] as const;
 const BORDER_EDGES: readonly { edges: SheetBorderEdges; label: string; icon: LucideIcon }[] = [
-  { edges: "all", label: "全部边框", icon: SheetBorderAllIcon },
-  { edges: "outer", label: "外边框", icon: SheetBorderOuterIcon },
-  { edges: "inner", label: "内边框", icon: SheetBorderInnerIcon },
-  { edges: "innerHorizontal", label: "内部横线", icon: SheetBorderHorizontalIcon },
-  { edges: "innerVertical", label: "内部竖线", icon: SheetBorderVerticalIcon },
-  { edges: "top", label: "上边框", icon: SheetBorderTopIcon },
-  { edges: "bottom", label: "下边框", icon: SheetBorderBottomIcon },
-  { edges: "left", label: "左边框", icon: SheetBorderLeftIcon },
-  { edges: "right", label: "右边框", icon: SheetBorderRightIcon },
-  { edges: "none", label: "清除边框", icon: SheetBorderNoneIcon },
+  { edges: "all", label: m(msg("All borders")), icon: SheetBorderAllIcon },
+  { edges: "outer", label: m(msg("Outer borders")), icon: SheetBorderOuterIcon },
+  { edges: "inner", label: m(msg("Inner borders")), icon: SheetBorderInnerIcon },
+  {
+    edges: "innerHorizontal",
+    label: m(msg("Inner horizontal lines")),
+    icon: SheetBorderHorizontalIcon,
+  },
+  { edges: "innerVertical", label: m(msg("Inner vertical lines")), icon: SheetBorderVerticalIcon },
+  { edges: "top", label: m(msg("Top border")), icon: SheetBorderTopIcon },
+  { edges: "bottom", label: m(msg("Bottom border")), icon: SheetBorderBottomIcon },
+  { edges: "left", label: m(msg("Left border")), icon: SheetBorderLeftIcon },
+  { edges: "right", label: m(msg("Right border")), icon: SheetBorderRightIcon },
+  { edges: "none", label: m(msg("Clear borders")), icon: SheetBorderNoneIcon },
 ];
 const BORDER_STYLES: readonly { style: SheetBorderStyle; label: string }[] = [
-  { style: "thin", label: "细线" },
-  { style: "medium", label: "中等" },
-  { style: "thick", label: "粗线" },
-  { style: "dashed", label: "虚线" },
-  { style: "dotted", label: "点线" },
-  { style: "double", label: "双线" },
+  { style: "thin", label: m(msg("Thin")) },
+  { style: "medium", label: m(msg("Medium")) },
+  { style: "thick", label: m(msg("Thick")) },
+  { style: "dashed", label: m(msg("Dashed")) },
+  { style: "dotted", label: m(msg("Dotted")) },
+  { style: "double", label: m(msg("Double")) },
 ];
-const HUE_NAMES: Record<(typeof SHEET_HUES)[number], string> = {
-  gray: "灰",
-  red: "红",
-  orange: "橙",
-  yellow: "黄",
-  green: "绿",
-  teal: "青",
-  blue: "蓝",
-  purple: "紫",
-  magenta: "品红",
-};
+function hueLabel(hue: (typeof SHEET_HUES)[number], shade: number): string {
+  switch (hue) {
+    case "gray":
+      return m(msg("Gray {shade}", { shade }));
+    case "red":
+      return m(msg("Red {shade}", { shade }));
+    case "orange":
+      return m(msg("Orange {shade}", { shade }));
+    case "yellow":
+      return m(msg("Yellow {shade}", { shade }));
+    case "green":
+      return m(msg("Green {shade}", { shade }));
+    case "teal":
+      return m(msg("Teal {shade}", { shade }));
+    case "blue":
+      return m(msg("Blue {shade}", { shade }));
+    case "purple":
+      return m(msg("Purple {shade}", { shade }));
+    case "magenta":
+      return m(msg("Magenta {shade}", { shade }));
+  }
+}
 
 /** A toolbar button that opens a menu: same 28 px chrome as SpaceToolbarButton. */
 function ToolMenu(props: {
@@ -269,6 +298,8 @@ function ColorPicker(props: {
   onPick: (hex: string | null) => void;
   testId: string;
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   const Icon = props.icon;
   const pick = (hex: string | null) => {
@@ -311,9 +342,9 @@ function ColorPicker(props: {
               aria-hidden
               className="size-4 rounded-inline border border-border bg-background"
             />
-            {props.testId.includes("fill") ? "无填充" : "默认颜色"}
+            {props.testId.includes("fill") ? gt("No fill") : gt("Default color")}
           </Button>
-          <div className="grid grid-cols-8 gap-1" role="group" aria-label="中性色">
+          <div className="grid grid-cols-8 gap-1" role="group" aria-label={gt("Neutral")}>
             {neutrals.map((hex) => (
               <IconButton
                 key={hex}
@@ -330,7 +361,7 @@ function ColorPicker(props: {
               </IconButton>
             ))}
           </div>
-          <div className="grid grid-cols-6 gap-1" role="group" aria-label="颜色">
+          <div className="grid grid-cols-6 gap-1" role="group" aria-label={gt("Color")}>
             {SHEET_HUES.filter((hue) => hue !== "gray").flatMap((hue) =>
               SHEET_SHADES.map((shade) => (
                 <IconButton
@@ -338,8 +369,8 @@ function ColorPicker(props: {
                   type="button"
                   size="icon-xs"
                   variant="ghost"
-                  label={`${HUE_NAMES[hue]} ${shade}`}
-                  tooltip={`${HUE_NAMES[hue]} ${shade}`}
+                  label={hueLabel(hue, shade)}
+                  tooltip={hueLabel(hue, shade)}
                   className="h-6 w-full rounded-inline border border-transparent hover:border-border"
                   style={{ background: SHEET_PALETTE[hue][shade] }}
                   onClick={() => pick(SHEET_PALETTE[hue][shade])}
@@ -350,10 +381,10 @@ function ColorPicker(props: {
             )}
           </div>
           <label className="flex items-center gap-2 text-ui-sm text-muted-foreground">
-            自定义
+            <T>Custom</T>
             <input
               type="color"
-              aria-label="自定义颜色"
+              aria-label={gt("Custom color")}
               className="h-6 w-10 cursor-interaction rounded-inline border border-border bg-transparent"
               onChange={(event) => pick(event.target.value.toUpperCase())}
             />
@@ -371,13 +402,15 @@ export function SheetToolCard(props: {
   /** Shown above the card: the empty-sheet offer, or Moss's last change. */
   above?: ReactNode;
 }) {
+  const gt = useGT();
+
   const s = props.state;
   const a = props.actions;
   const [ask, setAsk] = useState("");
   const [borderStyle, setBorderStyle] = useState<SheetBorderStyle>("thin");
   const off = props.readOnly;
   const formatLabel =
-    NUMBER_FORMAT_CHOICES.find((choice) => choice.pattern === s.format)?.label ?? "自定义";
+    NUMBER_FORMAT_CHOICES.find((choice) => choice.pattern === s.format)?.label ?? gt("Custom");
   const send = () => {
     const text = ask.trim();
     if (!text || s.mossBusy) return;
@@ -386,10 +419,12 @@ export function SheetToolCard(props: {
   };
   const commentCount = s.commentCount ?? 0;
   const commentLabel = commentCount
-    ? `评论，${commentCount} 条未解决`
+    ? gt("{count, plural, one {Comments, # unresolved} other {Comments, # unresolved}}", {
+        count: commentCount,
+      })
     : s.commentActive
-      ? "退出评论"
-      : "评论";
+      ? gt("Exit comments")
+      : gt("Comments");
   return (
     <div
       className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col items-center gap-2"
@@ -399,14 +434,14 @@ export function SheetToolCard(props: {
       {props.above}
       <div
         role="toolbar"
-        aria-label="工具"
+        aria-label={gt("Tool")}
         data-sheet-tools
         className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-card border border-border bg-popover/95 p-1 shadow-xl backdrop-blur-sm [scrollbar-width:none]"
       >
         {/* Group 1: Typography & Alignment */}
         <SpaceToolbarButton
           icon={TextBoldIcon}
-          label="加粗"
+          label={gt("Bold")}
           shortcut="Ctrl+B"
           pressed={s.bold}
           disabled={off}
@@ -415,7 +450,7 @@ export function SheetToolCard(props: {
         />
         <SpaceToolbarButton
           icon={TextItalicIcon}
-          label="斜体"
+          label={gt("Italic")}
           shortcut="Ctrl+I"
           pressed={s.italic}
           disabled={off}
@@ -424,7 +459,7 @@ export function SheetToolCard(props: {
         />
         <SpaceToolbarButton
           icon={TextUnderlineIcon}
-          label="下划线"
+          label={gt("Underline")}
           shortcut="Ctrl+U"
           pressed={s.underline}
           disabled={off}
@@ -433,7 +468,7 @@ export function SheetToolCard(props: {
         />
         <SpaceToolbarButton
           icon={TextStrikeIcon}
-          label="删除线"
+          label={gt("Strikethrough")}
           shortcut="Ctrl+Shift+X"
           pressed={s.strike}
           disabled={off}
@@ -448,34 +483,40 @@ export function SheetToolCard(props: {
                 ? AlignRightIcon
                 : AlignLeftIcon
           }
-          label="对齐"
+          label={gt("Align")}
           disabled={off}
           testId="sheet-tool-align"
         >
           <MenuGroup>
-            <MenuGroupLabel>水平</MenuGroupLabel>
+            <MenuGroupLabel>
+              <T>Horizontal</T>
+            </MenuGroupLabel>
             <MenuItem onClick={() => a.align("left")}>
-              <AlignLeftIcon aria-hidden /> 左对齐
+              <AlignLeftIcon aria-hidden /> <T>Align left</T>
             </MenuItem>
             <MenuItem onClick={() => a.align("center")}>
-              <AlignCenterIcon aria-hidden /> 居中
+              <AlignCenterIcon aria-hidden /> <T>Center</T>
             </MenuItem>
             <MenuItem onClick={() => a.align("right")}>
-              <AlignRightIcon aria-hidden /> 右对齐
+              <AlignRightIcon aria-hidden /> <T>Align right</T>
             </MenuItem>
-            <MenuItem onClick={() => a.align(null)}>按内容对齐</MenuItem>
+            <MenuItem onClick={() => a.align(null)}>
+              <T>Align to content</T>
+            </MenuItem>
           </MenuGroup>
           <MenuSeparator />
           <MenuGroup>
-            <MenuGroupLabel>垂直</MenuGroupLabel>
+            <MenuGroupLabel>
+              <T>Vertical</T>
+            </MenuGroupLabel>
             <MenuItem onClick={() => a.valign("top")}>
-              <AlignTopIcon aria-hidden /> 顶端
+              <AlignTopIcon aria-hidden /> <T>Top</T>
             </MenuItem>
             <MenuItem onClick={() => a.valign("middle")}>
-              <AlignMiddleIcon aria-hidden /> 居中
+              <AlignMiddleIcon aria-hidden /> <T>Center</T>
             </MenuItem>
             <MenuItem onClick={() => a.valign("bottom")}>
-              <AlignBottomIcon aria-hidden /> 底端
+              <AlignBottomIcon aria-hidden /> <T>Bottom</T>
             </MenuItem>
           </MenuGroup>
         </ToolMenu>
@@ -483,21 +524,21 @@ export function SheetToolCard(props: {
         {/* Group 2: Colors, Borders, Merge & Chart */}
         <ColorPicker
           icon={TextColorIcon}
-          label="文字颜色"
+          label={gt("Text color")}
           disabled={off}
           onPick={(hex) => a.color("text", hex)}
           testId="sheet-tool-text-color"
         />
         <ColorPicker
           icon={FillColorIcon}
-          label="单元格颜色"
+          label={gt("Cell color")}
           disabled={off}
           onPick={(hex) => a.color("fill", hex)}
           testId="sheet-tool-fill"
         />
         <SpaceToolbarButton
           icon={TextWrapIcon}
-          label={s.wrap ? "取消自动换行" : "自动换行"}
+          label={s.wrap ? gt("Turn off text wrapping") : gt("Wrap long lines")}
           pressed={s.wrap}
           disabled={off}
           onClick={() => a.wrap(!s.wrap)}
@@ -505,12 +546,16 @@ export function SheetToolCard(props: {
         />
         <ToolMenu
           icon={SheetBorderAllIcon}
-          label="边框"
+          label={gt("Borders")}
           disabled={off}
           testId="sheet-tool-borders"
           width="w-60"
         >
-          <div className="grid grid-cols-5 gap-1 p-1" role="group" aria-label="边框位置">
+          <div
+            className="grid grid-cols-5 gap-1 p-1"
+            role="group"
+            aria-label={gt("Border position")}
+          >
             {BORDER_EDGES.map((edge) => (
               <Tooltip key={edge.edges}>
                 <TooltipTrigger
@@ -533,7 +578,8 @@ export function SheetToolCard(props: {
           <MenuSeparator />
           <MenuSub>
             <MenuSubTrigger>
-              线条：{BORDER_STYLES.find((b) => b.style === borderStyle)?.label}
+              <T>Line:</T>
+              {BORDER_STYLES.find((b) => b.style === borderStyle)?.label}
             </MenuSubTrigger>
             <ComposerPickerMenuSubPopup className="w-40">
               {BORDER_STYLES.map((b) => (
@@ -551,24 +597,29 @@ export function SheetToolCard(props: {
         </ToolMenu>
         <SpaceToolbarButton
           icon={s.isMerged ? SheetUnmergeIcon : SheetMergeIcon}
-          label={s.isMerged ? "取消合并" : "合并单元格"}
+          label={s.isMerged ? gt("Unmerge") : gt("Merge cells")}
           disabled={off || (!s.isMerged && !s.canMerge)}
-          {...(off ? {} : { disabledReason: "选择两个或更多单元格后才能合并。" })}
+          {...(off ? {} : { disabledReason: gt("Select two or more cells to merge.") })}
           onClick={() => a.merge(!s.isMerged)}
           testId="sheet-tool-merge"
         />
-        <ToolMenu icon={ChartBarIcon} label="插入图表" disabled={off} testId="sheet-tool-chart">
+        <ToolMenu
+          icon={ChartBarIcon}
+          label={gt("Insert chart")}
+          disabled={off}
+          testId="sheet-tool-chart"
+        >
           <MenuItem onClick={() => a.chart("bar")}>
-            <ChartBarIcon aria-hidden /> 柱状图
+            <ChartBarIcon aria-hidden /> <T>Column chart</T>
           </MenuItem>
           <MenuItem onClick={() => a.chart("stackedBar")}>
-            <ChartStackedIcon aria-hidden /> 堆积柱状图
+            <ChartStackedIcon aria-hidden /> <T>Stacked column chart</T>
           </MenuItem>
           <MenuItem onClick={() => a.chart("line")}>
-            <ChartLineIcon aria-hidden /> 折线图
+            <ChartLineIcon aria-hidden /> <T>Line chart</T>
           </MenuItem>
           <MenuItem onClick={() => a.chart("pie")}>
-            <ChartPieIcon aria-hidden /> 饼图
+            <ChartPieIcon aria-hidden /> <T>Pie chart</T>
           </MenuItem>
         </ToolMenu>
         <SpaceToolbarDivider />
@@ -582,7 +633,7 @@ export function SheetToolCard(props: {
                 variant="ghost"
                 data-testid="sheet-tool-format"
                 disabled={off}
-                aria-label={`数字格式：${formatLabel}`}
+                aria-label={gt("Number format: {formatLabel}", { formatLabel })}
                 className="shrink-0 gap-1 font-normal text-muted-foreground"
               />
             }
@@ -606,7 +657,7 @@ export function SheetToolCard(props: {
                   {choice.label}
                   <span className="ms-auto ps-3 text-ui-sm text-muted-foreground tabular-nums">
                     {choice.pattern === "@"
-                      ? "文本"
+                      ? gt("Text")
                       : formatSheetNumber(choice.pattern, choice.sample)}
                   </span>
                 </MenuItem>
@@ -616,7 +667,7 @@ export function SheetToolCard(props: {
               <>
                 <MenuSeparator />
                 <MenuItem onClick={() => a.describeFormat()} data-testid="sheet-format-describe">
-                  <SparklesIcon aria-hidden /> 描述一个格式…
+                  <SparklesIcon aria-hidden /> <T>Describe a format…</T>
                 </MenuItem>
               </>
             ) : null}
@@ -624,77 +675,85 @@ export function SheetToolCard(props: {
         </Menu>
         <SpaceToolbarButton
           icon={SheetDecimalLessIcon}
-          label="减少小数位数"
+          label={gt("Decrease decimal places")}
           disabled={off}
           onClick={() => a.decimals(-1)}
           testId="sheet-tool-decimal-less"
         />
         <SpaceToolbarButton
           icon={SheetDecimalMoreIcon}
-          label="增加小数位数"
+          label={gt("Increase decimal places")}
           disabled={off}
           onClick={() => a.decimals(1)}
           testId="sheet-tool-decimal-more"
         />
         <ToolMenu
           icon={SheetRowInsertBelowIcon}
-          label="插入和删除"
+          label={gt("Insert and delete")}
           disabled={off}
           testId="sheet-tool-insert"
         >
           <MenuItem onClick={() => a.insert("rowAbove")}>
-            <SheetRowInsertAboveIcon aria-hidden /> 在上方插入行
+            <SheetRowInsertAboveIcon aria-hidden /> <T>Insert row above</T>
           </MenuItem>
           <MenuItem onClick={() => a.insert("rowBelow")}>
-            <SheetRowInsertBelowIcon aria-hidden /> 在下方插入行
+            <SheetRowInsertBelowIcon aria-hidden /> <T>Insert row below</T>
           </MenuItem>
           <MenuItem onClick={() => a.insert("columnLeft")}>
-            <SheetColumnInsertLeftIcon aria-hidden /> 在左侧插入列
+            <SheetColumnInsertLeftIcon aria-hidden /> <T>Insert column left</T>
           </MenuItem>
           <MenuItem onClick={() => a.insert("columnRight")}>
-            <SheetColumnInsertRightIcon aria-hidden /> 在右侧插入列
+            <SheetColumnInsertRightIcon aria-hidden /> <T>Insert column right</T>
           </MenuItem>
           <MenuSeparator />
           <MenuItem onClick={() => a.remove("rows")}>
-            <SheetRowDeleteIcon aria-hidden /> 删除所选行
+            <SheetRowDeleteIcon aria-hidden /> <T>Delete selected rows</T>
           </MenuItem>
-          <MenuItem onClick={() => a.remove("columns")}>删除所选列</MenuItem>
+          <MenuItem onClick={() => a.remove("columns")}>
+            <T>Delete selected columns</T>
+          </MenuItem>
           <MenuSeparator />
           <MenuItem onClick={() => a.dropdown()}>
-            <ListBulletsIcon aria-hidden /> 下拉菜单…
+            <ListBulletsIcon aria-hidden /> <T>Dropdown…</T>
           </MenuItem>
           <MenuItem onClick={() => a.checkbox()}>
-            <CheckboxCheckedIcon aria-hidden /> 复选框
+            <CheckboxCheckedIcon aria-hidden /> <T>Checkbox</T>
           </MenuItem>
         </ToolMenu>
-        <ToolMenu icon={FilterIcon} label="排序和筛选" disabled={off} testId="sheet-tool-sort">
+        <ToolMenu
+          icon={FilterIcon}
+          label={gt("Sort and filter")}
+          disabled={off}
+          testId="sheet-tool-sort"
+        >
           <MenuItem onClick={() => a.sort("ascending", "range")}>
-            <SortAscendingIcon aria-hidden /> 所选区域升序排列
+            <SortAscendingIcon aria-hidden /> <T>Sort selection ascending</T>
           </MenuItem>
           <MenuItem onClick={() => a.sort("descending", "range")}>
-            <SortDescendingIcon aria-hidden /> 所选区域降序排列
+            <SortDescendingIcon aria-hidden /> <T>Sort selection descending</T>
           </MenuItem>
           <MenuItem onClick={() => a.sort("ascending", "table")}>
-            <ArrowUpIcon aria-hidden /> 按此列给表格排序（升序）
+            <ArrowUpIcon aria-hidden /> <T>Sort table by this column (ascending)</T>
           </MenuItem>
           <MenuItem onClick={() => a.sort("descending", "table")}>
-            按此列给表格排序（降序）
+            <T>Sort table by this column (descending)</T>
           </MenuItem>
           <MenuSeparator />
           <MenuItem onClick={() => a.filter()} data-checked={s.hasFilter ? "" : undefined}>
-            <FilterIcon aria-hidden /> {s.hasFilter ? "关闭筛选" : "筛选"}
+            <FilterIcon aria-hidden /> {s.hasFilter ? gt("Turn off filter") : gt("Filter")}
           </MenuItem>
         </ToolMenu>
         <ToolMenu
           icon={EllipsisIcon}
-          label="更多"
+          label={gt("More")}
           disabled={off}
           testId="sheet-tool-more"
           width="w-60"
         >
           <MenuSub>
             <MenuSubTrigger>
-              <TextSizeIcon aria-hidden /> 字号{s.size ? `：${s.size}` : ""}
+              <TextSizeIcon aria-hidden /> <T>Font size</T>
+              {s.size ? `：${s.size}` : ""}
             </MenuSubTrigger>
             <ComposerPickerMenuSubPopup className="w-32">
               {FONT_SIZES.map((size) => (
@@ -710,56 +769,74 @@ export function SheetToolCard(props: {
           </MenuSub>
           <MenuSub>
             <MenuSubTrigger>
-              <SheetFreezeIcon aria-hidden /> 冻结
+              <SheetFreezeIcon aria-hidden /> <T>Freeze</T>
             </MenuSubTrigger>
             <ComposerPickerMenuSubPopup className="w-48">
-              <MenuItem onClick={() => a.freeze("rows")}>冻结到当前行</MenuItem>
-              <MenuItem onClick={() => a.freeze("columns")}>冻结到当前列</MenuItem>
+              <MenuItem onClick={() => a.freeze("rows")}>
+                <T>Freeze up to current row</T>
+              </MenuItem>
+              <MenuItem onClick={() => a.freeze("columns")}>
+                <T>Freeze up to current column</T>
+              </MenuItem>
               <MenuItem
                 disabled={!s.frozenRows && !s.frozenColumns}
                 onClick={() => a.freeze("none")}
               >
-                取消冻结
+                <T>Unfreeze</T>
               </MenuItem>
             </ComposerPickerMenuSubPopup>
           </MenuSub>
           <MenuItem onClick={() => a.table(!s.hasTable)}>
-            <TableIcon aria-hidden /> {s.hasTable ? "取消表格样式" : "设为表格"}
+            <TableIcon aria-hidden /> {s.hasTable ? gt("Remove table style") : gt("Set as table")}
           </MenuItem>
           <MenuItem onClick={() => a.gridlines(!s.gridlinesHidden)}>
-            {s.gridlinesHidden ? "显示网格线" : "隐藏网格线"}
+            {s.gridlinesHidden ? gt("Show gridlines") : gt("Hide gridlines")}
           </MenuItem>
           <MenuItem onClick={() => a.rules()} data-testid="sheet-tool-rules">
-            条件格式…
+            <T>Conditional formatting…</T>
           </MenuItem>
           <MenuSub>
-            <MenuSubTrigger>组合</MenuSubTrigger>
+            <MenuSubTrigger>
+              <T>Group</T>
+            </MenuSubTrigger>
             <ComposerPickerMenuSubPopup className="w-48">
-              <MenuItem onClick={() => a.group("row", "group")}>组合所选行</MenuItem>
-              <MenuItem onClick={() => a.group("column", "group")}>组合所选列</MenuItem>
+              <MenuItem onClick={() => a.group("row", "group")}>
+                <T>Group selected rows</T>
+              </MenuItem>
+              <MenuItem onClick={() => a.group("column", "group")}>
+                <T>Group selected columns</T>
+              </MenuItem>
               {s.rowGroup ? (
                 <>
                   <MenuSeparator />
                   <MenuItem onClick={() => a.group("row", "toggle")}>
-                    {s.rowGroup.collapsed ? "展开这组行" : "收起这组行"}
+                    {s.rowGroup.collapsed
+                      ? gt("Expand this row group")
+                      : gt("Collapse this row group")}
                   </MenuItem>
-                  <MenuItem onClick={() => a.group("row", "ungroup")}>取消组合这些行</MenuItem>
+                  <MenuItem onClick={() => a.group("row", "ungroup")}>
+                    <T>Ungroup these rows</T>
+                  </MenuItem>
                 </>
               ) : null}
               {s.columnGroup ? (
                 <>
                   <MenuSeparator />
                   <MenuItem onClick={() => a.group("column", "toggle")}>
-                    {s.columnGroup.collapsed ? "展开这组列" : "收起这组列"}
+                    {s.columnGroup.collapsed
+                      ? gt("Expand this column group")
+                      : gt("Collapse this column group")}
                   </MenuItem>
-                  <MenuItem onClick={() => a.group("column", "ungroup")}>取消组合这些列</MenuItem>
+                  <MenuItem onClick={() => a.group("column", "ungroup")}>
+                    <T>Ungroup these columns</T>
+                  </MenuItem>
                 </>
               ) : null}
             </ComposerPickerMenuSubPopup>
           </MenuSub>
           <MenuSeparator />
           <MenuItem onClick={() => a.clearFormatting()}>
-            <EraserIcon aria-hidden /> 清除格式
+            <EraserIcon aria-hidden /> <T>Clear formatting</T>
           </MenuItem>
         </ToolMenu>
         {s.commentAvailable || (!s.dockAvailable && s.mossLabel) ? <SpaceToolbarDivider /> : null}
@@ -786,7 +863,7 @@ export function SheetToolCard(props: {
               {commentCount ? commentCount : null}
             </TooltipTrigger>
             <TooltipPopup>
-              <p>{s.commentActive ? "退出评论 (Esc)" : "评论单元格"}</p>
+              <p>{s.commentActive ? gt("Exit comments (Esc)") : gt("Comment on cell")}</p>
             </TooltipPopup>
           </Tooltip>
         ) : null}
@@ -801,12 +878,12 @@ export function SheetToolCard(props: {
             <Input
               unstyled
               nativeInput
-              aria-label="让 Moss 修改"
+              aria-label={gt("Ask Moss to edit")}
               data-testid="sheet-ask-moss"
               value={ask}
               maxLength={2_000}
               disabled={off || s.mossBusy}
-              placeholder={s.mossBusy ? "Moss 正在修改…" : "问 Moss…"}
+              placeholder={s.mossBusy ? gt("Moss is editing…") : gt("Ask Moss…")}
               onChange={(event) => setAsk(event.target.value)}
               onKeyDown={(event) => {
                 event.stopPropagation();

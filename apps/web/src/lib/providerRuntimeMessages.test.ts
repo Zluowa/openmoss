@@ -8,7 +8,7 @@ import {
   localizeProviderRuntimeMessage,
   normalizeProviderRuntimeMessage,
   PERSONAL_CODEX_USAGE_LIMIT_MESSAGE,
-  ZH_CN_TURN_FAILURE_MESSAGES,
+  TURN_FAILURE_MESSAGES,
 } from "./providerRuntimeMessages";
 
 describe("localizeProviderRuntimeMessage", () => {
@@ -138,7 +138,9 @@ describe("localizeProviderRuntimeMessage", () => {
 
     expect(localized).toBe("Moss 当前请求较多，请稍后再试。");
     expect(localized).not.toContain("private-request-id");
-    expect(localizeProviderRuntimeMessage(raw, "en")).toBe(raw);
+    expect(localizeProviderRuntimeMessage(raw, "en")).toBe(
+      "The Moss model gateway is rate limiting requests right now. Try again in a moment.",
+    );
   });
 
   it.each([
@@ -340,8 +342,8 @@ describe("why a turn ended, in Chinese", () => {
       expect(localizeProviderRuntimeMessage(recorded, "zh-CN")).toBe(zh);
       expect(localizeProviderRuntimeMessage(current, "en")).toBe(current);
     }
-    for (const zh of Object.values(ZH_CN_TURN_FAILURE_MESSAGES)) {
-      expect(zh).not.toMatch(/claude/iu);
+    for (const shown of Object.values(TURN_FAILURE_MESSAGES)) {
+      expect(shown).not.toMatch(/claude/iu);
     }
   });
 });

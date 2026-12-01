@@ -29,6 +29,8 @@ import {
   COMPOSER_COMMAND_MENU_SURFACE_CLASS_NAME,
   COMPOSER_PICKER_MENU_POPUP_BODY_CLASS_NAME,
 } from "./composerPickerStyles";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type EntriesByPath = Record<string, readonly ProjectFileSystemEntry[] | undefined>;
 
@@ -130,15 +132,15 @@ function isRootDirectory(directoryPath: string): boolean {
 function summarizeDirectoryLoadError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? "");
   if (/ENOENT|no such file or directory/i.test(raw)) {
-    return "Folder not found.";
+    return m(msg("Folder not found."));
   }
   if (/EACCES|permission denied/i.test(raw)) {
-    return "Permission denied.";
+    return m(msg("Permission denied."));
   }
   if (/ENOTDIR|not a directory/i.test(raw)) {
-    return "Not a folder.";
+    return m(msg("Not a folder."));
   }
-  return "Unable to load folders.";
+  return m(msg("Unable to load folders."));
 }
 
 export function ComposerLocalDirectoryMenu(props: {
@@ -149,6 +151,8 @@ export function ComposerLocalDirectoryMenu(props: {
   onNavigateFolder: (absolutePath: string) => void;
   handleRef?: Ref<ComposerLocalDirectoryMenuHandle>;
 }) {
+  const gt = useGT();
+
   const { mentionQuery, rootLabel, homeDir, onSelectEntry, onNavigateFolder, handleRef } = props;
   const [entriesByPath, setEntriesByPath] = useState<EntriesByPath>({});
   const [loadingPaths, setLoadingPaths] = useState<ReadonlySet<string>>(() => new Set());
@@ -190,7 +194,7 @@ export function ComposerLocalDirectoryMenu(props: {
       if (cancelled) return;
       const api = readNativeApi();
       if (!api) {
-        setErrorMessage("App is still connecting. Try again in a moment.");
+        setErrorMessage(gt("App is still connecting. Try again in a moment."));
         return;
       }
 
@@ -398,7 +402,7 @@ export function ComposerLocalDirectoryMenu(props: {
           {parent ? (
             <button
               type="button"
-              aria-label="Go up one directory"
+              aria-label={gt("Go up one directory")}
               onMouseDown={(event) => event.preventDefault()}
               onClick={handleGoUp}
               className={cn(
@@ -421,7 +425,7 @@ export function ComposerLocalDirectoryMenu(props: {
               onClick={handleSelectCurrentDirectory}
               className={cn(DIRECTORY_MENU_HEADER_ACTION_CLASS_NAME, "px-1.5 py-0.5 text-ui-xs")}
             >
-              Use this folder
+              <T>Use this folder</T>
             </button>
           ) : null}
         </div>
@@ -489,7 +493,7 @@ export function ComposerLocalDirectoryMenu(props: {
                 ) : null}
                 <CommandGroup>
                   <CommandGroupLabel className="px-2 pt-1.5 pb-1 text-ui-xs font-medium text-muted-foreground/55">
-                    Matches deeper
+                    <T>Matches deeper</T>
                   </CommandGroupLabel>
                   {searchRows.map((entry, searchIndex) => {
                     const absoluteIndex = searchRowStartIndex + searchIndex;
@@ -512,21 +516,25 @@ export function ComposerLocalDirectoryMenu(props: {
         </div>
         {isAwaitingHomeDir ? (
           <p className="px-2 py-1.5 text-muted-foreground/50 text-ui-sm">
-            Waiting for home directory from server…
+            <T>Waiting for home directory from server…</T>
           </p>
         ) : isLoading && visibleCount === 0 ? (
-          <p className="px-2 py-1.5 text-muted-foreground/50 text-ui-sm">Loading local files…</p>
+          <p className="px-2 py-1.5 text-muted-foreground/50 text-ui-sm">
+            <T>Loading local files…</T>
+          </p>
         ) : errorMessage ? (
           <p className="px-2 py-1.5 text-destructive/80 text-ui-sm">{errorMessage}</p>
         ) : isSearchPending ? (
-          <p className="px-2 py-1.5 text-muted-foreground/50 text-ui-sm">Searching nested files…</p>
+          <p className="px-2 py-1.5 text-muted-foreground/50 text-ui-sm">
+            <T>Searching nested files…</T>
+          </p>
         ) : visibleCount === 0 ? (
           <p className="px-2 py-1.5 text-muted-foreground/50 text-ui-sm">
-            {filter.trim().length > 0 ? "No matches." : "No files or folders here."}
+            {filter.trim().length > 0 ? gt("No matches.") : gt("No files or folders here.")}
           </p>
         ) : searchQuery.data?.truncated ? (
           <p className="px-2 py-1 text-muted-foreground/40 text-ui-xs">
-            Showing top matches. Keep typing to narrow.
+            <T>Showing top matches. Keep typing to narrow.</T>
           </p>
         ) : null}
       </div>
@@ -557,7 +565,9 @@ function UseCurrentFolderRow(props: {
     >
       <FolderIcon className="size-4 text-muted-foreground/60" />
       <div className="min-w-0 flex flex-1 items-center gap-1.5 overflow-hidden">
-        <span className="shrink-0 text-ui-sm font-medium text-foreground/80">Use this folder</span>
+        <span className="shrink-0 text-ui-sm font-medium text-foreground/80">
+          <T>Use this folder</T>
+        </span>
         <span className="truncate text-ui-sm text-muted-foreground/55">{directoryLabel}</span>
       </div>
     </CommandItem>

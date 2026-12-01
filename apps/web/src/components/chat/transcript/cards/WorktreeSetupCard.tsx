@@ -11,6 +11,7 @@ import { useTranslation } from "../../../../localization";
 import { Button } from "../../../ui/button";
 import { ConversationShimmer } from "../../ConversationShimmer";
 import { TranscriptEventLine } from "../TranscriptDisclosureRow";
+import { useGT } from "gt-react";
 
 export function WorktreeSetupCard({
   steps,
@@ -21,6 +22,8 @@ export function WorktreeSetupCard({
   pendingAction?: WorktreeSetupResolutionAction | null | undefined;
   onResolve?: ((action: WorktreeSetupResolutionAction) => void) | undefined;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const failed = steps.some((step) => step.status === "error");
   // The send pipeline only honors a resolution at checkpoints before the turn
@@ -69,7 +72,7 @@ export function WorktreeSetupCard({
             disabled={pendingAction != null}
             onClick={() => onResolve("work-locally")}
           >
-            {pendingAction === "work-locally" ? "Switching to local..." : "Work locally"}
+            {pendingAction === "work-locally" ? gt("Switching to local...") : gt("Work locally")}
           </Button>
           <Button
             size="xs"
@@ -77,7 +80,7 @@ export function WorktreeSetupCard({
             disabled={pendingAction != null}
             onClick={() => onResolve("cancel")}
           >
-            {pendingAction === "cancel" ? "Cancelling..." : "Cancel"}
+            {pendingAction === "cancel" ? gt("Cancelling...") : gt("Cancel")}
           </Button>
         </div>
       ) : null}

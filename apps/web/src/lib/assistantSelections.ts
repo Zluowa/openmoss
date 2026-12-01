@@ -6,6 +6,8 @@ import { CHAT_ASSISTANT_SELECTION_TEXT_MAX_CHARS } from "@moss/contracts";
 
 import type { ChatAssistantSelectionAttachment } from "../types";
 import { randomUUID } from "./utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const TRAILING_ASSISTANT_SELECTIONS_PATTERN =
   /\n*<assistant_selection>\n([\s\S]*?)\n<\/assistant_selection>\s*$/;
@@ -96,13 +98,13 @@ export function createAssistantSelectionAttachment(input: {
 const ASSISTANT_SELECTION_REPLY_HEADER = "- reply to the selection above:";
 
 export function formatAssistantSelectionQueuePreview(selectionCount: number): string {
-  return selectionCount === 1 ? "1 referenced selection" : "Referenced selections";
+  return selectionCount === 1 ? m(msg("1 referenced selection")) : m(msg("Referenced selections"));
 }
 
 export function formatAssistantSelectionTitleSeed(selectionCount: number): string {
   return selectionCount === 1
-    ? "Referenced assistant selection"
-    : "Referenced assistant selections";
+    ? m(msg("Referenced assistant selection"))
+    : m(msg("Referenced assistant selections"));
 }
 
 export function buildAssistantSelectionsPromptBlock(

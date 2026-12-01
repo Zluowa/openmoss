@@ -15,8 +15,8 @@ import { useAppTypography } from "~/hooks/useAppTypography";
 import { useChatWidth } from "~/hooks/useChatWidth";
 import { useTheme } from "~/hooks/useTheme";
 import { detachNativeApi } from "~/nativeApi";
+import { WINDOW_LOCALE } from "~/i18n/catalog";
 import { MossLocalizationProvider } from "~/localization";
-import { installZhCnUiLocalization } from "~/localization/zhCN";
 import { StoreProvider } from "~/store";
 import type { MossLocaleCode } from "~/uiLocale";
 
@@ -24,7 +24,6 @@ import { GuestApp } from "./components/GuestApp";
 import { PageGuestApp } from "./pages/PageGuestApp";
 import { createHttpPageGuestTransport } from "./pages/pageGuestTransport";
 import { isPageGuestPath, takePageGuestEntry } from "./pages/pageGuestUrl";
-import { resolveGuestLocale } from "./guestStream.logic";
 import { installGuestResourceResolvers } from "./resources";
 import { createHttpGuestTransport, type GuestTransport } from "./transport";
 import { takeGuestEntry, type GuestEntry } from "./url";
@@ -39,9 +38,7 @@ const pageEntry = pageMode ? takePageGuestEntry(window) : null;
 const pageTransport = pageEntry === null ? null : createHttpPageGuestTransport(pageEntry.shareId);
 // The invite leaves the address bar before anything renders.
 const entry = takeGuestEntry(window);
-const locale = resolveGuestLocale(
-  navigator.languages?.length ? navigator.languages : [navigator.language],
-);
+const locale = WINDOW_LOCALE;
 
 async function chooseTransport(): Promise<GuestTransport | null> {
   if (pageMode || entry.shareId === null) return null;
@@ -96,7 +93,6 @@ void chooseTransport().then((transport) => {
   // Before the first snapshot: the shared timeline loads its files, pages and pictures through
   // the share's routes.
   if (transport !== null) installGuestResourceResolvers(transport);
-  installZhCnUiLocalization();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>

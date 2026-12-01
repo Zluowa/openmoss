@@ -4,41 +4,32 @@
 
 import type { ProviderKind } from "@moss/contracts";
 import type { MossLocaleCode } from "~/appSettings";
+import { msg } from "gt-react";
+import { activeMossLocale, m } from "~/i18n/catalog";
 
-// Compact token/count formatting: reference-card suffixes in English and native 万/亿 units
-// in Simplified Chinese.
+// Compact token/count formatting in the locale's own units: "11.2B", "112.3亿", "1,1 Mrd."
 export function formatCompact(
   value: number | null | undefined,
-  locale: MossLocaleCode = "en",
+  locale: MossLocaleCode = activeMossLocale(),
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "—";
   }
-  const abs = Math.abs(value);
-  if (locale === "zh-CN") {
-    if (abs >= 100_000_000) {
-      return `${trimZero(value / 100_000_000)}亿`;
-    }
-    if (abs >= 10_000) {
-      return `${trimZero(value / 10_000)}万`;
-    }
-    return `${Math.round(value)}`;
-  }
-  if (abs >= 1_000_000_000) {
-    return `${trimZero(value / 1_000_000_000)}bn`;
-  }
-  if (abs >= 1_000_000) {
-    return `${trimZero(value / 1_000_000)}m`;
-  }
-  if (abs >= 1_000) {
-    return `${trimZero(value / 1_000)}k`;
-  }
-  return `${Math.round(value)}`;
+  return compactFormatter(locale).format(Math.abs(value) < 1_000 ? Math.round(value) : value);
 }
 
-function trimZero(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
+const compactFormatters = new Map<MossLocaleCode, Intl.NumberFormat>();
+
+function compactFormatter(locale: MossLocaleCode): Intl.NumberFormat {
+  let formatter = compactFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+    compactFormatters.set(locale, formatter);
+  }
+  return formatter;
 }
 
 // Thousands-separated integer ("4,934").
@@ -49,60 +40,51 @@ export function formatNumber(value: number | null | undefined): string {
   return WHOLE_NUMBER_FORMATTER.format(value);
 }
 
-export function formatDays(value: number, locale: MossLocaleCode = "en"): string {
-  if (locale === "zh-CN") {
-    return `${formatNumber(value)} 天`;
-  }
-  return `${formatNumber(value)} ${value === 1 ? "day" : "days"}`;
+export function formatDays(value: number, locale: MossLocaleCode = activeMossLocale()): string {
+  return m(msg("{count, plural, one {# day} other {# days}}", { $locale: locale, count: value }));
 }
 
-// Human duration for "longest task" (e.g. "17 小时 42 分" / "17h 42m").
+// Human duration for "longest task" ("17h 42m").
 export function formatDuration(
   ms: number | null | undefined,
-  locale: MossLocaleCode = "en",
+  locale: MossLocaleCode = activeMossLocale(),
 ): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms) || ms <= 0) {
     return "—";
   }
   const totalSeconds = Math.max(1, Math.round(ms / 1_000));
   if (totalSeconds < 60) {
-    return locale === "zh-CN" ? `${totalSeconds} 秒` : `${totalSeconds}s`;
+    return m(msg("{totalSeconds}s", { $locale: locale, totalSeconds }));
   }
   const totalMinutes = Math.floor(totalSeconds / 60);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   if (hours <= 0) {
-    return locale === "zh-CN" ? `${totalMinutes} 分钟` : `${totalMinutes}m`;
+    return m(msg("{totalMinutes}m", { $locale: locale, totalMinutes }));
   }
   if (minutes === 0) {
-    return locale === "zh-CN" ? `${hours} 小时` : `${hours}h`;
+    return m(msg("{hours}h", { $locale: locale, hours }));
   }
-  return locale === "zh-CN" ? `${hours} 小时 ${minutes} 分` : `${hours}h ${minutes}m`;
+  return m(
+    msg("{hours}h {minutes}m", {
+      $context: "longest task duration",
+      $locale: locale,
+      hours,
+      minutes,
+    }),
+  );
 }
 
-const MONTH_LABELS_EN = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
-export function formatMonthLabel(monthIndex: number, locale: MossLocaleCode = "en"): string | null {
+export function formatMonthLabel(
+  monthIndex: number,
+  locale: MossLocaleCode = activeMossLocale(),
+): string | null {
   if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) {
     return null;
   }
-  if (locale === "zh-CN") {
-    return `${monthIndex + 1}月`;
-  }
-  return MONTH_LABELS_EN[monthIndex] ?? null;
+  return new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2000, monthIndex, 1)),
+  );
 }
 
 export function deriveProfileInitials(displayName: string, fallback = "M"): string {
@@ -175,7 +157,10 @@ export function normalizeHandle(value: string): string {
 }
 
 // Pretty short date for "peak day" tooltips ("Apr 3").
-export function formatShortDate(day: string | null): string | null {
+export function formatShortDate(
+  day: string | null,
+  locale: MossLocaleCode = activeMossLocale(),
+): string | null {
   if (!day) {
     return null;
   }
@@ -183,7 +168,12 @@ export function formatShortDate(day: string | null): string | null {
   if (!year || !month || !date) {
     return null;
   }
-  return MONTH_DAY_FORMATTER.format(new Date(Date.UTC(year, month - 1, date)));
+  // The day key becomes UTC midnight, so format in UTC or viewers west of UTC see the previous day.
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, date)));
 }
 
 export function formatProviderLabel(provider: ProviderKind): string {
@@ -195,43 +185,36 @@ export function formatProviderLabel(provider: ProviderKind): string {
     case "cursor":
       return "Cursor";
     case "devin":
-      return "Devin";
+      return m(msg("Devin"));
     case "antigravity":
       return "Antigravity";
     case "grok":
-      return "Grok";
+      return m(msg("Grok"));
     case "droid":
-      return "Droid";
+      return m(msg("Droid"));
     case "opencode":
       return "OpenCode";
     case "pi":
-      return "Pi";
+      return m(msg("Pi"));
     case "gemini":
       return "Gemini";
     case "hermes":
-      return "Hermes";
+      return m(msg("Hermes"));
     case "kilo":
-      return "Kilo";
+      return m(msg("Kilo"));
     case "omp":
-      return "Oh My Pi";
+      return m(msg("Oh My Pi"));
     case "kimi":
-      return "Kimi Code";
+      return m(msg("Kimi Code"));
     case "minimax":
-      return "MiniMax Code";
+      return m(msg("MiniMax Code"));
     case "zcode":
       return "ZCode";
   }
 }
 
 export function formatProfileUsageBasis(metric: "tokens" | "turns"): string {
-  return metric === "tokens" ? "tracked tokens" : "turns";
+  return metric === "tokens" ? m(msg("tracked tokens")) : m(msg("turns"));
 }
 
 const WHOLE_NUMBER_FORMATTER = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
-// formatShortDate turns a day key into UTC midnight, so format in UTC or viewers
-// west of UTC see the previous day.
-const MONTH_DAY_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});

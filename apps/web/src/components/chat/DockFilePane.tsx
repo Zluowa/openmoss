@@ -10,6 +10,7 @@ import type { FileCommentSelection } from "~/lib/fileComments";
 import type { CodexPreviewEntry } from "~/lib/codexPreviewClassifier";
 import { WorkspaceFilePreview } from "../WorkspaceFilePreview";
 import { PanelStateMessage } from "./PanelStateMessage";
+import { T } from "gt-react";
 
 export function DockFilePane(props: {
   workspaceRoot: string | null;
@@ -30,7 +31,9 @@ export function DockFilePane(props: {
       markdownPreviewDefault
       emptyState={
         <PanelStateMessage density="compact" fill="flex">
-          <p>Click a file in the chat to preview it here.</p>
+          <p>
+            <T>Click a file in the chat to preview it here.</T>
+          </p>
         </PanelStateMessage>
       }
       onReferenceInChat={props.onReferenceInChat}

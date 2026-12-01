@@ -79,6 +79,7 @@ import {
   type MossLibraryViewMode,
 } from "./MossLibrarySurface.logic";
 import { PAGE_TITLE_CLASS_NAME } from "~/surfaceStyles";
+import { useGT } from "gt-react";
 
 export interface MossLibrarySurfaceProps {
   /** Escape / rail leave closes the destination (Codex has no overlay X). */
@@ -297,6 +298,8 @@ export function MossLibrarySurface({
   prepareThread,
   onCanvasLeaveGuardChange,
 }: MossLibrarySurfaceProps) {
+  const gt = useGT();
+
   const mounted = useRef(false);
   const ownerGuard = useRef(ownerIsCurrent);
   ownerGuard.current = ownerIsCurrent;
@@ -1502,7 +1505,7 @@ export function MossLibrarySurface({
           </div>
 
           <nav
-            aria-label="Library sections"
+            aria-label={gt("Library sections")}
             data-moss-library-sections
             className="flex flex-wrap gap-1.5"
           >

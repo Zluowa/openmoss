@@ -7,8 +7,10 @@
 // Exports: workbookToXlsx, xlsxToWorkbook, workbookSheetToCsv, csvToWorkbook, appendImportedSheets.
 
 import ExcelJS from "exceljs";
+import { msg } from "gt-react";
 
 import { parseTypedCellInput } from "@moss/shared/spaceItems/sheetValues";
+import { m } from "~/i18n/catalog";
 import {
   csvToSheet,
   filledRange,
@@ -336,7 +338,7 @@ export async function xlsxToWorkbook(bytes: ArrayBuffer): Promise<SheetWorkbook>
       | undefined;
     sheets.push({
       id: `sheet${id}`,
-      name: worksheet.name.slice(0, 100) || `工作表${id}`,
+      name: worksheet.name.slice(0, 100) || m(msg("Sheet{n}", { n: id })),
       cells,
       ...(Object.keys(widths).length ? { columnWidths: widths } : {}),
       ...(Object.keys(heights).length ? { rowHeights: heights } : {}),
@@ -351,7 +353,7 @@ export async function xlsxToWorkbook(bytes: ArrayBuffer): Promise<SheetWorkbook>
       ...(dropdowns.length ? { dropdowns } : {}),
     });
   });
-  if (sheets.length === 0) throw new Error("这个文件里没有工作表。");
+  if (sheets.length === 0) throw new Error(m(msg("This file has no sheets.")));
   return parseSheetWorkbook({ version: 1, sheets });
 }
 
@@ -361,8 +363,8 @@ export function workbookSheetToCsv(workbook: SheetWorkbook, index = 0): string {
 }
 
 /** A .csv / .tsv file as one sheet; each field is read as if it were typed into its cell. */
-export function csvToWorkbook(text: string, name = "工作表1"): SheetWorkbook {
-  if (!text.replace(/^﻿/u, "").trim()) throw new Error("这个文件是空的。");
+export function csvToWorkbook(text: string, name = m(msg("Sheet{n}", { n: 1 }))): SheetWorkbook {
+  if (!text.replace(/^﻿/u, "").trim()) throw new Error(m(msg("This file is empty.")));
   const sheet = csvToSheet(text, name);
   const cells = sheet.cells.map((cell): SheetCell => {
     if (typeof cell.v !== "string") return cell;

@@ -30,6 +30,7 @@ import { ensureNativeApi } from "~/nativeApi";
 
 import { mcpConnectorArtwork } from "./McpConnectorGlyph";
 import { SettingsCard } from "./SettingsPanelPrimitives";
+import { useGT, T } from "gt-react";
 import { failureSentence } from "~/lib/localizedError";
 
 /** Stop waiting for the browser sign-in after the server forgets the attempt. */
@@ -101,6 +102,8 @@ export function McpConnectorConnectDialog(props: {
   onOpenChange: (open: boolean) => void;
   onConnected: (connector: McpConnector) => void;
 }) {
+  const gt = useGT();
+
   const { target, onConnected } = props;
   const [error, setError] = useState<string | null>(null);
   // Set once the browser sign-in starts; the list is polled until it lands.
@@ -165,12 +168,12 @@ export function McpConnectorConnectDialog(props: {
     const timer = window.setTimeout(
       () => {
         setWaitingSince(null);
-        setError(`The sign-in to ${target.name} timed out. Try again.`);
+        setError(gt("The sign-in to {name} timed out. Try again.", { name: target.name }));
       },
       Math.max(0, waitingSince + SIGN_IN_TIMEOUT_MS - Date.now()),
     );
     return () => window.clearTimeout(timer);
-  }, [listQuery.data, onConnected, target, waitingSince]);
+  }, [listQuery.data, onConnected, target, waitingSince, gt]);
 
   const start = async () => {
     if (!target) return;
@@ -193,7 +196,7 @@ export function McpConnectorConnectDialog(props: {
         setAskForOwnApp(true);
         return;
       }
-      setError(failureSentence(cause, `Moss could not connect ${target.name}.`));
+      setError(failureSentence(cause, gt("Moss could not connect {name}.", { name: target.name })));
     }
   };
 
@@ -239,17 +242,28 @@ export function McpConnectorConnectDialog(props: {
               </AppIconTile>
             </span>
 
-            <DialogTitle className="text-center text-2xl">{`Connect ${name}`}</DialogTitle>
+            <DialogTitle className="text-center text-2xl">
+              {gt("Connect {name}", { name })}
+            </DialogTitle>
 
             <SettingsCard className="w-full">
-              <ConsentSection title="You're in control">
-                {`Agents get only the access ${name} grants Moss, and you can disconnect it anytime in Settings.`}
+              <ConsentSection title={gt("You're in control")}>
+                {gt(
+                  "Agents get only the access {name} grants Moss, and you can disconnect it anytime in Settings.",
+                  { name },
+                )}
               </ConsentSection>
-              <ConsentSection title="Connectors may introduce elevated risk">
-                {`${name} is run by its own provider, not Moss. Its tools can read and change data in your account, and content it returns could try to steer your agent. Review tool calls before you approve them.`}
+              <ConsentSection title={gt("Connectors may introduce elevated risk")}>
+                {gt(
+                  "{name} is run by its own provider, not Moss. Its tools can read and change data in your account, and content it returns could try to steer your agent. Review tool calls before you approve them.",
+                  { name },
+                )}
               </ConsentSection>
-              <ConsentSection title="Data shared with this connector">
-                {`When an agent uses ${name}, its request and the context it needs are sent to ${name}, and the answers go to the AI provider running the chat. ${name}'s terms and privacy policy apply. Your sign-in stays on this computer and is never shared with AI providers.`}
+              <ConsentSection title={gt("Data shared with this connector")}>
+                {gt(
+                  "When an agent uses {name}, its request and the context it needs are sent to {name2}, and the answers go to the AI provider running the chat. {name3}'s terms and privacy policy apply. Your sign-in stays on this computer and is never shared with AI providers.",
+                  { name, name2: name, name3: name },
+                )}
                 {target.docsUrl ? (
                   <>
                     {" "}
@@ -261,7 +275,7 @@ export function McpConnectorConnectDialog(props: {
                         if (url) void ensureNativeApi().shell.openExternal(url);
                       }}
                     >
-                      Learn more
+                      <T>Learn more</T>
                     </TextLink>
                   </>
                 ) : null}
@@ -273,10 +287,10 @@ export function McpConnectorConnectDialog(props: {
                 <div className="space-y-3 px-4 py-3.5">
                   <div>
                     <h3 className="text-ui-lg font-medium text-foreground">
-                      {`Use your own ${name} app`}
+                      {gt("Use your own {name} app", { name })}
                     </h3>
                     <p className="mt-1 text-ui leading-relaxed text-muted-foreground">
-                      {`${name} only signs in apps registered with it. `}
+                      {gt("{name} only signs in apps registered with it. ", { name })}
                       {target.appSetupUrl ? (
                         <TextLink
                           href={target.appSetupUrl}
@@ -286,17 +300,19 @@ export function McpConnectorConnectDialog(props: {
                             if (url) void ensureNativeApi().shell.openExternal(url);
                           }}
                         >
-                          Create an app
+                          <T>Create an app</T>
                         </TextLink>
                       ) : (
-                        "Create an app"
+                        gt("Create an app")
                       )}
-                      , add this redirect URL to it, then paste its client ID and secret.
+                      <T>, add this redirect URL to it, then paste its client ID and secret.</T>
                     </p>
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className={dialogFieldLabelClassName}>Redirect URL</span>
+                      <span className={dialogFieldLabelClassName}>
+                        <T>Redirect URL</T>
+                      </span>
                       {setupQuery.data ? (
                         <CopyTextButton text={setupQuery.data.redirectUrl} label="URL" />
                       ) : null}
@@ -304,11 +320,13 @@ export function McpConnectorConnectDialog(props: {
                     <Input
                       readOnly
                       value={setupQuery.data?.redirectUrl ?? ""}
-                      aria-label="Redirect URL"
+                      aria-label={gt("Redirect URL")}
                     />
                   </div>
                   <label className="block space-y-1.5">
-                    <span className={dialogFieldLabelClassName}>Client ID</span>
+                    <span className={dialogFieldLabelClassName}>
+                      <T>Client ID</T>
+                    </span>
                     <Input
                       value={clientId}
                       maxLength={256}
@@ -317,7 +335,9 @@ export function McpConnectorConnectDialog(props: {
                     />
                   </label>
                   <label className="block space-y-1.5">
-                    <span className={dialogFieldLabelClassName}>Client secret</span>
+                    <span className={dialogFieldLabelClassName}>
+                      <T>Client secret</T>
+                    </span>
                     <Input
                       type="password"
                       value={clientSecret}
@@ -334,9 +354,11 @@ export function McpConnectorConnectDialog(props: {
               <SettingsCard className="w-full">
                 <div className="space-y-3 px-4 py-3.5">
                   <div>
-                    <h3 className="text-ui-lg font-medium text-foreground">{`${name} API key`}</h3>
+                    <h3 className="text-ui-lg font-medium text-foreground">
+                      {gt("{name} API key", { name })}
+                    </h3>
                     <p className="mt-1 text-ui leading-relaxed text-muted-foreground">
-                      {`${name} signs in with a key from its developer console. `}
+                      {gt("{name} signs in with a key from its developer console. ", { name })}
                       {target.apiKey.setupUrl ? (
                         <TextLink
                           href={target.apiKey.setupUrl}
@@ -346,18 +368,20 @@ export function McpConnectorConnectDialog(props: {
                             if (url) void ensureNativeApi().shell.openExternal(url);
                           }}
                         >
-                          Get a key
+                          <T>Get a key</T>
                         </TextLink>
                       ) : (
-                        "Get a key"
+                        gt("Get a key")
                       )}
                       {target.reuseSavedApiKey
-                        ? ", or leave this empty to keep the saved one."
-                        : ", then paste it here."}
+                        ? gt(", or leave this empty to keep the saved one.")
+                        : gt(", then paste it here.")}
                     </p>
                   </div>
                   <label className="block space-y-1.5">
-                    <span className={dialogFieldLabelClassName}>API key</span>
+                    <span className={dialogFieldLabelClassName}>
+                      <T>API key</T>
+                    </span>
                     <Input
                       type="password"
                       value={apiKey}
@@ -390,20 +414,22 @@ export function McpConnectorConnectDialog(props: {
                 {busy ? (
                   <>
                     <Spinner />
-                    {waitingSince !== null ? `Waiting for ${name}…` : "Connecting…"}
+                    {waitingSince !== null
+                      ? gt("Waiting for {name}…", { name })
+                      : gt("Connecting…")}
                   </>
                 ) : needsApiKey ? (
-                  `Connect ${name}`
+                  gt("Connect {name}", { name })
                 ) : (
                   <>
-                    {`Continue to ${name}`}
+                    {gt("Continue to {name}", { name })}
                     <ArrowUpRightIcon />
                   </>
                 )}
               </Button>
               {waitingSince !== null ? (
                 <p className="text-center text-ui-sm text-muted-foreground">
-                  Finish signing in in your browser. This updates on its own.
+                  <T>Finish signing in in your browser. This updates on its own.</T>
                 </p>
               ) : null}
             </div>

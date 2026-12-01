@@ -28,6 +28,7 @@ import {
   SettingsRow,
   SettingsSectionShell,
 } from "./SettingsPanelPrimitives";
+import { useGT, T } from "gt-react";
 
 const EMPTY_POLICY: ComputerServerSettings = { blockedApps: [], alwaysAllowedApps: [] };
 
@@ -122,6 +123,8 @@ export function ComputerAppRows({
   controls: ComputerAppControls;
   masterEnabled: boolean;
 }) {
+  const gt = useGT();
+
   if (!controls.loaded) return null;
   if (controls.rows.length === 0) {
     return (
@@ -129,7 +132,7 @@ export function ComputerAppRows({
         className="flex min-h-12 items-center px-4 py-2.5 text-ui text-muted-foreground"
         data-testid="computer-apps-empty"
       >
-        Apps Moss uses will show up here
+        <T>Apps Moss uses will show up here</T>
       </div>
     );
   }
@@ -144,19 +147,19 @@ export function ComputerAppRows({
               title={<AppName name={row.name} />}
               description={
                 !masterEnabled
-                  ? "Off while Any app is off"
+                  ? gt("Off while Any app is off")
                   : row.blocked
-                    ? "Moss won't use this app"
+                    ? gt("Moss won't use this app")
                     : row.alwaysAllowed
-                      ? "Moss uses it without asking"
-                      : "Moss asks before using it"
+                      ? gt("Moss uses it without asking")
+                      : gt("Moss asks before using it")
               }
               control={
                 <Switch
                   checked={on}
                   disabled={!masterEnabled}
                   onCheckedChange={(checked) => controls.setBlocked(row.name, !checked)}
-                  aria-label={`Let Moss use ${row.name}`}
+                  aria-label={gt("Let Moss use {name}", { name: row.name })}
                 />
               }
             />
@@ -169,11 +172,13 @@ export function ComputerAppRows({
 
 /** "Always allowed": apps Moss may use without the approval prompt. */
 export function ComputerAlwaysAllowedSection({ controls }: { controls: ComputerAppControls }) {
+  const gt = useGT();
+
   const allowed = controls.rows.filter((row) => row.alwaysAllowed && !row.blocked);
   const candidates = alwaysAllowCandidates(controls.rows);
   return (
     <SettingsSectionShell
-      title="Always allowed apps"
+      title={gt("Always allowed apps")}
       action={
         <Menu>
           <MenuTrigger
@@ -182,11 +187,11 @@ export function ComputerAlwaysAllowedSection({ controls }: { controls: ComputerA
                 size="xs"
                 variant="outline"
                 disabled={candidates.length === 0}
-                aria-label="Add an always allowed app"
+                aria-label={gt("Add an always allowed app")}
               />
             }
           >
-            Add
+            <T>Add</T>
           </MenuTrigger>
           <ComposerPickerMenuPopup align="end" className="min-w-48">
             {candidates.map((row) => (
@@ -200,7 +205,9 @@ export function ComputerAlwaysAllowedSection({ controls }: { controls: ComputerA
     >
       {allowed.length === 0 ? (
         <SettingsEmptyState>
-          <span data-testid="computer-always-allowed-empty">No apps yet</span>
+          <span data-testid="computer-always-allowed-empty">
+            <T>No apps yet</T>
+          </span>
         </SettingsEmptyState>
       ) : (
         <SettingsCard>
@@ -209,15 +216,15 @@ export function ComputerAlwaysAllowedSection({ controls }: { controls: ComputerA
               <SettingsRow
                 leading={<ComputerAppIcon name={row.name} iconPath={row.iconPath} />}
                 title={<AppName name={row.name} />}
-                description="Moss uses it without asking"
+                description={gt("Moss uses it without asking")}
                 control={
                   <Button
                     size="xs"
                     variant="ghost"
                     onClick={() => controls.setAlwaysAllowed(row.name, false)}
-                    aria-label={`Stop always allowing ${row.name}`}
+                    aria-label={gt("Stop always allowing {name}", { name: row.name })}
                   >
-                    Remove
+                    <T>Remove</T>
                   </Button>
                 }
               />

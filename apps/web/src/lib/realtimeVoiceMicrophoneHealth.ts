@@ -1,3 +1,5 @@
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 // FILE: realtimeVoiceMicrophoneHealth.ts
 // Purpose: Converts browser microphone inventory/capture evidence into actionable settings states.
 // Layer: Pure renderer helper
@@ -28,16 +30,19 @@ export function resolveRealtimeVoiceMicrophoneHealth(input: {
   if (!input.enumerationAvailable) {
     return {
       status: "unsupported",
-      message: "This environment cannot list microphone inputs.",
+      message: m(msg("This environment cannot list microphone inputs.")),
       actionLabel: null,
     };
   }
   if (input.captureErrorName === "NotAllowedError" || input.captureErrorName === "SecurityError") {
     return {
       status: "permission-denied",
-      message:
-        "Microphone access is blocked. Enable Moss in macOS Privacy & Security > Microphone, then retry.",
-      actionLabel: "Retry microphone access",
+      message: m(
+        msg(
+          "Microphone access is blocked. Enable Moss in macOS Privacy & Security > Microphone, then retry.",
+        ),
+      ),
+      actionLabel: m(msg("Retry microphone access")),
     };
   }
   if (
@@ -46,20 +51,20 @@ export function resolveRealtimeVoiceMicrophoneHealth(input: {
   ) {
     return {
       status: "no-device",
-      message: "No microphone is connected. Connect one, then retry.",
-      actionLabel: "Refresh microphones",
+      message: m(msg("No microphone is connected. Connect one, then retry.")),
+      actionLabel: m(msg("Refresh microphones")),
     };
   }
   if (input.enumerationFailed || input.captureErrorName !== null) {
     return {
       status: "unavailable",
-      message: "Microphones could not be checked. Close other audio apps, then retry.",
-      actionLabel: "Retry microphone access",
+      message: m(msg("Microphones could not be checked. Close other audio apps, then retry.")),
+      actionLabel: m(msg("Retry microphone access")),
     };
   }
   return {
     status: "permission-unchecked",
-    message: "Allow microphone access to discover available inputs.",
-    actionLabel: "Check microphone access",
+    message: m(msg("Allow microphone access to discover available inputs.")),
+    actionLabel: m(msg("Check microphone access")),
   };
 }

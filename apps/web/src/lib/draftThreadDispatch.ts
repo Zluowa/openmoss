@@ -74,6 +74,8 @@ import { resolveTerminalThreadCreationState } from "./threadBootstrap";
 import { promoteThreadCreate } from "./threadCreatePromotion";
 import { isRequestOutcomeUnknown } from "./requestOutcome";
 import { newCommandId, newMessageId, randomUUID } from "./utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Why a draft must fall back to the canonical chat composer instead of dispatching here. */
 export type DraftThreadOpenReason = "empty" | "worktree-pending";
@@ -418,8 +420,11 @@ async function dispatchDraftThreadOnce(
   if (hydratedPendingImages.length !== pendingImages.length) {
     return {
       kind: "error",
-      message:
-        "Could not restore saved images. Open the chat to retry or remove them before sending.",
+      message: m(
+        msg(
+          "Could not restore saved images. Open the chat to retry or remove them before sending.",
+        ),
+      ),
     };
   }
   const composerImages = [...liveComposerImages, ...hydratedPendingImages];
@@ -433,8 +438,9 @@ async function dispatchDraftThreadOnce(
   if (hydratedPendingFiles.length !== pendingFiles.length) {
     return {
       kind: "error",
-      message:
-        "Could not restore saved files. Open the chat to retry or remove them before sending.",
+      message: m(
+        msg("Could not restore saved files. Open the chat to retry or remove them before sending."),
+      ),
     };
   }
   const composerFiles = [...liveComposerFiles, ...hydratedPendingFiles];
@@ -450,7 +456,7 @@ async function dispatchDraftThreadOnce(
     (sendablePastedTexts[0] ? pastedTextTitle(sendablePastedTexts[0].text) : "") ||
     (composerImages[0] ? `Image: ${composerImages[0].name}` : "") ||
     (composerFiles[0] ? `File: ${composerFiles[0].name}` : "") ||
-    (composerAssistantSelections.length > 0 ? "Referenced assistant selection" : "") ||
+    (composerAssistantSelections.length > 0 ? m(msg("Referenced assistant selection")) : "") ||
     (composerBrowserAnnotations[0]
       ? formatBrowserAnnotationLabel(composerBrowserAnnotations[0])
       : "") ||
@@ -458,7 +464,7 @@ async function dispatchDraftThreadOnce(
     (composerFileComments.length > 0
       ? formatFileCommentTitleSeed(composerFileComments.length)
       : "") ||
-    "New task";
+    m(msg("New task"));
   const fallbackTitle = input.title ?? buildPromptThreadTitleFallback(titleSeed);
   const messageId = newMessageId();
   // Browser annotations serialize outermost so display extraction can validate
@@ -577,7 +583,7 @@ async function dispatchDraftThreadOnce(
         });
       } catch (error) {
         goalWarning = `Could not save the goal; the task was started anyway. ${
-          error instanceof Error ? error.message : "Unknown error."
+          error instanceof Error ? error.message : m(msg("Unknown error."))
         }`;
       }
     }
@@ -614,7 +620,8 @@ async function dispatchDraftThreadOnce(
     if (!isRequestOutcomeUnknown(error)) clearPendingTurnDispatch(threadId);
     return {
       kind: "error",
-      message: error instanceof Error ? error.message : "Could not send the drafted prompt.",
+      message:
+        error instanceof Error ? error.message : m(msg("Could not send the drafted prompt.")),
       ...(isRequestOutcomeUnknown(error) ? { outcomeUnknown: true } : {}),
     };
   }

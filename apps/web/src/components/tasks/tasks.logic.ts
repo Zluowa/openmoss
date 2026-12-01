@@ -21,6 +21,8 @@ import { formatRelativeTime } from "~/lib/relativeTime";
 import { canSessionAnswerPendingRequests, deriveActiveWorkStartedAt } from "../../session-logic";
 import type { SidebarThreadSummary } from "../../types";
 import { isThreadActivelyWorking } from "../Sidebar.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // ── Status ───────────────────────────────────────────────────────────
 
@@ -50,7 +52,7 @@ export const NEEDS_ANSWER_DETAIL = "Asked you a question";
 
 const TODO_STATUS: TaskStatus = {
   kind: "todo",
-  label: "To do",
+  label: m(msg("To do")),
   detail: null,
   workStartedAt: null,
   chatMissing: false,
@@ -76,19 +78,25 @@ export function deriveTaskStatus(input: {
 }): TaskStatus {
   const { todo, thread } = input;
   if (todo.completedAt !== null) {
-    return { ...TODO_STATUS, kind: "done", label: "Done" };
+    return { ...TODO_STATUS, kind: "done", label: m(msg("Done")) };
   }
   if (todo.threadId === null) {
     return TODO_STATUS;
   }
   if (thread === null) {
-    if (input.hasDraftThread) return { ...TODO_STATUS, kind: "starting", label: "Starting" };
+    if (input.hasDraftThread)
+      return { ...TODO_STATUS, kind: "starting", label: m(msg("Starting")) };
     if (input.threadsHydrated === false) {
-      return { ...TODO_STATUS, kind: "starting", label: "Loading", detail: "Loading the chat…" };
+      return {
+        ...TODO_STATUS,
+        kind: "starting",
+        label: m(msg("Loading")),
+        detail: m(msg("Loading the chat…")),
+      };
     }
     // Another window (or this one after a reload) may still be creating the chat.
     if (input.now && isTaskLinkSettling(todo, input.now)) {
-      return { ...TODO_STATUS, kind: "starting", label: "Starting" };
+      return { ...TODO_STATUS, kind: "starting", label: m(msg("Starting")) };
     }
     return { ...TODO_STATUS, chatMissing: true };
   }
@@ -98,7 +106,7 @@ export function deriveTaskStatus(input: {
     todo.delegationBaseTurnId !== null &&
     (thread.latestTurn?.turnId ?? null) === todo.delegationBaseTurnId
   ) {
-    return { ...TODO_STATUS, kind: "starting", label: "Starting" };
+    return { ...TODO_STATUS, kind: "starting", label: m(msg("Starting")) };
   }
 
   const session = thread.session;
@@ -107,19 +115,24 @@ export function deriveTaskStatus(input: {
     return {
       ...TODO_STATUS,
       kind: "needs",
-      label: "Needs you",
+      label: m(msg("Needs you")),
       detail: NEEDS_APPROVAL_DETAIL,
     };
   }
   if (thread.hasPendingUserInput && canAnswer) {
-    return { ...TODO_STATUS, kind: "needs", label: "Needs you", detail: NEEDS_ANSWER_DETAIL };
+    return {
+      ...TODO_STATUS,
+      kind: "needs",
+      label: m(msg("Needs you")),
+      detail: NEEDS_ANSWER_DETAIL,
+    };
   }
   if (isThreadActivelyWorking(thread)) {
     return {
       ...TODO_STATUS,
       kind: "running",
-      label: "Running",
-      detail: "Working",
+      label: m(msg("Running")),
+      detail: m(msg("Working")),
       workStartedAt: deriveActiveWorkStartedAt(thread.latestTurn, session, null),
     };
   }
@@ -139,8 +152,8 @@ export function deriveTaskStatus(input: {
     return {
       ...TODO_STATUS,
       kind: "stopped",
-      label: "Failed",
-      detail: session?.lastError?.trim() || "The agent stopped with an error",
+      label: m(msg("Failed")),
+      detail: session?.lastError?.trim() || m(msg("The agent stopped with an error")),
     };
   }
   if (
@@ -148,23 +161,33 @@ export function deriveTaskStatus(input: {
     latestTurn === null ||
     (latestTurn.state === "running" && latestTurn.startedAt === null)
   ) {
-    return { ...TODO_STATUS, kind: "starting", label: "Starting" };
+    return { ...TODO_STATUS, kind: "starting", label: m(msg("Starting")) };
   }
   if (session?.status === "error" || latestTurn.state === "error") {
     return {
       ...TODO_STATUS,
       kind: "stopped",
-      label: "Failed",
-      detail: session?.lastError?.trim() || "The agent stopped with an error",
+      label: m(msg("Failed")),
+      detail: session?.lastError?.trim() || m(msg("The agent stopped with an error")),
     };
   }
   if (latestTurn.state === "interrupted") {
-    return { ...TODO_STATUS, kind: "stopped", label: "Stopped", detail: "Interrupted" };
+    return {
+      ...TODO_STATUS,
+      kind: "stopped",
+      label: m(msg("Stopped")),
+      detail: m(msg("Interrupted")),
+    };
   }
   if (thread.hasActionableProposedPlan && thread.interactionMode === "plan") {
-    return { ...TODO_STATUS, kind: "review", label: "Review", detail: "Plan ready" };
+    return {
+      ...TODO_STATUS,
+      kind: "review",
+      label: m(msg("Review")),
+      detail: m(msg("Plan ready")),
+    };
   }
-  return { ...TODO_STATUS, kind: "review", label: "Review", detail: "Finished" };
+  return { ...TODO_STATUS, kind: "review", label: m(msg("Review")), detail: m(msg("Finished")) };
 }
 
 /** What the agent is doing, for the row's agent line ("Working · 4m", "Finished 2m ago"). */
@@ -175,13 +198,13 @@ export function formatAgentActivity(
   if (!thread) return null;
   if (status.kind === "running" && status.workStartedAt) {
     const elapsed = formatRelativeTime(status.workStartedAt);
-    return elapsed === "now" ? "Working" : `Working · ${elapsed}`;
+    return elapsed === "now" ? m(msg("Working")) : m(msg("Working · {elapsed}", { elapsed }));
   }
   if (status.kind === "review" && thread.latestTurn?.completedAt) {
     const ago = formatRelativeTime(thread.latestTurn.completedAt);
-    return `${status.detail ?? "Finished"} ${ago === "now" ? "just now" : `${ago} ago`}`;
+    return `${status.detail ?? m(msg("Finished"))} ${ago === "now" ? m(msg("just now")) : `${ago} ago`}`;
   }
-  if (status.kind === "starting") return "Starting…";
+  if (status.kind === "starting") return m(msg("Starting…"));
   return status.detail;
 }
 
@@ -202,23 +225,26 @@ export function describeTaskMeta(
 ): TaskMeta | null {
   switch (status.kind) {
     case "starting":
-      return { text: "Starting…", tone: "muted", live: true };
+      return { text: m(msg("Starting…")), tone: "muted", live: true };
     case "running":
-      return { text: "Working…", tone: "muted", live: true };
+      return { text: m(msg("Working…")), tone: "muted", live: true };
     case "needs":
       return {
-        text: status.detail === NEEDS_ANSWER_DETAIL ? "Asked you a question" : "Needs your OK",
+        text:
+          status.detail === NEEDS_ANSWER_DETAIL
+            ? m(msg("Asked you a question"))
+            : m(msg("Needs your OK")),
         tone: "attention",
         live: false,
       };
     case "review":
-      return { text: "Ready for you", tone: "review", live: false };
+      return { text: m(msg("Ready for you")), tone: "review", live: false };
     case "stopped":
       return { text: status.label, tone: "failure", live: false };
     case "done":
       return null;
     case "todo":
-      if (status.chatMissing) return { text: "Chat deleted", tone: "muted", live: false };
+      if (status.chatMissing) return { text: m(msg("Chat deleted")), tone: "muted", live: false };
       if (!due) return null;
       return {
         text: due.label,
@@ -246,11 +272,11 @@ export function describeAgentLocation(
 // ── Priority ─────────────────────────────────────────────────────────
 
 export const TODO_PRIORITY_OPTIONS: ReadonlyArray<{ value: TodoPriority; label: string }> = [
-  { value: "urgent", label: "Urgent" },
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
-  { value: "none", label: "No priority" },
+  { value: "urgent", label: m(msg("Urgent")) },
+  { value: "high", label: m(msg("High")) },
+  { value: "medium", label: m(msg("Medium")) },
+  { value: "low", label: m(msg("Low")) },
+  { value: "none", label: m(msg("No priority")) },
 ];
 
 const PRIORITY_RANK: Record<TodoPriority, number> = {
@@ -373,9 +399,9 @@ function addDays(date: Date, days: number): Date {
 export type DuePreset = "today" | "tomorrow" | "nextWeek";
 
 export const DUE_PRESET_OPTIONS: ReadonlyArray<{ value: DuePreset; label: string }> = [
-  { value: "today", label: "Today" },
-  { value: "tomorrow", label: "Tomorrow" },
-  { value: "nextWeek", label: "Next week" },
+  { value: "today", label: m(msg("Today")) },
+  { value: "tomorrow", label: m(msg("Tomorrow")) },
+  { value: "nextWeek", label: m(msg("Next week")) },
 ];
 
 export function resolveDuePreset(preset: DuePreset, now: Date): TodoDueDate {
@@ -393,9 +419,9 @@ export function formatDueLabel(
   const today = parseLocalDueDate(toLocalDueDate(now));
   const due = parseLocalDueDate(dueDate);
   const dayDiff = Math.round((due.getTime() - today.getTime()) / 86_400_000);
-  if (dayDiff === 0) return { label: "Today", overdue: false };
-  if (dayDiff === 1) return { label: "Tomorrow", overdue: false };
-  if (dayDiff === -1) return { label: "Yesterday", overdue: true };
+  if (dayDiff === 0) return { label: m(msg("Today")), overdue: false };
+  if (dayDiff === 1) return { label: m(msg("Tomorrow")), overdue: false };
+  if (dayDiff === -1) return { label: m(msg("Yesterday")), overdue: true };
   if (dayDiff > 1 && dayDiff < 7) {
     return { label: due.toLocaleDateString(undefined, { weekday: "short" }), overdue: false };
   }

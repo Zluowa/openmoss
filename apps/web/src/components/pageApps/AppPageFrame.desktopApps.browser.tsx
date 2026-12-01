@@ -244,7 +244,7 @@ describe("AppPageFrame Desktop Page Apps", () => {
       await expect.element(moreTrigger).toBeVisible();
       await expect.element(titleTrigger).toHaveTextContent("桌面计时器");
 
-      // Top-right bar has NO bordered "安装为应用" text capsule — only annotate icon, comments split control, and `···` overflow while uninstalled.
+      // Top-right bar has NO bordered "Install as app" text capsule — only annotate icon, comments split control, and `···` overflow while uninstalled.
       expect(page.getByTestId("page-app-desktop-install-btn").query()).toBeNull();
       expect(actionsCluster.element().querySelector("[data-browser-annotate]")).not.toBeNull();
       expect(actionsCluster.element().querySelector("[data-page-comments-control]")).not.toBeNull();
@@ -284,14 +284,14 @@ describe("AppPageFrame Desktop Page Apps", () => {
         .toHaveTextContent("导出 HTML");
       const installMenuItem = page.getByTestId("page-app-title-menu-install-item");
       await expect.element(installMenuItem).toBeVisible();
-      await expect.element(installMenuItem).toHaveTextContent("安装为应用");
+      await expect.element(installMenuItem).toHaveTextContent("Install as app");
       await expect.element(installMenuItem).toHaveTextContent("测试版");
       await expect.element(page.getByTestId("page-app-title-menu-rename-item")).toBeVisible();
       await expect
         .element(page.getByTestId("page-app-title-menu-desktop-perms-item"))
         .toBeVisible();
 
-      // Clicking "安装为应用" inside the title menu triggers desktop install.
+      // Clicking "Install as app" inside the title menu triggers desktop install.
       await userEvent.click(installMenuItem);
       await vi.waitFor(() => {
         expect(mock.bridge.installFromPage).toHaveBeenCalledWith(
@@ -341,7 +341,7 @@ describe("AppPageFrame Desktop Page Apps", () => {
       });
       await expect.element(titleTrigger).toHaveTextContent("重命名计时器");
 
-      // `···` overflow menu also exposes "在文件夹中显示" & "桌面权限" when installed.
+      // `···` overflow menu also exposes "Show in folder" & "桌面权限" when installed.
       await userEvent.click(moreTrigger);
       const showInFolderBtn = page.getByTestId("page-app-desktop-show-in-folder-btn");
       await expect.element(showInFolderBtn).toBeVisible();
@@ -378,10 +378,10 @@ describe("AppPageFrame Desktop Page Apps", () => {
 
   it("hides attribution pill for owner standalone windows and renders deduplicated pill for guest viewers", async () => {
     await page.viewport(1024, 720);
-    expect(formatStandaloneAttributionLabel("Moss 桌面计时器", "应用页", "Moss")).toBe(
+    expect(formatStandaloneAttributionLabel("Moss 桌面计时器", "App page", "Moss")).toBe(
       "Moss 桌面计时器",
     );
-    expect(formatStandaloneAttributionLabel("轨道追踪器", "应用页", "Moss")).toBe(
+    expect(formatStandaloneAttributionLabel("轨道追踪器", "App page", "Moss")).toBe(
       "Moss · 轨道追踪器",
     );
 
@@ -441,7 +441,7 @@ describe("AppPageFrame Desktop Page Apps", () => {
       expect(pill.element().textContent).toBe("Moss 桌面计时器");
       expect(pill.element().textContent).not.toContain("Moss · Moss");
       expect(pill.element().getBoundingClientRect().height).toBeGreaterThan(20);
-      expect(pill.element().textContent).not.toContain("返回");
+      expect(pill.element().textContent).not.toContain("Back");
 
       await vi.waitFor(() => {
         expect(mock.bridge.syncAppVersion).toHaveBeenCalledWith(
@@ -741,7 +741,7 @@ describe("AppPageFrame Desktop Page Apps", () => {
 
       await userEvent.click(titleTrigger);
       const installItem = page.getByTestId("page-app-title-menu-install-item");
-      await expect.element(installItem).toHaveTextContent("安装为应用");
+      await expect.element(installItem).toHaveTextContent("Install as app");
       await userEvent.click(installItem);
 
       // Switch to APP_2 without unmounting/re-keying while APP_1's install animation is still pending.
@@ -800,7 +800,7 @@ describe("AppPageFrame Desktop Page Apps", () => {
       expect(onTitleChange).toHaveBeenCalledWith("微信阅读");
       await userEvent.click(page.getByTestId("page-app-title-menu-trigger"));
       const closeTabItem = page.getByTestId("page-app-title-menu-close-tab-item");
-      await expect.element(closeTabItem).toHaveTextContent("关闭标签页");
+      await expect.element(closeTabItem).toHaveTextContent("Close tab");
       await userEvent.click(closeTabItem);
       expect(onCloseTab).toHaveBeenCalledTimes(1);
     } finally {

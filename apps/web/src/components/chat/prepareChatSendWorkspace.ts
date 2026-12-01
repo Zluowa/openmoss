@@ -37,6 +37,8 @@ import { useStore } from "../../store";
 import type { Project } from "../../types";
 import { type Thread } from "../../types";
 import { formatPastedTextTitleSeed } from "./queuedComposerPreview";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 interface Input {
   activeThread: Thread;
   isServerThread: boolean;
@@ -285,7 +287,7 @@ export async function prepareChatSendWorkspace({
   // cached branch query may still be loading or may lag behind an out-of-band checkout.
   if (shouldResumeSettledLocalThread) {
     if (!gitBranchSourceCwd) {
-      setStoreThreadError(threadIdForSend, "Unable to determine the current branch.");
+      setStoreThreadError(threadIdForSend, m(msg("Unable to determine the current branch.")));
       return false;
     }
 
@@ -298,7 +300,7 @@ export async function prepareChatSendWorkspace({
     } catch {
       setStoreThreadError(
         threadIdForSend,
-        "Unable to determine the current branch. Try again before sending.",
+        m(msg("Unable to determine the current branch. Try again before sending.")),
       );
       return false;
     }
@@ -320,7 +322,7 @@ export async function prepareChatSendWorkspace({
   if (shouldCreateWorktree && !nextThreadBranch) {
     setStoreThreadError(
       threadIdForSend,
-      "Select a base branch before sending in New worktree mode.",
+      m(msg("Select a base branch before sending in New worktree mode.")),
     );
     return false;
   }

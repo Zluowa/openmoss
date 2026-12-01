@@ -5,6 +5,7 @@ import {
   DEFAULT_LOCALE_OVERRIDE,
   normalizeLocaleOverride,
   readStoredLocaleOverride,
+  resolveGuestLocale,
   resolveStoredMossLocale,
   resolveMossLocale,
   type LocaleStorage,
@@ -41,7 +42,9 @@ describe("UI locale resolution", () => {
 
     expect(resolveStoredMossLocale(auto, ["en-GB", "zh-CN"])).toBe("en");
     expect(resolveStoredMossLocale(auto, ["zh-Hant-TW", "en-US"])).toBe("zh-CN");
-    expect(resolveStoredMossLocale(auto, ["fr-FR"])).toBe(DEFAULT_LOCALE_OVERRIDE);
+    expect(resolveStoredMossLocale(auto, ["fr-FR"])).toBe("fr");
+    expect(resolveStoredMossLocale(auto, ["pt-PT", "en-US"])).toBe("pt-BR");
+    expect(resolveStoredMossLocale(auto, ["it-IT"])).toBe(DEFAULT_LOCALE_OVERRIDE);
     expect(resolveMossLocale(null, [])).toBe(DEFAULT_LOCALE_OVERRIDE);
   });
 
@@ -53,5 +56,17 @@ describe("UI locale resolution", () => {
     };
 
     expect(readStoredLocaleOverride(storage)).toBe(DEFAULT_LOCALE_OVERRIDE);
+  });
+});
+
+describe("resolveGuestLocale", () => {
+  it("picks Chinese for any zh tag and English otherwise", () => {
+    expect(resolveGuestLocale(["zh-CN"])).toBe("zh-CN");
+    expect(resolveGuestLocale(["zh-Hans-CN", "en"])).toBe("zh-CN");
+    expect(resolveGuestLocale(["ZH-TW"])).toBe("zh-CN");
+    expect(resolveGuestLocale(["en-US", "zh-CN"])).toBe("en");
+    expect(resolveGuestLocale(["fr-FR"])).toBe("en");
+    expect(resolveGuestLocale(["", "zh"])).toBe("zh-CN");
+    expect(resolveGuestLocale([])).toBe("en");
   });
 });

@@ -33,6 +33,9 @@ import {
   pageDocStyleOf,
   type DocCommentAsk,
 } from "./pages/comments/pageDocComments";
+import { useGT, T, msg } from "gt-react";
+
+import { m, WINDOW_LOCALE } from "~/i18n/catalog";
 
 /** A Page with a live room: edits sync through the room instead of the parent's autosave. */
 export interface MossPageRealtimeTarget {
@@ -103,6 +106,8 @@ export function MossPageRichEditor(props: {
     seq: number;
   } | null;
 }) {
+  const gt = useGT();
+
   const { resolvedTheme } = useTheme();
   const { settings } = useAppSettings();
   const fontSize = getAppTypographyScale(settings.chatFontSizePx).chatPx;
@@ -122,6 +127,7 @@ export function MossPageRichEditor(props: {
     const url = new URL(resolveWsHttpUrl("/canvas/page-editor.html"), window.location.origin);
     url.searchParams.delete("token");
     url.searchParams.set("moss_page_editor", "1");
+    url.searchParams.set("moss_locale", WINDOW_LOCALE);
     url.searchParams.set("sessionNonce", nonce);
     url.searchParams.set("moss_parent_origin", window.location.origin);
     return url.toString();
@@ -280,7 +286,7 @@ export function MossPageRichEditor(props: {
             selection: {
               kind: "page",
               itemId: current.documentKey,
-              title: current.header?.title || "文档",
+              title: current.header?.title || gt("Document"),
               anchorBlockId,
               quote,
             },
@@ -295,7 +301,7 @@ export function MossPageRichEditor(props: {
       window.removeEventListener("message", handler);
       channel.reset();
     };
-  }, [channel, origin, nonce]);
+  }, [channel, origin, nonce, gt]);
   const effectiveHostChrome = useCallback((): PageRichEditorHostChrome | undefined => {
     const current = latest.current;
     if (!current.hostChrome && !current.hostInsets) return undefined;
@@ -381,7 +387,10 @@ export function MossPageRichEditor(props: {
         if (loaded && loaded.generation === ticket.generation && loaded.mode === ticket.mode)
           return;
         await new Promise<void>((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error("页面编辑器尚未载入。")), 15_000);
+          const timer = setTimeout(
+            () => reject(new Error(m(msg("The page editor hasn't loaded yet.")))),
+            15_000,
+          );
           state.loadedWaiters.push(() => {
             clearTimeout(timer);
             resolve();
@@ -394,7 +403,7 @@ export function MossPageRichEditor(props: {
           state.loaded = null;
           relay.stop();
           loadDocument();
-          throw new Error("页面编辑器不支持实时协作。");
+          throw new Error(m(msg("The page editor doesn't support live collaboration.")));
         }
       },
       onFrame: (data) => {
@@ -476,7 +485,7 @@ export function MossPageRichEditor(props: {
               } else void channel.flush();
             }}
           >
-            重试编辑器
+            <T>Retry editor</T>
           </Button>
         </div>
       ) : null}
@@ -484,7 +493,7 @@ export function MossPageRichEditor(props: {
         key={reload}
         ref={frame}
         src={src}
-        title="页面富文本编辑器"
+        title={gt("Page rich text editor")}
         className="min-h-80 w-full flex-1 border-0 bg-background"
         onLoad={() => {
           channel.reset();
@@ -519,7 +528,7 @@ export function MossPageRichEditor(props: {
           role="status"
           className="absolute inset-0 flex items-center justify-center bg-background text-ui-sm text-muted-foreground"
         >
-          正在加载页面编辑器…
+          <T>Loading page editor…</T>
         </div>
       ) : null}
     </div>

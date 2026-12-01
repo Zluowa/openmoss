@@ -16,7 +16,6 @@ import {
 } from "@moss/shared/errorMessages";
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { translateZhCnPresentationText } from "../localization/zhCN";
 import {
   archiveThreadFromClient,
   formatThreadArchiveErrorMessage,
@@ -121,49 +120,41 @@ describe("threadArchive client helpers", () => {
           "Orchestration command invariant failed (thread.archive): SIDEBAR_ORDER_REVISION_CONFLICT: current revision 1.",
         ),
         action: "archive" as const,
-        expectedZh: "侧边栏列表刚刚发生了变化，请重试归档。",
       },
       {
         error: new Error(
           "Orchestration command invariant failed (thread.unarchive): SIDEBAR_ORDER_REVISION_CONFLICT: current revision 1.",
         ),
         action: "restore" as const,
-        expectedZh: "侧边栏列表刚刚发生了变化，请重试恢复。",
       },
       {
         error: new Error(
           "Orchestration command invariant failed (thread.archive): Thread 'thread-1' does not exist.",
         ),
         action: "archive" as const,
-        expectedZh: "此对话已不存在。",
       },
       {
         error: new Error(
           "Orchestration command invariant failed (thread.unarchive): Sidebar section 's1' cannot accept the archived cohort without exceeding its item limit.",
         ),
         action: "restore" as const,
-        expectedZh: "原来的侧边栏分组已满，请移出部分内容后重试。",
       },
       {
         error: new Error("Unable to connect to the app server."),
         action: "archive" as const,
-        expectedZh: "无法连接到应用服务器。",
       },
       {
         error: new Error(
           "Orchestration command invariant failed (thread.archive): unexpected internal detail.",
         ),
         action: "archive" as const,
-        expectedZh: "无法归档此对话。",
       },
     ];
 
     for (const testCase of cases) {
       const canonical = formatThreadArchiveErrorMessage(testCase.error, testCase.action);
-      const localized = translateZhCnPresentationText(canonical);
-      expect(localized).toBe(testCase.expectedZh);
-      expect(localized).not.toContain("Orchestration command invariant failed");
-      expect(localized).not.toContain("SIDEBAR_ORDER_REVISION_CONFLICT");
+      expect(canonical).not.toContain("Orchestration command invariant failed");
+      expect(canonical).not.toContain("SIDEBAR_ORDER_REVISION_CONFLICT");
     }
   });
 });

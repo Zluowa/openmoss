@@ -52,6 +52,8 @@ import {
   presentRealtimeVoiceError,
   type RealtimeVoiceTranslate,
 } from "./realtimeVoiceErrorPresentation";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export {
   classifyRealtimeVoicePresentationError,
@@ -160,7 +162,7 @@ export function projectRealtimeVoiceQuotaWarning(input: {
     threadId: input.threadId,
     text: MOSS_REALTIME_VOICE_QUOTA_WARNING,
     description: input.willStopAfterCurrentResponse
-      ? "Moss will finish the current response before ending this voice chat."
+      ? m(msg("Moss will finish the current response before ending this voice chat."))
       : undefined,
   };
 }

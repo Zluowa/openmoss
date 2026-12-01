@@ -23,6 +23,7 @@ import { ProviderUsageLineList } from "./ProviderUsageLineList";
 import { ProviderUsageResetCredits } from "./ProviderUsageResetCredits";
 import { DisclosureChevron } from "./ui/DisclosureChevron";
 import { DisclosureRegion } from "./ui/DisclosureRegion";
+import { T } from "gt-react";
 
 export { providerUsageLabel };
 
@@ -143,7 +144,7 @@ function ProviderUsageDetailsDisclosure(props: {
         className="flex items-center gap-1 text-chat-meta text-muted-foreground transition-colors hover:text-foreground"
       >
         <DisclosureChevron open={detailsOpen} className="size-3" />
-        Details
+        <T>Details</T>
       </button>
       <DisclosureRegion open={detailsOpen} contentClassName="space-y-2 pt-2">
         {resetCredits}

@@ -1,5 +1,5 @@
 import { parseSheetWorkbook } from "@moss/shared/spaceItems/sheetWorkbook";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   applyImportPlan,
@@ -9,6 +9,11 @@ import {
   readImportRows,
   type ImportPlan,
 } from "./sheetImport.logic";
+import { setActiveLocale } from "~/i18n/catalog";
+
+// These cases read the Chinese copy.
+beforeEach(() => setActiveLocale("zh-CN"));
+afterEach(() => setActiveLocale("en"));
 
 const CSV = '项目,金额,占比,日期\n房租,"3,000",50%,2026-03-01\n伙食,1200,20%,2026-03-02\n,,,\n';
 

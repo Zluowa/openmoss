@@ -9,6 +9,8 @@ import {
   normalizeRuntimeModeForProvider,
   providerSupportsAutoRuntimeMode,
 } from "@moss/shared/runtimeMode";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export { normalizeRuntimeModeForProvider, providerSupportsAutoRuntimeMode };
 
@@ -34,16 +36,16 @@ export const RUNTIME_MODE_PRESENTATION: Record<
   { readonly label: string; readonly description: string }
 > = {
   "approval-required": {
-    label: "Ask for approval",
-    description: "Always ask to edit external files and use the internet",
+    label: m(msg("Ask for approval")),
+    description: m(msg("Always ask to edit external files and use the internet")),
   },
   auto: {
-    label: "Approve for me",
-    description: "Only ask for actions detected as potentially unsafe",
+    label: m(msg("Approve for me")),
+    description: m(msg("Only ask for actions detected as potentially unsafe")),
   },
   "full-access": {
-    label: "Full access",
-    description: "Unrestricted access to the internet and any file on your computer",
+    label: m(msg("Full access")),
+    description: m(msg("Unrestricted access to the internet and any file on your computer")),
   },
 };
 

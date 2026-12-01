@@ -3,6 +3,8 @@
 
 import type { ServerProviderUsageSnapshot } from "@moss/contracts";
 import type { ProviderUsageDisplayRow } from "~/lib/providerUsageDisplay";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface EnvironmentProviderUsageSummary {
   readonly rows: ReadonlyArray<ProviderUsageDisplayRow>;
@@ -16,13 +18,13 @@ function providerUsageStatusLabel(
 ): string {
   switch (snapshot?.status) {
     case "needs-auth":
-      return "Sign in";
+      return m(msg("Sign in"));
     case "unsupported":
-      return "Unsupported";
+      return m(msg("Unsupported"));
     case "error":
-      return "Unavailable";
+      return m(msg("Unavailable"));
     default:
-      return hasUsageLines ? "Connected" : "No data";
+      return hasUsageLines ? m(msg("Connected")) : m(msg("No data"));
   }
 }
 

@@ -14,6 +14,7 @@ import {
   getCodeThemeSeed,
   type ThemeVariant,
 } from "~/theme/theme.logic";
+import { useGT, T } from "gt-react";
 
 /**
  * Packs that ship both a light and a dark variant. Picking one here sets it for both
@@ -58,6 +59,8 @@ function ThemePackSwatch(props: { codeThemeId: string }) {
 }
 
 export function ThemeStep() {
+  const gt = useGT();
+
   const { theme, setTheme, activeTheme, setCodeThemeId } = useTheme();
   const { locale } = useTranslation();
   const selectedPackId = activeTheme.codeThemeId;
@@ -78,11 +81,15 @@ export function ThemeStep() {
   return (
     <div className="flex flex-col gap-[22px]">
       <div className="sm:px-[min(100px,12%)]">
-        <ThemeModePicker value={theme} onValueChange={setTheme} ariaLabel="Theme preference" />
+        <ThemeModePicker
+          value={theme}
+          onValueChange={setTheme}
+          ariaLabel={gt("Theme preference")}
+        />
       </div>
       <div className="flex flex-col gap-2.5">
         <span id="onboarding-theme-pack-label" className="text-ui font-medium text-foreground/80">
-          Theme
+          <T>Theme</T>
         </span>
         <div
           role="radiogroup"

@@ -24,6 +24,8 @@ import {
   mossMediaSkillDescription,
 } from "@moss/shared/mossMediaPlugins";
 
+import { SOURCE_LOCALE } from "~/i18n/catalog";
+import { sharedCopy } from "~/lib/sharedCopy";
 import type { MossLocaleCode } from "~/uiLocale";
 
 const MOSS_BUNDLED_MARKETPLACE = "moss-bundled";
@@ -38,18 +40,22 @@ export function localizeMossMediaPlugin(
   plugin: ProviderPluginDescriptor,
   locale: MossLocaleCode,
 ): ProviderPluginDescriptor {
-  if (locale !== "zh-CN" || !plugin.interface || !isMossBundledPlugin(plugin)) return plugin;
+  if (locale === SOURCE_LOCALE || !plugin.interface || !isMossBundledPlugin(plugin)) return plugin;
   if (plugin.name === MOSS_DEVELOPER_PLUGIN_NAME) {
-    const copy = MOSS_DEVELOPER_PLUGIN_COPY.zhCN;
+    const { en, zhCN } = MOSS_DEVELOPER_PLUGIN_COPY;
     return {
       ...plugin,
       interface: {
         ...plugin.interface,
-        displayName: copy.displayName,
-        shortDescription: copy.shortDescription,
-        longDescription: copy.longDescription,
-        capabilities: [...copy.capabilities],
-        defaultPrompt: [...copy.defaultPrompt],
+        displayName: sharedCopy(en.displayName, zhCN.displayName, locale),
+        shortDescription: sharedCopy(en.shortDescription, zhCN.shortDescription, locale),
+        longDescription: sharedCopy(en.longDescription, zhCN.longDescription, locale),
+        capabilities: en.capabilities.map((text, index) =>
+          sharedCopy(text, zhCN.capabilities[index] ?? text, locale),
+        ),
+        defaultPrompt: en.defaultPrompt.map((text, index) =>
+          sharedCopy(text, zhCN.defaultPrompt[index] ?? text, locale),
+        ),
       },
     };
   }
@@ -59,10 +65,10 @@ export function localizeMossMediaPlugin(
     ...plugin,
     interface: {
       ...plugin.interface,
-      displayName: spec.zhCN.displayName,
-      shortDescription: spec.zhCN.shortDescription,
-      longDescription: spec.zhCN.longDescription,
-      defaultPrompt: [spec.zhCN.defaultPrompt],
+      displayName: sharedCopy(spec.en.displayName, spec.zhCN.displayName, locale),
+      shortDescription: sharedCopy(spec.en.shortDescription, spec.zhCN.shortDescription, locale),
+      longDescription: sharedCopy(spec.en.longDescription, spec.zhCN.longDescription, locale),
+      defaultPrompt: [sharedCopy(spec.en.defaultPrompt, spec.zhCN.defaultPrompt, locale)],
     },
   };
 }
@@ -104,18 +110,20 @@ export function localizeMossMediaSkill(
   skill: ProviderSkillDescriptor,
   locale: MossLocaleCode,
 ): ProviderSkillDescriptor {
-  if (locale !== "zh-CN") return skill;
+  if (locale === SOURCE_LOCALE) return skill;
   const [pluginName = "", skillName = pluginName] = skill.name.split(":");
   const normalizedPath = skill.path.replaceAll("\\", "/");
   const officialSkill = mossOfficialSkillCopy(skill);
   if (officialSkill) {
+    const { displayName, shortDescription } = officialSkill;
+    const summary = sharedCopy(shortDescription.en, shortDescription.zhCN, locale);
     return {
       ...skill,
-      description: officialSkill.shortDescription.zhCN,
+      description: summary,
       interface: {
         ...skill.interface,
-        displayName: officialSkill.displayName.zhCN,
-        shortDescription: officialSkill.shortDescription.zhCN,
+        displayName: sharedCopy(displayName.en, displayName.zhCN, locale),
+        shortDescription: summary,
       },
     };
   }
@@ -126,12 +134,16 @@ export function localizeMossMediaSkill(
     ...skill,
     description:
       spec.kind === "canvas"
-        ? MOSS_CANVAS_SKILL_DESCRIPTION.zhCN
-        : mossMediaSkillDescription(spec, "zhCN"),
+        ? sharedCopy(MOSS_CANVAS_SKILL_DESCRIPTION.en, MOSS_CANVAS_SKILL_DESCRIPTION.zhCN, locale)
+        : sharedCopy(
+            mossMediaSkillDescription(spec, "en"),
+            mossMediaSkillDescription(spec, "zhCN"),
+            locale,
+          ),
     interface: {
       ...skill.interface,
-      displayName: spec.zhCN.displayName,
-      shortDescription: spec.zhCN.shortDescription,
+      displayName: sharedCopy(spec.en.displayName, spec.zhCN.displayName, locale),
+      shortDescription: sharedCopy(spec.en.shortDescription, spec.zhCN.shortDescription, locale),
     },
   };
 }
@@ -140,7 +152,7 @@ export function localizeMossMediaPluginsResult(
   result: ProviderListPluginsResult,
   locale: MossLocaleCode,
 ): ProviderListPluginsResult {
-  if (locale !== "zh-CN") return result;
+  if (locale === SOURCE_LOCALE) return result;
   return {
     ...result,
     marketplaces: result.marketplaces.map((marketplace) =>
@@ -158,7 +170,7 @@ export function localizeMossMediaPluginDetail(
   result: ProviderReadPluginResult,
   locale: MossLocaleCode,
 ): ProviderReadPluginResult {
-  if (locale !== "zh-CN" || result.plugin.marketplaceName !== MOSS_BUNDLED_MARKETPLACE)
+  if (locale === SOURCE_LOCALE || result.plugin.marketplaceName !== MOSS_BUNDLED_MARKETPLACE)
     return result;
   const summary = localizeMossMediaPlugin(result.plugin.summary, locale);
   return {
@@ -176,6 +188,6 @@ export function localizeMossMediaSkillsResult(
   result: ProviderListSkillsResult,
   locale: MossLocaleCode,
 ): ProviderListSkillsResult {
-  if (locale !== "zh-CN") return result;
+  if (locale === SOURCE_LOCALE) return result;
   return { ...result, skills: result.skills.map((skill) => localizeMossMediaSkill(skill, locale)) };
 }

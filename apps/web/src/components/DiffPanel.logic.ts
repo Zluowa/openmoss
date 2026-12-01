@@ -18,6 +18,8 @@ import { hasLiveTurnTailWork, isLatestTurnSettled } from "../session-logic";
 import { buildLocalDraftThread } from "./ChatView.logic";
 import { buildFileDiffRenderKey, resolveFileDiffPath } from "../lib/diffRendering";
 import type { ChatMessage, Thread } from "../types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type DiffViewKind = "repo" | "turn";
 
@@ -192,9 +194,9 @@ export function resolveDiffPanelPickerLabel(
 ): string {
   if (source.kind === "turn") {
     if (source.turnId !== null) {
-      return "Turn diff";
+      return m(msg("Turn diff"));
     }
-    return turnScopeIntent === "last" ? "Last turn" : "All turns";
+    return turnScopeIntent === "last" ? m(msg("Last turn")) : m(msg("All turns"));
   }
   if (source.scope === "ref") {
     return resolveRepoDiffScopeLabel("ref", compareRef ?? null);

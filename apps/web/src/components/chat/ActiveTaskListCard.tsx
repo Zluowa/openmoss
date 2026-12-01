@@ -24,6 +24,7 @@ import {
   COMPOSER_STACKED_PANEL_ICON_CLASS_NAME,
   COMPOSER_STACKED_PANEL_SCROLL_REGION_CLASS_NAME,
 } from "./composerStackedPanelStyles";
+import { useGT, T, Var } from "gt-react";
 
 interface ActiveTaskListCardProps {
   activeTaskList: ActiveTaskListState;
@@ -36,6 +37,8 @@ export function ActiveTaskListCard({
   backgroundTaskCount: backgroundTaskCountProp,
   onOpenSidebar,
 }: ActiveTaskListCardProps) {
+  const gt = useGT();
+
   const backgroundTaskCount = backgroundTaskCountProp ?? 0;
   const totalCount = activeTaskList.tasks.length;
   const completedCount = activeTaskList.tasks.filter((task) => task.status === "completed").length;
@@ -47,7 +50,10 @@ export function ActiveTaskListCard({
         <ComposerStackedPanelRowMain>
           <SlidersIcon className={COMPOSER_STACKED_PANEL_ICON_CLASS_NAME} />
           <ComposerStackedPanelRowLabel tone="meta">
-            {completedCount} out of {totalCount} tasks completed
+            {completedCount}{" "}
+            <T>
+              out of <Var>{totalCount}</Var> tasks completed
+            </T>
           </ComposerStackedPanelRowLabel>
         </ComposerStackedPanelRowMain>
         <div className="flex shrink-0 items-center gap-0.5">
@@ -57,8 +63,8 @@ export function ActiveTaskListCard({
             size="icon-xs"
             className={COMPOSER_STACKED_PANEL_ICON_BUTTON_CLASS_NAME}
             onClick={onOpenSidebar}
-            aria-label="Open tasks sidebar"
-            title="Open tasks sidebar"
+            aria-label={gt("Open tasks sidebar")}
+            title={gt("Open tasks sidebar")}
           >
             <SidebarSimpleIcon className="size-4" />
           </Button>

@@ -15,6 +15,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { readNativeApi } from "../../nativeApi";
 import type { TimelineEntry, WorkLogEntry } from "../../session-logic";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -480,17 +482,17 @@ function mossNormalizedSubscriptionStatusLabel(
 ): string {
   switch (status) {
     case "disabled":
-      return "Disabled";
+      return m(msg("Disabled"));
     case "bridge-missing":
-      return "Bridge missing";
+      return m(msg("Bridge missing"));
     case "subscribed":
-      return "Subscribed";
+      return m(msg("Subscribed"));
     case "empty-replay":
-      return "Empty replay";
+      return m(msg("Empty replay"));
     case "live":
-      return "Live events";
+      return m(msg("Live events"));
     case "error":
-      return "Subscription error";
+      return m(msg("Subscription error"));
   }
 }
 
@@ -546,20 +548,20 @@ export function deriveMossNormalizedEventTraceFields(
   const payload = asRecord(event.payload) ?? {};
   const launchPlanHash = firstString(payload.launchPlanHash);
   const fields: MossNormalizedEventTraceField[] = [
-    { label: "Event", value: String(event.eventId) },
-    { label: "Type", value: event.type },
-    { label: "Provider", value: event.provider },
-    { label: "Session", value: String(event.sessionId) },
+    { label: m(msg("Event")), value: String(event.eventId) },
+    { label: m(msg("Type")), value: event.type },
+    { label: m(msg("Provider")), value: event.provider },
+    { label: m(msg("Session")), value: String(event.sessionId) },
   ];
 
   if (event.turnId) {
-    fields.push({ label: "Turn", value: String(event.turnId) });
+    fields.push({ label: m(msg("Turn")), value: String(event.turnId) });
   }
   if (event.rawEventId) {
-    fields.push({ label: "Raw event", value: String(event.rawEventId) });
+    fields.push({ label: m(msg("Raw event")), value: String(event.rawEventId) });
   }
   if (launchPlanHash) {
-    fields.push({ label: "Launch plan", value: launchPlanHash });
+    fields.push({ label: m(msg("Launch plan")), value: launchPlanHash });
   }
 
   return fields;
@@ -714,71 +716,82 @@ export function deriveMossNormalizedEventDetail(
   const textSummary = deriveMossNormalizedTextSummary(event);
   const errorSummary = deriveMossNormalizedErrorSummary(event);
   const sections = [
-    detailSection("trace", "Trace", traceFields),
+    detailSection("trace", m(msg("Trace")), traceFields),
     detailSection("row", "Row", [
-      { label: "Title", value: workEntry.toolTitle ?? workEntry.label },
-      { label: "Tone", value: workEntry.tone },
-      { label: "Created", value: workEntry.createdAt },
-      ...(workEntry.preview ? [{ label: "Preview", value: workEntry.preview }] : []),
+      { label: m(msg("Title")), value: workEntry.toolTitle ?? workEntry.label },
+      { label: m(msg("Tone")), value: workEntry.tone },
+      { label: m(msg("Created")), value: workEntry.createdAt },
+      ...(workEntry.preview ? [{ label: m(msg("Preview")), value: workEntry.preview }] : []),
     ]),
     textSummary
       ? detailSection("text", "Text", [
-          { label: "Role", value: textRoleLabel(textSummary.role) },
-          { label: "Stream", value: textSummary.streamKind },
-          { label: "Preview length", value: formatInteger(textSummary.previewLength) },
-          ...(textSummary.preview ? [{ label: "Preview", value: textSummary.preview }] : []),
+          { label: m(msg("Role")), value: textRoleLabel(textSummary.role) },
+          { label: m(msg("Stream")), value: textSummary.streamKind },
+          { label: m(msg("Preview length")), value: formatInteger(textSummary.previewLength) },
+          ...(textSummary.preview
+            ? [{ label: m(msg("Preview")), value: textSummary.preview }]
+            : []),
         ])
       : null,
     toolLifecycle
       ? detailSection("tool", "Tool lifecycle", [
-          { label: "Lifecycle", value: toolLifecycle.lifecycleId },
-          { label: "State", value: toolLifecycle.label },
-          { label: "Role", value: toolLifecycle.role === "result" ? "Result" : "Call" },
-          { label: "Has call", value: toolLifecycle.hasCall ? "Yes" : "No" },
-          { label: "Has result", value: toolLifecycle.hasResult ? "Yes" : "No" },
-          ...(toolLifecycle.toolName ? [{ label: "Tool", value: toolLifecycle.toolName }] : []),
-          ...(toolLifecycle.status ? [{ label: "Status", value: toolLifecycle.status }] : []),
+          { label: m(msg("Lifecycle")), value: toolLifecycle.lifecycleId },
+          { label: m(msg("State")), value: toolLifecycle.label },
+          { label: m(msg("Role")), value: toolLifecycle.role === "result" ? "Result" : "Call" },
+          { label: m(msg("Has call")), value: toolLifecycle.hasCall ? "Yes" : "No" },
+          { label: m(msg("Has result")), value: toolLifecycle.hasResult ? "Yes" : "No" },
+          ...(toolLifecycle.toolName
+            ? [{ label: m(msg("Tool")), value: toolLifecycle.toolName }]
+            : []),
+          ...(toolLifecycle.status
+            ? [{ label: m(msg("Status")), value: toolLifecycle.status }]
+            : []),
         ])
       : null,
     permissionState
       ? detailSection("permission", "Permission", [
-          { label: "State", value: permissionState.label },
-          { label: "Status", value: permissionState.status },
-          { label: "Kind", value: permissionState.kindLabel },
+          { label: m(msg("State")), value: permissionState.label },
+          { label: m(msg("Status")), value: permissionState.status },
+          { label: m(msg("Kind")), value: permissionState.kindLabel },
           ...(permissionState.decision
-            ? [{ label: "Decision", value: permissionState.decision }]
+            ? [{ label: m(msg("Decision")), value: permissionState.decision }]
             : []),
-          ...(permissionState.detail ? [{ label: "Detail", value: permissionState.detail }] : []),
+          ...(permissionState.detail
+            ? [{ label: m(msg("Detail")), value: permissionState.detail }]
+            : []),
         ])
       : null,
     permissionActionShell
       ? detailSection("permission-action", "Permission actions", [
-          { label: "Status", value: permissionActionShell.label },
-          { label: "Enabled", value: permissionActionShell.enabled ? "Yes" : "No" },
-          { label: "Reason", value: permissionActionShell.disabledReason },
-          { label: "Intent count", value: formatInteger(permissionActionShell.intents.length) },
+          { label: m(msg("Status")), value: permissionActionShell.label },
+          { label: m(msg("Enabled")), value: permissionActionShell.enabled ? "Yes" : "No" },
+          { label: m(msg("Reason")), value: permissionActionShell.disabledReason },
+          {
+            label: m(msg("Intent count")),
+            value: formatInteger(permissionActionShell.intents.length),
+          },
         ])
       : null,
     usageSummary
-      ? detailSection("usage", "Usage", [
-          { label: "Summary", value: usageSummary.label },
-          ...(usageSummary.model ? [{ label: "Model", value: usageSummary.model }] : []),
+      ? detailSection("usage", m(msg("Usage")), [
+          { label: m(msg("Summary")), value: usageSummary.label },
+          ...(usageSummary.model ? [{ label: m(msg("Model")), value: usageSummary.model }] : []),
           ...(usageSummary.inputTokens !== undefined
-            ? [{ label: "Input tokens", value: formatInteger(usageSummary.inputTokens) }]
+            ? [{ label: m(msg("Input tokens")), value: formatInteger(usageSummary.inputTokens) }]
             : []),
           ...(usageSummary.outputTokens !== undefined
-            ? [{ label: "Output tokens", value: formatInteger(usageSummary.outputTokens) }]
+            ? [{ label: m(msg("Output tokens")), value: formatInteger(usageSummary.outputTokens) }]
             : []),
           ...(usageSummary.usedTokens !== undefined
-            ? [{ label: "Total tokens", value: formatInteger(usageSummary.usedTokens) }]
+            ? [{ label: m(msg("Total tokens")), value: formatInteger(usageSummary.usedTokens) }]
             : []),
           ...(usageSummary.totalCostUsd !== undefined
-            ? [{ label: "Cost", value: formatCurrencyUsd(usageSummary.totalCostUsd) }]
+            ? [{ label: m(msg("Cost")), value: formatCurrencyUsd(usageSummary.totalCostUsd) }]
             : []),
           ...(usageSummary.cumulativeCostUsd !== undefined
             ? [
                 {
-                  label: "Cumulative cost",
+                  label: m(msg("Cumulative cost")),
                   value: formatCurrencyUsd(usageSummary.cumulativeCostUsd),
                 },
               ]
@@ -787,26 +800,30 @@ export function deriveMossNormalizedEventDetail(
       : null,
     finishSummary
       ? detailSection("finish", "Finish", [
-          { label: "State", value: finishSummary.label },
-          { label: "Status", value: finishSummary.status },
+          { label: m(msg("State")), value: finishSummary.label },
+          { label: m(msg("Status")), value: finishSummary.status },
           ...(finishSummary.stopReason
-            ? [{ label: "Stop reason", value: finishSummary.stopReason }]
+            ? [{ label: m(msg("Stop reason")), value: finishSummary.stopReason }]
             : []),
-          ...(finishSummary.error ? [{ label: "Error", value: finishSummary.error }] : []),
+          ...(finishSummary.error ? [{ label: m(msg("Error")), value: finishSummary.error }] : []),
         ])
       : null,
     errorSummary
       ? detailSection("error", "Error", [
-          { label: "Severity", value: errorSummary.label },
-          ...(errorSummary.errorClass ? [{ label: "Class", value: errorSummary.errorClass }] : []),
-          ...(errorSummary.code ? [{ label: "Code", value: errorSummary.code }] : []),
+          { label: m(msg("Severity")), value: errorSummary.label },
+          ...(errorSummary.errorClass
+            ? [{ label: m(msg("Class")), value: errorSummary.errorClass }]
+            : []),
+          ...(errorSummary.code ? [{ label: m(msg("Code")), value: errorSummary.code }] : []),
           ...(errorSummary.retryable !== undefined
-            ? [{ label: "Retryable", value: errorSummary.retryable ? "Yes" : "No" }]
+            ? [{ label: m(msg("Retryable")), value: errorSummary.retryable ? "Yes" : "No" }]
             : []),
           ...(errorSummary.recoverable !== undefined
-            ? [{ label: "Recoverable", value: errorSummary.recoverable ? "Yes" : "No" }]
+            ? [{ label: m(msg("Recoverable")), value: errorSummary.recoverable ? "Yes" : "No" }]
             : []),
-          ...(errorSummary.message ? [{ label: "Message", value: errorSummary.message }] : []),
+          ...(errorSummary.message
+            ? [{ label: m(msg("Message")), value: errorSummary.message }]
+            : []),
         ])
       : null,
   ].filter((section): section is MossNormalizedEventDetailSection => section !== null);
@@ -855,7 +872,7 @@ export function mossNormalizedEventToWorkEntry(event: MossNormalizedSessionEvent
       const detail = formatUsageSummary(payload);
       return {
         ...base,
-        toolTitle: "Usage",
+        toolTitle: m(msg("Usage")),
         ...(detail ? { preview: detail, detail } : {}),
       };
     }
@@ -876,7 +893,7 @@ export function mossNormalizedEventToWorkEntry(event: MossNormalizedSessionEvent
       const detail = finishDetail(payload);
       return {
         ...base,
-        toolTitle: "Finished",
+        toolTitle: m(msg("Finished")),
         ...(detail ? { preview: detail, detail } : {}),
       };
     }
@@ -884,7 +901,7 @@ export function mossNormalizedEventToWorkEntry(event: MossNormalizedSessionEvent
       const errorSummary = deriveMossNormalizedErrorSummaryFromPayload(payload);
       return {
         ...base,
-        toolTitle: "Error",
+        toolTitle: m(msg("Error")),
         ...(errorSummary.message
           ? { preview: errorSummary.message, detail: errorSummary.message }
           : {}),
@@ -897,11 +914,13 @@ export function mossNormalizedEventToWorkEntry(event: MossNormalizedSessionEvent
 
 export function MossNormalizedEventTimeline({
   events,
-  emptyLabel = "No normalized events",
+  emptyLabel = m(msg("No normalized events")),
   initialSelectedEventId,
   scope,
   subscription,
 }: MossNormalizedEventTimelineProps) {
+  const gt = useGT();
+
   const [activeFilter, setActiveFilter] = useState<MossNormalizedEventTimelineFilter>("all");
   const [selectedEventId, setSelectedEventId] = useState<string | undefined>(
     initialSelectedEventId,
@@ -972,7 +991,7 @@ export function MossNormalizedEventTimeline({
           [eventId]: {
             intent,
             status: "failed",
-            message: "Runtime action bridge missing",
+            message: gt("Runtime action bridge missing"),
           },
         }));
         return;
@@ -983,7 +1002,7 @@ export function MossNormalizedEventTimeline({
         [eventId]: {
           intent,
           status: "submitting",
-          message: "Submitting permission action",
+          message: gt("Submitting permission action"),
         },
       }));
 
@@ -1009,13 +1028,13 @@ export function MossNormalizedEventTimeline({
             [eventId]: {
               intent,
               status: "failed",
-              message: error instanceof Error ? error.message : "Permission action failed",
+              message: error instanceof Error ? error.message : gt("Permission action failed"),
             },
           }));
         },
       );
     },
-    [],
+    [gt],
   );
 
   useEffect(() => {
@@ -1098,6 +1117,8 @@ function MossNormalizedEventScopeBanner({
 }: {
   readonly scope: MossNormalizedEventTimelineScope;
 }) {
+  const gt = useGT();
+
   const clearDisabled = scope.activeThread && !scope.sessionId;
   return (
     <div
@@ -1108,21 +1129,23 @@ function MossNormalizedEventScopeBanner({
       data-scope-thread-id={scope.threadId ?? ""}
     >
       <div className="min-w-0">
-        <span className="font-medium text-foreground">Selected session</span>
+        <span className="font-medium text-foreground">
+          <T>Selected session</T>
+        </span>
         <span className="ml-2 text-muted-foreground">{scope.label}</span>
       </div>
       {scope.onClear ? (
         <Button
           variant="outline"
           size="xs"
-          aria-label="Return Events to active thread scope"
+          aria-label={gt("Return Events to active thread scope")}
           className="transition-colors"
           data-moss-normalized-session-scope-clear=""
           disabled={clearDisabled}
           onClick={scope.onClear}
           type="button"
         >
-          Active thread
+          <T>Active thread</T>
         </Button>
       ) : null}
     </div>
@@ -1134,6 +1157,8 @@ function MossNormalizedSubscriptionStateStrip({
 }: {
   readonly subscription: MossNormalizedTimelineSubscriptionState;
 }) {
+  const gt = useGT();
+
   return (
     <div
       className="flex flex-wrap items-center gap-1.5 border-b border-[var(--app-surface-divider)] px-3 py-2 text-ui-sm"
@@ -1148,7 +1173,7 @@ function MossNormalizedSubscriptionStateStrip({
         {subscription.label}
       </span>
       <span className="min-w-0 truncate text-muted-foreground">
-        {subscription.threadId ?? "No thread"}
+        {subscription.threadId ?? gt("No thread")}
       </span>
       {subscription.error ? (
         <span className="min-w-0 truncate text-destructive">{subscription.error}</span>
@@ -1197,7 +1222,7 @@ function MossNormalizedSessionRunStateStrip({
         {formatInteger(state.pendingPermissionCount)} pending
       </span>
       <span className="rounded border border-border/70 px-1.5 py-0.5 text-muted-foreground">
-        {formatInteger(state.runningToolCount)} running tools
+        {formatInteger(state.runningToolCount)} <T>running tools</T>
       </span>
       <span className="rounded border border-border/70 px-1.5 py-0.5 text-muted-foreground">
         {formatInteger(state.errorCount)} errors
@@ -1230,6 +1255,8 @@ function MossNormalizedEventTimelineRow({
   readonly selected: boolean;
   readonly toolLifecycle: MossNormalizedToolLifecycleState | undefined;
 }) {
+  const gt = useGT();
+
   const permissionState = event ? deriveMossNormalizedPermissionState(event) : null;
   const permissionActionShell = event
     ? deriveMossNormalizedPermissionActionShell(event, {
@@ -1292,13 +1319,13 @@ function MossNormalizedEventTimelineRow({
           <Button
             variant="outline"
             size="xs"
-            aria-label={`Inspect ${entry.toolTitle ?? entry.label}`}
+            aria-label={gt("Inspect {value}", { value: entry.toolTitle ?? entry.label })}
             className="transition-colors"
             data-moss-normalized-event-inspect={String(entry.id)}
             onClick={() => onInspect(String(entry.id))}
             type="button"
           >
-            Inspect
+            <T>Inspect</T>
           </Button>
         </div>
       </div>
@@ -1333,6 +1360,8 @@ function MossNormalizedEventDetailInspector({
     | undefined;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+
   return (
     <aside
       className="border-t border-[var(--app-surface-divider)] bg-muted/20 px-3 py-3 text-ui-lg"
@@ -1347,7 +1376,7 @@ function MossNormalizedEventDetailInspector({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-ui-sm font-medium uppercase tracking-normal text-muted-foreground">
-            Event detail
+            <T>Event detail</T>
           </div>
           <div className="truncate font-medium text-foreground" data-detail-title="">
             {detail.title}
@@ -1361,13 +1390,13 @@ function MossNormalizedEventDetailInspector({
         <Button
           variant="outline"
           size="xs"
-          aria-label="Close normalized event detail"
+          aria-label={gt("Close normalized event detail")}
           className="transition-colors"
           data-moss-normalized-event-detail-close=""
           onClick={onClose}
           type="button"
         >
-          Close
+          <T>Close</T>
         </Button>
       </div>
       {detail.permissionActionShell ? (
@@ -1439,6 +1468,8 @@ function MossNormalizedErrorSummaryMetadata({
 }: {
   readonly state: MossNormalizedErrorSummary;
 }) {
+  const gt = useGT();
+
   return (
     <div
       className="mt-2 flex flex-wrap items-center gap-1.5 text-ui-sm"
@@ -1468,7 +1499,7 @@ function MossNormalizedErrorSummaryMetadata({
       ) : null}
       {state.retryable !== undefined ? (
         <span className="rounded border border-border/70 px-1.5 py-0.5 text-muted-foreground">
-          {state.retryable ? "retryable" : "not retryable"}
+          {state.retryable ? "retryable" : gt("not retryable")}
         </span>
       ) : null}
       {state.message ? (
@@ -1560,6 +1591,8 @@ function MossNormalizedToolLifecycleMetadata({
 }: {
   readonly state: MossNormalizedToolLifecycleState;
 }) {
+  const gt = useGT();
+
   return (
     <div
       className="mt-2 flex flex-wrap items-center gap-1.5 text-ui-sm"
@@ -1578,7 +1611,7 @@ function MossNormalizedToolLifecycleMetadata({
         {state.label}
       </span>
       <span className="rounded border border-border/70 px-1.5 py-0.5 text-muted-foreground">
-        {state.role === "result" ? "Result" : "Call"}
+        {state.role === "result" ? gt("Result") : gt("Call")}
       </span>
       <span className="rounded border border-border/70 px-1.5 py-0.5 font-mono text-muted-foreground">
         {state.lifecycleId}
@@ -1689,7 +1722,7 @@ function MossNormalizedEventTraceMetadata({
       data-moss-normalized-trace=""
     >
       <summary className="cursor-interaction text-ui-sm font-medium text-muted-foreground">
-        Trace
+        <T>Trace</T>
       </summary>
       <dl className="mt-1 grid grid-cols-[5.25rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-ui-sm">
         {fields.map((field) => (
@@ -1712,9 +1745,11 @@ function MossNormalizedEventFilterBar({
   readonly options: ReadonlyArray<MossNormalizedEventFilterOption>;
   readonly onFilterChange: (filter: MossNormalizedEventTimelineFilter) => void;
 }) {
+  const gt = useGT();
+
   return (
     <div
-      aria-label="Normalized event filters"
+      aria-label={gt("Normalized event filters")}
       className="flex gap-1 overflow-x-auto border-b border-[var(--app-surface-divider)] px-3 py-2"
       data-moss-normalized-event-filters=""
       role="group"
@@ -1826,19 +1861,19 @@ function firstBoolean(...values: unknown[]): boolean | null {
 function labelForNormalizedEvent(event: MossNormalizedSessionEvent): string {
   switch (event.type) {
     case "text":
-      return "Text";
+      return m(msg("Text"));
     case "tool-call":
-      return "Tool call";
+      return m(msg("Tool call"));
     case "tool-result":
-      return "Tool result";
+      return m(msg("Tool result"));
     case "usage":
-      return "Usage";
+      return m(msg("Usage"));
     case "permission-request":
-      return "Permission request";
+      return m(msg("Permission request"));
     case "finish":
-      return "Finished";
+      return m(msg("Finished"));
     case "error":
-      return "Error";
+      return m(msg("Error"));
     default:
       return assertNever(event.type);
   }
@@ -1847,21 +1882,21 @@ function labelForNormalizedEvent(event: MossNormalizedSessionEvent): string {
 function filterLabel(filter: MossNormalizedEventTimelineFilter): string {
   switch (filter) {
     case "all":
-      return "All";
+      return m(msg("All"));
     case "text":
-      return "Text";
+      return m(msg("Text"));
     case "tool-call":
-      return "Tool call";
+      return m(msg("Tool call"));
     case "tool-result":
-      return "Tool result";
+      return m(msg("Tool result"));
     case "usage":
-      return "Usage";
+      return m(msg("Usage"));
     case "permission-request":
-      return "Permission request";
+      return m(msg("Permission request"));
     case "finish":
-      return "Finish";
+      return m(msg("Finish"));
     case "error":
-      return "Error";
+      return m(msg("Error"));
     default:
       return assertNever(filter);
   }
@@ -1945,18 +1980,18 @@ function textRoleForStreamKind(streamKind: MossNormalizedTextStreamKind): MossNo
 function textStreamKindLabel(streamKind: MossNormalizedTextStreamKind): string {
   switch (streamKind) {
     case "assistant_text":
-      return "Assistant text";
+      return m(msg("Assistant text"));
     case "reasoning_text":
     case "reasoning_summary_text":
-      return "Reasoning";
+      return m(msg("Reasoning"));
     case "plan_text":
-      return "Plan text";
+      return m(msg("Plan text"));
     case "command_output":
-      return "Command output";
+      return m(msg("Command output"));
     case "file_change_output":
-      return "File change output";
+      return m(msg("File change output"));
     case "unknown":
-      return "Text";
+      return m(msg("Text"));
     default:
       return assertNever(streamKind);
   }
@@ -1965,17 +2000,17 @@ function textStreamKindLabel(streamKind: MossNormalizedTextStreamKind): string {
 function textRoleLabel(role: MossNormalizedTextRole): string {
   switch (role) {
     case "assistant":
-      return "Assistant";
+      return m(msg("Assistant"));
     case "reasoning":
-      return "Reasoning";
+      return m(msg("Reasoning"));
     case "plan":
-      return "Plan";
+      return m(msg("Plan"));
     case "command-output":
-      return "Command output";
+      return m(msg("Command output"));
     case "file-change-output":
-      return "File change output";
+      return m(msg("File change output"));
     case "unknown":
-      return "Unknown text";
+      return m(msg("Unknown text"));
     default:
       return assertNever(role);
   }
@@ -2088,15 +2123,15 @@ function runningToolLifecycleStatus(status: string): boolean {
 function toolLifecycleLabel(state: MossNormalizedToolLifecycleTone): string {
   switch (state) {
     case "pending":
-      return "Pending";
+      return m(msg("Pending"));
     case "running":
-      return "Running";
+      return m(msg("Running"));
     case "succeeded":
-      return "Succeeded";
+      return m(msg("Succeeded"));
     case "failed":
-      return "Failed";
+      return m(msg("Failed"));
     case "orphaned":
-      return "Orphaned";
+      return m(msg("Orphaned"));
     default:
       return assertNever(state);
   }
@@ -2126,7 +2161,7 @@ function toolFieldsForPayload(
   const data = asRecord(payload.data);
   const toolKind = firstString(payload.toolKind);
   const toolName = firstString(payload.toolName, data?.name, data?.toolName);
-  const title = firstString(payload.title, toolName, toolKind) ?? "Tool";
+  const title = firstString(payload.title, toolName, toolKind) ?? m(msg("Tool"));
   const status = firstString(payload.status);
   const detail = firstString(
     payload.detail,
@@ -2146,7 +2181,7 @@ function toolFieldsForPayload(
   const toolCallId = firstString(payload.itemId);
 
   return {
-    label: eventType === "tool-result" ? "Tool result" : "Tool call",
+    label: eventType === "tool-result" ? m(msg("Tool result")) : m(msg("Tool call")),
     toolTitle: title,
     ...(toolName ? { toolName } : {}),
     ...(toolCallId ? { toolCallId } : {}),
@@ -2265,26 +2300,26 @@ function formatUsageSummaryFromParts(input: {
     parts.push(`cum ${formatCurrencyUsd(input.cumulativeCostUsd)}`);
   }
 
-  return parts.length > 0 ? parts.join(" - ") : "Usage recorded";
+  return parts.length > 0 ? parts.join(" - ") : m(msg("Usage recorded"));
 }
 
 function permissionRequestTitle(state: MossNormalizedPermissionState): string {
   if (state.kind === "user-input") {
     if (state.state === "resolved") {
-      return "User input resolved";
+      return m(msg("User input resolved"));
     }
     if (state.state === "denied") {
-      return "User input denied";
+      return m(msg("User input denied"));
     }
-    return "User input";
+    return m(msg("User input"));
   }
   if (state.state === "resolved") {
-    return "Permission resolved";
+    return m(msg("Permission resolved"));
   }
   if (state.state === "denied") {
-    return "Permission denied";
+    return m(msg("Permission denied"));
   }
-  return "Permission request";
+  return m(msg("Permission request"));
 }
 
 function permissionRequestDetail(state: MossNormalizedPermissionState): string | null {
@@ -2348,7 +2383,7 @@ function deriveMossNormalizedPermissionActionShellFromState(
       const disabledReason = "Runtime action bridge ready";
       return {
         status: "ready",
-        label: "Ready",
+        label: m(msg("Ready")),
         enabled: true,
         disabledReason,
         permissionState: state.state,
@@ -2361,10 +2396,10 @@ function deriveMossNormalizedPermissionActionShellFromState(
       };
     }
 
-    const disabledReason = "Runtime action bridge missing";
+    const disabledReason = m(msg("Runtime action bridge missing"));
     return {
       status: "runtime-bridge-missing",
-      label: "Runtime bridge missing",
+      label: m(msg("Runtime bridge missing")),
       enabled: false,
       disabledReason,
       permissionState: state.state,
@@ -2380,13 +2415,13 @@ function deriveMossNormalizedPermissionActionShellFromState(
 
   const disabledReason =
     state.state === "denied"
-      ? "Permission denied"
+      ? m(msg("Permission denied"))
       : state.state === "resolved"
-        ? "Permission resolved"
-        : "Permission state unknown";
+        ? m(msg("Permission resolved"))
+        : m(msg("Permission state unknown"));
   return {
     status: "not-applicable",
-    label: "Not applicable",
+    label: m(msg("Not applicable")),
     enabled: false,
     disabledReason,
     permissionState: state.state,
@@ -2412,7 +2447,7 @@ function permissionActionShellFromSubmission(
       label: permissionActionIntentLabel(intent),
       enabled: false,
       disabledReason:
-        intent === submission.intent ? disabledReason : "Permission action in progress",
+        intent === submission.intent ? disabledReason : m(msg("Permission action in progress")),
     })),
   };
 }
@@ -2422,11 +2457,11 @@ function permissionActionSubmissionFallbackMessage(
 ): string {
   switch (status) {
     case "accepted":
-      return "Permission action accepted";
+      return m(msg("Permission action accepted"));
     case "unsupported":
-      return "Permission action unsupported";
+      return m(msg("Permission action unsupported"));
     case "rejected":
-      return "Permission action rejected";
+      return m(msg("Permission action rejected"));
     default:
       return assertNever(status);
   }
@@ -2437,15 +2472,15 @@ function permissionActionSubmissionStatusLabel(
 ): string {
   switch (status) {
     case "submitting":
-      return "Submitting";
+      return m(msg("Submitting"));
     case "accepted":
-      return "Accepted";
+      return m(msg("Accepted"));
     case "unsupported":
-      return "Unsupported";
+      return m(msg("Unsupported"));
     case "rejected":
-      return "Rejected";
+      return m(msg("Rejected"));
     case "failed":
-      return "Failed";
+      return m(msg("Failed"));
     default:
       return assertNever(status);
   }
@@ -2454,11 +2489,11 @@ function permissionActionSubmissionStatusLabel(
 function permissionActionIntentLabel(intent: MossNormalizedPermissionActionIntentKind): string {
   switch (intent) {
     case "approve":
-      return "Approve";
+      return m(msg("Approve"));
     case "deny":
-      return "Deny";
+      return m(msg("Deny"));
     case "defer":
-      return "Defer";
+      return m(msg("Defer"));
     default:
       return assertNever(intent);
   }
@@ -2574,13 +2609,13 @@ function deniedPermissionDecision(decision: string): boolean {
 function permissionStateLabel(state: MossNormalizedPermissionStateTone): string {
   switch (state) {
     case "pending":
-      return "Pending";
+      return m(msg("Pending"));
     case "resolved":
-      return "Resolved";
+      return m(msg("Resolved"));
     case "denied":
-      return "Denied";
+      return m(msg("Denied"));
     case "unknown":
-      return "Unknown";
+      return m(msg("Unknown"));
     default:
       return assertNever(state);
   }
@@ -2589,15 +2624,15 @@ function permissionStateLabel(state: MossNormalizedPermissionStateTone): string 
 function permissionKindLabel(kind: MossNormalizedPermissionKind): string {
   switch (kind) {
     case "command":
-      return "Command";
+      return m(msg("Command"));
     case "file-read":
-      return "File read";
+      return m(msg("File read"));
     case "file-change":
-      return "File change";
+      return m(msg("File change"));
     case "user-input":
-      return "User input";
+      return m(msg("User input"));
     case "unknown":
-      return "Unknown request";
+      return m(msg("Unknown request"));
     default:
       return assertNever(kind);
   }
@@ -2680,13 +2715,13 @@ function finishStateTone(
 function finishStateLabel(state: MossNormalizedFinishStateTone): string {
   switch (state) {
     case "completed":
-      return "Completed";
+      return m(msg("Completed"));
     case "interrupted":
-      return "Interrupted";
+      return m(msg("Interrupted"));
     case "failed":
-      return "Failed";
+      return m(msg("Failed"));
     case "unknown":
-      return "Unknown";
+      return m(msg("Unknown"));
     default:
       return assertNever(state);
   }
@@ -2816,13 +2851,13 @@ function errorSeverityFromPayload(
 function errorSeverityLabel(severity: MossNormalizedErrorSeverity): string {
   switch (severity) {
     case "warning":
-      return "Warning";
+      return m(msg("Warning"));
     case "error":
-      return "Error";
+      return m(msg("Error"));
     case "fatal":
-      return "Fatal";
+      return m(msg("Fatal"));
     case "unknown":
-      return "Unknown";
+      return m(msg("Unknown"));
     default:
       return assertNever(severity);
   }
@@ -2905,17 +2940,17 @@ function sessionRunStateKind(input: {
 function sessionRunStateLabel(state: MossNormalizedSessionRunStateKind): string {
   switch (state) {
     case "idle":
-      return "Idle";
+      return m(msg("Idle"));
     case "running":
-      return "Running";
+      return m(msg("Running"));
     case "waiting-for-permission":
-      return "Waiting for permission";
+      return m(msg("Waiting for permission"));
     case "completed":
-      return "Completed";
+      return m(msg("Completed"));
     case "interrupted":
-      return "Interrupted";
+      return m(msg("Interrupted"));
     case "failed":
-      return "Failed";
+      return m(msg("Failed"));
     default:
       return assertNever(state);
   }

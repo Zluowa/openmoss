@@ -36,6 +36,8 @@ import {
   SETTINGS_INSET_LIST_CLASS_NAME,
 } from "~/settingsPanelStyles";
 import { useTranslation } from "~/localization";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 import { Button } from "~/components/ui/button";
 import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
@@ -71,16 +73,22 @@ export function validateCustomModelInput(input: {
 }): CustomModelValidationResult {
   const normalized = normalizeModelSlug(input.value, input.provider);
   if (!normalized) {
-    return { error: "Enter a model slug." };
+    return { error: m(msg("Enter a model slug.")) };
   }
   if (getModelOptions(input.provider).some((option) => option.slug === normalized)) {
-    return { error: "That model is already built in." };
+    return { error: m(msg("That model is already built in.")) };
   }
   if (normalized.length > MAX_CUSTOM_MODEL_LENGTH) {
-    return { error: `Model slugs must be ${MAX_CUSTOM_MODEL_LENGTH} characters or less.` };
+    return {
+      error: m(
+        msg("Model slugs must be {MAX_CUSTOM_MODEL_LENGTH} characters or less.", {
+          MAX_CUSTOM_MODEL_LENGTH,
+        }),
+      ),
+    };
   }
   if (input.savedModels.includes(normalized)) {
-    return { error: "That custom model is already saved." };
+    return { error: m(msg("That custom model is already saved.")) };
   }
   return { model: normalized };
 }
@@ -100,6 +108,7 @@ export function ProviderModelChoices({
   readonly updateSettings: (patch: Partial<AppSettings>) => void;
   readonly resetEpoch: number;
 }) {
+  const gt = useGT();
   const { t } = useTranslation();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const [selectedCustomModelProvider, setSelectedCustomModelProvider] =
@@ -271,7 +280,7 @@ export function ProviderModelChoices({
       </span>
       <code className="min-w-0 truncate text-ui-lg leading-snug text-foreground">{row.slug}</code>
       <IconButton
-        label={`Remove ${row.slug}`}
+        label={gt("Remove {slug}", { slug: row.slug })}
         className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 hover:opacity-100 focus-visible:opacity-100"
         onClick={() => removeCustomModel(row.provider, row.slug)}
       >
@@ -297,11 +306,11 @@ export function ProviderModelChoices({
     <>
       <SettingsSection title={t("settings.providers.featureModels.title")}>
         <SettingsRow
-          title={GIT_WRITING_MODEL_TITLE}
+          title={gt("Model that writes commit notes")}
           resetAction={
             isGitTextGenerationSettingsDirty(settings, defaults) ? (
               <SettingResetButton
-                label={GIT_WRITING_MODEL_TITLE}
+                label={gt("Model that writes commit notes")}
                 onClick={() =>
                   updateSettings({
                     textGenerationProvider: defaults.textGenerationProvider,
@@ -326,7 +335,7 @@ export function ProviderModelChoices({
                   textGenerationModel: model,
                 });
               }}
-              ariaLabel={GIT_WRITING_MODEL_TITLE}
+              ariaLabel={gt("Model that writes commit notes")}
               triggerClassName="w-full sm:w-52"
               valueContent={selectedGitTextGenerationModelLabel}
             >
@@ -339,11 +348,11 @@ export function ProviderModelChoices({
           }
         />
         <SettingsRow
-          title={CANVAS_MODEL_TITLE}
+          title={gt("Canvas model")}
           resetAction={
             customBoardModel !== defaults.boardAssistCustomModel ? (
               <SettingResetButton
-                label={CANVAS_MODEL_TITLE}
+                label={gt("Canvas model")}
                 onClick={() =>
                   updateSettings({ boardAssistCustomModel: defaults.boardAssistCustomModel })
                 }
@@ -370,7 +379,7 @@ export function ProviderModelChoices({
                   } as AppSettings["boardAssistCustomModel"],
                 });
               }}
-              ariaLabel={CANVAS_MODEL_TITLE}
+              ariaLabel={gt("Canvas model")}
               triggerClassName="w-full sm:w-52"
               valueContent={customBoardLabel}
             >
@@ -388,7 +397,7 @@ export function ProviderModelChoices({
       </SettingsSection>
 
       <div id={settingRowAnchorId(CUSTOM_MODELS_TITLE)} className="scroll-mt-24">
-        <SettingsSection title={CUSTOM_MODELS_TITLE}>
+        <SettingsSection title={gt("Custom models")}>
           <div className={SETTINGS_CARD_ROW_CLASS_NAME}>
             <div>
               {selectedCustomModelProviderSettings ? (
@@ -404,7 +413,7 @@ export function ProviderModelChoices({
                     <SelectTrigger
                       size="sm"
                       className="w-full sm:w-40"
-                      aria-label="Custom model provider"
+                      aria-label={gt("Custom model provider")}
                     >
                       <SelectValue>{selectedCustomModelProviderSettings.title}</SelectValue>
                     </SelectTrigger>
@@ -440,7 +449,7 @@ export function ProviderModelChoices({
                       event.preventDefault();
                       addCustomModel(activeCustomModelProvider);
                     }}
-                    placeholder="Model name"
+                    placeholder={gt("Model name")}
                     spellCheck={false}
                   />
                   <Button
@@ -450,12 +459,12 @@ export function ProviderModelChoices({
                     onClick={() => addCustomModel(activeCustomModelProvider)}
                   >
                     <PlusIcon className="size-4" />
-                    Add
+                    <T>Add</T>
                   </Button>
                 </div>
               ) : (
                 <p className="text-ui text-muted-foreground">
-                  Enable a provider in Settings → Providers to add custom models.
+                  <T>Enable a provider in Settings → Providers to add custom models.</T>
                 </p>
               )}
 
@@ -482,8 +491,10 @@ export function ProviderModelChoices({
                         onClick={() => setShowAllCustomModels((value) => !value)}
                       >
                         {showAllCustomModels
-                          ? "Show less"
-                          : `Show more (${overflowCustomModelRows.length})`}
+                          ? gt("Show less")
+                          : gt("Show more ({overflowCustomModelRowsCount})", {
+                              overflowCustomModelRowsCount: overflowCustomModelRows.length,
+                            })}
                       </button>
                     </>
                   ) : null}

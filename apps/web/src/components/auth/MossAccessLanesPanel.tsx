@@ -25,6 +25,7 @@ import {
   serverMossEnterpriseKeyStateQueryOptions,
   serverMossSelectRealmMutationOptions,
 } from "./mossServerReactQuery";
+import { T, useGT, useMessages } from "gt-react";
 
 const SIGN_IN_ROUTE: Readonly<
   Record<MossAccessLane, "/login" | "/login/email" | "/login/api-key">
@@ -45,6 +46,9 @@ export function MossAccessLanesPanel({
   readonly onNavigateToAuth?: () => void;
   readonly onManageGoogle?: () => void;
 } = {}) {
+  const gt = useGT();
+  const m = useMessages();
+
   const queryClient = useQueryClient();
   const phone = useQuery(serverMossAccountSessionQueryOptions());
   const cloud = useQuery(serverMossCloudAccountStateQueryOptions());
@@ -55,7 +59,7 @@ export function MossAccessLanesPanel({
   const active = resolveActiveMossAccessLane(states);
   const switching = selectRealm.isPending || activateKey.isPending;
   const switchError = selectRealm.error
-    ? "无法切换登录方式，请重试。"
+    ? gt("Couldn’t switch the sign-in method. Try again.")
     : activateKey.error
       ? mossEnterpriseKeyErrorMessage(activateKey.error)
       : null;
@@ -67,7 +71,7 @@ export function MossAccessLanesPanel({
   };
 
   return (
-    <SettingsSectionShell title="登录方式">
+    <SettingsSectionShell title={gt("Sign-in method")}>
       <SettingsCard>
         {MOSS_ACCESS_LANES.map((lane) => {
           const signedIn = isMossAccessLaneSignedIn(lane, states);
@@ -77,8 +81,12 @@ export function MossAccessLanesPanel({
               key={lane}
               title={
                 <span className="flex items-center gap-2">
-                  {MOSS_ACCESS_LANE_METHOD[lane]}
-                  {isActive ? <Badge>使用中</Badge> : null}
+                  {m(MOSS_ACCESS_LANE_METHOD[lane])}
+                  {isActive ? (
+                    <Badge>
+                      <T>In use</T>
+                    </Badge>
+                  ) : null}
                 </span>
               }
               actions={
@@ -90,7 +98,7 @@ export function MossAccessLanesPanel({
                       size="xs"
                       variant="outline"
                     >
-                      切换到此方式
+                      <T>Switch to this method</T>
                     </Button>
                   ) : null}
                   {lane === "enterprise" && signedIn ? (
@@ -99,13 +107,13 @@ export function MossAccessLanesPanel({
                       size="xs"
                       variant="outline"
                     >
-                      管理
+                      <T>Manage</T>
                     </Button>
                   ) : null}
                   {lane === "global" && signedIn ? (
                     onManageGoogle ? (
                       <Button onClick={onManageGoogle} size="xs" variant="outline">
-                        管理
+                        <T>Manage</T>
                       </Button>
                     ) : (
                       <Button
@@ -119,7 +127,7 @@ export function MossAccessLanesPanel({
                         size="xs"
                         variant="outline"
                       >
-                        管理
+                        <T>Manage</T>
                       </Button>
                     )
                   ) : null}
@@ -139,7 +147,7 @@ export function MossAccessLanesPanel({
                       size="xs"
                       variant="outline"
                     >
-                      登录
+                      <T>Sign in</T>
                     </Button>
                   ) : null}
                 </>

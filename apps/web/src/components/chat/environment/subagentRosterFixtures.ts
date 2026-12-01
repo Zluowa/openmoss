@@ -5,6 +5,8 @@
 import { ThreadId } from "@moss/contracts";
 
 import type { EnvironmentSubagentRosterItem } from "./EnvironmentSubagentsSection.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function subagentRosterItem(
   label: string,
@@ -19,7 +21,7 @@ export function subagentRosterItem(
     fullLabel: label,
     role: null,
     modelLabel: undefined,
-    statusLabel: "Completed",
+    statusLabel: m(msg("Completed")),
     statusKind: "completed",
     isActive: false,
     isViewed: false,
@@ -41,7 +43,7 @@ export function runningSubagentRosterItem(
   overrides: Partial<EnvironmentSubagentRosterItem> = {},
 ): EnvironmentSubagentRosterItem {
   return subagentRosterItem(label, {
-    statusLabel: "Running",
+    statusLabel: m(msg("Running")),
     statusKind: "running",
     isActive: true,
     settledAt: null,

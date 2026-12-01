@@ -3,7 +3,10 @@ import type { ThreadEnvironmentMode } from "@moss/contracts";
 import type { ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon, HandoffIcon, WorktreeIcon } from "~/lib/icons";
 import { CentralIcon } from "~/lib/central-icons";
-import type { ThreadEnvironmentPresentation } from "~/lib/threadEnvironment";
+import {
+  threadEnvironmentLabelText,
+  type ThreadEnvironmentPresentation,
+} from "~/lib/threadEnvironment";
 import { COMPOSER_TOOLBAR_PICKER_TRIGGER_CLASS_NAME } from "./composerPickerStyles";
 import { ComposerPickerMenuPopup } from "./ComposerPickerMenuPopup";
 import {
@@ -13,6 +16,7 @@ import {
   EnvironmentRowChevron,
 } from "./environment/EnvironmentRow";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuTrigger } from "../ui/menu";
+import { useGT, T } from "gt-react";
 
 /** Leading glyph treatment shared by every "Work in" menu row (16px, muted). */
 const ENV_MENU_ICON_CLASS_NAME = "size-4 text-muted-foreground";
@@ -77,6 +81,8 @@ export function ComposerEnvironmentPicker({
   onOpenChange,
   children,
 }: ComposerEnvironmentPickerProps) {
+  const gt = useGT();
+
   const envGlyph = (className: string) =>
     environmentPresentation.mode === "local" ? (
       <CentralIcon name="macbook-air" className={className} />
@@ -102,13 +108,13 @@ export function ComposerEnvironmentPicker({
         {isPanel ? (
           <EnvironmentRowBody
             icon={envGlyph(ENVIRONMENT_ROW_ICON_CLASS_NAME)}
-            label={environmentPresentation.shortLabel}
+            label={threadEnvironmentLabelText(environmentPresentation.shortLabel)}
             trailing={<EnvironmentRowChevron />}
           />
         ) : (
           <>
             {envGlyph("size-4")}
-            {environmentPresentation.shortLabel}
+            {threadEnvironmentLabelText(environmentPresentation.shortLabel)}
             <ChevronDownIcon className="size-3 opacity-60" />
           </>
         )}
@@ -121,38 +127,40 @@ export function ComposerEnvironmentPicker({
         className="w-60 min-w-60"
       >
         <MenuGroup>
-          <MenuGroupLabel>Work in</MenuGroupLabel>
+          <MenuGroupLabel>
+            <T>Work in</T>
+          </MenuGroupLabel>
           {environmentPresentation.mode === "local" ? (
             <WorkInMenuItem
               icon={<CentralIcon name="macbook-air" className={ENV_MENU_ICON_CLASS_NAME} />}
-              label={environmentPresentation.localOptionLabel}
+              label={threadEnvironmentLabelText(environmentPresentation.localOptionLabel)}
               selected
             />
           ) : (
             <WorkInMenuItem
               icon={<CentralIcon name="macbook-air" className={ENV_MENU_ICON_CLASS_NAME} />}
-              label={environmentPresentation.localOptionLabel}
+              label={threadEnvironmentLabelText(environmentPresentation.localOptionLabel)}
               onSelect={() => onEnvModeChange("local")}
             />
           )}
           {canSwitchToWorktree ? (
             <WorkInMenuItem
               icon={<WorktreeIcon className={ENV_MENU_ICON_CLASS_NAME} />}
-              label="New worktree"
+              label={gt("New worktree")}
               onSelect={() => onEnvModeChange("worktree")}
             />
           ) : null}
           {environmentPresentation.mode === "worktree" && !canHandoffToLocal ? (
             <WorkInMenuItem
               icon={<WorktreeIcon className={ENV_MENU_ICON_CLASS_NAME} />}
-              label={environmentPresentation.worktreeOptionLabel}
+              label={threadEnvironmentLabelText(environmentPresentation.worktreeOptionLabel)}
               selected
             />
           ) : null}
           {canHandoffToWorktree && onHandoffToWorktree ? (
             <WorkInMenuItem
               icon={<WorktreeIcon className={ENV_MENU_ICON_CLASS_NAME} />}
-              label="Hand off to new worktree"
+              label={gt("Hand off to new worktree")}
               disabled={handoffBusy}
               onSelect={() => onHandoffToWorktree()}
             />
@@ -160,7 +168,7 @@ export function ComposerEnvironmentPicker({
           {canHandoffToLocal && onHandoffToLocal ? (
             <WorkInMenuItem
               icon={<HandoffIcon className={ENV_MENU_ICON_CLASS_NAME} strokeWidth={1.75} />}
-              label="Hand off to local"
+              label={gt("Hand off to local")}
               disabled={handoffBusy}
               onSelect={() => onHandoffToLocal()}
             />

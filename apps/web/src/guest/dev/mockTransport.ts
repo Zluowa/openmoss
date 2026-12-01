@@ -14,7 +14,8 @@
 
 import type { GuestAccessErrorReason, GuestStreamEvent, ThreadGuestMessage } from "@moss/contracts";
 
-import { resolveGuestLocale } from "../guestStream.logic";
+import { bilingualLocale, resolveGuestLocale } from "~/uiLocale";
+
 import type { GuestFailure, GuestStreamHandlers, GuestTransport } from "../transport";
 import {
   FIXTURE_SNAPSHOT_SEQUENCE,
@@ -63,7 +64,7 @@ export function createMockGuestTransport(scenario: string, shareId: string): Gue
   const currentFixture = (name = guestName): GuestFixture => {
     if (fixture === null) {
       fixture = guestFixture({
-        locale,
+        locale: bilingualLocale(locale),
         shareId,
         guestName: name,
         phase: settled ? "idle" : "running",

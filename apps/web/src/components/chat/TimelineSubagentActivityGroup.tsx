@@ -17,6 +17,7 @@ import {
 } from "../../lib/subagentPresentation";
 import { useTranslation, type TranslationKey } from "~/localization";
 import { SubagentSeededAvatar } from "./SubagentSeededAvatar";
+import { useGT } from "gt-react";
 
 export type TimelineSubagentStatus =
   | "active"
@@ -159,6 +160,8 @@ export const TimelineSubagentActivityGroup = memo(function TimelineSubagentActiv
   activityKind?: SubagentActivityKind;
   onOpenThread?: ((threadId: ThreadId) => void) | undefined;
 }) {
+  const gt = useGT();
+
   const { format, t, locale } = useTranslation();
   const eligibleRows = props.subagents.flatMap((subagent) => {
     const row = resolveTimelineSubagentRow(subagent);
@@ -231,9 +234,7 @@ export const TimelineSubagentActivityGroup = memo(function TimelineSubagentActiv
             <span key={row.subagent.threadId}>
               {index > 0
                 ? index === named.length - 1 && eligibleRows.length <= 3
-                  ? locale === "zh-CN"
-                    ? "和"
-                    : " and "
+                  ? gt(" and ")
                   : locale === "zh-CN"
                     ? "、"
                     : ", "
@@ -253,9 +254,7 @@ export const TimelineSubagentActivityGroup = memo(function TimelineSubagentActiv
             </span>
           ))}
           {eligibleRows.length > namedCount
-            ? locale === "zh-CN"
-              ? `和另外 ${eligibleRows.length - namedCount} 个`
-              : ` and ${eligibleRows.length - namedCount} more`
+            ? gt(" and {value} more", { value: eligibleRows.length - namedCount })
             : null}{" "}
           <span data-testid="subagent-group-status">{groupStatusLabel}</span>
         </span>

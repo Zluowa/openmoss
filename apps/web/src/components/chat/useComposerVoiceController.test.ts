@@ -89,6 +89,9 @@ const nativeApi = vi.hoisted(() => ({
 
 const toast = vi.hoisted(() => ({ add: vi.fn(), reportIssue: vi.fn() }));
 const mossAccount = vi.hoisted(() => ({ state: "signed-out" }));
+vi.mock("gt-react", async (importOriginal) =>
+  (await import("../../test/gtReactHookMock")).gtReactWithoutProvider(importOriginal),
+);
 vi.mock("../auth/useMossGatewayUnreachable", () => ({
   useMossSignInState: () => mossAccount.state,
 }));

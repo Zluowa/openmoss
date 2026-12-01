@@ -8,12 +8,13 @@ import type {
   MossEnterpriseKeyState,
 } from "@moss/contracts";
 import { MOSS_ACCESS_LANE_SPECS, type MossAccessLane } from "@moss/shared/mossRealmCatalog";
+import { msg } from "gt-react";
 
-/** How the user signs in, per lane. */
+/** How the user signs in, per lane: `msg()` strings, resolved with `m()` where shown. */
 export const MOSS_ACCESS_LANE_METHOD: Readonly<Record<MossAccessLane, string>> = {
-  cn: "手机号",
-  global: "Google 账号",
-  enterprise: "企业密钥",
+  cn: msg("Phone number"),
+  global: msg("Google account"),
+  enterprise: msg("Enterprise key"),
 };
 
 export interface MossAccessLaneStates {

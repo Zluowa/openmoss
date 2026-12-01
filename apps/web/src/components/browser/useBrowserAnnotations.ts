@@ -2,6 +2,8 @@
 // Purpose: Owns the continuous desktop annotation session and marker projection lifecycle.
 // Layer: BrowserPanel hook
 
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   BrowserAnnotationEvent,
@@ -231,7 +233,7 @@ export function useBrowserAnnotations({
         );
         if (!added) {
           cancelPendingSession(false);
-          onError("This draft can't accept another browser annotation.");
+          onError(m(msg("This draft can't accept another browser annotation.")));
         } else {
           onError(null);
           onPickedRef.current?.(event);

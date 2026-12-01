@@ -15,6 +15,8 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { Input } from "./ui/input";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface RenameDialogProps {
   open: boolean;
@@ -48,15 +50,15 @@ export function RenameDialog({
   allowEmpty: allowEmptyProp,
   placeholder,
   saveLabel: saveLabelProp,
-  cancelLabel = "Cancel",
-  savingLabel = "Saving...",
+  cancelLabel = m(msg("Cancel")),
+  savingLabel = m(msg("Saving...")),
   inputType,
   isValueValid,
   onOpenChange,
   onSave,
 }: RenameDialogProps) {
   const allowEmpty = allowEmptyProp ?? false;
-  const saveLabel = saveLabelProp ?? "Save";
+  const saveLabel = saveLabelProp ?? m(msg("Save"));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">

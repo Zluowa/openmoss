@@ -12,6 +12,7 @@ import { usePdfZoomController } from "~/lib/pdf/usePdfZoomController";
 import { cn } from "~/lib/utils";
 import { PdfPageView } from "./pdf/PdfPageView";
 import { PdfViewerToolbar } from "./pdf/PdfViewerToolbar";
+import { useGT, T } from "gt-react";
 
 export type { PdfPreviewAnnotation } from "~/lib/pdf/pdfAnnotations";
 
@@ -107,10 +108,12 @@ function PdfPreviewSession(props: PdfFilePreviewProps & { previewUrl: string }) 
           className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-ui-lg text-muted-foreground"
           role="alert"
         >
-          <p>Couldn’t load this preview</p>
+          <p>
+            <T>Couldn’t load this preview</T>
+          </p>
           {props.onReload ? (
             <Button variant="ghost" size="sm" type="button" onClick={props.onReload}>
-              Reload file from disk
+              <T>Reload file from disk</T>
             </Button>
           ) : null}
         </div>
@@ -191,13 +194,17 @@ function PdfPreviewSession(props: PdfFilePreviewProps & { previewUrl: string }) 
 }
 
 function PdfPreparingPreview() {
+  const gt = useGT();
+
   return (
     <div
       className="flex min-h-0 flex-1 items-center justify-center text-ui-lg text-muted-foreground"
       role="status"
-      aria-label="Loading PDF..."
+      aria-label={gt("Loading PDF...")}
     >
-      <span className="animate-pulse">Preparing preview…</span>
+      <span className="animate-pulse">
+        <T>Preparing preview…</T>
+      </span>
     </div>
   );
 }

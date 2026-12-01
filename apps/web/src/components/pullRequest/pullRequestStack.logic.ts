@@ -49,6 +49,7 @@ export function assessPullRequestStack(
   const targets = pullRequestStackTargetEntries(stack);
   if (targets.length === 0) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Stack merged",
       tone: "complete",
       mergeTargetCount: 0,
@@ -60,6 +61,7 @@ export function assessPullRequestStack(
   const closed = targets.find((entry) => entry.state === "closed");
   if (closed) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Stack needs attention",
       tone: "blocked",
       mergeTargetCount: targets.length,
@@ -71,6 +73,7 @@ export function assessPullRequestStack(
   const draft = targets.find((entry) => entry.isDraft);
   if (draft) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Stack needs attention",
       tone: "blocked",
       mergeTargetCount: targets.length,
@@ -86,6 +89,7 @@ export function assessPullRequestStack(
   );
   if (conflicting) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Stack needs attention",
       tone: "blocked",
       mergeTargetCount: targets.length,
@@ -96,6 +100,7 @@ export function assessPullRequestStack(
 
   if (targets.some((entry) => entry.mergeStateStatus === "UNSTABLE")) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Mergeable with failing checks",
       tone: "warning",
       mergeTargetCount: targets.length,
@@ -112,6 +117,7 @@ export function assessPullRequestStack(
   );
   if (pending) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Merge status pending",
       tone: "pending",
       mergeTargetCount: targets.length,
@@ -121,6 +127,7 @@ export function assessPullRequestStack(
   }
 
   return {
+    // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
     label: "Ready to merge",
     tone: "ready",
     mergeTargetCount: targets.length,

@@ -19,6 +19,7 @@ import {
   resolveSidebarFloatDrop,
   useSidebarFloatStore,
 } from "~/sidebarFloatStore";
+import { useGT } from "gt-react";
 
 function setDraggingFlag(active: boolean): void {
   if (active) {
@@ -44,6 +45,8 @@ function clampToViewport(position: { x: number; y: number }, panelWidth: number)
 
 /** Slim grab strip rendered at the top edge of the floating panel. */
 export function SidebarFloatGrip() {
+  const gt = useGT();
+
   const setPosition = useSidebarFloatStore((state) => state.setPosition);
   const dock = useSidebarFloatStore((state) => state.dock);
   const dragRef = useRef<{
@@ -116,11 +119,11 @@ export function SidebarFloatGrip() {
 
   return (
     <div
-      aria-label="拖动悬浮侧栏，双击吸附回去"
+      aria-label={gt("Drag to move the floating sidebar, double-click to dock it back")}
       className="moss-sidebar-float-grip"
       data-moss-sidebar-float-grip
       role="separator"
-      title="拖动移动 · 双击吸附 · 靠左放下吸附"
+      title={gt("Drag to move · double-click to dock · drop at left edge to dock")}
       onDoubleClick={() => dock()}
       onPointerCancel={onPointerCancel}
       onPointerDown={onPointerDown}

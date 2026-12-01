@@ -20,6 +20,8 @@ import {
 import { useKanbanUiStore } from "../kanbanUiStore";
 import type { SidebarThreadSummary } from "../types";
 import { dispatchDraftThread, type DraftDispatchProviderInstance } from "./draftThreadDispatch";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type KanbanDraftDispatchResult =
   /** The drafted prompt is on its way; runtime events move the card to In Progress. */
@@ -39,19 +41,19 @@ export function kanbanDispatchFailureToast(
   if (result.kind === "open-thread") {
     return {
       type: "info",
-      title: "Finish this draft in the chat",
+      title: m(msg("Finish this draft in the chat")),
       ...(result.reason === "empty"
-        ? { description: "Nothing to send yet. Write the prompt in the composer." }
+        ? { description: m(msg("Nothing to send yet. Write the prompt in the composer.")) }
         : result.reason === "worktree-pending"
           ? {}
-          : { description: "Open the chat to continue this task." }),
+          : { description: m(msg("Open the chat to continue this task.")) }),
     };
   }
   if (result.kind === "unavailable") {
     return {
       type: "error",
-      title: "Not connected",
-      description: "Reconnect to the server before sending drafts.",
+      title: m(msg("Not connected")),
+      description: m(msg("Reconnect to the server before sending drafts.")),
     };
   }
   return { type: "error", title: errorTitle, description: result.message };

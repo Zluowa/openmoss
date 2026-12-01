@@ -1,5 +1,7 @@
 import type { ProviderModelDescriptor } from "@moss/contracts";
 import { parseCursorCliReasoningEffort } from "@moss/shared/model";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 function uniqueByValue<T extends { readonly value: string }>(values: ReadonlyArray<T>): T[] {
   const seen = new Set<string>();
@@ -17,9 +19,9 @@ function uniqueByValue<T extends { readonly value: string }>(values: ReadonlyArr
 function cursorReasoningLabel(value: string): string {
   switch (value) {
     case "xhigh":
-      return "Extra High";
+      return m(msg("Extra High"));
     case "max":
-      return "Max";
+      return m(msg("Max"));
     default:
       return value.charAt(0).toUpperCase() + value.slice(1);
   }

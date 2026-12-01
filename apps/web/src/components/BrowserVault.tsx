@@ -10,6 +10,7 @@ import { DisclosureRegion } from "./ui/DisclosureRegion";
 import { Switch } from "./ui/switch";
 import { BrowserVaultMaster } from "./BrowserVaultMaster";
 import { BrowserCookieImport, type BrowserCookieDestination } from "./BrowserCookieImport";
+import { useGT, T } from "gt-react";
 
 const OPEN_EVENT = "moss:open-browser-vault";
 
@@ -23,13 +24,15 @@ export function BrowserVaultButton({
 }: {
   destination?: BrowserCookieDestination | undefined;
 }) {
+  const gt = useGT();
+
   if (!readNativeApi()?.browser.vault) return null;
   return (
     <IconButton
       variant="ghost"
       size="icon-sm"
-      label="Saved logins"
-      title="Saved logins"
+      label={gt("Saved logins")}
+      title={gt("Saved logins")}
       onClick={() => openBrowserVault(destination)}
     >
       <Key01Icon className="size-4" />
@@ -38,6 +41,8 @@ export function BrowserVaultButton({
 }
 
 export function BrowserVaultDialog() {
+  const gt = useGT();
+
   const rawVaultApi = readNativeApi()?.browser.vault;
   // Test doubles proxy unknown namespaces with truthy no-op functions; only a
   // vault with a real API surface counts as present.
@@ -72,9 +77,9 @@ export function BrowserVaultDialog() {
       lastPrompt.current = id;
     } catch {
       if (mounted.current && request === revision.current)
-        setError("Saved logins could not be loaded.");
+        setError(gt("Saved logins could not be loaded."));
     }
-  }, [api]);
+  }, [api, gt]);
 
   useEffect(() => {
     mounted.current = true;
@@ -104,7 +109,7 @@ export function BrowserVaultDialog() {
       await action();
       await reload();
     } catch {
-      if (mounted.current) setError("The change could not be saved. Please try again.");
+      if (mounted.current) setError(gt("The change could not be saved. Please try again."));
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -130,7 +135,7 @@ export function BrowserVaultDialog() {
         <DialogHeader className="pb-3">
           <DialogTitle className="flex items-center gap-2 pr-8">
             <CentralIcon name="key-1" className="size-4 text-muted-foreground" />
-            Saved logins
+            <T>Saved logins</T>
           </DialogTitle>
         </DialogHeader>
         <DialogPanel>
@@ -149,26 +154,28 @@ export function BrowserVaultDialog() {
                   void reload();
                 }}
               >
-                Retry
+                <T>Retry</T>
               </Button>
             </div>
           ) : null}
           {!snapshot ? (
             <p className="py-6 text-ui leading-snug text-muted-foreground" role="status">
-              Loading saved logins...
+              <T>Loading saved logins...</T>
             </p>
           ) : (
             <>
               {snapshot.protection.locked ? (
                 <div className="flex items-center justify-between gap-3 py-4 text-ui leading-snug">
-                  <span>Saved logins are locked.</span>
+                  <span>
+                    <T>Saved logins are locked.</T>
+                  </span>
                   <Button
                     size="sm"
                     onClick={() =>
                       setMaster({ kind: snapshot.protection.configured ? "unlock" : "setup" })
                     }
                   >
-                    {snapshot.protection.configured ? "Unlock" : "Set master password"}
+                    {snapshot.protection.configured ? gt("Unlock") : gt("Set master password")}
                   </Button>
                 </div>
               ) : null}
@@ -186,7 +193,7 @@ export function BrowserVaultDialog() {
               {snapshot.pending.map((prompt) => (
                 <section key={prompt.id} className="border-b py-4">
                   <h3 className="text-ui-lg font-medium">
-                    {prompt.mode === "update" ? "Update password?" : "Save password?"}
+                    {prompt.mode === "update" ? gt("Update password?") : gt("Save password?")}
                   </h3>
                   <p className="mt-1 break-words text-ui leading-snug">{prompt.origin}</p>
                   <p className="break-words text-ui leading-snug text-muted-foreground">
@@ -201,7 +208,7 @@ export function BrowserVaultDialog() {
                         void act(() => api.respond({ id: prompt.id, save: false }));
                       }}
                     >
-                      Not now
+                      <T>Not now</T>
                     </Button>
                     <Button
                       size="sm"
@@ -210,22 +217,26 @@ export function BrowserVaultDialog() {
                         void act(() => api.respond({ id: prompt.id, save: true }));
                       }}
                     >
-                      {prompt.mode === "update" ? "Update" : "Save"}
+                      {prompt.mode === "update" ? gt("Update") : gt("Save")}
                     </Button>
                   </div>
                 </section>
               ))}
-              <section aria-label="Saved accounts" className="pt-3">
+              <section aria-label={gt("Saved accounts")} className="pt-3">
                 <div className="flex items-center justify-between pb-2 text-ui leading-snug font-medium text-muted-foreground">
-                  <h3>Logins</h3>
+                  <h3>
+                    <T>Logins</T>
+                  </h3>
                   <span>{snapshot.logins.length}</span>
                 </div>
                 {snapshot.logins.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 py-6 text-center">
                     <CentralIcon name="keyhole" className="size-7 text-muted-foreground/60" />
-                    <p className="text-ui leading-snug text-muted-foreground">No saved logins.</p>
+                    <p className="text-ui leading-snug text-muted-foreground">
+                      <T>No saved logins.</T>
+                    </p>
                     <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
-                      Back to browser
+                      <T>Back to browser</T>
                     </Button>
                   </div>
                 ) : (
@@ -239,26 +250,29 @@ export function BrowserVaultDialog() {
                               {login.origin}
                             </p>
                             <p className="break-words text-ui leading-snug text-muted-foreground">
-                              {login.username || "No username"}
+                              {login.username || gt("No username")}
                             </p>
                             <p className="mt-1 text-ui leading-snug text-muted-foreground">
                               {login.source === "agent"
-                                ? "Saved by an agent"
+                                ? gt("Saved by an agent")
                                 : login.source === "user"
-                                  ? "Saved by you"
-                                  : "Saved login"}
+                                  ? gt("Saved by you")
+                                  : gt("Saved login")}
                             </p>
                             {login.status !== "saved" ? (
                               <p className="mt-1 text-ui leading-snug text-muted-foreground">
-                                Unfinished signup{login.status === "expired" ? " (expired)" : ""}
+                                <T>Unfinished signup</T>
+                                {login.status === "expired" ? gt(" (expired)") : ""}
                               </p>
                             ) : null}
                           </div>
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Reveal password for ${login.username || login.origin}`}
-                            title="Reveal password"
+                            aria-label={gt("Reveal password for {value}", {
+                              value: login.username || login.origin,
+                            })}
+                            title={gt("Reveal password")}
                             disabled={busy}
                             onClick={() =>
                               setMaster(
@@ -273,8 +287,10 @@ export function BrowserVaultDialog() {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Delete login for ${login.username || login.origin}`}
-                            title="Delete login"
+                            aria-label={gt("Delete login for {value}", {
+                              value: login.username || login.origin,
+                            })}
+                            title={gt("Delete login")}
                             disabled={busy}
                             onClick={() => setDeleting(login.id)}
                           >
@@ -295,7 +311,9 @@ export function BrowserVaultDialog() {
                         </DisclosureRegion>
                         <DisclosureRegion open={deleting === login.id}>
                           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-ui leading-snug">
-                            <span>Delete this saved login?</span>
+                            <span>
+                              <T>Delete this saved login?</T>
+                            </span>
                             <div className="flex gap-2">
                               <Button
                                 variant="ghost"
@@ -303,7 +321,7 @@ export function BrowserVaultDialog() {
                                 disabled={busy}
                                 onClick={() => setDeleting(null)}
                               >
-                                Cancel
+                                <T>Cancel</T>
                               </Button>
                               <Button
                                 variant="destructive"
@@ -328,13 +346,15 @@ export function BrowserVaultDialog() {
               </section>
               <section
                 className="mt-3 space-y-4 border-t pt-4 pb-1 text-ui leading-snug"
-                aria-label="Saving and access"
+                aria-label={gt("Saving and access")}
               >
                 <h3 className="text-ui leading-snug font-medium text-muted-foreground">
-                  Saving &amp; access
+                  <T>Saving &amp; access</T>
                 </h3>
                 <div className="flex items-center justify-between gap-4">
-                  <span>Master password</span>
+                  <span>
+                    <T>Master password</T>
+                  </span>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -346,25 +366,29 @@ export function BrowserVaultDialog() {
                       } else setMaster({ kind: "setup" });
                     }}
                   >
-                    {snapshot.protection.configured ? "Lock saved logins" : "Set up"}
+                    {snapshot.protection.configured ? gt("Lock saved logins") : gt("Set up")}
                   </Button>
                 </div>
                 <label className="flex items-center justify-between gap-4">
-                  <span>Allow agents to find saved accounts</span>
+                  <span>
+                    <T>Allow agents to find saved accounts</T>
+                  </span>
                   <Switch
-                    aria-label="Allow agents to find saved accounts"
+                    aria-label={gt("Allow agents to find saved accounts")}
                     checked={snapshot.settings.agentUse}
                     disabled={busy}
                     onCheckedChange={(agentUse) => configure({ agentUse })}
                   />
                 </label>
                 <p className="text-ui leading-snug text-muted-foreground">
-                  Agent password filling and generation are unavailable.
+                  <T>Agent password filling and generation are unavailable.</T>
                 </p>
                 <label className="flex items-center justify-between gap-4">
-                  <span>Offer to save passwords</span>
+                  <span>
+                    <T>Offer to save passwords</T>
+                  </span>
                   <Switch
-                    aria-label="Offer to save passwords"
+                    aria-label={gt("Offer to save passwords")}
                     checked={snapshot.settings.offerSave}
                     disabled={busy}
                     onCheckedChange={(offerSave) =>
@@ -373,9 +397,11 @@ export function BrowserVaultDialog() {
                   />
                 </label>
                 <label className="flex items-center justify-between gap-4">
-                  <span>Autosave accepted logins</span>
+                  <span>
+                    <T>Autosave accepted logins</T>
+                  </span>
                   <Switch
-                    aria-label="Autosave accepted logins"
+                    aria-label={gt("Autosave accepted logins")}
                     checked={snapshot.settings.autosave}
                     disabled={busy || !snapshot.settings.offerSave}
                     onCheckedChange={(autosave) => configure({ autosave })}

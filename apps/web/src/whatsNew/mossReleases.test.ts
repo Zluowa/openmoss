@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { MOSS_RELEASES, mossReleaseForVersion, mossReleasesUpTo } from "./mossReleases";
+import {
+  MOSS_RELEASES,
+  formatMossReleaseDate,
+  mossReleaseForVersion,
+  mossReleasesUpTo,
+} from "./mossReleases";
 
 describe("mossReleasesUpTo", () => {
   it("lists Moss's own versions newest first, never one newer than the running app", () => {
@@ -21,16 +26,18 @@ describe("mossReleasesUpTo", () => {
     expect(mossReleaseForVersion("9.9.9")).toBeNull();
   });
 
-  it("gives every version a date and at least one line in both languages", () => {
+  it("gives every version a date and at least one line", () => {
     for (const release of MOSS_RELEASES) {
-      expect(release.date.zh.length).toBeGreaterThan(0);
-      expect(release.date.en.length).toBeGreaterThan(0);
-      expect(release.notes.zh.length).toBeGreaterThan(0);
-      expect(release.notes.en.length).toBe(release.notes.zh.length);
+      expect(release.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(release.notes.length).toBeGreaterThan(0);
       for (const group of release.groups ?? []) {
-        expect(group.zh.length).toBeGreaterThan(0);
-        expect(group.en.length).toBe(group.zh.length);
+        expect(group.items.length).toBeGreaterThan(0);
       }
     }
+  });
+
+  it("shows the publication day in the language on screen", () => {
+    const release = mossReleaseForVersion("1.0.19");
+    expect(release && formatMossReleaseDate(release)).toBe("Nov 27");
   });
 });

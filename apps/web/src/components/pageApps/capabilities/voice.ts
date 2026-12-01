@@ -21,6 +21,8 @@ import {
 } from "@moss/shared/pageAppCapabilityPlugin";
 
 import { encodeVoiceRecordingWav } from "../../../lib/voiceRecorderEncoding";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const TARGET_SAMPLE_RATE = 24_000;
 const BUFFER_SIZE = 2_048;
@@ -149,7 +151,7 @@ async function startHostListening(
     typeof navigator.mediaDevices.getUserMedia !== "function" ||
     typeof AudioContext === "undefined"
   ) {
-    throw new PageAppCapabilityError("unavailable", "不支持麦克风录音");
+    throw new PageAppCapabilityError("unavailable", m(msg("Microphone recording isn’t supported")));
   }
 
   let stream: MediaStream;
@@ -158,9 +160,12 @@ async function startHostListening(
   } catch (error) {
     const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
     if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-      throw new PageAppCapabilityError("not_granted", "未获得麦克风权限");
+      throw new PageAppCapabilityError(
+        "not_granted",
+        m(msg("Microphone permission wasn’t granted")),
+      );
     }
-    throw new PageAppCapabilityError("unavailable", "无法打开麦克风");
+    throw new PageAppCapabilityError("unavailable", m(msg("Couldn’t open the microphone")));
   }
 
   const listeningId = `lst_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -214,7 +219,7 @@ async function stopHostListening(
   const args = isRecord(rawArgs) ? rawArgs : {};
   const capture = session.activeCapture;
   if (!capture) {
-    throw new PageAppCapabilityError("invalid_argument", "请先开始语音录音");
+    throw new PageAppCapabilityError("invalid_argument", m(msg("Start voice recording first")));
   }
   session.activeCapture = null;
   const recorded = await teardownCapture(capture);
@@ -262,7 +267,7 @@ async function speakHost(
   const args = isRecord(rawArgs) ? rawArgs : {};
   const text = typeof args.text === "string" ? args.text.trim() : "";
   if (!text) {
-    throw new PageAppCapabilityError("invalid_argument", "播报文本为空");
+    throw new PageAppCapabilityError("invalid_argument", m(msg("The text to read aloud is empty")));
   }
   const session = getSession(ctx.signal);
   if (session.activeAudio) {
@@ -328,8 +333,10 @@ export const voiceShellPlugin: PageAppShellPlugin = {
   name: "voice",
   consent: "standing",
   modes: ["full", "embed"],
-  label: "语音与实时对话",
-  purpose: "允许此应用页使用语音输入播报与实时对话",
+  label: m(msg("Voice and live conversation")),
+  purpose: m(
+    msg("Lets this app page use voice input, read text aloud, and hold live conversations."),
+  ),
   rateLimit: { burst: 15, perMinute: 30 },
   async call(ctx, method, args) {
     switch (method) {

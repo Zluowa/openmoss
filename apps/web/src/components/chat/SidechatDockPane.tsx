@@ -27,6 +27,7 @@ import type { SplitViewPanePanelState } from "~/splitViewStore";
 import { DeferredChatView, noopChatSurfaceAction } from "./ChatThreadSurfacePrimitives";
 import { PanelStateMessage } from "./PanelStateMessage";
 import { getRightDockPaneMeta } from "./rightDockPaneMeta";
+import { T } from "gt-react";
 
 // Embedded dock chats (side chats) manage their own panels through the dock, so the
 // nested ChatView always renders with a closed, inert panel state.
@@ -54,12 +55,16 @@ export function SidechatDockPane({
   if (!pane.threadId) {
     return (
       <PanelStateMessage>
-        {getRightDockPaneMeta("sidechat").label} panel is coming soon.
+        {getRightDockPaneMeta("sidechat").label} <T>panel is coming soon.</T>
       </PanelStateMessage>
     );
   }
   if (!threadExists) {
-    return <PanelStateMessage>Loading side chat...</PanelStateMessage>;
+    return (
+      <PanelStateMessage>
+        <T>Loading side chat...</T>
+      </PanelStateMessage>
+    );
   }
   if (runtimeMode === "preview") {
     return null;

@@ -52,6 +52,7 @@ import { openGuestShareDialog } from "~/guestShareDialogStore";
 import { useGuestShareStore } from "~/guestShareStore";
 import {
   PR_STATE_PRESENTATION_ICONS,
+  prStateLabelText,
   resolvePrStatePresentation,
 } from "~/components/pullRequest/pullRequestStatePresentation";
 import { PinStatusIcon, pinActionLabel } from "~/lib/pin";
@@ -236,6 +237,7 @@ import { stickyActiveProviderForNewChat, useComposerDraftStore } from "../compos
 import { useLatestProjectStore } from "../latestProjectStore";
 import {
   resolveThreadEnvironmentPresentation,
+  threadEnvironmentLabelText,
   type ForkThreadTarget,
 } from "../lib/threadEnvironment";
 import { canForkThread, dispatchThreadFork, FORK_THREAD_TARGET_LABELS } from "../lib/threadFork";
@@ -447,6 +449,7 @@ import {
   SIDEBAR_ROW_APP_COMPANION_CLASS_NAME,
   resolveThreadStatusPill,
   resolveThreadStatusTrailingIndicator,
+  threadStatusLabelText,
   type ThreadStatusPill,
   type SidebarDerivedProjectData,
   type SidebarThreadHoverAnchorScope,
@@ -545,6 +548,8 @@ import {
 } from "./sidebarContextMenuStyles";
 import { isSidechatThread } from "@moss/shared/sidechatThread";
 import { openSettings as openSettingsDialog } from "~/settingsDialogStore";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // Central glyphs for the sidebar section-header buttons (expand/collapse, sort, add).
 const ExpandAllIcon = createCentralIconComponent("expand-45");
@@ -707,10 +712,12 @@ function WorktreeBadgeGlyph({ className }: { className?: string }) {
 
 /** Pulsing green dot shown before a project name while a dev run is live. */
 function ProjectRunIndicatorDot({ className }: { className?: string }) {
+  const gt = useGT();
+
   return (
     <StatusDot
       aria-hidden="true"
-      title="Dev server running"
+      title={gt("Dev server running")}
       className={cn("bg-emerald-400 motion-safe:animate-pulse", className)}
     />
   );
@@ -739,10 +746,11 @@ function threadRowStatusSlotClassName(isSubagentThread: boolean, toneClassName?:
 function resolveWorktreeBadgeLabel(
   thread: Pick<Thread, "envMode" | "worktreePath">,
 ): string | null {
-  return resolveThreadEnvironmentPresentation({
+  const label = resolveThreadEnvironmentPresentation({
     envMode: thread.envMode,
     worktreePath: thread.worktreePath,
   }).worktreeBadgeLabel;
+  return label === null ? null : threadEnvironmentLabelText(label);
 }
 
 type ThreadMetaChip = {
@@ -819,7 +827,7 @@ function resolveThreadRowMetaChips(input: {
   if (input.thread.forkSourceThreadId) {
     chips.push({
       id: "fork",
-      tooltip: "Forked thread",
+      tooltip: m(msg("Forked thread")),
       icon: (
         <SidebarGlyph
           icon={GitBranchIcon}
@@ -848,7 +856,7 @@ function resolveThreadRowPrChip(pr: NonNullable<ThreadPullRequest>): ThreadMetaC
   const presentation = resolvePrStatePresentation(pr);
   return {
     id: "pr",
-    tooltip: `#${pr.number} ${presentation.label}: ${pr.title}`,
+    tooltip: `#${pr.number} ${prStateLabelText(presentation.label)}: ${pr.title}`,
     icon: (
       <SidebarGlyph
         icon={PR_STATE_PRESENTATION_ICONS[presentation.iconKind]}
@@ -866,6 +874,7 @@ function terminalStatusFromThreadState(input: {
   const terminalAttentionStates = Object.values(input.terminalAttentionStatesById ?? {});
   if (terminalAttentionStates.includes("attention")) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Terminal input needed",
       colorClass: "text-amber-600 dark:text-amber-300/90",
       pulse: false,
@@ -873,6 +882,7 @@ function terminalStatusFromThreadState(input: {
   }
   if ((input.runningTerminalIds?.length ?? 0) > 0) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Terminal process running",
       colorClass: "text-teal-600 dark:text-teal-300/90",
       pulse: true,
@@ -880,6 +890,7 @@ function terminalStatusFromThreadState(input: {
   }
   if (terminalAttentionStates.includes("review")) {
     return {
+      // oxlint-disable-next-line moss/no-untranslated-copy -- a key; the screen translates it
       label: "Terminal task completed",
       colorClass: "text-emerald-600 dark:text-emerald-300/90",
       pulse: false,
@@ -901,19 +912,21 @@ function ProjectSortMenu({
   projectSortOrder: SidebarProjectSortOrder;
   onProjectSortOrderChange: (sortOrder: SidebarProjectSortOrder) => void;
 }) {
+  const gt = useGT();
+
   return (
     <Menu>
       <SidebarIconButton
         render={<MenuTrigger />}
         icon={SortFilterIcon}
-        label="Sort projects"
-        tooltip="Sort projects"
+        label={gt("Sort projects")}
+        tooltip={gt("Sort projects")}
         tooltipSide="right"
       />
       <ComposerPickerMenuPopup align="end" side="bottom" className="min-w-44">
         <MenuGroup>
           <div className="px-2 py-1 sm:text-ui leading-snug font-medium text-muted-foreground">
-            Sort projects
+            <T>Sort projects</T>
           </div>
           <MenuRadioGroup
             value={projectSortOrder}
@@ -936,7 +949,7 @@ function ProjectSortMenu({
         </MenuGroup>
         <MenuGroup>
           <div className="px-2 pt-2 pb-1 sm:text-ui leading-snug font-medium text-muted-foreground">
-            Sort threads
+            <T>Sort threads</T>
           </div>
           <ThreadSortMenuItems {...threadSortMenuProps} />
         </MenuGroup>
@@ -1003,6 +1016,8 @@ export function SidebarHelpMenu({
   /** Rail layout: the trigger takes the rail button look and the menu opens to the side. */
   inRail?: boolean;
 }) {
+  const gt = useGT();
+
   const { t } = useTranslation();
   const inRail = inRailProp ?? false;
   const [releaseEntries, setReleaseEntries] = useState<readonly WhatsNewEntry[]>(
@@ -1040,7 +1055,7 @@ export function SidebarHelpMenu({
             onClick={() => openReleaseHistory(entry.version)}
           >
             <span className="min-w-0 flex-1 truncate">
-              {entry.features[0]?.title ?? `Version ${entry.version}`}
+              {entry.features[0]?.title ?? gt("Version {version}", { version: entry.version })}
             </span>
             <span className="shrink-0 text-[var(--color-text-foreground-secondary)] tabular-nums">
               {entry.date}
@@ -1177,26 +1192,28 @@ function ThreadSortMenuItems({
         }}
         className="min-h-7 py-1 sm:text-ui leading-snug"
       >
-        Working and unread on top
+        <T>Working and unread on top</T>
       </MenuCheckboxItem>
     </>
   );
 }
 
 export function ChatSortMenu(props: ThreadSortMenuProps) {
+  const gt = useGT();
+
   return (
     <Menu>
       <SidebarIconButton
         render={<MenuTrigger />}
         icon={SortFilterIcon}
-        label="Sort chats"
-        tooltip="Sort chats"
+        label={gt("Sort chats")}
+        tooltip={gt("Sort chats")}
         tooltipSide="top"
       />
       <ComposerPickerMenuPopup align="end" side="bottom" className="min-w-44">
         <MenuGroup>
           <div className="px-2 py-1 sm:text-ui leading-snug font-medium text-muted-foreground">
-            Sort chats
+            <T>Sort chats</T>
           </div>
           <ThreadSortMenuItems {...props} />
         </MenuGroup>
@@ -1338,6 +1355,8 @@ function collapseSameTitleSidebarThreads(
 }
 
 export default function Sidebar() {
+  const gt = useGT();
+
   const { format, t, locale } = useTranslation();
   const [railFeaturesOpen, setRailFeaturesOpen] = useState(false);
   const railPlugins = useAppRailPlugins(railFeaturesOpen);
@@ -2183,7 +2202,7 @@ export default function Sidebar() {
       if (!api) {
         toastManager.add({
           type: "error",
-          title: "Link opening is unavailable.",
+          title: gt("Link opening is unavailable."),
         });
         return;
       }
@@ -2191,12 +2210,12 @@ export default function Sidebar() {
       void api.shell.openExternal(prUrl).catch((error) => {
         toastManager.add({
           type: "error",
-          title: "Unable to open PR link",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: gt("Unable to open PR link"),
+          description: error instanceof Error ? error.message : gt("An error occurred."),
         });
       });
     },
-    [],
+    [gt],
   );
   const projectCwdById = useMemo(
     () => new Map(projects.map((project) => [project.id, project.cwd] as const)),
@@ -2260,8 +2279,10 @@ export default function Sidebar() {
           clearOptimisticProjectPinned(projectId);
           toastManager.add({
             type: "warning",
-            title: "Project pin limit reached",
-            description: `You can pin up to ${MAX_PINNED_PROJECTS} projects.`,
+            title: gt("Project pin limit reached"),
+            description: gt("You can pin up to {MAX_PINNED_PROJECTS} projects.", {
+              MAX_PINNED_PROJECTS,
+            }),
           });
           return;
         }
@@ -2298,6 +2319,7 @@ export default function Sidebar() {
       pinProjectLocally,
       setOptimisticProjectPinned,
       unpinProject,
+      gt,
     ],
   );
   const toggleProjectPinned = useCallback(
@@ -2313,12 +2335,12 @@ export default function Sidebar() {
         });
         toastManager.add({
           type: "error",
-          title: isPinned ? "Unable to unpin project" : "Unable to pin project",
+          title: isPinned ? gt("Unable to unpin project") : gt("Unable to pin project"),
           description: error instanceof Error ? error.message : undefined,
         });
       });
     },
-    [setProjectPinned],
+    [setProjectPinned, gt],
   );
   useEffect(() => {
     if (optimisticPinnedStateByProjectId.size === 0) {
@@ -3037,8 +3059,8 @@ export default function Sidebar() {
       }).catch((error) => {
         toastManager.add({
           type: "error",
-          title: "Failed to rename thread",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: gt("Failed to rename thread"),
+          description: error instanceof Error ? error.message : gt("An error occurred."),
         });
         return null;
       });
@@ -3046,11 +3068,11 @@ export default function Sidebar() {
       if (outcome === "empty") {
         toastManager.add({
           type: "warning",
-          title: "Thread title cannot be empty",
+          title: gt("Thread title cannot be empty"),
         });
       }
     },
-    [],
+    [gt],
   );
 
   const openRenameThreadDialog = useCallback((threadId: ThreadId) => {
@@ -3109,15 +3131,15 @@ export default function Sidebar() {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not create handoff thread",
+          title: gt("Could not create handoff thread"),
           description:
             error instanceof Error
               ? error.message
-              : "An error occurred while creating the handoff thread.",
+              : gt("An error occurred while creating the handoff thread."),
         });
       }
     },
-    [createThreadHandoff],
+    [createThreadHandoff, gt],
   );
 
   const continueHandoffInThread = useCallback(
@@ -3127,15 +3149,15 @@ export default function Sidebar() {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not hand off this thread",
+          title: gt("Could not hand off this thread"),
           description:
             error instanceof Error
               ? error.message
-              : "An error occurred while handing off the thread.",
+              : gt("An error occurred while handing off the thread."),
         });
       }
     },
-    [continueThreadHandoff],
+    [continueThreadHandoff, gt],
   );
 
   const forkThread = useCallback(
@@ -3177,15 +3199,15 @@ export default function Sidebar() {
         .catch((error: unknown) => {
           toastManager.add({
             type: "error",
-            title: "Could not fork thread",
+            title: gt("Could not fork thread"),
             description:
               error instanceof Error
                 ? error.message
-                : "An error occurred while creating the forked thread.",
+                : gt("An error occurred while creating the forked thread."),
           });
         });
     },
-    [navigate, projectCwdById, queryClient, syncServerShellSnapshot],
+    [navigate, projectCwdById, queryClient, syncServerShellSnapshot, gt],
   );
 
   // Posts the "pick this thread up" user message to a group's coordinator once
@@ -3219,13 +3241,13 @@ export default function Sidebar() {
       } catch (error) {
         toastManager.add({
           type: "error",
-          title: "Could not notify the coordinator",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: gt("Could not notify the coordinator"),
+          description: error instanceof Error ? error.message : gt("An error occurred."),
         });
         return false;
       }
     },
-    [],
+    [gt],
   );
 
   // The thread menu below is built before the activation controller it needs; it reaches
@@ -3299,19 +3321,21 @@ export default function Sidebar() {
         continueHandoffTargets.map((target) => [`handoff-here:${target.instanceId}`, target]),
       );
       const handoffItems = contextMenuGroup(
-        { id: "handoff", label: "Handoff", icon: THREAD_CONTEXT_MENU_ICONS.handoff },
+        { id: "handoff", label: gt("Handoff"), icon: THREAD_CONTEXT_MENU_ICONS.handoff },
         [
           ...continueHandoffTargets.map((target) => ({
             id: `handoff-here:${target.instanceId}`,
-            label: `${target.label} in this thread`,
-            standaloneLabel: `Handoff to ${target.label} in this thread`,
+            label: gt("{label} in this thread", { label: target.label }),
+            standaloneLabel: gt("Handoff to {label} in this thread", { label: target.label }),
             icon: THREAD_CONTEXT_MENU_ICONS.handoff,
           })),
           ...handoffTargets.map((target, index) => ({
             id: `handoff:${target.instanceId}`,
             label:
-              continueHandoffTargets.length > 0 ? `${target.label} in a new thread` : target.label,
-            standaloneLabel: `Handoff to ${target.label}`,
+              continueHandoffTargets.length > 0
+                ? gt("{label} in a new thread", { label: target.label })
+                : target.label,
+            standaloneLabel: gt("Handoff to {label}", { label: target.label }),
             icon: THREAD_CONTEXT_MENU_ICONS.handoff,
             ...(index === 0 && continueHandoffTargets.length > 0 ? { separatorBefore: true } : {}),
           })),
@@ -3320,18 +3344,21 @@ export default function Sidebar() {
       // Same action as `/fork`.
       const canFork = canForkThread({ thread, handoffAvailability });
       const forkItems = canFork
-        ? contextMenuGroup({ id: "fork", label: "Fork", icon: THREAD_CONTEXT_MENU_ICONS.fork }, [
-            {
-              id: "fork:local",
-              label: FORK_THREAD_TARGET_LABELS.local,
-              icon: THREAD_CONTEXT_MENU_ICONS.forkLocal,
-            },
-            {
-              id: "fork:worktree",
-              label: FORK_THREAD_TARGET_LABELS.worktree,
-              icon: THREAD_CONTEXT_MENU_ICONS.forkWorktree,
-            },
-          ])
+        ? contextMenuGroup(
+            { id: "fork", label: gt("Fork"), icon: THREAD_CONTEXT_MENU_ICONS.fork },
+            [
+              {
+                id: "fork:local",
+                label: FORK_THREAD_TARGET_LABELS.local,
+                icon: THREAD_CONTEXT_MENU_ICONS.forkLocal,
+              },
+              {
+                id: "fork:worktree",
+                label: FORK_THREAD_TARGET_LABELS.worktree,
+                icon: THREAD_CONTEXT_MENU_ICONS.forkWorktree,
+              },
+            ],
+          )
         : [];
       if (forkItems[0] && handoffItems.length === 0) {
         forkItems[0] = { ...forkItems[0], separatorBefore: true };
@@ -3356,20 +3383,20 @@ export default function Sidebar() {
             ? [
                 {
                   id: "open-in-new-tab",
-                  label: "Open in New Tab",
+                  label: gt("Open in New Tab"),
                   icon: THREAD_CONTEXT_MENU_ICONS.openInNewTab,
                 },
               ]
             : []),
           {
             id: "rename",
-            label: "Rename thread",
+            label: gt("Rename thread"),
             icon: THREAD_CONTEXT_MENU_ICONS.rename,
             ...(canOpenInNewTab ? { separatorBefore: true } : {}),
           },
           {
             id: "share-guest",
-            label: "Share with guest…",
+            label: gt("Share with guest…"),
             icon: THREAD_CONTEXT_MENU_ICONS.shareGuest,
           },
           {
@@ -3381,19 +3408,23 @@ export default function Sidebar() {
             ? [
                 {
                   id: "clear-notification",
-                  label: "Clear notification",
+                  label: gt("Clear notification"),
                   icon: THREAD_CONTEXT_MENU_ICONS.clearNotification,
                 },
               ]
             : []),
-          { id: "mark-unread", label: "Mark unread", icon: THREAD_CONTEXT_MENU_ICONS.markUnread },
+          {
+            id: "mark-unread",
+            label: gt("Mark unread"),
+            icon: THREAD_CONTEXT_MENU_ICONS.markUnread,
+          },
           ...(canSnooze
             ? [
                 ...(threadSummary?.snoozedUntil != null
                   ? [
                       {
                         id: "snooze-cancel",
-                        label: "Return now",
+                        label: gt("Return now"),
                         icon: THREAD_CONTEXT_MENU_ICONS.snooze,
                         separatorBefore: true,
                       },
@@ -3402,7 +3433,7 @@ export default function Sidebar() {
                 ...contextMenuGroup(
                   {
                     id: "snooze",
-                    label: threadSummary?.snoozedUntil != null ? "Reschedule" : "Snooze",
+                    label: threadSummary?.snoozedUntil != null ? gt("Reschedule") : gt("Snooze"),
                     icon: THREAD_CONTEXT_MENU_ICONS.snooze,
                     separatorBefore: threadSummary?.snoozedUntil == null,
                   },
@@ -3414,7 +3445,7 @@ export default function Sidebar() {
                     })),
                     {
                       id: "snooze-custom",
-                      label: "Pick date & time…",
+                      label: gt("Pick date & time…"),
                       icon: THREAD_CONTEXT_MENU_ICONS.snooze,
                     },
                   ],
@@ -3426,21 +3457,21 @@ export default function Sidebar() {
           ...contextMenuGroup(
             {
               id: "copy",
-              label: "Copy",
+              label: gt("Copy"),
               icon: THREAD_CONTEXT_MENU_ICONS.copy,
               separatorBefore: true,
             },
             [
               {
                 id: "copy-path",
-                label: "Path",
-                standaloneLabel: "Copy Path",
+                label: gt("Path"),
+                standaloneLabel: gt("Copy Path"),
                 icon: THREAD_CONTEXT_MENU_ICONS.copy,
               },
               {
                 id: "copy-thread-id",
-                label: "Thread ID",
-                standaloneLabel: "Copy Thread ID",
+                label: gt("Thread ID"),
+                standaloneLabel: gt("Copy Thread ID"),
                 icon: THREAD_CONTEXT_MENU_ICONS.copy,
               },
             ],
@@ -3449,7 +3480,7 @@ export default function Sidebar() {
             ? [
                 {
                   id: "open-path-in-terminal",
-                  label: "Open Path in Terminal",
+                  label: gt("Open Path in Terminal"),
                   icon: THREAD_CONTEXT_MENU_ICONS.openInTerminal,
                 },
               ]
@@ -3463,7 +3494,7 @@ export default function Sidebar() {
             : [
                 {
                   id: "archive",
-                  label: "Archive",
+                  label: gt("Archive"),
                   icon: THREAD_CONTEXT_MENU_ICONS.archive,
                   separatorBefore: true,
                 },
@@ -3539,8 +3570,8 @@ export default function Sidebar() {
         if (!threadWorkspacePath) {
           toastManager.add({
             type: "error",
-            title: "Path unavailable",
-            description: "This thread does not have a workspace path to copy.",
+            title: gt("Path unavailable"),
+            description: gt("This thread does not have a workspace path to copy."),
           });
           return;
         }
@@ -3551,8 +3582,8 @@ export default function Sidebar() {
         if (!threadWorkspacePath) {
           toastManager.add({
             type: "error",
-            title: "Path unavailable",
-            description: "This thread does not have a workspace path to open.",
+            title: gt("Path unavailable"),
+            description: gt("This thread does not have a workspace path to open."),
           });
           return;
         }
@@ -3567,8 +3598,8 @@ export default function Sidebar() {
         if (currentTerminalState.runningTerminalIds.includes(targetTerminalId)) {
           toastManager.add({
             type: "error",
-            title: "Terminal is busy",
-            description: "Stop its command before opening another path.",
+            title: gt("Terminal is busy"),
+            description: gt("Stop its command before opening another path."),
           });
           return;
         }
@@ -3614,9 +3645,9 @@ export default function Sidebar() {
           }
           toastManager.add({
             type: "error",
-            title: "Unable to open terminal",
+            title: gt("Unable to open terminal"),
             description:
-              error instanceof Error ? error.message : "The terminal could not be opened.",
+              error instanceof Error ? error.message : gt("The terminal could not be opened."),
           });
         }
         return;
@@ -3665,6 +3696,7 @@ export default function Sidebar() {
       summariesByProjectId,
       summaryFor,
       toggleThreadPinned,
+      gt,
     ],
   );
   // The open-thread tabs open this same menu for their thread, with their close rows added.
@@ -3681,13 +3713,17 @@ export default function Sidebar() {
         [
           {
             id: "mark-unread",
-            label: `Mark unread (${count})`,
+            label: gt("Mark unread ({count})", { count }),
             icon: THREAD_CONTEXT_MENU_ICONS.markUnread,
           },
-          { id: "archive", label: `Archive (${count})`, icon: THREAD_CONTEXT_MENU_ICONS.archive },
+          {
+            id: "archive",
+            label: gt("Archive ({count})", { count }),
+            icon: THREAD_CONTEXT_MENU_ICONS.archive,
+          },
           {
             id: "delete",
-            label: `Delete (${count})`,
+            label: gt("Delete ({count})", { count }),
             icon: THREAD_CONTEXT_MENU_ICONS.delete,
             destructive: true,
           },
@@ -3772,6 +3808,7 @@ export default function Sidebar() {
       handleMarkThreadUnread,
       removeFromSelection,
       selectedThreadIds,
+      gt,
     ],
   );
 
@@ -4007,7 +4044,7 @@ export default function Sidebar() {
               `Remove project "${project.name}"?`,
               `This will delete ${projectThreads.length} ${pluralize(projectThreads.length, "thread")} in this folder and remove the project.`,
             ].join("\n")
-          : `Remove project "${project.name}"?`,
+          : gt('Remove project "{name}"?', { name: project.name }),
       );
       if (!confirmed) return;
 
@@ -4027,8 +4064,15 @@ export default function Sidebar() {
         if (deletionResult.failureCount > 0) {
           toastManager.add({
             type: "error",
-            title: `Failed to remove "${project.name}"`,
-            description: `Could not delete ${deletionResult.failureCount} ${pluralize(deletionResult.failureCount, "thread")} in "${project.name}".`,
+            title: gt('Failed to remove "{name}"', { name: project.name }),
+            description: gt(
+              'Could not delete {failureCount} {value, plural, one {thread} other {threads}} in "{name}".',
+              {
+                failureCount: deletionResult.failureCount,
+                value: deletionResult.failureCount,
+                name: project.name,
+              },
+            ),
           });
           return;
         }
@@ -4041,11 +4085,17 @@ export default function Sidebar() {
         clearProjectDraftThreads(projectId);
         toastManager.add({
           type: "success",
-          title: `Removed "${project.name}"`,
+          title: gt('Removed "{name}"', { name: project.name }),
           description:
             deletionResult.deletedCount > 0
-              ? `Deleted ${deletionResult.deletedCount} ${pluralize(deletionResult.deletedCount, "thread")} and removed the project.`
-              : "Project removed.",
+              ? gt(
+                  "Deleted {deletedCount} {value, plural, one {thread} other {threads}} and removed the project.",
+                  {
+                    deletedCount: deletionResult.deletedCount,
+                    value: deletionResult.deletedCount,
+                  },
+                )
+              : gt("Project removed."),
         });
       };
 
@@ -4056,7 +4106,7 @@ export default function Sidebar() {
         console.error("Failed to remove project", { projectId, error });
         toastManager.add({
           type: "error",
-          title: `Failed to remove "${project.name}"`,
+          title: gt('Failed to remove "{name}"', { name: project.name }),
           description: message,
         });
       }
@@ -4068,6 +4118,7 @@ export default function Sidebar() {
       projectById,
       removeDeletedProjectFromClientState,
       sidebarThreads,
+      gt,
     ],
   );
   const handleProjectContextMenuAction = useCallback(
@@ -4084,11 +4135,11 @@ export default function Sidebar() {
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: "Unable to open in Finder",
+            title: gt("Unable to open in Finder"),
             description:
               error instanceof Error
                 ? error.message
-                : "An unknown error occurred opening the folder.",
+                : gt("An unknown error occurred opening the folder."),
           });
         }
         return;
@@ -4160,6 +4211,7 @@ export default function Sidebar() {
       summaryFor,
       toggleProjectAgentPinned,
       toggleProjectPinned,
+      gt,
     ],
   );
 
@@ -4263,7 +4315,7 @@ export default function Sidebar() {
       },
       inbox: {
         icon: InboxIcon,
-        label: "Inbox",
+        label: gt("Inbox"),
         active: isOnInbox,
         badge: inboxBadge,
         onClick: () => {
@@ -4272,7 +4324,7 @@ export default function Sidebar() {
       },
       kanban: {
         icon: KanbanIcon,
-        label: "Kanban",
+        label: gt("Kanban"),
         active: isOnKanban,
         badge: null,
         onClick: () => {
@@ -4281,7 +4333,7 @@ export default function Sidebar() {
       },
       tasks: {
         icon: TasksIcon,
-        label: "Tasks",
+        label: gt("Tasks"),
         // The Tasks entry stands for both views: the list and the Kanban board.
         active: isOnTasks || isOnKanban,
         badge: tasksAttentionBadge,
@@ -4291,7 +4343,7 @@ export default function Sidebar() {
       },
       pullRequests: {
         icon: CodeReviewIcon,
-        label: "Code review",
+        label: gt("Code review"),
         active: isOnPullRequests,
         badge: pullRequestsReviewBadge,
         onClick: () => {
@@ -4301,7 +4353,7 @@ export default function Sidebar() {
       },
       automations: {
         icon: ClockIcon,
-        label: "Automations",
+        label: gt("Automations"),
         active: isOnAutomations,
         badge: automationAttentionBadge,
         onClick: () => {
@@ -4324,6 +4376,7 @@ export default function Sidebar() {
       prefetchModelsForPrimaryNewThread,
       pullRequestsReviewBadge,
       tasksAttentionBadge,
+      gt,
     ],
   );
   const handleNavContextMenu = useCallback((event: MouseEvent) => {
@@ -4939,7 +4992,7 @@ export default function Sidebar() {
           // slot only carries the live status/loader glyph; when idle it
           // collapses and the hover action icons sit flush at the end.
           <span
-            title={trailingStatus.label}
+            title={threadStatusLabelText(trailingStatus.label)}
             className={threadRowStatusSlotClassName(
               input.isSubagentThread,
               input.timestampToneClassName,
@@ -5443,7 +5496,9 @@ export default function Sidebar() {
                           </span>
                         }
                       />
-                      <TooltipPopup side="top">Temporary chat</TooltipPopup>
+                      <TooltipPopup side="top">
+                        <T>Temporary chat</T>
+                      </TooltipPopup>
                     </Tooltip>
                   </div>
                 ) : projectContextLabel ? (
@@ -5487,8 +5542,8 @@ export default function Sidebar() {
       <>
         <SidebarIconButton
           icon={CodeReviewIcon}
-          label={`Open code review for ${project.name}`}
-          tooltip="Code review"
+          label={gt("Open code review for {name}", { name: project.name })}
+          tooltip={gt("Code review")}
           tooltipSide="top"
           onClick={(event) => {
             event.preventDefault();
@@ -5500,7 +5555,7 @@ export default function Sidebar() {
         />
         <SidebarIconButton
           icon={TerminalIcon}
-          label={`Create new terminal thread in ${project.name}`}
+          label={gt("Create new terminal thread in {name}", { name: project.name })}
           tooltip={withShortcutHint(
             t("sidebar.project.newTerminalConversationTooltip"),
             newTerminalThreadShortcutLabel,
@@ -5730,10 +5785,16 @@ export default function Sidebar() {
                 <span
                   aria-label={
                     collapsedProjectStatus
-                      ? `Project status: ${collapsedProjectStatus.label}`
+                      ? gt("Project status: {label}", {
+                          label: threadStatusLabelText(collapsedProjectStatus.label),
+                        })
                       : undefined
                   }
-                  title={collapsedProjectStatus?.label}
+                  title={
+                    collapsedProjectStatus
+                      ? threadStatusLabelText(collapsedProjectStatus.label)
+                      : undefined
+                  }
                   className={cn(
                     "ml-auto flex min-w-[1.625rem] shrink-0 items-center justify-end gap-2 self-center",
                     sidebarHoverRevealHideClassName("project-header"),
@@ -5808,8 +5869,8 @@ export default function Sidebar() {
           <div className="my-1 flex h-7 min-w-0 items-center gap-1.5 ps-1 pe-1.5">
             <SidebarIconButton
               icon={BackArrowIcon}
-              label="Back"
-              tooltip="Back"
+              label={gt("Back")}
+              tooltip={gt("Back")}
               tooltipSide="bottom"
               onClick={() => selectRailPanelItem("home")}
             />
@@ -5832,7 +5893,7 @@ export default function Sidebar() {
           </SidebarMenu>
           {railProjectSidebarData.visibleEntries.length === 0 ? (
             <div className="px-2 pt-4 text-center text-ui text-muted-foreground/58">
-              No threads yet
+              <T>No threads yet</T>
             </div>
           ) : null}
         </SidebarGroup>
@@ -6124,7 +6185,7 @@ export default function Sidebar() {
         ? {
             data: { copyText: releaseUrl },
             actionProps: {
-              children: "Download manually",
+              children: gt("Download manually"),
               onClick: () => {
                 void window.desktopBridge?.openExternal(releaseUrl);
               },
@@ -6133,14 +6194,25 @@ export default function Sidebar() {
         : {};
       toastManager.add({
         type: "error",
-        title: recommendManualDownload ? "Download the update manually" : input.title,
+        title: recommendManualDownload ? gt("Download the update manually") : input.title,
         description: recommendManualDownload
-          ? `Automatic installation has failed ${input.state?.installFailureCount ?? 0} times. Download ${input.state?.availableVersion ?? "the update"} manually to finish updating.`
+          ? input.state?.availableVersion
+            ? gt(
+                "Automatic installation has failed {count, plural, one {# time} other {# times}}. Download {version} manually to finish updating.",
+                {
+                  count: input.state?.installFailureCount ?? 0,
+                  version: input.state?.availableVersion,
+                },
+              )
+            : gt(
+                "Automatic installation has failed {count, plural, one {# time} other {# times}}. Download the update manually to finish updating.",
+                { count: input.state?.installFailureCount ?? 0 },
+              )
           : input.description,
         ...fallbackProps,
       });
     },
-    [],
+    [gt],
   );
 
   // The install watchdog (and any background-pushed failure) flips the update
@@ -6160,14 +6232,14 @@ export default function Sidebar() {
     surfaceDesktopUpdateError({
       title:
         desktopUpdateState.errorContext === "install"
-          ? "Couldn’t finish updating"
-          : "Couldn’t download the update",
+          ? gt("Couldn’t finish updating")
+          : gt("Couldn’t download the update"),
       description:
         desktopUpdateState.message ??
-        "The in-app update could not complete. You can download it manually.",
+        gt("The in-app update could not complete. You can download it manually."),
       state: desktopUpdateState,
     });
-  }, [desktopUpdateState, surfaceDesktopUpdateError]);
+  }, [desktopUpdateState, surfaceDesktopUpdateError, gt]);
 
   // Install failures deliberately preserve "downloaded" so the same artifact
   // can be retried. Watch the error as well as the status to release the latch.
@@ -6228,8 +6300,8 @@ export default function Sidebar() {
     () => [
       {
         id: "new-chat",
-        label: "New chat",
-        description: "Open the new chat landing screen.",
+        label: gt("New chat"),
+        description: gt("Open the new chat landing screen."),
         keywords: ["chat", "new", "home"],
         shortcutLabel: newChatShortcutLabel,
       },
@@ -6242,22 +6314,22 @@ export default function Sidebar() {
       },
       {
         id: "add-project",
-        label: "Add project",
-        description: "Open a repository or folder in the sidebar.",
+        label: gt("Add project"),
+        description: gt("Open a repository or folder in the sidebar."),
         keywords: ["folder", "repo", "repository", "open"],
         shortcutLabel: addProjectShortcutLabel,
         run: handleStartAddProject,
       },
       {
         id: "import-projects",
-        label: "Import projects from…",
-        description: "Bring Codex and Claude Code projects and conversations into Moss.",
+        label: gt("Import projects from…"),
+        description: gt("Bring Codex and Claude Code projects and conversations into Moss."),
         keywords: ["import", "projects", "codex", "claude", "conversations", "folders"],
       },
       {
         id: "import-thread",
-        label: "Import thread from...",
-        description: "Attach a local thread to an existing provider session.",
+        label: gt("Import thread from..."),
+        description: gt("Attach a local thread to an existing provider session."),
         keywords: [
           "import",
           "resume",
@@ -6272,20 +6344,20 @@ export default function Sidebar() {
       },
       {
         id: "feedback",
-        label: "Feedback Moss",
-        description: "Send feedback or report an issue to the Moss team.",
+        label: gt("Feedback Moss"),
+        description: gt("Send feedback or report an issue to the Moss team."),
         keywords: ["feedback", "bug", "issue", "problem", "report", "support", "moss"],
       },
       {
         id: "settings",
-        label: "Settings",
-        description: "Open app settings.",
+        label: gt("Settings"),
+        description: gt("Open app settings."),
         keywords: ["preferences", "config"],
       },
       {
         id: "usage-settings",
-        label: "Usage settings",
-        description: "Open provider usage and remaining credits.",
+        label: gt("Usage settings"),
+        description: gt("Open provider usage and remaining credits."),
         keywords: ["usage", "limits", "credits", "quota", "providers"],
         shortcutLabel: usageSettingsShortcutLabel,
       },
@@ -6298,6 +6370,7 @@ export default function Sidebar() {
       newThreadShortcutLabel,
       t,
       usageSettingsShortcutLabel,
+      gt,
     ],
   );
 
@@ -6316,10 +6389,13 @@ export default function Sidebar() {
           if (nextState.status === "available") {
             toastManager.add({
               type: "info",
-              title: "Update available",
+              title: gt("Update available"),
               description: nextState.availableVersion
-                ? `Version ${nextState.availableVersion} is available. Click the update button to download it.`
-                : "A new version is available. Click the update button to download it.",
+                ? gt(
+                    "Version {availableVersion} is available. Click the update button to download it.",
+                    { availableVersion: nextState.availableVersion },
+                  )
+                : gt("A new version is available. Click the update button to download it."),
             });
             return;
           }
@@ -6327,8 +6403,8 @@ export default function Sidebar() {
           if (nextState.status === "downloading") {
             toastManager.add({
               type: "info",
-              title: "Preparing update",
-              description: "Moss is downloading the update in the background.",
+              title: gt("Preparing update"),
+              description: gt("Moss is downloading the update in the background."),
             });
             return;
           }
@@ -6336,8 +6412,8 @@ export default function Sidebar() {
           if (nextState.status === "downloaded") {
             toastManager.add({
               type: "success",
-              title: "Update ready",
-              description: "Click Update when you’re ready to restart and install it.",
+              title: gt("Update ready"),
+              description: gt("Click Update when you’re ready to restart and install it."),
             });
             return;
           }
@@ -6345,24 +6421,27 @@ export default function Sidebar() {
           if (nextState.status === "up-to-date") {
             toastManager.add({
               type: "info",
-              title: "You're up to date",
-              description: `Moss ${nextState.currentVersion} is already the newest version.`,
+              title: gt("You're up to date"),
+              description: gt("Moss {currentVersion} is already the newest version.", {
+                currentVersion: nextState.currentVersion,
+              }),
             });
             return;
           }
 
           if (nextState.status === "error") {
             surfaceDesktopUpdateError({
-              title: "Could not check for updates",
-              description: nextState.message ?? "An unexpected error occurred.",
+              title: gt("Could not check for updates"),
+              description: nextState.message ?? gt("An unexpected error occurred."),
               state: nextState,
             });
           }
         })
         .catch((error) => {
           surfaceDesktopUpdateError({
-            title: "Could not check for updates",
-            description: error instanceof Error ? error.message : "An unexpected error occurred.",
+            title: gt("Could not check for updates"),
+            description:
+              error instanceof Error ? error.message : gt("An unexpected error occurred."),
             state: desktopUpdateState,
           });
         });
@@ -6378,15 +6457,15 @@ export default function Sidebar() {
           if (result.completed) {
             toastManager.add({
               type: "success",
-              title: "Update ready",
-              description: "Click Update when you’re ready to restart and install it.",
+              title: gt("Update ready"),
+              description: gt("Click Update when you’re ready to restart and install it."),
             });
           }
           const alreadyCurrentNotice = getDesktopUpdateAlreadyCurrentNotice(result);
           if (alreadyCurrentNotice) {
             toastManager.add({
               type: "info",
-              title: "Already up to date",
+              title: gt("Already up to date"),
               description: alreadyCurrentNotice,
             });
             return;
@@ -6395,15 +6474,16 @@ export default function Sidebar() {
           const actionError = getDesktopUpdateActionError(result);
           if (!actionError) return;
           surfaceDesktopUpdateError({
-            title: "Could not download update",
+            title: gt("Could not download update"),
             description: actionError,
             state: result.state,
           });
         })
         .catch((error) => {
           surfaceDesktopUpdateError({
-            title: "Could not start update download",
-            description: error instanceof Error ? error.message : "An unexpected error occurred.",
+            title: gt("Could not start update download"),
+            description:
+              error instanceof Error ? error.message : gt("An unexpected error occurred."),
             state: desktopUpdateState,
           });
         });
@@ -6424,7 +6504,7 @@ export default function Sidebar() {
           if (alreadyCurrentNotice) {
             toastManager.add({
               type: "info",
-              title: "Already up to date",
+              title: gt("Already up to date"),
               description: alreadyCurrentNotice,
             });
             return;
@@ -6433,7 +6513,7 @@ export default function Sidebar() {
           const actionError = getDesktopUpdateActionError(result);
           if (!actionError) return;
           surfaceDesktopUpdateError({
-            title: "Could not install update",
+            title: gt("Could not install update"),
             description: actionError,
             state: result.state,
           });
@@ -6441,8 +6521,9 @@ export default function Sidebar() {
         .catch((error) => {
           setInstallingDesktopUpdate(false);
           surfaceDesktopUpdateError({
-            title: "Could not install update",
-            description: error instanceof Error ? error.message : "An unexpected error occurred.",
+            title: gt("Could not install update"),
+            description:
+              error instanceof Error ? error.message : gt("An unexpected error occurred."),
             state: desktopUpdateState,
           });
         });
@@ -6452,6 +6533,7 @@ export default function Sidebar() {
     desktopUpdateButtonDisabled,
     desktopUpdateState,
     surfaceDesktopUpdateError,
+    gt,
   ]);
 
   // Both handlers step from the *effective* (clamped) page count reported by the derived
@@ -6499,10 +6581,10 @@ export default function Sidebar() {
 
   const betaBadge = isBetaDesktopFlavor ? (
     <span
-      aria-label="Moss Beta"
+      aria-label={gt("Moss Beta")}
       className="inline-flex shrink-0 items-center rounded-full bg-[var(--beta-pill)] px-1.5 py-0.5 text-ui-xs font-medium leading-none text-[var(--beta-pill-ink)]"
     >
-      Beta
+      <T>Beta</T>
     </span>
   ) : null;
 
@@ -6564,7 +6646,7 @@ export default function Sidebar() {
       case "home":
         return t("sidebar.nav.home");
       case "mossbot":
-        return "Mossbot";
+        return gt("Mossbot");
       case "automations":
         // The DOM dictionary reads a bare "Scheduled" as the status 已定时;
         // the destination name needs the keyed nav term (定时任务).
@@ -6574,7 +6656,7 @@ export default function Sidebar() {
       case "images":
         return t("sidebar.nav.images");
       case "library":
-        return "资料空间";
+        return gt("Space");
       case "skills":
         return t("sidebar.nav.plugins");
       default:
@@ -6669,8 +6751,8 @@ export default function Sidebar() {
       const item = railItemFor(id);
       return {
         id: `go-${id}`,
-        label: `Go to ${item.label}`,
-        description: `Open ${item.label}.`,
+        label: gt("Go to {label}", { label: item.label }),
+        description: gt("Open {label}.", { label: item.label }),
         keywords: [item.label, "go", "navigate"],
         run: item.onSelect,
         icon: item.glyphs.idle,
@@ -6679,8 +6761,8 @@ export default function Sidebar() {
   if (projects.length > 0) {
     searchPaletteNavigationActions.push({
       id: "new-automation",
-      label: "New automation",
-      description: "Schedule a recurring task.",
+      label: gt("New automation"),
+      description: gt("Schedule a recurring task."),
       keywords: ["automation", "create", "new", "schedule"],
       icon: AddPlusIcon,
       run: () => {
@@ -6756,7 +6838,7 @@ export default function Sidebar() {
     {
       id: "settings",
       glyphs: railItemGlyphs("settings"),
-      label: "Settings",
+      label: gt("Settings"),
       badge: null,
       active: railActiveItem === "settings",
       onSelect: () => {
@@ -6961,7 +7043,7 @@ export default function Sidebar() {
             {railShortcutCustomizeItems.length > 0 ? (
               <>
                 <div className={cn(SIDEBAR_SECTION_LABEL_CLASS_NAME, "ps-2 pt-2.5 pb-1")}>
-                  Shortcuts
+                  <T>Shortcuts</T>
                 </div>
                 <SidebarCustomizeList
                   items={railShortcutCustomizeItems}
@@ -6988,7 +7070,9 @@ export default function Sidebar() {
               <SidebarGroup className="px-2 pt-2 pb-0">
                 <Alert variant="warning" className="rounded-card border-warning/40 bg-warning/8">
                   <TriangleAlertIcon />
-                  <AlertTitle>Intel build on Apple Silicon</AlertTitle>
+                  <AlertTitle>
+                    <T>Intel build on Apple Silicon</T>
+                  </AlertTitle>
                   <AlertDescription>{arm64IntelBuildWarningDescription}</AlertDescription>
                   {desktopUpdateButtonAction !== "none" ? (
                     <AlertAction>
@@ -6999,10 +7083,10 @@ export default function Sidebar() {
                         onClick={handleDesktopUpdateButtonClick}
                       >
                         {desktopUpdateButtonAction === "download"
-                          ? "Preparing ARM build"
+                          ? gt("Preparing ARM build")
                           : desktopUpdateButtonAction === "install"
-                            ? "Update ARM build"
-                            : "Check for ARM build update"}
+                            ? gt("Update ARM build")
+                            : gt("Check for ARM build update")}
                       </Button>
                     </AlertAction>
                   ) : null}
@@ -7032,7 +7116,7 @@ export default function Sidebar() {
             ) : isOnSettings ? (
               <SidebarGroup className="p-0">
                 {/* The rail is the way back, so the panel opens on its title like every section. */}
-                <SidebarPanelTitle title="Settings" />
+                <SidebarPanelTitle title={gt("Settings")} />
                 <SettingsSidebarNav
                   activeSection={activeSettingsSection}
                   onSelectSection={(section, options) => {
@@ -7062,7 +7146,7 @@ export default function Sidebar() {
                 <SidebarPanelTitle title="Moss">
                   <SidebarIconButton
                     icon={SearchIcon}
-                    label="Search"
+                    label={gt("Search")}
                     glyph="leading"
                     size="header"
                     tooltip={withShortcutHint(t("sidebar.search"), searchShortcutLabel, locale)}
@@ -7102,7 +7186,7 @@ export default function Sidebar() {
                       })}
                       <SidebarPrimaryAction
                         icon={MossbotIcon}
-                        label="Mossbot"
+                        label={gt("Mossbot")}
                         onClick={() => void navigate({ to: "/mossbot" })}
                       />
                     </SidebarMenu>
@@ -7190,9 +7274,9 @@ export default function Sidebar() {
                           />
                           <SidebarIconButton
                             icon={AddPlusIcon}
-                            label="Add project"
+                            label={gt("Add project")}
                             onClick={handleStartAddProject}
-                            tooltip="Add project"
+                            tooltip={gt("Add project")}
                             tooltipSide="right"
                           />
                         </>,
@@ -7234,10 +7318,10 @@ export default function Sidebar() {
                         <div
                           className="space-y-2 px-2 pt-4"
                           aria-live="polite"
-                          aria-label="Loading projects"
+                          aria-label={gt("Loading projects")}
                         >
                           <div className="text-center text-ui text-muted-foreground/58">
-                            Loading projects...
+                            <T>Loading projects...</T>
                           </div>
                           <div className="mx-auto grid w-full max-w-42 gap-1.5 opacity-70">
                             <div className="h-2 rounded-full bg-muted/55 animate-pulse" />
@@ -7462,10 +7546,10 @@ export default function Sidebar() {
                 <span>
                   {/* The platform's own file manager: Finder, File Explorer, or a folder. */}
                   {isMacNavigatorPlatform()
-                    ? "Open in Finder"
+                    ? gt("Open in Finder")
                     : isWindowsPlatform(getNavigatorPlatform())
-                      ? "Open in Explorer"
-                      : "Show in folder"}
+                      ? gt("Open in Explorer")
+                      : gt("Show in folder")}
                 </span>
               </MenuItem>
               <MenuItem
@@ -7478,7 +7562,9 @@ export default function Sidebar() {
                 }
               >
                 <ProjectContextMenuIcon icon={KanbanIcon} />
-                <span>Open in Kanban</span>
+                <span>
+                  <T>Open in Kanban</T>
+                </span>
               </MenuItem>
               <MenuItem
                 className={PROJECT_CONTEXT_MENU_ITEM_CLASS_NAME}
@@ -7490,7 +7576,9 @@ export default function Sidebar() {
                 }
               >
                 <ProjectContextMenuIcon icon={CopyIcon} />
-                <span>Copy Path</span>
+                <span>
+                  <T>Copy Path</T>
+                </span>
               </MenuItem>
               <MenuSeparator />
               {projectContextMenuIsRunning ? (
@@ -7504,7 +7592,9 @@ export default function Sidebar() {
                   }
                 >
                   <ProjectContextMenuIcon icon={StopFilledIcon} />
-                  <span>Stop dev</span>
+                  <span>
+                    <T>Stop dev</T>
+                  </span>
                 </MenuItem>
               ) : (
                 <MenuItem
@@ -7517,7 +7607,9 @@ export default function Sidebar() {
                   }
                 >
                   <ProjectContextMenuIcon icon={PlayIcon} />
-                  <span>Start dev</span>
+                  <span>
+                    <T>Start dev</T>
+                  </span>
                 </MenuItem>
               )}
               {projectContextMenuHasOpenServer ? (
@@ -7531,7 +7623,9 @@ export default function Sidebar() {
                   }
                 >
                   <ProjectContextMenuIcon icon={ExternalLinkIcon} />
-                  <span>Open dev server</span>
+                  <span>
+                    <T>Open dev server</T>
+                  </span>
                 </MenuItem>
               ) : null}
               <MenuSeparator />
@@ -7542,7 +7636,9 @@ export default function Sidebar() {
                 }
               >
                 <ProjectContextMenuIcon icon={PencilIcon} />
-                <span>Edit project</span>
+                <span>
+                  <T>Edit project</T>
+                </span>
               </MenuItem>
               {isGroupContainerProject(projectContextMenuProject, {
                 homeDir,
@@ -7561,7 +7657,9 @@ export default function Sidebar() {
                     }
                   >
                     <ProjectContextMenuIcon icon={BotIcon} />
-                    <span>Edit coordinator</span>
+                    <span>
+                      <T>Edit coordinator</T>
+                    </span>
                   </MenuItem>
                   <MenuItem
                     className={PROJECT_CONTEXT_MENU_ITEM_CLASS_NAME}
@@ -7589,7 +7687,9 @@ export default function Sidebar() {
                 }
               >
                 <ProjectContextMenuIcon icon={FolderOpenIcon} />
-                <span>Change project path…</span>
+                <span>
+                  <T>Change project path…</T>
+                </span>
               </MenuItem>
               <MenuItem
                 className={PROJECT_CONTEXT_MENU_ITEM_CLASS_NAME}
@@ -7617,7 +7717,9 @@ export default function Sidebar() {
                   }
                 >
                   <ProjectContextMenuIcon icon={ArchiveIcon} />
-                  <span>Archive threads</span>
+                  <span>
+                    <T>Archive threads</T>
+                  </span>
                 </MenuItem>
               ) : null}
               {projectContextMenuHasAnyThreads ? (
@@ -7631,7 +7733,9 @@ export default function Sidebar() {
                   }
                 >
                   <ProjectContextMenuIcon icon={Trash2} />
-                  <span>Delete threads</span>
+                  <span>
+                    <T>Delete threads</T>
+                  </span>
                 </MenuItem>
               ) : null}
               <MenuSeparator />
@@ -7642,7 +7746,9 @@ export default function Sidebar() {
                 }
               >
                 <ProjectContextMenuIcon icon={XIcon} />
-                <span>Remove</span>
+                <span>
+                  <T>Remove</T>
+                </span>
               </MenuItem>
             </MenuGroup>
           </ComposerPickerMenuPopup>
@@ -7674,7 +7780,9 @@ export default function Sidebar() {
                 }}
               >
                 <SidebarContextMenuIcon icon={CustomizeIcon} />
-                <span>Customize</span>
+                <span>
+                  <T>Customize</T>
+                </span>
               </MenuItem>
             </MenuGroup>
           </ComposerPickerMenuPopup>
@@ -7693,10 +7801,10 @@ export default function Sidebar() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <PlayIcon className="size-4 text-emerald-500" />
-              Start dev
+              <T>Start dev</T>
             </DialogTitle>
             <DialogDescription>
-              {projectRunDialogProject ? projectRunDialogProject.name : "Project"}
+              {projectRunDialogProject ? projectRunDialogProject.name : gt("Project")}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel className="space-y-2">
@@ -7704,7 +7812,7 @@ export default function Sidebar() {
               htmlFor="project-run-command-input"
               className="block text-ui-xs font-medium text-[var(--color-text-foreground-secondary)]"
             >
-              Command
+              <T>Command</T>
             </label>
             <Input
               id="project-run-command-input"
@@ -7713,7 +7821,7 @@ export default function Sidebar() {
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
-              placeholder="e.g. npm run dev"
+              placeholder={gt("e.g. npm run dev")}
               value={projectRunDialogCommandDraft}
               aria-invalid={projectRunDialogCommandIsValid ? undefined : true}
               onChange={(event) => setProjectRunDialogCommandDraft(event.target.value)}
@@ -7726,19 +7834,21 @@ export default function Sidebar() {
               }}
             />
             {projectRunDialogCommandIsValid ? null : (
-              <p className="text-ui-sm text-destructive">Enter a command to run.</p>
+              <p className="text-ui-sm text-destructive">
+                <T>Enter a command to run.</T>
+              </p>
             )}
           </DialogPanel>
           <DialogFooter>
             <Button variant="outline" onClick={closeProjectRunDialog}>
-              Cancel
+              <T>Cancel</T>
             </Button>
             <Button
               onClick={handleConfirmProjectRun}
               disabled={!projectRunDialogCommandIsValid || Boolean(projectRunDialogExistingRun)}
             >
               <PlayIcon className="size-4" />
-              Run
+              <T>Run</T>
             </Button>
           </DialogFooter>
         </DialogPopup>

@@ -20,6 +20,7 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../ui/menu";
+import { T } from "gt-react";
 
 export const ComposerExtrasMenu = function ComposerExtrasMenu(props: {
   interactionMode: ProviderInteractionMode;
@@ -81,7 +82,9 @@ export const ComposerExtrasMenu = function ComposerExtrasMenu(props: {
 
           <MenuSeparator />
           <MenuSub>
-            <MenuSubTrigger>Mode</MenuSubTrigger>
+            <MenuSubTrigger>
+              <T>Mode</T>
+            </MenuSubTrigger>
             <ComposerPickerMenuSubPopup>
               <MenuRadioGroup
                 value={props.interactionMode}
@@ -106,7 +109,7 @@ export const ComposerExtrasMenu = function ComposerExtrasMenu(props: {
                 <MenuRadioItem value="debug">
                   <span className="inline-flex items-center gap-2">
                     <BugIcon className="size-4 shrink-0" />
-                    Debug
+                    <T>Debug</T>
                   </span>
                 </MenuRadioItem>
               </MenuRadioGroup>

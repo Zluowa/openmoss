@@ -43,6 +43,8 @@ import {
   type ChatAutomationIntent,
   type ResolvedChatAutomationIntent,
 } from "./automationIntent";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type GenerateComposerAutomationIntent = (
   input: ServerGenerateAutomationIntentInput,
@@ -110,17 +112,17 @@ export function automationClarificationPrompt(
   const needsTask = fields.includes("taskPrompt");
   const needsSchedule = fields.includes("schedule");
   if (needsTask && needsSchedule) {
-    return "What should this automation do, and how often should it run?";
+    return m(msg("What should this automation do, and how often should it run?"));
   }
   if (needsTask) {
     // Cadence is already known, so asking for it again risks the user repeating it and
     // leaving a duplicate schedule phrase in the saved task.
-    return "What should this automation do?";
+    return m(msg("What should this automation do?"));
   }
   if (needsSchedule) {
-    return "How often should this automation run?";
+    return m(msg("How often should this automation run?"));
   }
-  return "What should this automation do, and how often should it run?";
+  return m(msg("What should this automation do, and how often should it run?"));
 }
 
 // ─── ENTRY POINT ─────────────────────────────────────────────

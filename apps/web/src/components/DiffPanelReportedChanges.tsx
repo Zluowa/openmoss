@@ -16,6 +16,7 @@ import { FileEntryIcon } from "./chat/FileEntryIcon";
 import { PanelStateMessage } from "./chat/PanelStateMessage";
 import { formatEditedFileDisplay } from "./chat/editedFilePathActions";
 import { Button } from "./ui/button";
+import { useGT, T } from "gt-react";
 
 const LazyWorkspaceFilePreview = lazy(() =>
   import("./WorkspaceFilePreview").then((module) => ({ default: module.WorkspaceFilePreview })),
@@ -69,6 +70,8 @@ export function DiffPanelReportedChanges(props: {
   onSelectFile: (filePath: string) => void;
   onRetry: () => void;
 }) {
+  const gt = useGT();
+
   const previewPath = resolveReportedPreviewPath(props.files, props.selectedFilePath);
   const previewFile = props.files.find((file) => file.path === previewPath) ?? null;
   const previewTarget =
@@ -82,12 +85,16 @@ export function DiffPanelReportedChanges(props: {
       <div className="flex shrink-0 items-start gap-3 border-b border-border/60 px-3 py-2.5">
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="text-ui-sm text-foreground">
-            Line-by-line changes are unavailable for this turn.
+            <T>Line-by-line changes are unavailable for this turn.</T>
           </p>
           <p className="text-ui-xs text-muted-foreground">
             {props.reason === "not-git"
-              ? "This folder is not a Git repository, so Moss keeps no snapshot to compare with. These are the files the agent reported changing."
-              : "Moss has no snapshot from before this turn to compare with. These are the files the agent reported changing."}
+              ? gt(
+                  "This folder is not a Git repository, so Moss keeps no snapshot to compare with. These are the files the agent reported changing.",
+                )
+              : gt(
+                  "Moss has no snapshot from before this turn to compare with. These are the files the agent reported changing.",
+                )}
           </p>
         </div>
         {props.reason === "no-snapshot" ? (
@@ -98,12 +105,12 @@ export function DiffPanelReportedChanges(props: {
             disabled={props.retrying}
             onClick={props.onRetry}
           >
-            Retry
+            <T>Retry</T>
           </Button>
         ) : null}
       </div>
       <ul
-        aria-label="Reported changes"
+        aria-label={gt("Reported changes")}
         className="max-h-[40%] shrink-0 overflow-y-auto border-b border-border/60 py-1"
       >
         {props.files.map((file) => {
@@ -146,7 +153,7 @@ export function DiffPanelReportedChanges(props: {
       </ul>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {previewTarget ? (
-          <Suspense fallback={<DiffPanelLoadingState label="Loading file..." />}>
+          <Suspense fallback={<DiffPanelLoadingState label={gt("Loading file...")} />}>
             <LazyWorkspaceFilePreview
               workspaceRoot={props.workspaceRoot}
               filePath={previewTarget}
@@ -157,8 +164,8 @@ export function DiffPanelReportedChanges(props: {
           <PanelStateMessage density="compact" fill="flex">
             <p>
               {previewFile?.kind === "deleted"
-                ? "The agent deleted this file."
-                : "This file can't be shown here."}
+                ? gt("The agent deleted this file.")
+                : gt("This file can't be shown here.")}
             </p>
           </PanelStateMessage>
         )}

@@ -6,6 +6,8 @@
 import type { GitReadWorkingTreeDiffInput } from "@moss/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type RepoDiffScope = NonNullable<GitReadWorkingTreeDiffInput["scope"]>;
 
@@ -27,7 +29,9 @@ export function resolveRepoDiffScopeLabel(
     const refLabel = /^[0-9a-f]{40}$/iu.test(compareRef) ? compareRef.slice(0, 7) : compareRef;
     return `vs ${refLabel}`;
   }
-  return scope === "branch" && compareRef ? `Branch: ${compareRef}` : REPO_DIFF_SCOPE_LABELS[scope];
+  return scope === "branch" && compareRef
+    ? m(msg("Branch: {compareRef}", { compareRef }))
+    : REPO_DIFF_SCOPE_LABELS[scope];
 }
 
 export function isRepoDiffScope(value: string): value is RepoDiffScope {

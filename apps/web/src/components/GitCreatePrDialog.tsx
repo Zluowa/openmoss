@@ -25,6 +25,8 @@ import {
 } from "./GitDialogChrome";
 import { CreatePullRequestIcon, ExternalLinkIcon, GitPullRequestDraftIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface GitCreatePrDialogSubmission {
   action: "create_pr" | "commit_push_pr";
@@ -54,6 +56,8 @@ export function GitCreatePrDialog({
   onSubmit,
   onOpenInBrowser,
 }: GitCreatePrDialogProps) {
+  const gt = useGT();
+
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [includeLocalChanges, setIncludeLocalChanges] = useState(true);
@@ -92,29 +96,29 @@ export function GitCreatePrDialog({
   return (
     <GitDialogShell open={open} onOpenChange={onOpenChange} onSubmitShortcut={() => submit(false)}>
       <GitDialogHeading
-        eyebrow={`${view.isNewBranch ? "New branch" : "Branch"} → ${view.baseBranchName}`}
+        eyebrow={`${view.isNewBranch ? "New branch" : m(msg("Branch"))} → ${view.baseBranchName}`}
         subject={
           view.willCreateFeatureBranch
             ? "Auto-named feature branch"
-            : (view.branchName ?? "(detached HEAD)")
+            : (view.branchName ?? m(msg("(detached HEAD)")))
         }
         subjectMuted={view.willCreateFeatureBranch}
       />
       <GitDialogBody>
         <input
           autoFocus
-          aria-label="Pull request title"
+          aria-label={gt("Pull request title")}
           className={GIT_DIALOG_FIELD_CLASS}
           maxLength={300}
-          placeholder="Title (leave empty to generate)"
+          placeholder={gt("Title (leave empty to generate)")}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
         />
         <textarea
-          aria-label="Pull request description"
+          aria-label={gt("Pull request description")}
           className={cn(GIT_DIALOG_FIELD_CLASS, "resize-none")}
           maxLength={60_000}
-          placeholder="Description (leave empty to generate)"
+          placeholder={gt("Description (leave empty to generate)")}
           rows={2}
           value={body}
           onChange={(event) => setBody(event.target.value)}
@@ -125,7 +129,9 @@ export function GitCreatePrDialog({
               checked={includeLocalChanges}
               onCheckedChange={(checked) => setIncludeLocalChanges(checked === true)}
             />
-            <span className="flex-1">Commit and push local changes</span>
+            <span className="flex-1">
+              <T>Commit and push local changes</T>
+            </span>
             <DiffStat
               className="shrink-0 font-mono text-ui leading-snug"
               insertions={view.insertions}
@@ -141,14 +147,14 @@ export function GitCreatePrDialog({
         <GitDialogActionRow
           disabled={!canCreate}
           icon={<GitPullRequestDraftIcon />}
-          label="Create draft PR"
+          label={gt("Create draft PR")}
           onClick={() => submit(true)}
         />
         <GitDialogActionRow
           highlighted
           disabled={!canCreate}
           icon={<CreatePullRequestIcon />}
-          label="Create PR"
+          label={gt("Create PR")}
           trailing={<SubmitShortcutKbd />}
           aria-keyshortcuts={getSubmitShortcutKeyShortcuts()}
           onClick={() => submit(false)}
@@ -156,7 +162,7 @@ export function GitCreatePrDialog({
         <GitDialogActionRow
           disabled={!canOpenInBrowser}
           icon={<ExternalLinkIcon />}
-          label="Open PR in browser"
+          label={gt("Open PR in browser")}
           onClick={() => onOpenInBrowser({ preparation: browserPreparation, includeLocalChanges })}
         />
       </GitDialogActionList>

@@ -32,7 +32,7 @@ import {
 
 import { ChevronDownIcon, DragHandleIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
-import { useTranslation } from "~/localization";
+import { formatMossNameTranslation, useTranslation } from "~/localization";
 
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuTrigger } from "../ui/menu";
@@ -183,7 +183,7 @@ export function SurfaceContentTabs<Key extends string>(props: {
   trailing?: ReactNode;
 }) {
   const { tabs, activeKey, onMove } = props;
-  const { format, t } = useTranslation();
+  const { locale, format, t } = useTranslation();
   // How many tabs fit beside each other at their floor; null until measured (all drawn).
   const [fitCount, setFitCount] = useState<number | null>(null);
   // A press that travels becomes a drag; a still one stays a click on the tab or its X.
@@ -351,7 +351,7 @@ export function SurfaceContentTabs<Key extends string>(props: {
           title: tab.title,
           label: tab.title,
           icon: tab.icon,
-          closeLabel: format("surfaceTabs.close", { title: tab.title }),
+          closeLabel: formatMossNameTranslation(locale, "surfaceTabs.close", { title: tab.title }),
           onSelect: tab.onSelect,
           onClose,
           onLabelDoubleClick: tab.onTitleDoubleClick,

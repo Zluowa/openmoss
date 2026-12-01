@@ -141,6 +141,7 @@ export function buildDeveloperSnippet(input: {
   if (input.language === "curl") {
     switch (input.capability) {
       case "llm":
+        // oxlint-disable-next-line moss/no-untranslated-copy -- sample code
         return `curl -X POST "${endpoint}/chat/completions" \\
   -H "Authorization: Bearer ${key}" \\
   -H "Content-Type: application/json" \\
@@ -149,6 +150,7 @@ export function buildDeveloperSnippet(input: {
     "messages": [{ "role": "user", "content": "Hello Moss" }]
   }'`;
       case "image":
+        // oxlint-disable-next-line moss/no-untranslated-copy -- sample code
         return `curl -X POST "${endpoint}/images/generations" \\
   -H "Authorization: Bearer ${key}" \\
   -H "Content-Type: application/json" \\
@@ -157,6 +159,7 @@ export function buildDeveloperSnippet(input: {
     "prompt": "Minimalist isometric glass studio"
   }'`;
       case "video":
+        // oxlint-disable-next-line moss/no-untranslated-copy -- sample code
         return `curl -X POST "${endpoint}/videos/generations" \\
   -H "Authorization: Bearer ${key}" \\
   -H "Content-Type: application/json" \\
@@ -185,6 +188,7 @@ curl -X POST "${endpoint}/realtime/calls" \\
 
   switch (input.capability) {
     case "llm":
+      // oxlint-disable-next-line moss/no-untranslated-copy -- sample code
       return `const response = await fetch("${endpoint}/chat/completions", {
   method: "POST",
   headers: {

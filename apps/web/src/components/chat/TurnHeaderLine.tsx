@@ -3,7 +3,6 @@ import type { CSSProperties, ReactNode } from "react";
 
 import type { TimestampFormat } from "../../appSettings";
 import { useTranslation } from "../../localization";
-import { translateZhCnPresentationText } from "../../localization/zhCN";
 import { localizeCodexDurationUnits } from "../../session-logic";
 import { formatProviderModelOptionName } from "../../providerModelOptions";
 import { cn } from "~/lib/utils";
@@ -19,6 +18,7 @@ import {
 } from "./MessagesTimeline.logic";
 import { LiveElapsedTimer } from "./LiveElapsedTimer";
 import type { WorkedPauseInterval } from "./workedForPresentation";
+import { useGT } from "gt-react";
 
 export function TurnModelChip({ model }: { model: TurnModel }) {
   const label = formatProviderModelOptionName({ provider: model.provider, slug: model.model });
@@ -72,6 +72,8 @@ export function TurnHeaderLine(
       }
   ),
 ) {
+  const gt = useGT();
+
   const { format, locale } = useTranslation();
   if (props.kind === "live") {
     const resumedBy = props.resumedBy && props.resumedBy.length > 0 ? props.resumedBy : null;
@@ -94,7 +96,7 @@ export function TurnHeaderLine(
         >
           {resumedBy ? (
             <>
-              {`Resumed: ${formatTurnResumedBy(resumedBy)} · `}
+              {gt("Resumed: {turnResumedBy} · ", { turnResumedBy: formatTurnResumedBy(resumedBy) })}
               <span className="tabular-nums">{elapsed}</span>
             </>
           ) : (
@@ -111,15 +113,11 @@ export function TurnHeaderLine(
   const elapsedText = header.elapsed
     ? localizeCodexDurationUnits(header.elapsed, locale)
     : header.elapsed;
-  const rawSettledLabel =
+  const settledLabel =
     props.labelOverride ??
     (header.outcome === "completed" && elapsedText && (header.resumedBy?.length ?? 0) === 0
       ? format("localConversation.workedFor", { time: elapsedText })
       : formatTurnHeaderLabel({ ...header, elapsed: elapsedText }));
-  const settledLabel =
-    locale === "zh-CN" && props.labelOverride == null
-      ? translateZhCnPresentationText(rawSettledLabel)
-      : rawSettledLabel;
   const content = (
     <span className="inline-flex min-w-0 items-center gap-1">
       <span>{settledLabel}</span>

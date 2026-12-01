@@ -3,7 +3,6 @@
 //          The shared fixture is src/test/chatViewBrowserHarness.tsx; every ChatView.*.browser.tsx
 //          keeps the one suite name, so case names (and the CI partitions) are unchanged.
 
-import { installZhCnUiLocalization, uninstallZhCnUiLocalization } from "../localization/zhCN";
 import { EventId, MessageId, ThreadId, TurnId, WS_METHODS } from "@moss/contracts";
 import { HttpResponse, http } from "msw";
 import { page, userEvent } from "vitest/browser";
@@ -1393,7 +1392,7 @@ describe("ChatView transcript geometry (full app)", () => {
       expect(bounds.left).toBeGreaterThanOrEqual(0);
       for (const name of [
         "Home",
-        "资料空间",
+        "Space",
         "Scheduled",
         "Images",
         "Inbox",
@@ -1760,7 +1759,7 @@ describe("ChatView transcript geometry (full app)", () => {
           await settle();
         }
         const held = sidebarState() === "collapsed";
-        if (to === "资料空间" || to === "Images") {
+        if (to === "Space" || to === "Images") {
           // Full-window pages: the Windows title band is there to drag the window by.
           expect(
             document.querySelector("[data-moss-destination-menubar]"),
@@ -1778,7 +1777,7 @@ describe("ChatView transcript geometry (full app)", () => {
         if (!held) await setPanel(true, `${to}, back:`);
       }
       expect(panelHeldOn, "pages that keep the panel hidden").toEqual([]);
-      expect([...bandOn].sort(), "full-window pages visited").toEqual(["Images", "资料空间"]);
+      expect([...bandOn].sort(), "full-window pages visited").toEqual(["Images", "Space"]);
       expect(visited, "every rail page was visited").toEqual([...railLabels, ...routes]);
     } finally {
       desktopTitleBar.on = false;
@@ -1807,7 +1806,7 @@ describe("ChatView transcript geometry (full app)", () => {
       await waitForLayout();
       // The walker's steps: rail → 资料空间, then the toggle at the title bar's left, twice.
       const rail = document.querySelector<HTMLElement>('nav[aria-label="Primary"]')!;
-      rail.querySelector<HTMLButtonElement>('button[aria-label="资料空间"]')!.click();
+      rail.querySelector<HTMLButtonElement>('button[aria-label="Space"]')!.click();
       await expect.poll(shown, { message: "资料空间 opens with its sidebar" }).toBe(true);
       const centre = () => {
         const rect = toggle().getBoundingClientRect();
@@ -1910,7 +1909,7 @@ describe("ChatView transcript geometry (full app)", () => {
       document.querySelector("[data-moss-images-destination]")
         ? "Images"
         : document.querySelector("[data-moss-data-spaces]")
-          ? "资料空间"
+          ? "Space"
           : null;
     const back = () => {
       const buttons = document.querySelectorAll<HTMLButtonElement>('button[aria-label="Back"]');
@@ -1932,7 +1931,7 @@ describe("ChatView transcript geometry (full app)", () => {
         ["Mossbot", "/mossbot"],
         ["Code review", "/pull-requests"],
       ] as const;
-      for (const source of ["Images", "资料空间"] as const) {
+      for (const source of ["Images", "Space"] as const) {
         for (const [label, pathname] of targets) {
           const at = `${source} → ${label}`;
           await click("Home");
@@ -2191,7 +2190,7 @@ describe("ChatView transcript geometry (full app)", () => {
       const rail = await openPhonePrimaryRail(mounted);
       for (const name of [
         "Home",
-        "资料空间",
+        "Space",
         "Scheduled",
         "Images",
         "Inbox",
@@ -2299,13 +2298,11 @@ describe("ChatView transcript geometry (full app)", () => {
     try {
       await waitForLayout();
       const rail = await openPhonePrimaryRail(mounted);
-      await expect
-        .element(rail.getByRole("button", { name: "资料空间", exact: true }))
-        .toBeVisible();
+      await expect.element(rail.getByRole("button", { name: "Space", exact: true })).toBeVisible();
       await mounted.setViewport(DEFAULT_VIEWPORT);
-      await page.getByRole("button", { name: "资料空间", exact: true }).click();
+      await page.getByRole("button", { name: "Space", exact: true }).click();
       await expect
-        .element(page.getByRole("complementary", { name: "资料空间导航", exact: true }))
+        .element(page.getByRole("complementary", { name: "Space navigation", exact: true }))
         .toBeVisible();
       await expect
         .poll(() => wsRequests.some((request) => request._tag === WS_METHODS.pagesSpaces))
@@ -2320,7 +2317,7 @@ describe("ChatView transcript geometry (full app)", () => {
         .toBe(true);
       useRailShellStore.getState().selectPanelItem("home");
       await expect
-        .element(page.getByRole("complementary", { name: "资料空间导航", exact: true }))
+        .element(page.getByRole("complementary", { name: "Space navigation", exact: true }))
         .not.toBeInTheDocument();
       await expect
         .poll(() => document.querySelector('[data-slot="sidebar"]')?.getAttribute("data-state"))
@@ -3822,14 +3819,11 @@ describe("ChatView transcript geometry (full app)", () => {
         targetText: "zh-CN scheduled rail",
       }),
     });
-    // Production installs the DOM localizer from main.tsx, which is what maps a
-    // bare "Scheduled" to the snoozed/lifecycle status 已定时.
-    installZhCnUiLocalization();
 
     try {
       const rail = page.getByRole("navigation", { name: "主导航", exact: true });
       await expect.element(rail).toBeVisible();
-      for (const name of ["首页", "资料空间", "定时任务", "图像", "收信箱"]) {
+      for (const name of ["首页", "Space", "定时任务", "Images", "收信箱"]) {
         await expect.element(rail.getByRole("button", { name, exact: true })).toBeVisible();
       }
       await expect
@@ -3838,7 +3832,6 @@ describe("ChatView transcript geometry (full app)", () => {
       await rail.getByRole("button", { name: "定时任务", exact: true }).click();
       await expect.poll(() => mounted.router.state.location.pathname).toBe("/automations");
     } finally {
-      uninstallZhCnUiLocalization();
       await mounted.cleanup();
     }
   });
@@ -3857,7 +3850,6 @@ describe("ChatView transcript geometry (full app)", () => {
       viewport: DEFAULT_VIEWPORT,
       snapshot: { ...snapshot, threads: snapshot.threads.map((thread) => ({ ...thread, title })) },
     });
-    installZhCnUiLocalization();
 
     try {
       await expect
@@ -3867,7 +3859,6 @@ describe("ChatView transcript geometry (full app)", () => {
         .element(page.getByRole("button", { name: `Open ${title}`, exact: true }))
         .not.toBeInTheDocument();
     } finally {
-      uninstallZhCnUiLocalization();
       await mounted.cleanup();
     }
   });
@@ -3892,7 +3883,6 @@ describe("ChatView transcript geometry (full app)", () => {
         targetText: "zh-CN rail More",
       }),
     });
-    installZhCnUiLocalization();
 
     try {
       const rail = page.getByRole("navigation", { name: "主导航", exact: true });
@@ -3908,8 +3898,8 @@ describe("ChatView transcript geometry (full app)", () => {
           .not.toBeInTheDocument();
       }
 
-      await rail.getByRole("button", { name: "更多", exact: true }).click();
-      for (const name of ["项目", "图像", "插件", "代码审查"]) {
+      await rail.getByRole("button", { name: "More", exact: true }).click();
+      for (const name of ["项目", "Images", "插件", "代码审查"]) {
         await expect.element(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
       }
       await expect.element(page.getByText("常用插件", { exact: true })).toBeVisible();
@@ -3922,13 +3912,14 @@ describe("ChatView transcript geometry (full app)", () => {
         await expect.element(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
       }
       // Docs wait for Moss's help site (MOSS_HELP_SITE_URL), so Help leaves the entry out.
-      expect(page.getByRole("menuitem", { name: "文档", exact: true }).elements()).toHaveLength(0);
+      expect(page.getByRole("menuitem", { name: "Document", exact: true }).elements()).toHaveLength(
+        0,
+      );
       await page.getByRole("menuitem", { name: "按键绑定", exact: true }).click();
       await expect.poll(() => settingsDialogStore.getState().isOpen).toBe(true);
       expect(settingsDialogStore.getState().request).toMatchObject({ section: "shortcuts" });
       closeSettings();
     } finally {
-      uninstallZhCnUiLocalization();
       localStorage.removeItem("moss:rail-plugins:v1");
       await mounted.cleanup();
     }

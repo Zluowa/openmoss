@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { Dialog, DialogDescription, DialogPopup, DialogTitle } from "../ui/dialog";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type Point = { x: number; y: number };
 type Stroke = { width: number; points: readonly Point[] };
@@ -31,7 +33,15 @@ function png(canvas: HTMLCanvasElement, name: string): Promise<File> {
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => {
       if (!blob || blob.size >= 4 * 1024 * 1024) {
-        reject(new Error("原图或选区 PNG 超过 4 MiB，无法按原尺寸编辑。请选择较小的原图。"));
+        reject(
+          new Error(
+            m(
+              msg(
+                "The original or selection PNG is larger than 4 MiB and can't be edited at full size. Choose a smaller original image.",
+              ),
+            ),
+          ),
+        );
       } else resolve(new File([blob], name, { type: "image/png" }));
     }, "image/png"),
   );
@@ -47,6 +57,8 @@ export function MossImageEraseEditor({
   onCancel: () => void;
   onApply: (selection: MossImageEraseSelection) => Promise<void>;
 }) {
+  const gt = useGT();
+
   const [source, setSource] = useState<ImageBitmap | null>(null);
   const [history, setHistory] = useState<readonly Selection[]>([EMPTY_SELECTION]);
   const [cursor, setCursor] = useState(0);
@@ -82,20 +94,24 @@ export function MossImageEraseEditor({
           image.width * image.height > 20_000_000
         ) {
           image.close();
-          setError("此图像超过编辑尺寸上限，无法保持原尺寸编辑。");
+          setError(
+            gt(
+              "This image exceeds the editing size limit, so it can't be edited at its original size.",
+            ),
+          );
           return;
         }
         setSource(image);
       })
       .catch(() => {
-        if (live) setError("无法读取此图片，请重试。");
+        if (live) setError(gt("Couldn't read this image. Try again."));
       });
     return () => {
       live = false;
       mounted.current = false;
       bitmap?.close();
     };
-  }, [file]);
+  }, [file, gt]);
 
   useEffect(() => {
     if (!source || !canvasRef.current) return;
@@ -143,11 +159,19 @@ export function MossImageEraseEditor({
       original.width = original.height = mask.width = mask.height = 1;
       if (!mounted.current) return;
       if (sourceFile.size + maskFile.size > 5 * 1024 * 1024)
-        throw new Error("原图与选区总大小超过 5 MiB，无法按原尺寸编辑。");
+        throw new Error(
+          gt(
+            "The original and selection together are larger than 5 MiB and can't be edited at full size.",
+          ),
+        );
       await onApply({ source: sourceFile, mask: maskFile });
     } catch (cause) {
       if (mounted.current)
-        setError(cause instanceof Error ? cause.message : "无法提交擦除请求，请重试。");
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : gt("Couldn't submit the erase request. Try again."),
+        );
     } finally {
       if (mounted.current) setApplying(false);
     }
@@ -161,19 +185,21 @@ export function MossImageEraseEditor({
       }}
     >
       <DialogPopup className="w-[min(96vw,1100px)] max-w-none" showCloseButton={false}>
-        <DialogTitle className="px-4 pt-4">擦除图像内容</DialogTitle>
+        <DialogTitle className="px-4 pt-4">
+          <T>Erase image content</T>
+        </DialogTitle>
         <DialogDescription className="px-4 pb-3">
-          涂抹需要移除的区域，再提交生成编辑后的图像。
+          <T>Paint over the areas to remove, then submit to generate the edited image.</T>
         </DialogDescription>
         <div
           role="toolbar"
-          aria-label="擦除选区工具"
+          aria-label={gt("Erase selection tool")}
           className="flex items-center justify-center gap-2 border-y border-border p-3"
         >
           <label className="flex items-center gap-2 text-ui-sm">
-            画笔大小
+            <T>Brush size</T>
             <input
-              aria-label="擦除画笔大小"
+              aria-label={gt("Erase brush size")}
               type="range"
               min="8"
               max="160"
@@ -188,7 +214,7 @@ export function MossImageEraseEditor({
             disabled={applying || Boolean(draft) || cursor === 0}
             onClick={() => setCursor(cursor - 1)}
           >
-            撤销
+            <T>Undo</T>
           </Button>
           <Button
             variant="ghost"
@@ -196,7 +222,7 @@ export function MossImageEraseEditor({
             disabled={applying || Boolean(draft) || cursor === history.length - 1}
             onClick={() => setCursor(cursor + 1)}
           >
-            重做
+            <T>Redo</T>
           </Button>
           <Button
             variant="ghost"
@@ -204,7 +230,7 @@ export function MossImageEraseEditor({
             disabled={applying || Boolean(draft) || !strokes.length}
             onClick={() => commit(EMPTY_SELECTION)}
           >
-            清除选区
+            <T>Clear selection</T>
           </Button>
         </div>
         <div className="flex min-h-0 items-center justify-center overflow-auto bg-surface-secondary p-4">
@@ -212,13 +238,17 @@ export function MossImageEraseEditor({
             <canvas
               ref={canvasRef}
               role="img"
-              aria-label="擦除选区画布"
+              aria-label={gt("Erase selection canvas")}
               className="block max-h-[55vh] max-w-full object-contain"
               style={{ touchAction: "none", cursor: "crosshair" }}
               onPointerDown={(event) => {
                 if (applying || drawing.current || event.button !== 0 || !surface) return;
                 if (strokes.length >= 200) {
-                  setError("选区笔画已达上限，请清除不需要的选区。");
+                  setError(
+                    gt(
+                      "The selection stroke limit has been reached. Clear selections you don't need.",
+                    ),
+                  );
                   return;
                 }
                 const rect = event.currentTarget.getBoundingClientRect();
@@ -275,7 +305,7 @@ export function MossImageEraseEditor({
             />
           ) : (
             <p role="status" className="text-ui-sm">
-              {error ? "无法打开图片" : "正在读取图片…"}
+              {error ? gt("Can't open image") : gt("Reading image…")}
             </p>
           )}
         </div>
@@ -286,16 +316,19 @@ export function MossImageEraseEditor({
         )}
         <div className="flex items-center gap-2 p-4">
           <span className="flex-1 text-ui-xs text-muted-foreground">
-            选区预览不会修改原图，提交后按所选模型生成。
+            <T>
+              The selection preview doesn't change the original image. After you submit, it's
+              generated with the chosen model.
+            </T>
           </span>
           <Button variant="ghost" disabled={applying} onClick={onCancel}>
-            取消
+            <T>Cancel</T>
           </Button>
           <Button
             disabled={!source || applying || Boolean(draft) || !strokes.length}
             onClick={() => void apply()}
           >
-            {applying ? "正在提交…" : "移除选区"}
+            {applying ? gt("Committing...") : gt("Remove selection")}
           </Button>
         </div>
       </DialogPopup>

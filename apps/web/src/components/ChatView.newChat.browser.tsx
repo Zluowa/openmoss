@@ -3,7 +3,6 @@
 //          The shared fixture is src/test/chatViewBrowserHarness.tsx; every ChatView.*.browser.tsx
 //          keeps the one suite name, so case names (and the CI partitions) are unchanged.
 
-import { installZhCnUiLocalization, uninstallZhCnUiLocalization } from "../localization/zhCN";
 import { translateMoss } from "../localization";
 import { MOSS_GUIDE_PLUGIN_ID, MOSS_GUIDE_STARTER_PROMPTS } from "@moss/shared/mossGuidePlugin";
 import {
@@ -2209,7 +2208,6 @@ describe("ChatView transcript geometry (full app)", () => {
         nextFixture.gitBranchByCwd = { "/repo/project": "main" };
       },
     });
-    installZhCnUiLocalization();
     try {
       await waitForComposerEditor();
       useRightDockStore
@@ -2242,7 +2240,6 @@ describe("ChatView transcript geometry (full app)", () => {
       expect(buttonTexts).not.toContain("选择分支");
       expect(buttonTexts).not.toContain("main");
     } finally {
-      uninstallZhCnUiLocalization();
       pageAssistantThreads.forget(documentKey);
       useRightDockStore.setState({ dockStateByThreadId: {} });
       await mounted.cleanup();
@@ -4693,7 +4690,6 @@ describe("ChatView transcript geometry (full app)", () => {
     });
     // Production installs the DOM localizer from main.tsx; the test harness mounts
     // ChatView directly, so install it here the same way zhCN.browser.ts does.
-    installZhCnUiLocalization();
 
     try {
       const heading = await waitForElement(
@@ -4745,7 +4741,6 @@ describe("ChatView transcript geometry (full app)", () => {
         { timeout: 8_000, interval: 16 },
       );
     } finally {
-      uninstallZhCnUiLocalization();
       await mounted.cleanup();
     }
   });
@@ -4764,7 +4759,6 @@ describe("ChatView transcript geometry (full app)", () => {
         snapshot: withoutProjectDefaultModelSelection(createDraftOnlySnapshot()),
         configureFixture: configureMossManagedDefaults,
       });
-      installZhCnUiLocalization();
       try {
         await waitForComposerEditor();
         const chip = await waitForElement(
@@ -4807,7 +4801,6 @@ describe("ChatView transcript geometry (full app)", () => {
           expect(chipBox.right).toBeLessThanOrEqual(form.getBoundingClientRect().right + 1);
         });
       } finally {
-        uninstallZhCnUiLocalization();
         useRightDockStore.setState({ dockStateByThreadId: {} });
         await mounted.cleanup();
       }
@@ -4920,7 +4913,6 @@ describe("ChatView transcript geometry (full app)", () => {
         ),
         configureFixture: configureMossManagedDefaults,
       });
-      installZhCnUiLocalization();
       try {
         await waitForComposerEditor();
         await page.getByRole("button", { name: "显示/隐藏侧边栏" }).first().click();
@@ -4928,7 +4920,6 @@ describe("ChatView transcript geometry (full app)", () => {
         await waitForComposerWidthToSettle("main");
         await vi.waitFor(() => expectComposerControlsInsideItsBox("main", `${width}×${height}`));
       } finally {
-        uninstallZhCnUiLocalization();
         useRightDockStore.setState({ dockStateByThreadId: {} });
         await mounted.cleanup();
       }
@@ -4950,7 +4941,9 @@ describe("ChatView transcript geometry (full app)", () => {
     const snapshot = withN13_5Model({
       ...base,
       threads: base.threads.map((thread) =>
-        thread.id === itemThreadId ? { ...thread, title: "未命名文档", session: null } : thread,
+        thread.id === itemThreadId
+          ? { ...thread, title: "Untitled document", session: null }
+          : thread,
       ),
     });
     pageAssistantThreads.set(documentKey, itemThreadId);
@@ -4959,7 +4952,6 @@ describe("ChatView transcript geometry (full app)", () => {
       snapshot,
       configureFixture: configureMossManagedDefaults,
     });
-    installZhCnUiLocalization();
     try {
       await waitForComposerEditor();
       useRightDockStore
@@ -4973,9 +4965,8 @@ describe("ChatView transcript geometry (full app)", () => {
         "The document's chat composer is missing.",
       );
       await waitForComposerWidthToSettle("dock");
-      await vi.waitFor(() => expectComposerControlsInsideItsBox("dock", "问 Moss"));
+      await vi.waitFor(() => expectComposerControlsInsideItsBox("dock", "Ask Moss"));
     } finally {
-      uninstallZhCnUiLocalization();
       pageAssistantThreads.forget(documentKey);
       useRightDockStore.setState({ dockStateByThreadId: {} });
       await mounted.cleanup();

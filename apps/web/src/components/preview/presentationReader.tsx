@@ -20,6 +20,7 @@ import { OpenInPicker } from "../chat/OpenInPicker";
 import { PresentationZoom } from "./presentationZoom";
 
 import "./presentationReader.css";
+import { useGT, T } from "gt-react";
 
 export interface PresentationAnnotation {
   kind: "presentation";
@@ -44,6 +45,8 @@ function SlideImage({
   onError?: () => void;
   onPartial?: (index: number) => void;
 }) {
+  const gt = useGT();
+
   const element = useRef<HTMLDivElement>(null);
   const [image, setImage] = useState<RenderedPresentationSlide | null>(null);
   const [failed, setFailed] = useState(false);
@@ -104,11 +107,13 @@ function SlideImage({
         />
       ) : null}
       {failed ? (
-        <span className="presentation-slide-placeholder">Unable to render this slide</span>
+        <span className="presentation-slide-placeholder">
+          <T>Unable to render this slide</T>
+        </span>
       ) : !image ? (
         <span
           className="presentation-slide-placeholder animate-pulse motion-reduce:animate-none"
-          aria-label="Loading slide"
+          aria-label={gt("Loading slide")}
         />
       ) : null}
     </div>
@@ -136,6 +141,8 @@ export function PresentationReader({
   onError: () => void;
   onAnnotate?: (annotation: PresentationAnnotation) => void;
 }) {
+  const gt = useGT();
+
   const root = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const slideSurface = useRef<HTMLDivElement>(null);
@@ -312,7 +319,7 @@ export function PresentationReader({
         </span>
         {onAnnotate ? (
           <IconButton
-            label="Annotate slide"
+            label={gt("Annotate slide")}
             size="icon-sm"
             aria-pressed={annotationMode}
             data-pressed={annotationMode ? "" : undefined}
@@ -326,7 +333,7 @@ export function PresentationReader({
         ) : null}
         {!stacked ? <PresentationZoom zoom={zoom} fit={fit} onChange={setZoom} /> : null}
         <IconButton
-          label="Download presentation"
+          label={gt("Download presentation")}
           size="icon-sm"
           render={<a href={downloadUrl} download={fileName} />}
         >
@@ -343,11 +350,11 @@ export function PresentationReader({
           role="status"
           className="border-b border-border px-3 py-2 text-ui-sm text-muted-foreground"
         >
-          Some elements could not be displayed.{" "}
+          <T>Some elements could not be displayed.</T>{" "}
           <a href={downloadUrl} download={fileName} className="underline">
-            Download the presentation
+            <T>Download the presentation</T>
           </a>{" "}
-          to view the original.
+          <T>to view the original.</T>
         </div>
       ) : null}
       <div
@@ -363,14 +370,14 @@ export function PresentationReader({
         {stacked ? (
           <div
             className="presentation-stacked-pages h-full overflow-auto"
-            aria-label="Presentation slides"
+            aria-label={gt("Presentation slides")}
           >
             {preview.slides.map((slide, index) => (
               <button
                 key={index}
                 type="button"
                 data-slide-index={index}
-                aria-label={`Slide ${index + 1}: ${slide.title}`}
+                aria-label={gt("Slide {value}: {title}", { value: index + 1, title: slide.title })}
                 aria-current={active === index ? "page" : undefined}
                 className={cn("presentation-stacked-page", annotationMode && "cursor-crosshair")}
                 onClick={(event) => {
@@ -400,7 +407,11 @@ export function PresentationReader({
             <div
               ref={viewport}
               tabIndex={0}
-              aria-label={`Slide ${active + 1} of ${preview.slides.length}: ${current.title}`}
+              aria-label={gt("Slide {value} of {count}: {title}", {
+                value: active + 1,
+                count: preview.slides.length,
+                title: current.title,
+              })}
               className={cn(
                 "presentation-viewport h-full overflow-auto outline-none",
                 annotationMode ? "cursor-crosshair" : spaceDown ? "cursor-grab" : "",
@@ -458,7 +469,7 @@ export function PresentationReader({
                 desktop && "presentation-thumbnail-rail-desktop",
               )}
               style={{ bottom: showNotes ? 144 : 0 }}
-              aria-label="Slide list"
+              aria-label={gt("Slide list")}
               onMouseLeave={() => {
                 if (
                   !root.current
@@ -471,7 +482,7 @@ export function PresentationReader({
               {!desktop ? (
                 <button
                   type="button"
-                  aria-label="Show slide list"
+                  aria-label={gt("Show slide list")}
                   aria-expanded={railOpen}
                   className="presentation-thumbnail-stack"
                   onMouseEnter={() => setRailOpen(true)}
@@ -500,7 +511,10 @@ export function PresentationReader({
                     key={index}
                     type="button"
                     data-slide-index={index}
-                    aria-label={`Slide ${index + 1}: ${slide.title}`}
+                    aria-label={gt("Slide {value}: {title}", {
+                      value: index + 1,
+                      title: slide.title,
+                    })}
                     aria-current={active === index ? "page" : undefined}
                     className="presentation-thumbnail"
                     onClick={() => selectSlide(index)}
@@ -513,7 +527,7 @@ export function PresentationReader({
             </aside>
             {showNotes ? (
               <div className="presentation-notes" style={{ left: desktop ? 166 : 0 }}>
-                <textarea aria-label="Speaker notes" readOnly value={current.notes} />
+                <textarea aria-label={gt("Speaker notes")} readOnly value={current.notes} />
               </div>
             ) : null}
           </>
@@ -536,21 +550,23 @@ export function PresentationReader({
             }}
           >
             <div className="flex items-center justify-between gap-2 text-ui-sm text-muted-foreground">
-              <span>Slide {active + 1}</span>
-              <IconButton label="Close annotation" onClick={() => setAnnotation(null)}>
+              <span>
+                <T>Slide</T> {active + 1}
+              </span>
+              <IconButton label={gt("Close annotation")} onClick={() => setAnnotation(null)}>
                 <XIcon />
               </IconButton>
             </div>
             <textarea
-              aria-label="Annotation"
-              placeholder="Ask for an edit…"
+              aria-label={gt("Annotation")}
+              placeholder={gt("Ask for an edit…")}
               autoFocus
               value={annotationText}
               onChange={(event) => setAnnotationText(event.target.value)}
               className="min-h-20 w-full resize-y bg-transparent py-2 text-ui-lg outline-none"
             />
             <Button variant="default" size="sm" type="submit" disabled={!annotationText.trim()}>
-              Add to chat
+              <T>Add to chat</T>
             </Button>
           </form>
         ) : null}

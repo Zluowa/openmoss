@@ -16,6 +16,8 @@ import { ensureNativeApi } from "~/nativeApi";
 import { useRightDockStore } from "~/rightDockStore";
 import { useStore } from "~/store";
 import { createThreadSelector } from "~/storeSelectors";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const AGENT_CANVAS_OPEN_ACTIVITY_KIND = "canvas.open.requested";
 /** A recorded request older than this is history (a reload, a later visit), not a request. */
@@ -104,7 +106,7 @@ export function answerAgentCanvasOpen(
         id: EventId.makeUnsafe(id),
         tone: "info",
         kind: "canvas.open.reply",
-        summary: "Canvas open",
+        summary: m(msg("Canvas open")),
         payload: { source: "moss-canvas-window", requestId, status },
         turnId: null,
         createdAt,

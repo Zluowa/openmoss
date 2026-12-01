@@ -1,30 +1,33 @@
 import { isMossEnterpriseApiKey } from "@moss/shared/mossRealmCatalog";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /** Returns the field error for a pasted key, or null when it can be submitted. */
 export function validateMossEnterpriseKeyInput(value: string): string | null {
   const key = value.trim();
-  if (key.length === 0) return "请输入企业密钥。";
-  if (/[\r\n]/u.test(value) || value.includes("\u0000")) return "密钥只能是一行。";
-  if (!isMossEnterpriseApiKey(key)) return "密钥格式不对。";
+  if (key.length === 0) return m(msg("Enter your enterprise key."));
+  if (/[\r\n]/u.test(value) || value.includes("\u0000"))
+    return m(msg("The key must be a single line."));
+  if (!isMossEnterpriseApiKey(key)) return m(msg("That key isn't in the right format."));
   return null;
 }
 
-const ERROR_COPY: Readonly<Record<string, string>> = {
-  invalid_key: "密钥格式不对。",
-  key_rejected: "密钥无效或已停用，请联系管理员。",
-  no_entitlement: "这个密钥没有可用额度，请联系管理员。",
-  gateway_unavailable: "暂时连不上 Moss，请检查网络后重试。",
-  not_configured: "这个版本的 Moss 不支持企业密钥，请更新 Moss。",
-  not_signed_in: "请先用企业密钥登录。",
-  persistence_failed: "无法在本机保存密钥，请重试。",
-};
+const ERROR_COPY = {
+  invalid_key: msg("That key isn't in the right format."),
+  key_rejected: msg("This key is invalid or has been disabled. Contact your admin."),
+  no_entitlement: msg("This key has no quota left. Contact your admin."),
+  gateway_unavailable: msg("Can't reach Moss right now. Check your network and try again."),
+  not_configured: msg("This version of Moss doesn't support enterprise keys. Update Moss."),
+  not_signed_in: msg("Sign in with your enterprise key first."),
+  persistence_failed: msg("Couldn't save the key on this computer. Try again."),
+} as const;
 
 /** Copy for a saved key the gateway no longer accepts; null while it is usable. */
 export function mossEnterpriseKeyStatusNotice(
   status: "ready" | "auth-denied" | "no-entitlement" | "transport-degraded" | undefined,
 ): string | null {
-  if (status === "auth-denied") return ERROR_COPY.key_rejected ?? null;
-  if (status === "no-entitlement") return ERROR_COPY.no_entitlement ?? null;
+  if (status === "auth-denied") return m(ERROR_COPY.key_rejected);
+  if (status === "no-entitlement") return m(ERROR_COPY.no_entitlement);
   return null;
 }
 
@@ -33,5 +36,7 @@ export function mossEnterpriseKeyErrorMessage(error: unknown): string {
     error && typeof error === "object" && "code" in error && typeof error.code === "string"
       ? error.code
       : null;
-  return (code && ERROR_COPY[code]) ?? "暂时无法用企业密钥登录，请重试。";
+  const copy =
+    code && Object.hasOwn(ERROR_COPY, code) ? ERROR_COPY[code as keyof typeof ERROR_COPY] : null;
+  return copy ? m(copy) : m(msg("Can't sign in with the enterprise key right now. Try again."));
 }

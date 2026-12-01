@@ -13,6 +13,8 @@ import {
 import { MEMORY_NOTES_DOCUMENT_PREFIX } from "@moss/shared/projectAgent";
 
 import { isDefaultGroupCoordinatorName } from "../../../lib/groupCoordinatorName";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const GROUP_SETTINGS_SECTIONS = ["general", "memory", "environment", "plugins"] as const;
 export type GroupSettingsSection = (typeof GROUP_SETTINGS_SECTIONS)[number];
@@ -327,7 +329,7 @@ export async function saveGroupSettings(input: {
 }): Promise<SaveGroupSettingsResult> {
   const trimmedName = input.draft.name.trim();
   if (trimmedName.length === 0) {
-    return { ok: false, error: "Give the hub a name." };
+    return { ok: false, error: m(msg("Give the hub a name.")) };
   }
   try {
     // Configure first: a revision conflict must abort before the project meta
@@ -355,7 +357,7 @@ export async function saveGroupSettings(input: {
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Could not save the hub settings.",
+      error: error instanceof Error ? error.message : m(msg("Could not save the hub settings.")),
     };
   }
 }

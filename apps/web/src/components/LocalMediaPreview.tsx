@@ -7,6 +7,8 @@ import { buildLocalImageUrl } from "~/lib/localImageUrls";
 
 import { Button } from "./ui/button";
 import { formatAudioTime, mediaDuration } from "./preview/audioTime";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface LocalMediaPreviewProps {
   filePath: string;
@@ -42,6 +44,8 @@ function MediaPlayer({
   downloadUrl,
   ...props
 }: LocalMediaPreviewProps & { src: string; downloadUrl: string }) {
+  const gt = useGT();
+
   const audioRef = useRef<HTMLAudioElement>(null);
   const readyRef = useRef(false);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
@@ -71,14 +75,16 @@ function MediaPlayer({
       >
         {status === "unavailable" ? (
           <div className="flex flex-col items-center gap-3 text-ui-lg text-muted-foreground">
-            <p role="status">Video unavailable</p>
+            <p role="status">
+              <T>Video unavailable</T>
+            </p>
             <a
               className="inline-flex items-center gap-1.5 text-ui-sm hover:underline"
               href={downloadUrl}
               download={fileName}
             >
               <DownloadIcon className="size-4" aria-hidden="true" />
-              Download {fileName}
+              <T>Download</T> {fileName}
             </a>
           </div>
         ) : (
@@ -127,22 +133,22 @@ function MediaPlayer({
             </div>
             <div className="truncate text-size-chat-sm text-secondary" role="status">
               {status === "loading"
-                ? "Loading audio…"
+                ? gt("Loading audio…")
                 : status === "unavailable"
-                  ? "Audio unavailable"
+                  ? gt("Audio unavailable")
                   : extension
                     ? `${extension} audio`
-                    : "Audio"}
+                    : gt("Audio")}
             </div>
           </div>
           <span className="flex shrink-0 items-center gap-1">
             {status === "loading" ? (
-              <Spinner className="size-4" aria-label="Loading audio" />
+              <Spinner className="size-4" aria-label={gt("Loading audio")} />
             ) : status === "ready" ? (
               <Button
                 variant="secondary"
                 size="icon-sm"
-                aria-label={`${playing ? "Pause" : "Play"} ${fileName}`}
+                aria-label={`${playing ? m(msg("Pause")) : m(msg("Play"))} ${fileName}`}
                 onClick={() => {
                   const audio = audioRef.current;
                   if (!audio) return;
@@ -161,8 +167,8 @@ function MediaPlayer({
               className="inline-flex size-8 items-center justify-center rounded-control text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
               href={downloadUrl}
               download={fileName}
-              aria-label={`Download ${fileName}`}
-              title={`Download ${fileName}`}
+              aria-label={gt("Download {fileName}", { fileName })}
+              title={gt("Download {fileName}", { fileName })}
             >
               <DownloadIcon className="size-4" aria-hidden="true" />
             </a>
@@ -173,7 +179,7 @@ function MediaPlayer({
             <input
               type="range"
               className="h-5 min-w-0 flex-1 cursor-interaction accent-foreground disabled:cursor-default disabled:opacity-40"
-              aria-label={`Seek in ${fileName}`}
+              aria-label={gt("Seek in {fileName}", { fileName })}
               disabled={duration <= 0}
               min={0}
               max={duration > 0 ? duration : 1}

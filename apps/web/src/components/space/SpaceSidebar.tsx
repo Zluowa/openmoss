@@ -87,6 +87,8 @@ import {
   type SpaceKindSection,
   type SpaceSection,
 } from "./spaceItems";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type SidebarKindRow =
   | {
@@ -103,15 +105,15 @@ type SidebarKindRow =
     };
 
 const KIND_ROWS: ReadonlyArray<SidebarKindRow> = [
-  { target: "section", kind: "page", label: "文档", icon: PageTextIcon },
-  { target: "section", kind: "slides", label: "幻灯片", icon: SlidesIcon },
-  { target: "filter", kind: "sheet", label: "电子表格", icon: TableIcon },
-  { target: "filter", kind: "design", label: "设计", icon: PaletteIcon },
-  { target: "filter", kind: "dashboard", label: "数据看板", icon: DataDashboardIcon },
-  { target: "filter", kind: "board", label: "画布", icon: spaceKindMeta("board").icon },
-  { target: "section", kind: "app", label: "应用页", icon: WindowAppIcon },
-  { target: "section", kind: "image", label: "图像", icon: ImagesIcon },
-  { target: "section", kind: "site", label: "站点", icon: GlobeIcon },
+  { target: "section", kind: "page", label: m(msg("Document")), icon: PageTextIcon },
+  { target: "section", kind: "slides", label: m(msg("Slides")), icon: SlidesIcon },
+  { target: "filter", kind: "sheet", label: m(msg("Sheet")), icon: TableIcon },
+  { target: "filter", kind: "design", label: m(msg("Design")), icon: PaletteIcon },
+  { target: "filter", kind: "dashboard", label: m(msg("Dashboard")), icon: DataDashboardIcon },
+  { target: "filter", kind: "board", label: m(msg("Canvas")), icon: spaceKindMeta("board").icon },
+  { target: "section", kind: "app", label: m(msg("App page")), icon: WindowAppIcon },
+  { target: "section", kind: "image", label: m(msg("Images")), icon: ImagesIcon },
+  { target: "section", kind: "site", label: m(msg("Sites")), icon: GlobeIcon },
 ];
 
 /** Space icons are stored as a Central glyph name from the curated Space set. */
@@ -156,6 +158,8 @@ export function SpaceSidebar(props: {
   onDropToTag?: ((tag: string, keys: readonly string[]) => void) | undefined;
   onDropToLoose?: ((keys: readonly string[]) => void) | undefined;
 }) {
+  const gt = useGT();
+
   // Folders, tags and 合集 come from the 资料空间's shared data unless given (tests, stories).
   const gallery = useOptionalGallery();
   const allItems = props.items ?? gallery?.items;
@@ -228,8 +232,8 @@ export function SpaceSidebar(props: {
             (page.kind ?? "page") === "page" ? (
               <SidebarIconButton
                 icon={AddPlusIcon}
-                label={`在 ${pageTitle} 下新建子页面`}
-                tooltip="新建子页面"
+                label={gt("New subpage under {pageTitle}", { pageTitle })}
+                tooltip={gt("New subpage")}
                 onClick={() => props.onCreateSubpage(page)}
               />
             ) : null
@@ -249,21 +253,21 @@ export function SpaceSidebar(props: {
   return (
     <aside
       className="flex w-70 shrink-0 flex-col border-r border-[color:var(--app-rail-inset-border,var(--border))] bg-[var(--app-rail-panel-background,var(--sidebar))] select-none max-md:w-56"
-      aria-label="资料空间导航"
+      aria-label={gt("Space navigation")}
       data-space-sidebar
     >
-      <SidebarPanelTitle title="资料空间">
+      <SidebarPanelTitle title={gt("Space")}>
         <SidebarIconButton
           icon={XIcon}
-          label="关闭资料空间"
-          tooltip="关闭资料空间"
+          label={gt("Close Space")}
+          tooltip={gt("Close Space")}
           size="header"
           onClick={props.onClose}
         />
       </SidebarPanelTitle>
       {/* Same insets, rows and glyphs as the main sidebar's panels (SidebarPrimaryAction). */}
       <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pt-1 pb-1.5">
-        <nav aria-label="条目">
+        <nav aria-label={gt("Items")}>
           <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
               <SpaceCreateMenu
@@ -287,7 +291,9 @@ export function SpaceSidebar(props: {
                     <SidebarLeadingIcon size="sm" tone="text-inherit">
                       <SidebarGlyph icon={AddPlusIcon} variant="leading" />
                     </SidebarLeadingIcon>
-                    <span className="truncate">创建</span>
+                    <span className="truncate">
+                      <T>Create</T>
+                    </span>
                   </button>
                 }
               />
@@ -295,7 +301,7 @@ export function SpaceSidebar(props: {
             {props.onSearch ? (
               <NavRow
                 icon={SearchIcon}
-                label="搜索"
+                label={gt("Search")}
                 detail={isMacNavigatorPlatform() ? "⌘K" : "Ctrl+K"}
                 active={false}
                 onClick={props.onSearch}
@@ -326,7 +332,7 @@ export function SpaceSidebar(props: {
             >
               <NavRow
                 icon={LayoutGridIcon}
-                label="全部"
+                label={gt("All")}
                 active={isSection({ type: "all" }) && syncedKind === "any"}
                 onClick={() => {
                   setSyncedSpaceHomeKind("any");
@@ -335,7 +341,7 @@ export function SpaceSidebar(props: {
               />
             </div>
           </SidebarMenu>
-          <Fold label="类型" open={kindsOpen} onToggle={() => setKindsOpen((open) => !open)}>
+          <Fold label={gt("Type")} open={kindsOpen} onToggle={() => setKindsOpen((open) => !open)}>
             {KIND_ROWS.map((row) => (
               <NavRow
                 key={row.kind}
@@ -360,13 +366,15 @@ export function SpaceSidebar(props: {
           </Fold>
         </nav>
 
-        <section className="mt-4" aria-label="文件夹">
+        <section className="mt-4" aria-label={gt("Folders")}>
           <div className="flex h-7 items-center justify-between pr-0.5 pl-2.5">
-            <h3 className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>文件夹</h3>
+            <h3 className={SIDEBAR_SECTION_LABEL_CLASS_NAME}>
+              <T>Folders</T>
+            </h3>
             <SidebarIconButton
               icon={AddPlusIcon}
-              label="新建文件夹"
-              tooltip="新建文件夹"
+              label={gt("New folder")}
+              tooltip={gt("New folder")}
               onClick={() => props.onCreate("space")}
             />
           </div>
@@ -422,7 +430,11 @@ export function SpaceSidebar(props: {
                     <button
                       type="button"
                       className="group/space-icon relative flex size-5 shrink-0 items-center justify-center"
-                      aria-label={`${open ? "收起" : "展开"} ${space.title}`}
+                      aria-label={
+                        open
+                          ? gt("Collapse {name}", { name: space.title })
+                          : gt("Expand {name}", { name: space.title })
+                      }
                       aria-expanded={open}
                       onClick={() => toggle(space.id)}
                     >
@@ -496,12 +508,16 @@ export function SpaceSidebar(props: {
                                 props.onSection({ type: "space", spaceId: space.id });
                               }}
                             >
-                              全部 {children.length + pictures.length} 项
+                              {gt("All {count, plural, one {# item} other {# items}}", {
+                                count: children.length + pictures.length,
+                              })}
                             </button>
                           ) : null}
                         </>
                       ) : (
-                        <p className="py-1.5 ps-9 text-ui-sm text-muted-foreground">空文件夹</p>
+                        <p className="py-1.5 ps-9 text-ui-sm text-muted-foreground">
+                          <T>Empty folder</T>
+                        </p>
                       )}
                     </div>
                   </DisclosureRegion>
@@ -563,9 +579,9 @@ export function SpaceSidebar(props: {
         </section>
 
         {collections?.length ? (
-          <section className="mt-4" aria-label="合集">
+          <section className="mt-4" aria-label={gt("Collection")}>
             <h3 className={cn("flex h-7 items-center px-2.5", SIDEBAR_SECTION_LABEL_CLASS_NAME)}>
-              合集
+              <T>Collection</T>
             </h3>
             <SidebarMenu className="gap-0.5">
               {collections.map((collection) => (
@@ -593,15 +609,15 @@ export function SpaceSidebar(props: {
 
         {tags.length > 0 || props.onCreateTag ? (
           <Fold
-            label="标签"
+            label={gt("Labels")}
             open={tagsOpen}
             onToggle={() => setTagsOpen((open) => !open)}
             action={
               props.onCreateTag ? (
                 <SidebarIconButton
                   icon={AddPlusIcon}
-                  label="新建标签"
-                  tooltip="新建标签"
+                  label={gt("New tag")}
+                  tooltip={gt("New tag")}
                   onClick={() => {
                     setTagsOpen(true);
                     props.onCreateTag?.();
@@ -626,7 +642,9 @@ export function SpaceSidebar(props: {
                   <SidebarLeadingIcon size="sm" tone="text-inherit">
                     <SidebarGlyph icon={AddPlusIcon} variant="leading" />
                   </SidebarLeadingIcon>
-                  <span className="truncate">新建标签</span>
+                  <span className="truncate">
+                    <T>New tag</T>
+                  </span>
                 </Button>
               </SidebarMenuItem>
             ) : (
@@ -713,7 +731,9 @@ export function SpaceSidebar(props: {
                       className="h-7 w-full justify-start px-2.5 text-ui-xs font-normal text-muted-foreground hover:text-foreground"
                       onClick={() => setShowAllTags((current) => !current)}
                     >
-                      {showAllTags ? "收起标签" : `显示全部 ${tags.length} 个标签`}
+                      {showAllTags
+                        ? gt("Collapse tags")
+                        : gt("Show all {tagsCount} tags", { tagsCount: tags.length })}
                     </Button>
                   </SidebarMenuItem>
                 ) : null}
@@ -722,9 +742,9 @@ export function SpaceSidebar(props: {
           </Fold>
         ) : null}
         {recent.length ? (
-          <section className="mt-4" aria-label="最近">
+          <section className="mt-4" aria-label={gt("Recent")}>
             <h3 className={cn("flex h-7 items-center px-2.5", SIDEBAR_SECTION_LABEL_CLASS_NAME)}>
-              最近
+              <T>Recent</T>
             </h3>
             <SidebarMenu className="gap-0.5">
               {recent.map((item) => {
@@ -749,7 +769,7 @@ export function SpaceSidebar(props: {
         <SidebarMenu>
           <NavRow
             icon={TrashCanIcon}
-            label="回收站"
+            label={gt("Trash")}
             active={isSection({ type: "trash" })}
             onClick={() => {
               setSyncedSpaceHomeKind("any");
@@ -770,6 +790,8 @@ function resolveSpaceItemIdFromKey(key: string): string {
 }
 
 function RecentRow(props: Omit<Parameters<typeof NavRow>[0], "icon"> & { item: SpaceItem }) {
+  const gt = useGT();
+
   const { item, ...rest } = props;
   const activeDock = useActiveCompanionDock();
   const threadSummaries = useStore((store) => store.sidebarThreadSummaryById);
@@ -816,11 +838,11 @@ function RecentRow(props: Omit<Parameters<typeof NavRow>[0], "icon"> & { item: S
   const statusMeta =
     companionStatus === "running"
       ? {
-          label: "Moss 正在对话中",
+          label: gt("Moss is chatting"),
           node: (
             <span
               data-space-item-chat-status="running"
-              aria-label="Moss 正在对话中"
+              aria-label={gt("Moss is chatting")}
               className="inline-flex size-4 items-center justify-center text-foreground/70"
             >
               <ThreadRunningSpinner />
@@ -829,20 +851,20 @@ function RecentRow(props: Omit<Parameters<typeof NavRow>[0], "icon"> & { item: S
         }
       : companionStatus === "unread"
         ? {
-            label: "Moss 有新回复",
+            label: gt("Moss has a new reply"),
             node: (
-              <span data-space-item-chat-status="unread" aria-label="Moss 有新回复">
+              <span data-space-item-chat-status="unread" aria-label={gt("Moss has a new reply")}>
                 <SidebarUnreadCompletionGlyph />
               </span>
             ),
           }
         : companionStatus === "active"
           ? {
-              label: "已关联 Moss 对话",
+              label: gt("Moss chat linked"),
               node: (
                 <span
                   data-space-item-chat-status="active"
-                  aria-label="已关联 Moss 对话"
+                  aria-label={gt("Moss chat linked")}
                   className="inline-flex items-center text-muted-foreground/70"
                 >
                   <ChatBubbleIcon className="size-3.5" aria-hidden />
@@ -888,6 +910,7 @@ function TreeRow(props: {
   onClick: () => void;
   action?: ReactNode;
 }) {
+  const gt = useGT();
   const Icon = props.icon;
   const foldable = props.expanded !== undefined;
   return (
@@ -906,7 +929,11 @@ function TreeRow(props: {
         <button
           type="button"
           className="relative flex size-5 shrink-0 items-center justify-center"
-          aria-label={`${props.expanded ? "收起" : "展开"} ${props.label}`}
+          aria-label={
+            props.expanded
+              ? gt("Collapse {name}", { name: props.label })
+              : gt("Expand {name}", { name: props.label })
+          }
           aria-expanded={props.expanded}
           onClick={props.onToggle}
         >
@@ -969,19 +996,29 @@ function SpaceRowMenu(props: {
   onIcon: (icon: string | null) => void;
   onTrash: () => void;
 }) {
+  const gt = useGT();
+
   const [open, setOpen] = useState(false);
   return (
     <Menu onOpenChange={setOpen}>
       <SidebarIconButton
         render={<MenuTrigger />}
         icon={EllipsisIcon}
-        label={`${props.space.title} 的操作`}
-        tooltip="更多操作"
+        label={gt("Actions for {title}", { title: props.space.title })}
+        tooltip={gt("More actions")}
       />
       <ComposerPickerMenuPopup align="start" className="w-56 min-w-56">
-        <MenuItem onClick={props.onRename}>重命名</MenuItem>
-        <div className="px-1 pt-1 pb-0.5 text-ui-sm text-muted-foreground">图标</div>
-        <div className="grid grid-cols-7 gap-0.5 px-1 pb-1" role="group" aria-label="文件夹图标">
+        <MenuItem onClick={props.onRename}>
+          <T>Rename</T>
+        </MenuItem>
+        <div className="px-1 pt-1 pb-0.5 text-ui-sm text-muted-foreground">
+          <T>Icon</T>
+        </div>
+        <div
+          className="grid grid-cols-7 gap-0.5 px-1 pb-1"
+          role="group"
+          aria-label={gt("Folder icon")}
+        >
           {SPACE_ICON_OPTIONS.map((option) => (
             <MenuItem
               key={option.name}
@@ -998,12 +1035,14 @@ function SpaceRowMenu(props: {
           ))}
         </div>
         {props.space.icon ? (
-          <MenuItem onClick={() => props.onIcon(null)}>恢复默认图标</MenuItem>
+          <MenuItem onClick={() => props.onIcon(null)}>
+            <T>Restore default icon</T>
+          </MenuItem>
         ) : null}
         <MenuSeparator />
         {open && <SpaceSyncMenuItem scopeSpaceId={props.scopeSpaceId} spaceId={props.space.id} />}
         <MenuItem variant="destructive" onClick={props.onTrash}>
-          移到回收站
+          <T>Move to trash</T>
         </MenuItem>
       </ComposerPickerMenuPopup>
     </Menu>
@@ -1032,19 +1071,25 @@ function TagRowMenu(props: {
   readonly onRename?: (() => void) | undefined;
   readonly onDelete?: (() => void) | undefined;
 }) {
+  const gt = useGT();
+
   return (
     <Menu>
       <SidebarIconButton
         render={<MenuTrigger />}
         icon={EllipsisIcon}
-        label={`标签 ${props.tag} 的操作`}
-        tooltip="更多操作"
+        label={gt("Actions for tag {tag}", { tag: props.tag })}
+        tooltip={gt("More actions")}
       />
       <ComposerPickerMenuPopup align="start" className="w-40 min-w-40">
-        {props.onRename ? <MenuItem onClick={props.onRename}>重命名</MenuItem> : null}
+        {props.onRename ? (
+          <MenuItem onClick={props.onRename}>
+            <T>Rename</T>
+          </MenuItem>
+        ) : null}
         {props.onDelete ? (
           <MenuItem variant="destructive" onClick={props.onDelete}>
-            删除标签
+            <T>Delete tag</T>
           </MenuItem>
         ) : null}
       </ComposerPickerMenuPopup>

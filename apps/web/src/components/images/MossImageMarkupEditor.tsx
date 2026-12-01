@@ -5,6 +5,8 @@ import { Button } from "../ui/button";
 import { Dialog, DialogDescription, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Menu, MenuItem, MenuPopupBase, MenuTrigger } from "../ui/menu";
+import { useGT, useMessages, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 type Point = { x: number; y: number };
 type Shape = "line" | "arrow" | "rectangle" | "ellipse" | "triangle" | "diamond" | "star" | "heart";
@@ -25,14 +27,14 @@ export interface MossImageMarkupResult {
 }
 
 const SHAPES = [
-  ["line", "线条"],
-  ["arrow", "箭头"],
-  ["rectangle", "矩形"],
-  ["ellipse", "椭圆"],
-  ["triangle", "三角形"],
-  ["diamond", "菱形"],
-  ["star", "星形"],
-  ["heart", "心形"],
+  ["line", msg("Line")],
+  ["arrow", msg("Arrow")],
+  ["rectangle", msg("Rectangle")],
+  ["ellipse", msg("Ellipse")],
+  ["triangle", msg("Triangle")],
+  ["diamond", msg("Diamond")],
+  ["star", msg("Star")],
+  ["heart", msg("Heart")],
 ] as const;
 const MAX_MARKS = 200;
 const MAX_POINTS = 2000;
@@ -165,7 +167,7 @@ function paint(
   requireVisibleInk = false,
 ) {
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("无法准备图像标注。");
+  if (!context) throw new Error(m(msg("Couldn't prepare image annotation.")));
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   const overlay = document.createElement("canvas");
@@ -190,7 +192,7 @@ function paint(
           break;
         }
       }
-      if (!visible) throw new Error("草图为空，请先画出内容。");
+      if (!visible) throw new Error(m(msg("The sketch is empty. Draw something first.")));
     }
     // Erasing affects the annotation layer only; original pixels never become transparent.
     context.drawImage(overlay, 0, 0);
@@ -216,6 +218,9 @@ export function MossImageMarkupEditor({
   onCancel,
   onApply,
 }: MossImageMarkupEditorProps) {
+  const gt = useGT();
+  const messages = useMessages();
+
   const [blankSize, setBlankSize] = useState(blankCanvas);
   const [source, setSource] = useState<ImageBitmap | null>(null);
   const [history, setHistory] = useState<readonly MossImageMarkupDocument[]>([initialDocument]);
@@ -254,14 +259,14 @@ export function MossImageMarkupEditor({
           (size) => size.width === blankSize?.width && size.height === blankSize.height,
         )
       ) {
-        throw new Error("请选择支持的草图尺寸。");
+        throw new Error(gt("Choose a supported sketch size."));
       }
       const blank = document.createElement("canvas");
       blank.width = blankSize!.width;
       blank.height = blankSize!.height;
       try {
         const context = blank.getContext("2d");
-        if (!context) throw new Error("无法准备草图画布。");
+        if (!context) throw new Error(gt("Couldn't prepare the sketch canvas."));
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, blank.width, blank.height);
         return await createImageBitmap(blank);
@@ -281,21 +286,25 @@ export function MossImageMarkupEditor({
           bitmap.width * bitmap.height > 20_000_000
         ) {
           bitmap.close();
-          setError("图像过大，标注最多支持 2000 万像素。");
+          setError(gt("The image is too large. Annotation supports up to 20 megapixels."));
           return;
         }
         setSource(bitmap);
       })
       .catch((cause) => {
         if (live)
-          setError(!file && cause instanceof Error ? cause.message : "无法读取此图片，请重试。");
+          setError(
+            !file && cause instanceof Error
+              ? cause.message
+              : gt("Couldn't read this image. Try again."),
+          );
       });
     return () => {
       live = false;
       mounted.current = false;
       decoded?.close();
     };
-  }, [file, blankSize?.width, blankSize?.height]);
+  }, [file, blankSize?.width, blankSize?.height, gt]);
 
   useEffect(() => {
     if (!source || !canvasRef.current) return;
@@ -360,13 +369,16 @@ export function MossImageMarkupEditor({
       paint(canvas, source, marks, Boolean(blankCanvas));
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
-          (value) => (value ? resolve(value) : reject(new Error("无法准备图像标注。"))),
+          (value) =>
+            value ? resolve(value) : reject(new Error(gt("Couldn't prepare image annotation."))),
           "image/png",
         ),
       );
       if (!mounted.current) return;
       if (blob.size > MAX_IMAGE_REFERENCE_BYTES) {
-        throw new Error("参考图超过 4 MiB，请减少内容后重试。");
+        throw new Error(
+          gt("The reference image is larger than 4 MiB. Remove some content and try again."),
+        );
       }
       const comments = marks
         .filter((mark) => mark.tool === "comment")
@@ -383,7 +395,8 @@ export function MossImageMarkupEditor({
         comments,
       });
     } catch (cause) {
-      if (mounted.current) setError(cause instanceof Error ? cause.message : "无法准备图像标注。");
+      if (mounted.current)
+        setError(cause instanceof Error ? cause.message : gt("Couldn't prepare image annotation."));
     } finally {
       canvas.width = canvas.height = 1;
       if (mounted.current) setApplying(false);
@@ -423,16 +436,20 @@ export function MossImageMarkupEditor({
           }
         }}
       >
-        <DialogTitle className="px-4 pt-4">{blankCanvas ? "绘制草图" : "标注图像"}</DialogTitle>
+        <DialogTitle className="px-4 pt-4">
+          {blankCanvas ? gt("Draw sketch") : gt("Annotate image")}
+        </DialogTitle>
         <DialogDescription className="px-4 pb-3">
           {blankCanvas
-            ? "画出你的想法，完成后将草图添加为参考图。"
-            : "用画笔、文字或评论表达修改意图。完成标注后，在输入框中发送编辑请求。"}
+            ? gt("Draw your idea, then add the sketch as a reference image when done.")
+            : gt(
+                "Use the brush, text or comments to express your edits. When done annotating, send the edit request in the input box.",
+              )}
         </DialogDescription>
         {blankCanvas && (
           <div
             role="group"
-            aria-label="草图尺寸"
+            aria-label={gt("Sketch size")}
             className="flex flex-wrap items-center justify-center gap-2 px-4 pb-3"
           >
             {MOSS_IMAGE_SKETCH_SIZES.map((size) => (
@@ -454,21 +471,21 @@ export function MossImageMarkupEditor({
               </Button>
             ))}
             <span className="text-ui-xs text-muted-foreground">
-              绘画后若需改尺寸，请先撤销全部笔画。
+              <T>To change the size after drawing, undo all strokes first.</T>
             </span>
           </div>
         )}
         <div
           role="toolbar"
-          aria-label="图像标注工具"
+          aria-label={gt("Image annotation tools")}
           className="flex flex-wrap items-center justify-center gap-1 border-y border-border px-3 py-2"
         >
           {(
             [
-              ["select", "选择"],
-              ["pen", "画笔"],
-              ["text", "文字"],
-              ["comment", "评论"],
+              ["select", gt("Select")],
+              ["pen", gt("Pen")],
+              ["text", gt("Text")],
+              ["comment", gt("Comment")],
             ] as const
           ).map(([value, label]) => (
             <Button
@@ -484,31 +501,31 @@ export function MossImageMarkupEditor({
           ))}
           <Menu>
             <MenuTrigger disabled={applying} render={<Button variant="ghost" size="sm" />}>
-              形状
+              <T>Shapes</T>
             </MenuTrigger>
             <MenuPopupBase>
               {SHAPES.map(([value, label]) => (
                 <MenuItem key={value} onClick={() => chooseTool(value)}>
-                  {label}
+                  {messages(label)}
                 </MenuItem>
               ))}
             </MenuPopupBase>
           </Menu>
           <label className="mx-2 flex items-center gap-2 text-ui-sm">
-            颜色
+            <T>Color</T>
             <input
               type="color"
-              aria-label="标注颜色"
+              aria-label={gt("Annotation color")}
               value={color}
               disabled={applying}
               onChange={(event) => setColor(event.target.value)}
             />
           </label>
           <label className="mx-2 flex items-center gap-2 text-ui-sm">
-            {tool === "text" ? "字号" : "粗细"}
+            {tool === "text" ? gt("Font size") : gt("Thickness")}
             <input
               type="range"
-              aria-label="标注粗细"
+              aria-label={gt("Annotation thickness")}
               min="2"
               max="24"
               value={width}
@@ -519,12 +536,12 @@ export function MossImageMarkupEditor({
           <Button
             variant="ghost"
             size="sm"
-            aria-label="擦除标注"
+            aria-label={gt("Erase annotation")}
             aria-pressed={tool === "eraser"}
             disabled={applying}
             onClick={() => chooseTool("eraser")}
           >
-            橡皮
+            <T>Eraser</T>
           </Button>
           <Button
             variant="ghost"
@@ -532,7 +549,7 @@ export function MossImageMarkupEditor({
             disabled={cursor === 0 || applying || Boolean(draft)}
             onClick={() => undoRedo(cursor - 1)}
           >
-            撤销
+            <T>Undo</T>
           </Button>
           <Button
             variant="ghost"
@@ -540,7 +557,7 @@ export function MossImageMarkupEditor({
             disabled={cursor >= history.length - 1 || applying || Boolean(draft)}
             onClick={() => undoRedo(cursor + 1)}
           >
-            重做
+            <T>Redo</T>
           </Button>
           <Button
             variant="ghost"
@@ -551,7 +568,7 @@ export function MossImageMarkupEditor({
               setSelection(null);
             }}
           >
-            删除标注
+            <T>Delete annotation</T>
           </Button>
         </div>
         {(tool === "text" ||
@@ -561,9 +578,11 @@ export function MossImageMarkupEditor({
           <div className="flex gap-2 p-3">
             <Input
               aria-label={
-                tool === "comment" || selected?.tool === "comment" ? "评论内容" : "标注文字"
+                tool === "comment" || selected?.tool === "comment"
+                  ? gt("Comment text")
+                  : gt("Annotation text")
               }
-              placeholder="输入内容，再点击图像放置"
+              placeholder={gt("Enter text, then click the image to place it")}
               value={text}
               maxLength={500}
               disabled={applying}
@@ -580,7 +599,7 @@ export function MossImageMarkupEditor({
                   )
                 }
               >
-                保存文字
+                <T>Save text</T>
               </Button>
             )}
           </div>
@@ -590,7 +609,7 @@ export function MossImageMarkupEditor({
             <canvas
               ref={canvasRef}
               role="img"
-              aria-label="图像标注画布"
+              aria-label={gt("Image annotation canvas")}
               tabIndex={0}
               className="block max-h-[55vh] max-w-full object-contain outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={{ touchAction: "none", cursor: tool === "select" ? "default" : "crosshair" }}
@@ -628,11 +647,15 @@ export function MossImageMarkupEditor({
                   };
                 } else {
                   if (marks.length >= MAX_MARKS) {
-                    setError("标注数量已达上限，请删除不需要的标注。");
+                    setError(
+                      gt(
+                        "The annotation limit has been reached. Delete annotations you don't need.",
+                      ),
+                    );
                     return;
                   }
                   if ((tool === "text" || tool === "comment") && !text.trim()) {
-                    setError("请先输入文字。");
+                    setError(gt("Enter some text first."));
                     return;
                   }
                   const mark: Mark = {
@@ -709,7 +732,11 @@ export function MossImageMarkupEditor({
             />
           ) : (
             <p role="status" className="text-ui-sm">
-              {error ? "无法打开图片" : blankCanvas ? "正在准备画布…" : "正在读取图片…"}
+              {error
+                ? gt("Can't open image")
+                : blankCanvas
+                  ? gt("Preparing canvas…")
+                  : gt("Reading image…")}
             </p>
           )}
         </div>
@@ -721,20 +748,26 @@ export function MossImageMarkupEditor({
         {confirmDiscard ? (
           <div className="flex items-center gap-3 p-4" role="alert">
             <span className="flex-1 text-ui-sm">
-              {blankCanvas ? "放弃此次未完成的草图？" : "放弃此次未完成的标注？"}
+              {blankCanvas
+                ? gt("Discard this unfinished sketch?")
+                : gt("Discard this unfinished annotation?")}
             </span>
             <Button variant="ghost" onClick={() => setConfirmDiscard(false)}>
-              {blankCanvas ? "继续绘制" : "继续标注"}
+              {blankCanvas ? gt("Keep drawing") : gt("Keep annotating")}
             </Button>
-            <Button onClick={onCancel}>{blankCanvas ? "放弃草图" : "放弃标注"}</Button>
+            <Button onClick={onCancel}>
+              {blankCanvas ? gt("Discard sketch") : gt("Discard annotation")}
+            </Button>
           </div>
         ) : (
           <div className="flex items-center gap-2 p-4">
             <span className="flex-1 text-ui-xs text-muted-foreground">
-              {blankCanvas ? "完成后添加为参考图，不会立即生成" : "橡皮仅擦除标注，不移除图像内容"}
+              {blankCanvas
+                ? gt("Added as a reference image when done; nothing is generated right away")
+                : gt("The eraser only removes annotations, not image content")}
             </span>
             <Button variant="ghost" disabled={applying} onClick={cancel}>
-              取消
+              <T>Cancel</T>
             </Button>
             <Button
               disabled={
@@ -745,7 +778,11 @@ export function MossImageMarkupEditor({
               }
               onClick={() => void apply()}
             >
-              {applying ? "正在准备…" : blankCanvas ? "完成草图" : "完成标注"}
+              {applying
+                ? gt("Preparing…")
+                : blankCanvas
+                  ? gt("Finish sketch")
+                  : gt("Finish annotation")}
             </Button>
           </div>
         )}

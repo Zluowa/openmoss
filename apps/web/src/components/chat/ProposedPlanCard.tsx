@@ -9,6 +9,7 @@ import { Button } from "../ui/button";
 import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
 import { ProposedPlanActions } from "./ProposedPlanActions";
+import { useGT, T } from "gt-react";
 
 export const ProposedPlanCard = function ProposedPlanCard({
   planMarkdown,
@@ -21,6 +22,8 @@ export const ProposedPlanCard = function ProposedPlanCard({
   workspaceRoot: string | undefined;
   chatTypographyStyle?: CSSProperties;
 }) {
+  const gt = useGT();
+
   const [expanded, setExpanded] = useState(false);
   const title = proposedPlanTitle(planMarkdown) ?? "Proposed plan";
   const lineCount = planMarkdown.split("\n").length;
@@ -33,7 +36,9 @@ export const ProposedPlanCard = function ProposedPlanCard({
     <div className="rounded-composer border border-border/80 bg-card/70 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Badge variant="secondary">Plan</Badge>
+          <Badge variant="secondary">
+            <T>Plan</T>
+          </Badge>
           <p className="truncate text-ui-lg font-medium text-foreground">{title}</p>
         </div>
         <ProposedPlanActions planMarkdown={planMarkdown} workspaceRoot={workspaceRoot} />
@@ -67,7 +72,7 @@ export const ProposedPlanCard = function ProposedPlanCard({
               data-scroll-anchor-ignore
               onClick={() => setExpanded((value) => !value)}
             >
-              {expanded ? "Collapse plan" : "Expand plan"}
+              {expanded ? gt("Collapse plan") : gt("Expand plan")}
             </Button>
           </div>
         ) : null}

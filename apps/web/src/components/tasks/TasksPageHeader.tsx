@@ -16,10 +16,12 @@ import { ArrowLeftIcon } from "~/lib/icons";
 import { RouteSurfaceHeader } from "../RouteSurface";
 import { NewTaskButton } from "./NewTaskButton";
 import { TasksViewSwitch } from "./TasksViewSwitch";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function TasksPageHeader({
   view,
-  title = "Tasks",
+  title = m(msg("Tasks")),
   onBack,
   filter,
   onNewTask,
@@ -38,6 +40,8 @@ export function TasksPageHeader({
   /** Lines the header row up with the view's content (its width and side padding). */
   className?: string | undefined;
 }) {
+  const gt = useGT();
+
   return (
     <>
       <RouteSurfaceHeader divider={false} className="shrink-0" />
@@ -50,8 +54,8 @@ export function TasksPageHeader({
               variant="ghost"
               className="shrink-0"
               onClick={onBack}
-              aria-label="Back to all projects"
-              title="Back to all projects"
+              aria-label={gt("Back to all projects")}
+              title={gt("Back to all projects")}
             >
               <ArrowLeftIcon className="size-4" />
             </Button>

@@ -26,7 +26,7 @@ import { composerDraftHasAttachments } from "../../composerDraftDomain";
 import { withoutMossCanvasReferenceImages } from "../../lib/mossCanvasReferenceImages";
 import { isMossCanvasSelectionChipId } from "../../lib/mossCanvasSelection";
 import { normalizeAssistantSelectionText } from "../../lib/assistantSelections";
-import { currentUiLocale, isChineseLocale } from "../../lib/timeFormat";
+import { currentUiLocale } from "../../lib/timeFormat";
 import type { ComposerThreadDraftState } from "../../composerDraftStore";
 import {
   canSessionAnswerPendingRequests,
@@ -34,6 +34,8 @@ import {
   hasLiveLatestTurn,
 } from "../../session-logic";
 import type { Project, SidebarThreadSummary } from "../../types";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 /**
  * Web column vocabulary. The classic path speaks draft/inProgress/done; the v2
@@ -54,7 +56,7 @@ export const KANBAN_FALLBACK_TERMINAL_TITLE = "New terminal";
  * carry the generic "New thread" placeholder (e.g. rendered inside `data-translation-skip`).
  */
 export function resolveKanbanFallbackDraftTitle(locale: string): string {
-  return isChineseLocale(locale) ? "新对话" : KANBAN_FALLBACK_DRAFT_TITLE;
+  return m(msg("New chat", { $locale: locale }));
 }
 
 /**
@@ -62,7 +64,7 @@ export function resolveKanbanFallbackDraftTitle(locale: string): string {
  * "New terminal" placeholder or an empty title (rendered inside `data-translation-skip`).
  */
 export function resolveKanbanFallbackTerminalTitle(locale: string): string {
-  return isChineseLocale(locale) ? "新建终端" : KANBAN_FALLBACK_TERMINAL_TITLE;
+  return m(msg("New terminal", { $locale: locale }));
 }
 
 function resolveKanbanThreadCardTitle(
@@ -88,30 +90,24 @@ function resolveKanbanThreadCardTitle(
 }
 
 /**
- * Title of a draft with no typed or quoted text (only images or files): 「草稿 11月11日 14:05」 /
- * "Draft Nov 11, 14:05", so several such drafts never read as copies of one another.
+ * Title of a draft with no typed or quoted text (only images or files): "Draft 11/11 14:05",
+ * so several such drafts never read as copies of one another.
  */
 export function formatKanbanUntitledDraftTitle(
   iso: string | null | undefined,
   locale: string,
 ): string {
-  const zh = isChineseLocale(locale);
-  const label = zh ? "草稿" : "Draft";
   const date = iso ? new Date(iso) : null;
-  if (!date || Number.isNaN(date.getTime())) return label;
-  if (zh) {
-    // Built by hand: ICU builds disagree on zh-CN short dates ("11/11" vs "11月11日").
-    const pad = (value: number) => String(value).padStart(2, "0");
-    return `${label} ${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  }
-  const time = new Intl.DateTimeFormat(locale, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(date);
-  return `${label} ${time}`;
+  if (!date || Number.isNaN(date.getTime())) return m(msg("Draft", { $locale: locale }));
+  return m(
+    msg("Draft {month}/{day} {hours}:{minutes}", {
+      $locale: locale,
+      month: String(date.getMonth() + 1),
+      day: String(date.getDate()),
+      hours: String(date.getHours()).padStart(2, "0"),
+      minutes: String(date.getMinutes()).padStart(2, "0"),
+    }),
+  );
 }
 
 /** Pending composer content for one thread, projected from the composer draft store. */
@@ -758,6 +754,7 @@ function buildLocalDraftCard(
 function forceOptimisticInProgressCard(
   card: KanbanCard,
   entry: KanbanOptimisticDispatchSnapshot,
+  locale: string,
 ): KanbanCard {
   return {
     ...card,
@@ -765,9 +762,9 @@ function forceOptimisticInProgressCard(
     isOptimisticDispatch: true,
     title:
       (card.title === KANBAN_FALLBACK_DRAFT_TITLE ||
-        card.title === resolveKanbanFallbackDraftTitle("zh-CN") ||
+        card.title === resolveKanbanFallbackDraftTitle(locale) ||
         card.title === KANBAN_FALLBACK_TERMINAL_TITLE ||
-        card.title === resolveKanbanFallbackTerminalTitle("zh-CN")) &&
+        card.title === resolveKanbanFallbackTerminalTitle(locale)) &&
       entry.title.length > 0
         ? entry.title
         : card.title,
@@ -1016,7 +1013,7 @@ export function buildKanbanBoard(
         // needs-review filter the forced overlay is meaningless — the view shows only
         // flagged cards — so fall through and let the live-confirmed flag decide.
         if (!needsReviewActive) {
-          bucket.inProgress.push(forceOptimisticInProgressCard(card, optimisticEntry));
+          bucket.inProgress.push(forceOptimisticInProgressCard(card, optimisticEntry, locale));
           continue;
         }
       }
@@ -1062,7 +1059,7 @@ export function buildKanbanBoard(
     if (optimisticEntry) {
       handledOptimisticThreadIds.add(draftThread.threadId);
       bucketFor(boardProjectId).inProgress.push(
-        forceOptimisticInProgressCard(card, optimisticEntry),
+        forceOptimisticInProgressCard(card, optimisticEntry, locale),
       );
       continue;
     }
@@ -1149,7 +1146,7 @@ export function shouldShowReviewFoldToggle(hasRevealed: boolean, hiddenCount: nu
  * "Show fewer" once the tail is revealed.
  */
 export function resolveReviewFoldToggleLabel(hasRevealed: boolean, hiddenCount: number): string {
-  return hasRevealed ? "Show fewer" : `Show ${hiddenCount} more`;
+  return hasRevealed ? m(msg("Show fewer")) : m(msg("Show {hiddenCount} more", { hiddenCount }));
 }
 
 const OVERVIEW_RENDER_CAP = 20;

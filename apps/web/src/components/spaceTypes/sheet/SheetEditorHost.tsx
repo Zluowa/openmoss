@@ -45,6 +45,7 @@ import { sheetCommentLabel, sheetCommentsKey, type SheetCommentCell } from "./sh
 import type { SpaceTitleMenuHostCapabilities } from "../shared/SpaceEditorChrome";
 import { usePageCommentSync } from "../shared/pageCommentSync";
 import type { SheetAskRequest } from "./SheetEditor";
+import { T, useGT } from "gt-react";
 
 const SheetEditor = lazy(() =>
   import("./SheetEditor").then((module) => ({ default: module.SheetEditor })),
@@ -102,6 +103,8 @@ export function SheetEditorHost(props: {
   onHostActionsChange?: (actions: ReactNode | null) => void;
   onTitleMenuChange?: (caps: SpaceTitleMenuHostCapabilities | null) => void;
 }) {
+  const gt = useGT();
+
   const threads = useHandleNewThread();
   const threadsRef = useRef(threads);
   threadsRef.current = threads;
@@ -338,7 +341,8 @@ export function SheetEditorHost(props: {
     async (ask: SheetAskRequest): Promise<string | null> => {
       try {
         // The agent reads the saved sheet, so unsaved edits are saved first.
-        if (!(await latest.current.flush())) throw new Error("请先保存表格，再请 Moss 修改。");
+        if (!(await latest.current.flush()))
+          throw new Error(gt("Save the sheet first, then ask Moss to edit it."));
         const saved: PagesReadResult = {
           page: { ...latest.current.item.page, revision: latest.current.revision() },
           content: "",
@@ -377,13 +381,13 @@ export function SheetEditorHost(props: {
         setRun(null);
         toastManager.add({
           type: "error",
-          title: "请求没有发出",
-          description: cause instanceof Error ? cause.message : "无法交给 Moss 处理",
+          title: gt("Request wasn’t sent"),
+          description: cause instanceof Error ? cause.message : gt("Couldn’t hand this to Moss"),
         });
         return null;
       }
     },
-    [page.id],
+    [page.id, gt],
   );
   const askFromComment = useCallback(
     (body: string, cell: SheetCommentCell) => {
@@ -444,7 +448,7 @@ export function SheetEditorHost(props: {
     } catch (cause) {
       toastManager.add({
         type: "error",
-        title: "这个版本打不开",
+        title: gt("This version can’t be opened"),
         description: cause instanceof Error ? cause.message : undefined,
       });
     } finally {
@@ -459,8 +463,11 @@ export function SheetEditorHost(props: {
     setViewing(null);
     toastManager.add({
       type: "success",
-      title: `已恢复 ${when} 的版本`,
-      actionProps: { children: "撤销恢复", onClick: () => latest.current.onReplace(before) },
+      title: gt("Restored the version from {when}", { when }),
+      actionProps: {
+        children: gt("Undo restore"),
+        onClick: () => latest.current.onReplace(before),
+      },
     });
   };
   const historyBanner = viewing ? (
@@ -469,16 +476,17 @@ export function SheetEditorHost(props: {
       data-sheet-history-banner
     >
       <span className="min-w-0 flex-1 truncate">
-        {formatRelativeTime(viewing.createdAt, Date.now())}的版本（版本 {viewing.revision}
-        ），仅供查看
+        {formatRelativeTime(viewing.createdAt, Date.now())}
+        <T> version (revision</T> {viewing.revision}
+        <T>), view only</T>
       </span>
       {props.readOnly ? null : (
         <Button size="xs" variant="outline" onClick={restoreVersion}>
-          恢复这个版本
+          <T>Restore this version</T>
         </Button>
       )}
       <Button size="xs" variant="ghost" onClick={() => setViewing(null)}>
-        返回编辑
+        <T>Back to editing</T>
       </Button>
     </div>
   ) : undefined;
@@ -501,9 +509,11 @@ export function SheetEditorHost(props: {
             className="size-4 text-muted-foreground motion-safe:animate-pulse"
             aria-hidden
           />
-          <span className="text-muted-foreground">Moss 正在修改，改动会直接出现在表格里。</span>
+          <span className="text-muted-foreground">
+            <T>Moss is editing. Changes appear directly in the sheet.</T>
+          </span>
           <Button size="xs" variant="ghost" onClick={() => setRun(null)}>
-            不再等待
+            <T>Stop waiting</T>
           </Button>
         </div>
       );
@@ -513,12 +523,14 @@ export function SheetEditorHost(props: {
           className="pointer-events-auto flex items-center gap-2 rounded-card border border-border bg-popover px-3 py-2 text-ui-sm shadow-xl"
           data-sheet-moss-done
         >
-          <span>Moss 修改了 {lastChange.count} 个单元格。</span>
+          <span>
+            <T>Moss edited</T> {lastChange.count} <T>cells.</T>
+          </span>
           <Button size="xs" variant="outline" onClick={undoMoss}>
-            撤销 Moss 的修改
+            <T>Undo Moss’s changes</T>
           </Button>
           <Button size="xs" variant="ghost" onClick={() => setLastChange(null)}>
-            知道了
+            <T>Got it</T>
           </Button>
         </div>
       );
@@ -528,7 +540,7 @@ export function SheetEditorHost(props: {
 
   const sheetSkeletonFallback = (
     <div
-      aria-label="正在载入表格"
+      aria-label={gt("Loading sheet")}
       data-testid="sheet-shimmer"
       className="flex min-h-0 flex-1 flex-col gap-3 p-4"
     >

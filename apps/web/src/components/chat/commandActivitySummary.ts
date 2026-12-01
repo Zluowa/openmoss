@@ -6,6 +6,8 @@ import type { WorkLogLiveActivity } from "../../workLog";
 import { isLiveActivityInProgress } from "../../lib/liveActivityPresentation";
 import { literalCommandWords, skillScriptCommand } from "../../lib/commandPresentation";
 import { normalizeShellCommand } from "./CommandShellDetails.logic";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export type CommandActivitySummaryOptions = {
   /** CHIP wasDeclinedByAutoReview — only when provider declined + denied review. */
@@ -57,6 +59,111 @@ function visualizationKind(command: string): "create" | "update" | null {
     : "create";
 }
 
+type CommandRunState = "running" | "stopped" | "done";
+
+function dateCheckSummary(
+  state: CommandRunState,
+  elapsed: string | null,
+  locale: MossLocaleCode,
+): string {
+  if (elapsed) {
+    if (state === "running")
+      return m(
+        msg("Checking the current date and time for {elapsed}", { $locale: locale, elapsed }),
+      );
+    if (state === "stopped")
+      return m(
+        msg("Stopped checking the current date and time after {elapsed}", {
+          $locale: locale,
+          elapsed,
+        }),
+      );
+    return m(msg("Checked the current date and time in {elapsed}", { $locale: locale, elapsed }));
+  }
+  if (state === "running") return m(msg("Checking the current date and time"), { $locale: locale });
+  if (state === "stopped")
+    return m(msg("Stopped checking the current date and time"), { $locale: locale });
+  return m(msg("Checked the current date and time"), { $locale: locale });
+}
+
+function genericCommandSummary(
+  state: CommandRunState,
+  elapsed: string | null,
+  locale: MossLocaleCode,
+): string {
+  if (elapsed) {
+    if (state === "running")
+      return m(msg("Running command for {elapsed}", { $locale: locale, elapsed }));
+    if (state === "stopped")
+      return m(msg("Stopped command after {elapsed}", { $locale: locale, elapsed }));
+    return m(msg("Ran command in {elapsed}", { $locale: locale, elapsed }));
+  }
+  if (state === "running") return m(msg("Running command"), { $locale: locale });
+  if (state === "stopped") return m(msg("Stopped command"), { $locale: locale });
+  return m(msg("Ran command"), { $locale: locale });
+}
+
+function targetCommandSummary(
+  target: string,
+  state: CommandRunState,
+  elapsed: string | null,
+  locale: MossLocaleCode,
+): string {
+  if (elapsed) {
+    if (state === "running")
+      return m(msg("Running {target} for {elapsed}", { $locale: locale, target, elapsed }));
+    if (state === "stopped")
+      return m(msg("Stopped {target} after {elapsed}", { $locale: locale, target, elapsed }));
+    return m(msg("Ran {target} in {elapsed}", { $locale: locale, target, elapsed }));
+  }
+  if (state === "running") return m(msg("Running {target}", { $locale: locale, target }));
+  if (state === "stopped") return m(msg("Stopped {target}", { $locale: locale, target }));
+  return m(msg("Ran {target}", { $locale: locale, target }));
+}
+
+function skillScriptSummary(
+  skill: { readonly fileName: string; readonly skillName: string },
+  state: CommandRunState,
+  elapsed: string | null,
+  locale: MossLocaleCode,
+): string {
+  const vars = { $locale: locale, fileName: skill.fileName, skillName: skill.skillName };
+  if (elapsed) {
+    if (state === "running")
+      return m(
+        msg("Running script {fileName} from {skillName} skill for {elapsed}", { ...vars, elapsed }),
+      );
+    if (state === "stopped")
+      return m(
+        msg("Stopped script {fileName} from {skillName} skill after {elapsed}", {
+          ...vars,
+          elapsed,
+        }),
+      );
+    return m(
+      msg("Ran script {fileName} from {skillName} skill in {elapsed}", { ...vars, elapsed }),
+    );
+  }
+  if (state === "running") return m(msg("Running script {fileName} from {skillName} skill", vars));
+  if (state === "stopped") return m(msg("Stopped script {fileName} from {skillName} skill", vars));
+  return m(msg("Ran script {fileName} from {skillName} skill", vars));
+}
+
+function visualizationSummary(
+  kind: "create" | "update",
+  running: boolean,
+  locale: MossLocaleCode,
+): string {
+  if (kind === "create") {
+    return running
+      ? m(msg("Creating visualization"), { $locale: locale })
+      : m(msg("Created visualization"), { $locale: locale });
+  }
+  return running
+    ? m(msg("Updating visualization"), { $locale: locale })
+    : m(msg("Updated visualization"), { $locale: locale });
+}
+
 export function commandActivitySummary(
   command: string,
   activity: WorkLogLiveActivity | undefined,
@@ -65,15 +172,14 @@ export function commandActivitySummary(
   expanded: boolean,
   options: CommandActivitySummaryOptions = {},
 ): string | null {
-  const zh = locale === "zh-CN";
   const normalized = normalizeShellCommand(command);
   // CHIP Sx: wasDeclinedByAutoReview wins before date/visualization/generic.
   if (options.wasDeclinedByAutoReview) {
     const raw = !expanded && normalized ? normalized : "";
     if (raw) {
-      return zh ? `命令已被自动审核拒绝：${raw}` : `Command declined by auto-review: ${raw}`;
+      return m(msg("Command declined by auto-review: {raw}", { $locale: locale, raw }));
     }
-    return zh ? "命令已被自动审核拒绝" : "Command declined by auto-review";
+    return m(msg("Command declined by auto-review", { $locale: locale }));
   }
 
   const running = activity ? isLiveActivityInProgress(activity) : false;
@@ -81,100 +187,72 @@ export function commandActivitySummary(
 
   const kind = !stopped && activity?.state !== "failed" ? visualizationKind(normalized) : null;
   if (kind) {
-    return zh
-      ? `${kind === "create" ? (running ? "正在创建" : "已创建") : running ? "正在更新" : "已更新"}可视化`
-      : `${kind === "create" ? (running ? "Creating" : "Created") : running ? "Updating" : "Updated"} visualization`;
+    return visualizationSummary(kind, running, locale);
   }
   const date = readsCurrentDateTime(normalized);
   const skill =
     !expanded || options.isBackgroundTerminalRunning || options.isBackgroundTerminalFinished
       ? skillScriptCommand(normalized)
       : null;
-  const skillTarget = skill
-    ? zh
-      ? `${skill.skillName} 技能中的 ${skill.fileName}`
-      : `${skill.fileName} from ${skill.skillName} skill`
-    : null;
-  const scriptTarget = skillTarget ? (zh ? skillTarget : `script ${skillTarget}`) : null;
   // Sx gives visualization and date classifications priority over background.
   if (!date) {
     // Only when caller proved turn settlement + process flags.
     if (running && options.isBackgroundTerminalRunning) {
-      if (skillTarget) {
-        return zh
-          ? `已在后台终端启动 ${skillTarget}`
-          : `Started background terminal running ${skillTarget}`;
+      if (skill) {
+        return m(
+          msg("Started background terminal running {fileName} from {skillName} skill", {
+            $locale: locale,
+            fileName: skill.fileName,
+            skillName: skill.skillName,
+          }),
+        );
       }
       if (normalized) {
-        return zh
-          ? `已在后台终端启动 ${normalized}`
-          : `Started background terminal with ${normalized}`;
+        return m(
+          msg("Started background terminal with {normalized}", { $locale: locale, normalized }),
+        );
       }
-      return zh ? "已启动后台终端" : "Started background terminal";
+      return m(msg("Started background terminal", { $locale: locale }));
     }
     if (options.isBackgroundTerminalFinished) {
-      if (stopped && scriptTarget) {
-        return zh
-          ? `后台终端已停止：${scriptTarget}`
-          : `Background terminal stopped with ${scriptTarget}`;
+      if (stopped && skill) {
+        return m(
+          msg("Background terminal stopped with script {fileName} from {skillName} skill", {
+            $locale: locale,
+            fileName: skill.fileName,
+            skillName: skill.skillName,
+          }),
+        );
       }
-      if (skillTarget) {
-        return zh
-          ? `后台终端已完成运行 ${skillTarget}`
-          : `Background terminal finished running ${skillTarget}`;
+      if (skill) {
+        return m(
+          msg("Background terminal finished running {fileName} from {skillName} skill", {
+            $locale: locale,
+            fileName: skill.fileName,
+            skillName: skill.skillName,
+          }),
+        );
       }
       if (stopped && normalized) {
-        return zh
-          ? `后台终端已停止：${normalized}`
-          : `Background terminal stopped with ${normalized}`;
+        return m(
+          msg("Background terminal stopped with {normalized}", { $locale: locale, normalized }),
+        );
       }
-      if (stopped) return zh ? "后台终端已停止" : "Background terminal stopped";
-      if (normalized) return zh ? `已运行 ${normalized}` : `Ran ${normalized}`;
-      return zh ? "后台终端已完成" : "Background terminal finished";
+      if (stopped) return m(msg("Background terminal stopped", { $locale: locale }));
+      if (normalized) return m(msg("Ran {normalized}", { $locale: locale, normalized }));
+      return m(msg("Background terminal finished", { $locale: locale }));
     }
   }
-  // 仅在目标退化为泛化“命令/command”措辞（运行中/展开/无命令文本）时抑制，
-  // 让调用方回退上游 heading+preview；已结案的语义摘要（"Ran pwd"）保留。
+  // Only suppress when the target falls back to the generic "command" wording (running,
+  // expanded or no command text), so the caller shows the upstream heading and preview; a
+  // settled summary ("Ran pwd") stays.
   if (!date && options.suppressGenericFallback && (running || expanded || !normalized)) {
     return null;
   }
-  const target = date
-    ? zh
-      ? "当前日期和时间"
-      : "the current date and time"
-    : running || expanded || !normalized
-      ? zh
-        ? "命令"
-        : "command"
-      : (scriptTarget ?? normalized);
-  const verb = date
-    ? zh
-      ? running
-        ? "正在检查"
-        : stopped
-          ? "已停止检查"
-          : "已检查"
-      : running
-        ? "Checking"
-        : stopped
-          ? "Stopped checking"
-          : "Checked"
-    : zh
-      ? running
-        ? "正在运行"
-        : stopped
-          ? "已停止"
-          : "已运行"
-      : running
-        ? "Running"
-        : stopped
-          ? "Stopped"
-          : "Ran";
-  const suffix =
-    elapsed && elapsed !== "0s"
-      ? zh
-        ? `（${running || stopped ? "耗时" : "用时"} ${elapsed}）`
-        : ` ${running ? "for" : stopped ? "after" : "in"} ${elapsed}`
-      : "";
-  return `${verb}${zh ? "" : " "}${target}${suffix}`;
+  const state: CommandRunState = running ? "running" : stopped ? "stopped" : "done";
+  const shownElapsed = elapsed && elapsed !== "0s" ? elapsed : null;
+  if (date) return dateCheckSummary(state, shownElapsed, locale);
+  if (running || expanded || !normalized) return genericCommandSummary(state, shownElapsed, locale);
+  if (skill) return skillScriptSummary(skill, state, shownElapsed, locale);
+  return targetCommandSummary(normalized, state, shownElapsed, locale);
 }

@@ -3685,7 +3685,9 @@ export async function openGeneratedImageFocusPane(preview: HTMLElement): Promise
       },
       { timeout: 8_000, interval: 16 },
     );
-    await expect.element(page.getByText("画布工作区暂不可用", { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByText("Canvas workspace is unavailable", { exact: true }))
+      .toBeVisible();
     expect(document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
     await vi.waitFor(
       () => {
@@ -3820,7 +3822,9 @@ export async function openGeneratedImageEditorFromGallery(): Promise<void> {
       );
       expect(pane?.dataset.generatedImagePreviewView).toBe("playground");
     });
-    await expect.element(page.getByText("画布工作区暂不可用", { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByText("Canvas workspace is unavailable", { exact: true }))
+      .toBeVisible();
     expect(document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
     await page.getByTestId("generated-image-preview-view-single").click();
     await vi.waitFor(() => {

@@ -25,6 +25,7 @@ import {
   resolveTranscriptSelectionActionLayout,
   type TranscriptAssistantSelection,
 } from "./chatSelectionActions";
+import { useGT } from "gt-react";
 
 export interface PendingTranscriptSelectionAction {
   selection: TranscriptAssistantSelection;
@@ -66,6 +67,8 @@ interface UseTranscriptAssistantSelectionActionOptions {
 export function useTranscriptAssistantSelectionAction(
   options: UseTranscriptAssistantSelectionActionOptions,
 ) {
+  const gt = useGT();
+
   const {
     threadId,
     enabled,
@@ -260,7 +263,10 @@ export function useTranscriptAssistantSelectionAction(
         setPendingTranscriptSelectionAction(null);
         toastManager.add({
           type: "warning",
-          title: `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.`,
+          title: gt(
+            "You can attach up to {PROVIDER_SEND_TURN_MAX_ATTACHMENTS} references per message.",
+            { PROVIDER_SEND_TURN_MAX_ATTACHMENTS },
+          ),
         });
         return null;
       }
@@ -274,7 +280,7 @@ export function useTranscriptAssistantSelectionAction(
         if (getAssistantSelectionValidationError(pendingSelection.selection) === "too-long") {
           toastManager.add({
             type: "warning",
-            title: "Selections can be up to 4,000 characters.",
+            title: gt("Selections can be up to 4,000 characters."),
           });
         }
         return null;
@@ -297,6 +303,7 @@ export function useTranscriptAssistantSelectionAction(
       pendingTranscriptSelectionAction,
       scheduleComposerFocus,
       setPendingTranscriptSelectionAction,
+      gt,
     ],
   );
   const commitRef = useRef(commitTranscriptAssistantSelection);

@@ -26,6 +26,7 @@ import {
   type ImportPlan,
   type ImportSeparator,
 } from "./sheetImport.logic";
+import { T, useGT } from "gt-react";
 
 const PREVIEW_ROWS = 6;
 const PREVIEW_COLUMNS = 8;
@@ -51,6 +52,8 @@ export function SheetImportDialog(props: {
   readonly onAskMoss?: (() => void) | null;
   readonly onCancel: () => void;
 }) {
+  const gt = useGT();
+
   const [plan, setPlan] = useState(props.firstPlan);
   const [rows, setRows] = useState(props.firstRows);
   const preview = useMemo(() => {
@@ -73,7 +76,9 @@ export function SheetImportDialog(props: {
       separator,
       columns: Array.from({ length: width }, (_, index) => ({
         index,
-        name: (plan.headings ? next[0]?.[index]?.trim() : "") || `第 ${index + 1} 列`,
+        name:
+          (plan.headings ? next[0]?.[index]?.trim() : "") ||
+          gt("Column {number}", { number: index + 1 }),
         type: "auto" as ImportColumnType,
         included: true,
       })),
@@ -85,25 +90,29 @@ export function SheetImportDialog(props: {
       headings,
       columns: plan.columns.map((column) => ({
         ...column,
-        name: (headings ? rows[0]?.[column.index]?.trim() : "") || `第 ${column.index + 1} 列`,
+        name:
+          (headings ? rows[0]?.[column.index]?.trim() : "") ||
+          gt("Column {number}", { number: column.index + 1 }),
       })),
     });
   const modes: readonly { value: ImportMode; label: string; detail: string }[] = [
-    { value: "newSheet", label: "新工作表", detail: "把文件放在一张单独的工作表上" },
+    { value: "newSheet", label: gt("New sheet"), detail: gt("Put the file on its own sheet") },
     {
       value: "append",
-      label: `添加到“${props.activeSheetName}”`,
-      detail: "接在现有的行下面，按标题对上列",
+      label: gt("Add to “{activeSheetName}”", { activeSheetName: props.activeSheetName }),
+      detail: gt("Append below existing rows, matching columns by header"),
     },
     {
       value: "update",
-      label: `更新“${props.activeSheetName}”的行`,
-      detail: "按一列对上：对上的行换成文件里的，其余的加在下面",
+      label: gt("Update rows in “{activeSheetName}”", { activeSheetName: props.activeSheetName }),
+      detail: gt(
+        "Match on one column: matching rows are replaced with the file’s, the rest are added below",
+      ),
     },
     {
       value: "replace",
-      label: `替换“${props.activeSheetName}”的行`,
-      detail: "保留标题行，其余的行换成文件里的",
+      label: gt("Replace rows in “{activeSheetName}”", { activeSheetName: props.activeSheetName }),
+      detail: gt("Keep the header row and replace all other rows with the file’s"),
     },
   ];
 
@@ -112,15 +121,27 @@ export function SheetImportDialog(props: {
       <DialogPopup className="max-w-3xl" showCloseButton>
         <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-5" data-sheet-import>
           <div className="flex flex-col gap-1">
-            <DialogTitle>导入 {props.fileName}</DialogTitle>
+            <DialogTitle>
+              <T>Import</T> {props.fileName}
+            </DialogTitle>
             <DialogDescription>
-              {importSummary(rows, plan.separator)}。先看一眼，改好列的类型、标题或放在哪里再导入。
+              {importSummary(rows, plan.separator)}
+              <T>
+                . Take a look first, and adjust column types, headers or destination before
+                importing.
+              </T>
             </DialogDescription>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-ui-sm text-muted-foreground">导入为</span>
-            <div className="grid gap-1.5 sm:grid-cols-2" role="radiogroup" aria-label="导入为">
+            <span className="text-ui-sm text-muted-foreground">
+              <T>Import as</T>
+            </span>
+            <div
+              className="grid gap-1.5 sm:grid-cols-2"
+              role="radiogroup"
+              aria-label={gt("Import as")}
+            >
               {modes.map((mode) => (
                 <Button
                   key={mode.value}
@@ -152,7 +173,9 @@ export function SheetImportDialog(props: {
           <div className="flex flex-wrap items-end gap-4">
             {plan.mode === "newSheet" ? (
               <label className="flex flex-col gap-1">
-                <span className="text-ui-sm text-muted-foreground">新工作表的名称</span>
+                <span className="text-ui-sm text-muted-foreground">
+                  <T>New sheet name</T>
+                </span>
                 <Input
                   size="sm"
                   value={plan.sheetName}
@@ -164,10 +187,12 @@ export function SheetImportDialog(props: {
             ) : null}
             {plan.mode === "update" ? (
               <div className="flex flex-col gap-1">
-                <span className="text-ui-sm text-muted-foreground">按这一列对上行</span>
+                <span className="text-ui-sm text-muted-foreground">
+                  <T>Match rows on this column</T>
+                </span>
                 {matchable.length ? (
                   <Choice
-                    label="按这一列对上行"
+                    label={gt("Match rows on this column")}
                     value={String(plan.matchBy ?? matchable[0]!.index)}
                     options={matchable.map((column) => ({
                       value: String(column.index),
@@ -178,20 +203,24 @@ export function SheetImportDialog(props: {
                   />
                 ) : (
                   <span className="text-ui-sm text-destructive">
-                    文件里没有和“{props.activeSheetName}”同名的列。勾选“第一行是标题”，或改列名。
+                    <T>The file has no column named “</T>
+                    {props.activeSheetName}
+                    <T>”. Check “First row is header”, or change the column name.</T>
                   </span>
                 )}
               </div>
             ) : null}
             <div className="flex flex-col gap-1">
-              <span className="text-ui-sm text-muted-foreground">分隔符</span>
+              <span className="text-ui-sm text-muted-foreground">
+                <T>Delimiter</T>
+              </span>
               <Choice
-                label="分隔符"
+                label={gt("Delimiter")}
                 value={plan.separator === "\t" ? "tab" : plan.separator}
                 options={[
-                  { value: ",", label: "逗号" },
-                  { value: ";", label: "分号" },
-                  { value: "tab", label: "制表符" },
+                  { value: ",", label: gt("Comma") },
+                  { value: ";", label: gt("Semicolon") },
+                  { value: "tab", label: gt("Tab") },
                 ]}
                 onChange={(value) =>
                   setSeparator(value === "tab" ? "\t" : (value as ImportSeparator))
@@ -203,15 +232,15 @@ export function SheetImportDialog(props: {
               <Checkbox
                 checked={plan.headings}
                 onCheckedChange={(checked) => setHeadings(checked === true)}
-                aria-label="第一行是标题"
+                aria-label={gt("First row is header")}
               />
-              第一行是标题
+              <T>First row is header</T>
             </label>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <span className="text-ui-sm text-muted-foreground">
-              列（导入 {included} / {plan.columns.length} 列）
+              <T>Columns (importing</T> {included} / {plan.columns.length} <T>columns)</T>
             </span>
             <div className="flex flex-col divide-y divide-border rounded-control border border-border">
               {plan.columns.map((column, i) => (
@@ -222,7 +251,7 @@ export function SheetImportDialog(props: {
                 >
                   <Checkbox
                     checked={column.included}
-                    aria-label={`导入“${column.name}”`}
+                    aria-label={gt("Import “{name}”", { name: column.name })}
                     onCheckedChange={(checked) =>
                       setPlan({
                         ...plan,
@@ -234,7 +263,7 @@ export function SheetImportDialog(props: {
                   />
                   <Input
                     size="sm"
-                    aria-label={`第 ${i + 1} 列的名称`}
+                    aria-label={gt("Name of column {value}", { value: i + 1 })}
                     value={column.name}
                     disabled={!column.included || !plan.headings}
                     className="min-w-0 flex-1"
@@ -248,7 +277,7 @@ export function SheetImportDialog(props: {
                     }
                   />
                   <Choice
-                    label={`“${column.name}”的类型`}
+                    label={gt("Type of “{name}”", { name: column.name })}
                     value={column.type}
                     options={IMPORT_COLUMN_TYPES}
                     onChange={(type) =>
@@ -267,11 +296,13 @@ export function SheetImportDialog(props: {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-ui-sm text-muted-foreground">预览</span>
+            <span className="text-ui-sm text-muted-foreground">
+              <T>Preview</T>
+            </span>
             <div className="overflow-x-auto rounded-control border border-border">
               <table
                 className="w-full border-collapse text-ui-sm tabular-nums"
-                aria-label="导入预览"
+                aria-label={gt("Import preview")}
               >
                 {preview.headings ? (
                   <thead>
@@ -308,7 +339,8 @@ export function SheetImportDialog(props: {
             </div>
             {rows.length - (plan.headings ? 1 : 0) > PREVIEW_ROWS ? (
               <span className="text-ui-sm text-muted-foreground">
-                还有 {rows.length - (plan.headings ? 1 : 0) - PREVIEW_ROWS} 行没有显示。
+                <T> more</T> {rows.length - (plan.headings ? 1 : 0) - PREVIEW_ROWS}{" "}
+                <T>rows not shown.</T>
               </span>
             ) : null}
           </div>
@@ -322,11 +354,11 @@ export function SheetImportDialog(props: {
                 data-testid="sheet-import-moss"
                 onClick={props.onAskMoss}
               >
-                <SparklesIcon aria-hidden /> 让 Moss 导入
+                <SparklesIcon aria-hidden /> <T>Ask Moss to import</T>
               </Button>
             ) : null}
             <Button type="button" variant="ghost" onClick={props.onCancel}>
-              放弃
+              <T>Discard</T>
             </Button>
             <Button
               type="button"
@@ -341,7 +373,7 @@ export function SheetImportDialog(props: {
                 )
               }
             >
-              导入
+              <T>Import</T>
             </Button>
           </div>
         </div>

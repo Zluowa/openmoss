@@ -15,6 +15,8 @@ import {
   type OrchestrationThreadActivity,
   type OrchestrationThreadDetailSnapshot,
 } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const FIXTURE_THREAD_ID = ThreadId.makeUnsafe("thread-guest-fixture");
 const PROJECT_ID = ProjectId.makeUnsafe("project-guest-fixture");
@@ -104,7 +106,7 @@ const fileChange = (
 ): OrchestrationThreadActivity =>
   activity(id, "tool.completed", `Edited ${paths.length} files`, createdAt, turnId, {
     itemType: "file_change",
-    title: "File change",
+    title: m(msg("File change")),
     data: { item: { changes: paths.map((path) => ({ path, kind: "modified" })) } },
   });
 
@@ -121,7 +123,7 @@ interface Copy {
 }
 
 const ZH: Copy = {
-  title: "修复登录页在微信里白屏",
+  title: m(msg("Fix the login page showing a blank screen in WeChat")),
   u1: "微信内置浏览器打开登录页是白屏，iOS 和 Android 都有。帮我查一下原因并修掉，顺便补个回归测试。",
   a1: "先看一下登录页的入口和构建配置，确认是运行时报错还是资源没加载。",
   guestQuestion: "能顺便看看 Android 微信的表现吗？",
@@ -149,7 +151,7 @@ const ZH: Copy = {
 };
 
 const EN: Copy = {
-  title: "Fix blank login page in WeChat",
+  title: m(msg("Fix blank login page in WeChat")),
   u1: "The login page is blank inside WeChat's browser on both iOS and Android. Find the cause, fix it, and add a regression test.",
   a1: "Looking at the login entry and the build config first, to tell a runtime error from a missing asset.",
   guestQuestion: "Can you check Android WeChat as well?",

@@ -1,4 +1,6 @@
 import type { RealtimeVoiceDescriptor, RealtimeVoiceId } from "@moss/contracts";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const VOICE_KEY = "moss.realtimeVoice.voice.v1";
 const INPUT_DEVICE_KEY = "moss.realtimeVoice.inputDevice.v1";
@@ -13,35 +15,44 @@ export const DEFAULT_REALTIME_VOICE: RealtimeVoiceId = "maple";
  * here prevents an older backend description from changing Settings copy.
  */
 export const REALTIME_VOICE_CATALOG = [
-  { id: "arbor", displayName: "Arbor", description: "Easygoing and versatile" },
-  { id: "breeze", displayName: "Breeze", description: "Animated and earnest" },
-  { id: "cove", displayName: "Cove", description: "Composed and direct" },
-  { id: "ember", displayName: "Ember", description: "Confident and optimistic" },
-  { id: "juniper", displayName: "Juniper", description: "Open and upbeat" },
-  { id: "maple", displayName: "Maple", description: "Cheerful and candid" },
-  { id: "sol", displayName: "Sol", description: "Savvy and relaxed" },
-  { id: "spruce", displayName: "Spruce", description: "Calm and affirming" },
-  { id: "vale", displayName: "Vale", description: "Bright and inquisitive" },
+  { id: "arbor", displayName: "Arbor", description: m(msg("Easygoing and versatile")) },
+  { id: "breeze", displayName: "Breeze", description: m(msg("Animated and earnest")) },
+  { id: "cove", displayName: "Cove", description: m(msg("Composed and direct")) },
+  { id: "ember", displayName: "Ember", description: m(msg("Confident and optimistic")) },
+  { id: "juniper", displayName: "Juniper", description: m(msg("Open and upbeat")) },
+  { id: "maple", displayName: "Maple", description: m(msg("Cheerful and candid")) },
+  { id: "sol", displayName: "Sol", description: m(msg("Savvy and relaxed")) },
+  { id: "spruce", displayName: "Spruce", description: m(msg("Calm and affirming")) },
+  { id: "vale", displayName: "Vale", description: m(msg("Bright and inquisitive")) },
 ] as const satisfies readonly RealtimeVoiceDescriptor[];
 
-/** What a Chinese reader sees for each voice; the English names stay the ids people share. */
-const REALTIME_VOICE_ZH_NAMES: Readonly<Record<string, string>> = {
-  arbor: "乔木",
-  breeze: "微风",
-  cove: "海湾",
-  ember: "余烬",
-  juniper: "杜松",
-  maple: "枫叶",
-  sol: "暖阳",
-  spruce: "云杉",
-  vale: "山谷",
-};
-
+/** A voice's name as a reader of `locale` sees it; the English names stay the ids people share. */
 export function realtimeVoiceDisplayName(
   voice: { readonly id: string; readonly displayName: string },
   locale: string,
 ): string {
-  return (locale === "zh-CN" ? REALTIME_VOICE_ZH_NAMES[voice.id] : undefined) ?? voice.displayName;
+  switch (voice.id) {
+    case "arbor":
+      return m(msg("Arbor", { $locale: locale }));
+    case "breeze":
+      return m(msg("Breeze", { $locale: locale }));
+    case "cove":
+      return m(msg("Cove", { $locale: locale }));
+    case "ember":
+      return m(msg("Ember", { $locale: locale }));
+    case "juniper":
+      return m(msg("Juniper", { $locale: locale }));
+    case "maple":
+      return m(msg("Maple", { $locale: locale }));
+    case "sol":
+      return m(msg("Sol", { $locale: locale }));
+    case "spruce":
+      return m(msg("Spruce", { $locale: locale }));
+    case "vale":
+      return m(msg("Vale", { $locale: locale }));
+    default:
+      return voice.displayName;
+  }
 }
 
 export function isRealtimeVoiceId(value: string | null): value is RealtimeVoiceId {
@@ -134,11 +145,11 @@ export function realtimeVoiceShortcutFromKeyboardEvent(event: KeyboardEvent): st
 }
 
 export function formatRealtimeVoiceShortcut(shortcut: string | null): string {
-  if (!shortcut) return "Off";
+  if (!shortcut) return m(msg("Off"));
   return shortcut
     .split("+")
     .map((part) => {
-      if (part === "meta") return navigator.platform.includes("Mac") ? "⌘" : "Meta";
+      if (part === "meta") return navigator.platform.includes("Mac") ? "⌘" : m(msg("Meta"));
       if (part === "ctrl") return "Ctrl";
       if (part === "alt") return navigator.platform.includes("Mac") ? "⌥" : "Alt";
       if (part === "shift") return "⇧";

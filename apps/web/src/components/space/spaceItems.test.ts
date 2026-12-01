@@ -20,7 +20,7 @@ import {
   spaceMossMediaPath,
 } from "./spaceItems";
 import type { SpacePageApp } from "~/lib/spacePageApps";
-import { WELCOME_FOLDER_TITLE, seedWelcomeSpace, welcomePictureUrl } from "./welcome/spaceWelcome";
+import { seedWelcomeSpace, welcomeFolderTitle, welcomePictureUrl } from "./welcome/spaceWelcome";
 
 const at = (day: number) => `2026-11-${String(day).padStart(2, "0")}T08:00:00.000Z`;
 
@@ -179,19 +179,19 @@ describe("资料空间 items", () => {
     const now = Date.parse(at(10));
     expect(trashDaysLeft(at(3), now, 30)).toBe(23);
     expect(trashDaysLeft("2026-09-01T00:00:00.000Z", now, 30)).toBe(0);
-    expect(formatRelativeTime(new Date(now - 30_000).toISOString(), now)).toBe("刚刚");
-    expect(formatRelativeTime(new Date(now - 5 * 60_000).toISOString(), now)).toBe("5 分钟前");
-    expect(formatRelativeTime(new Date(now - 3 * 3_600_000).toISOString(), now)).toBe("3 小时前");
-    expect(formatRelativeTime(at(8), now)).toBe("2 天前");
-    expect(formatRelativeTime("2026-10-01T08:00:00.000Z", now)).toBe("10月1日");
+    expect(formatRelativeTime(new Date(now - 30_000).toISOString(), now)).toBe("Just now");
+    expect(formatRelativeTime(new Date(now - 5 * 60_000).toISOString(), now)).toBe("5m ago");
+    expect(formatRelativeTime(new Date(now - 3 * 3_600_000).toISOString(), now)).toBe("3h ago");
+    expect(formatRelativeTime(at(8), now)).toBe("2 days ago");
+    expect(formatRelativeTime("2026-10-01T08:00:00.000Z", now)).toBe("10/1");
   });
 });
 
 describe("spaceItemDisplayTitle", () => {
   it("keeps a real title and names untitled items instead of showing nothing", () => {
     expect(spaceItemDisplayTitle({ title: "会议纪要", kind: "page" })).toBe("会议纪要");
-    expect(spaceItemDisplayTitle({ title: "  ", kind: "page" })).toBe("未命名文档");
-    expect(spaceItemDisplayTitle({ title: "", kind: "slides" })).toBe("未命名");
+    expect(spaceItemDisplayTitle({ title: "  ", kind: "page" })).toBe("Untitled document");
+    expect(spaceItemDisplayTitle({ title: "", kind: "slides" })).toBe("Untitled");
     expect(spaceItemDisplayTitle({ title: "海边的蓝调时刻.webp", kind: "image" })).toBe(
       "海边的蓝调时刻",
     );
@@ -266,7 +266,7 @@ describe("spaceWelcome", () => {
       id: PageSpaceId.makeUnsafe("space-moss"),
       scopeSpaceId: null,
       rootPageId: PageId.makeUnsafe("root-moss"),
-      title: WELCOME_FOLDER_TITLE,
+      title: welcomeFolderTitle(),
       revision: 1,
       trashedAt: null,
       createdAt: at(1),
@@ -275,7 +275,7 @@ describe("spaceWelcome", () => {
     const pagesList: Page[] = [
       page("root-moss", { spaceId: existingSpace.id }),
       page("note-1", {
-        title: "鹿柴",
+        title: "Deer Park",
         spaceId: existingSpace.id,
         parentPageId: existingSpace.rootPageId,
         rootPageId: existingSpace.rootPageId,
@@ -295,7 +295,7 @@ describe("spaceWelcome", () => {
         list: vi.fn(async () => ({
           items: [],
           folders: [
-            { id: "folder-moss", title: WELCOME_FOLDER_TITLE, createdAt: at(1), updatedAt: at(1) },
+            { id: "folder-moss", title: welcomeFolderTitle(), createdAt: at(1), updatedAt: at(1) },
           ],
         })),
         createFolder,
@@ -320,7 +320,7 @@ describe("spaceWelcome", () => {
     });
 
     expect(mutate.mock.calls.some(([input]) => input.op === "create-space")).toBe(false);
-    expect(mutate.mock.calls.some(([input]) => input.title === "鹿柴")).toBe(false);
+    expect(mutate.mock.calls.some(([input]) => input.title === "Deer Park")).toBe(false);
     expect(createFolder).not.toHaveBeenCalled();
   });
 });

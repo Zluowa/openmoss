@@ -23,6 +23,8 @@ import { extractTrailingBrowserAnnotations } from "./browserAnnotations";
 import { isCompletedContextCompaction } from "./contextWindow";
 import { findProviderStatus, isProviderUsable } from "./providerAvailability";
 import { randomUUID } from "./utils";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 const IMPORTABLE_THREAD_ACTIVITY_KINDS = new Set([
   "account.rate-limits.updated",
@@ -100,13 +102,15 @@ export function resolveThreadHandoffBadgeLabel(thread: Pick<Thread, "handoff">):
   if (!thread.handoff) {
     return null;
   }
-  return `Handoff from ${PROVIDER_DISPLAY_NAMES[thread.handoff.sourceProvider]}`;
+  return m(
+    msg("Handoff from {value}", { value: PROVIDER_DISPLAY_NAMES[thread.handoff.sourceProvider] }),
+  );
 }
 
 // Preserve the visible source thread name when creating the destination thread.
 export function resolveThreadHandoffTitle(thread: Pick<Thread, "title">): string {
   const title = thread.title.trim().replace(/\s+/g, " ");
-  return title.length > 0 ? title : "Handoff";
+  return title.length > 0 ? title : m(msg("Handoff"));
 }
 
 export function buildThreadHandoffImportedMessages(

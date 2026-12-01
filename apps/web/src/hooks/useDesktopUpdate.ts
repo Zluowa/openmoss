@@ -26,8 +26,12 @@ import {
 import { toastManager } from "../components/ui/toast";
 import { isElectron } from "../env";
 import { persistAppStateNow } from "../store";
+import { useGT, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export function useDesktopUpdate() {
+  const gt = useGT();
+
   const [desktopUpdateState, setDesktopUpdateState] = useState<DesktopUpdateState | null>(null);
   const [installingDesktopUpdate, setInstallingDesktopUpdate] = useState(false);
   // Dedupes the manual-download fallback toast so a single failure surfaced by
@@ -83,7 +87,7 @@ export function useDesktopUpdate() {
         ? {
             data: { copyText: releaseUrl },
             actionProps: {
-              children: "Download manually",
+              children: gt("Download manually"),
               onClick: () => {
                 void window.desktopBridge?.openExternal(releaseUrl);
               },
@@ -92,14 +96,25 @@ export function useDesktopUpdate() {
         : {};
       toastManager.add({
         type: "error",
-        title: recommendManualDownload ? "Download the update manually" : input.title,
+        title: recommendManualDownload ? gt("Download the update manually") : input.title,
         description: recommendManualDownload
-          ? `Automatic installation has failed ${input.state?.installFailureCount ?? 0} times. Download ${input.state?.availableVersion ?? "the update"} manually to finish updating.`
+          ? input.state?.availableVersion
+            ? gt(
+                "Automatic installation has failed {count, plural, one {# time} other {# times}}. Download {version} manually to finish updating.",
+                {
+                  count: input.state?.installFailureCount ?? 0,
+                  version: input.state?.availableVersion,
+                },
+              )
+            : gt(
+                "Automatic installation has failed {count, plural, one {# time} other {# times}}. Download the update manually to finish updating.",
+                { count: input.state?.installFailureCount ?? 0 },
+              )
           : input.description,
         ...fallbackProps,
       });
     },
-    [],
+    [gt],
   );
 
   // The install watchdog (and any background-pushed failure) flips the update
@@ -119,21 +134,21 @@ export function useDesktopUpdate() {
     surfaceDesktopUpdateError({
       title:
         desktopUpdateState.errorContext === "install"
-          ? "Couldn’t finish updating"
-          : "Couldn’t download the update",
+          ? gt("Couldn’t finish updating")
+          : gt("Couldn’t download the update"),
       description:
         desktopUpdateState.message ??
-        "The in-app update could not complete. You can download it manually.",
+        gt("The in-app update could not complete. You can download it manually."),
       state: desktopUpdateState,
     });
-  }, [desktopUpdateState, surfaceDesktopUpdateError]);
+  }, [desktopUpdateState, surfaceDesktopUpdateError, gt]);
 
   const showDesktopUpdateButton = isElectron && shouldShowDesktopUpdateButton(desktopUpdateState);
   const desktopUpdateTooltip = desktopUpdateState
     ? getDesktopUpdateButtonTooltip(desktopUpdateState, {
         installing: installingDesktopUpdate,
       })
-    : "Update available";
+    : m(msg("Update available"));
   const desktopUpdateButtonDisabled =
     isDesktopUpdateButtonDisabled(desktopUpdateState) || installingDesktopUpdate;
   const desktopUpdateButtonAction = desktopUpdateState
@@ -162,10 +177,13 @@ export function useDesktopUpdate() {
           if (nextState.status === "available") {
             toastManager.add({
               type: "info",
-              title: "Update available",
+              title: gt("Update available"),
               description: nextState.availableVersion
-                ? `Version ${nextState.availableVersion} is available. Click the update button to download it.`
-                : "A new version is available. Click the update button to download it.",
+                ? gt(
+                    "Version {availableVersion} is available. Click the update button to download it.",
+                    { availableVersion: nextState.availableVersion },
+                  )
+                : gt("A new version is available. Click the update button to download it."),
             });
             return;
           }
@@ -173,8 +191,8 @@ export function useDesktopUpdate() {
           if (nextState.status === "downloading") {
             toastManager.add({
               type: "info",
-              title: "Preparing update",
-              description: "Moss is downloading the update in the background.",
+              title: gt("Preparing update"),
+              description: gt("Moss is downloading the update in the background."),
             });
             return;
           }
@@ -182,8 +200,8 @@ export function useDesktopUpdate() {
           if (nextState.status === "downloaded") {
             toastManager.add({
               type: "success",
-              title: "Update ready",
-              description: "Click Update when you’re ready to restart and install it.",
+              title: gt("Update ready"),
+              description: gt("Click Update when you’re ready to restart and install it."),
             });
             return;
           }
@@ -191,24 +209,27 @@ export function useDesktopUpdate() {
           if (nextState.status === "up-to-date") {
             toastManager.add({
               type: "info",
-              title: "You're up to date",
-              description: `Moss ${nextState.currentVersion} is already the newest version.`,
+              title: gt("You're up to date"),
+              description: gt("Moss {currentVersion} is already the newest version.", {
+                currentVersion: nextState.currentVersion,
+              }),
             });
             return;
           }
 
           if (nextState.status === "error") {
             surfaceDesktopUpdateError({
-              title: "Could not check for updates",
-              description: nextState.message ?? "An unexpected error occurred.",
+              title: gt("Could not check for updates"),
+              description: nextState.message ?? gt("An unexpected error occurred."),
               state: nextState,
             });
           }
         })
         .catch((error) => {
           surfaceDesktopUpdateError({
-            title: "Could not check for updates",
-            description: error instanceof Error ? error.message : "An unexpected error occurred.",
+            title: gt("Could not check for updates"),
+            description:
+              error instanceof Error ? error.message : gt("An unexpected error occurred."),
             state: desktopUpdateState,
           });
         });
@@ -224,15 +245,15 @@ export function useDesktopUpdate() {
           if (result.completed) {
             toastManager.add({
               type: "success",
-              title: "Update ready",
-              description: "Click Update when you’re ready to restart and install it.",
+              title: gt("Update ready"),
+              description: gt("Click Update when you’re ready to restart and install it."),
             });
           }
           const alreadyCurrentNotice = getDesktopUpdateAlreadyCurrentNotice(result);
           if (alreadyCurrentNotice) {
             toastManager.add({
               type: "info",
-              title: "Already up to date",
+              title: gt("Already up to date"),
               description: alreadyCurrentNotice,
             });
             return;
@@ -241,15 +262,16 @@ export function useDesktopUpdate() {
           const actionError = getDesktopUpdateActionError(result);
           if (!actionError) return;
           surfaceDesktopUpdateError({
-            title: "Could not download update",
+            title: gt("Could not download update"),
             description: actionError,
             state: result.state,
           });
         })
         .catch((error) => {
           surfaceDesktopUpdateError({
-            title: "Could not start update download",
-            description: error instanceof Error ? error.message : "An unexpected error occurred.",
+            title: gt("Could not start update download"),
+            description:
+              error instanceof Error ? error.message : gt("An unexpected error occurred."),
             state: desktopUpdateState,
           });
         });
@@ -268,7 +290,7 @@ export function useDesktopUpdate() {
           if (alreadyCurrentNotice) {
             toastManager.add({
               type: "info",
-              title: "Already up to date",
+              title: gt("Already up to date"),
               description: alreadyCurrentNotice,
             });
             return;
@@ -277,7 +299,7 @@ export function useDesktopUpdate() {
           const actionError = getDesktopUpdateActionError(result);
           if (!actionError) return;
           surfaceDesktopUpdateError({
-            title: "Could not install update",
+            title: gt("Could not install update"),
             description: actionError,
             state: result.state,
           });
@@ -285,8 +307,9 @@ export function useDesktopUpdate() {
         .catch((error) => {
           setInstallingDesktopUpdate(false);
           surfaceDesktopUpdateError({
-            title: "Could not install update",
-            description: error instanceof Error ? error.message : "An unexpected error occurred.",
+            title: gt("Could not install update"),
+            description:
+              error instanceof Error ? error.message : gt("An unexpected error occurred."),
             state: desktopUpdateState,
           });
         });
@@ -296,6 +319,7 @@ export function useDesktopUpdate() {
     desktopUpdateButtonDisabled,
     desktopUpdateState,
     surfaceDesktopUpdateError,
+    gt,
   ]);
 
   return {

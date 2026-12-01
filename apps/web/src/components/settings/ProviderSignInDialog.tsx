@@ -21,6 +21,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../ui/dialog";
+import { useGT, T, msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { failureSentence } from "~/lib/localizedError";
 
 const ignoreMetadata = () => {};
@@ -31,6 +33,8 @@ export default function ProviderSignInDialog(props: {
   accountLabel: string;
   onClose: () => void;
 }) {
+  const gt = useGT();
+
   const [session] = useState(() => ({
     threadId: ThreadId.makeUnsafe(`provider-auth-${crypto.randomUUID()}`),
     terminalId: "sign-in",
@@ -113,7 +117,9 @@ export default function ProviderSignInDialog(props: {
       if (alive.current) props.onClose();
     } catch (error) {
       if (alive.current)
-        setResult(failureSentence(error, "Unable to stop sign-in. Retry closing this window."));
+        setResult(
+          failureSentence(error, m(msg("Unable to stop sign-in. Retry closing this window."))),
+        );
     } finally {
       closingRef.current = false;
       if (alive.current) setClosing(false);
@@ -128,7 +134,7 @@ export default function ProviderSignInDialog(props: {
     } catch (error) {
       if (!alive.current) return;
       setOptionsSent(false);
-      setResult(failureSentence(error, "Unable to open sign-in options."));
+      setResult(failureSentence(error, m(msg("Unable to open sign-in options."))));
     }
   };
 
@@ -141,9 +147,12 @@ export default function ProviderSignInDialog(props: {
     >
       <DialogPopup className="max-w-3xl" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>Sign in to {props.accountLabel}</DialogTitle>
+          <DialogTitle>
+            <T>Sign in to</T> {props.accountLabel}
+          </DialogTitle>
           <DialogDescription>
-            {method.instructions} This runs on the Moss server machine for the selected account.
+            {method.instructions}{" "}
+            <T>This runs on the Moss server machine for the selected account.</T>
           </DialogDescription>
         </DialogHeader>
         <div className="h-[min(55vh,28rem)] min-h-48 overflow-hidden rounded-card border border-border mx-5">
@@ -152,7 +161,7 @@ export default function ProviderSignInDialog(props: {
               {...session}
               cwd={config.data.cwd}
               providerAuthInstanceId={props.instanceId}
-              terminalLabel={`Sign in · ${props.accountLabel}`}
+              terminalLabel={gt("Sign in · {accountLabel}", { accountLabel: props.accountLabel })}
               onSessionExited={() => void checkStatus()}
               onRuntimeStatusChange={setRuntimeStatus}
               onTerminalMetadataChange={ignoreMetadata}
@@ -163,15 +172,19 @@ export default function ProviderSignInDialog(props: {
             />
           ) : (
             <p className="p-3 text-ui-sm">
-              {config.isError ? "Unable to connect to the Moss server." : "Connecting…"}
+              {config.isError ? gt("Unable to connect to the Moss server.") : gt("Connecting…")}
             </p>
           )}
         </div>
         <p className="mx-5 mt-3 text-ui-sm text-muted-foreground" role="status">
           {result ??
             (runtimeStatus === "error"
-              ? "Sign-in could not start. Check the terminal error, close this window and retry."
-              : "Follow the provider's prompts. Opening the browser does not confirm authentication.")}
+              ? gt(
+                  "Sign-in could not start. Check the terminal error, close this window and retry.",
+                )
+              : gt(
+                  "Follow the provider's prompts. Opening the browser does not confirm authentication.",
+                ))}
         </p>
         <DialogFooter>
           {interactiveCommand ? (
@@ -180,7 +193,7 @@ export default function ProviderSignInDialog(props: {
               disabled={runtimeStatus !== "ready" || optionsSent || closing}
               onClick={() => void showSignInOptions()}
             >
-              Sign-in options
+              <T>Sign-in options</T>
             </Button>
           ) : null}
           <Button
@@ -188,10 +201,14 @@ export default function ProviderSignInDialog(props: {
             disabled={closing || checking || runtimeStatus === "connecting"}
             onClick={() => void checkStatus()}
           >
-            {checking ? "Checking…" : "Check authentication"}
+            {checking ? gt("Checking…") : gt("Check authentication")}
           </Button>
           <Button disabled={closing} onClick={() => void close()}>
-            {closing ? "Closing…" : runtimeStatus === "exited" ? "Close" : "Cancel / close"}
+            {closing
+              ? gt("Closing…")
+              : runtimeStatus === "exited"
+                ? gt("Close")
+                : gt("Cancel / close")}
           </Button>
         </DialogFooter>
       </DialogPopup>

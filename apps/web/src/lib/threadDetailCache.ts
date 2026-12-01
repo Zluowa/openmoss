@@ -2,6 +2,8 @@
 import { OrchestrationThreadDetailSnapshot, type ThreadId } from "@moss/contracts";
 import { Schema } from "effect";
 import { awaitIdbRequest, openIndexedDbDatabase, waitForIdbTransaction } from "./indexedDb";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface ThreadDetailCacheNamespace {
   origin: string;
@@ -37,7 +39,7 @@ const open = () =>
     version: 1,
     storeName: STORE,
     keyPath: "key",
-    label: "conversation cache",
+    label: m(msg("conversation cache")),
   });
 
 function pruneTombstones(store: IDBObjectStore, records: RecordEntry[]) {
