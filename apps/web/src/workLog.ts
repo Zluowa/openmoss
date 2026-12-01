@@ -58,6 +58,8 @@ import {
   isCodexUserMcpOAuthStartupError,
 } from "@moss/shared/codexDiagnostics";
 import { pluralize, stripTerminalControlSequences } from "@moss/shared/text";
+import { parseTaskListTasks, type TaskListTaskSnapshot } from "@moss/shared/turnWork";
+import { findBackgroundTaskCompletions } from "@moss/shared/backgroundTasks";
 import { suppressCoordinatorCheckinMessages } from "@moss/shared/coordinatorCheckin";
 import { PROVIDER_DESCRIPTORS } from "@moss/shared/providerMetadata";
 import {
@@ -1496,57 +1498,24 @@ function deriveBackgroundTaskCompletionEntries(
   latestTurnId: TurnId | undefined,
   visibleTurnIds: ReadonlySet<TurnId | string> | undefined,
 ): WorkLogEntry[] {
-  const backgroundTasks = new Map<
-    string,
-    { taskType: string | null; description: string | null; turnId: TurnId | null }
-  >();
-  const completions: WorkLogEntry[] = [];
-  for (const activity of ordered) {
+  // Which completions end a response: shared with the phone (packages/shared/src/backgroundTasks.ts).
+  return findBackgroundTaskCompletions(ordered, (activity) =>
+    shouldKeepActivityForWorkLog(activity, latestTurnId, visibleTurnIds),
+  ).map(({ activity, taskId, taskType, description, turnId, outcome }) => {
     const payload = asRecord(activity.payload);
-    if (
-      activity.kind === "runtime.warning" &&
-      payload?.nativeEventType === "background_tasks_changed"
-    ) {
-      if (!shouldKeepActivityForWorkLog(activity, latestTurnId, visibleTurnIds)) continue;
-      const tasks = asRecord(payload.data)?.tasks;
-      if (!Array.isArray(tasks)) continue;
-      for (const task of tasks) {
-        const record = asRecord(task);
-        if (typeof record?.task_id !== "string") continue;
-        backgroundTasks.set(record.task_id, {
-          taskType: typeof record.task_type === "string" ? record.task_type : null,
-          description: typeof record.description === "string" ? record.description : null,
-          turnId: activity.turnId,
-        });
-      }
-      continue;
-    }
-    if (activity.kind !== "task.completed" || typeof payload?.taskId !== "string") continue;
-    const launched = backgroundTasks.get(payload.taskId);
-    if (!launched) continue;
-    backgroundTasks.delete(payload.taskId);
-    const { turnId: launchTurnId, ...task } = launched;
-    const turnId = launchTurnId ?? activity.turnId;
-    const noun = task.taskType === "local_agent" ? "Subagent" : "Background task";
-    const outcome =
-      payload.status === "failed"
-        ? "failed"
-        : payload.status === "stopped"
-          ? "stopped"
-          : "finished";
-    completions.push({
+    const noun = taskType === "local_agent" ? "Subagent" : "Background task";
+    return {
       id: activity.id,
       createdAt: activity.createdAt,
       ...withProviderSequence(activity),
-      ...(turnId ? { turnId } : {}),
+      ...(turnId ? { turnId: turnId as TurnId } : {}),
       // Status first: a trailing "finished" is trimmed as a tool status word.
-      label: task.description ? `${noun} ${outcome}: ${task.description}` : `${noun} ${outcome}`,
-      tone: payload.status === "failed" ? "error" : "info",
+      label: description ? `${noun} ${outcome}: ${description}` : `${noun} ${outcome}`,
+      tone: payload?.status === "failed" ? "error" : "info",
       activityKind: activity.kind,
-      backgroundTaskCompletion: { taskId: payload.taskId, ...task, outcome },
-    });
-  }
-  return completions;
+      backgroundTaskCompletion: { taskId, taskType, description, outcome },
+    };
+  });
 }
 
 /** Codex's MCP startup failures, as the server words them (older builds included). */
@@ -2124,42 +2093,8 @@ function extractWorkLogMossWorkerNotice(
   return null;
 }
 
-export interface TaskListTaskSnapshot {
-  task: string;
-  status: "pending" | "inProgress" | "completed";
-}
-
-// Shared parser for `turn.tasks.updated` payloads. Returns null when the
-// payload carries no readable task list (missing/non-array `tasks`, or a
-// non-empty list where every entry is malformed); an explicit empty snapshot
-// parses to an empty array. Consumed here for transcript rows and by
-// session-logic's composer task-list card state.
-export function parseTaskListTasks(payload: unknown): TaskListTaskSnapshot[] | null {
-  const record =
-    payload && typeof payload === "object" ? (payload as Record<string, unknown>) : null;
-  const rawTasks = record?.tasks;
-  if (!Array.isArray(rawTasks)) {
-    return null;
-  }
-  const tasks = rawTasks
-    .map((entry): TaskListTaskSnapshot | null => {
-      if (!entry || typeof entry !== "object") return null;
-      const taskRecord = entry as Record<string, unknown>;
-      if (typeof taskRecord.task !== "string") {
-        return null;
-      }
-      const status =
-        taskRecord.status === "completed" || taskRecord.status === "inProgress"
-          ? taskRecord.status
-          : "pending";
-      return { task: taskRecord.task, status };
-    })
-    .filter((task): task is TaskListTaskSnapshot => task !== null);
-  if (rawTasks.length > 0 && tasks.length === 0) {
-    return null;
-  }
-  return tasks;
-}
+// Shared with the phone (packages/shared/src/turnWork.ts).
+export { parseTaskListTasks, type TaskListTaskSnapshot } from "@moss/shared/turnWork";
 
 function isProviderContextLifecycleReason(value: unknown): value is ProviderContextLifecycleReason {
   return (

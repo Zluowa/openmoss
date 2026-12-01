@@ -7,6 +7,7 @@
 // Layer: Chat composer UI
 // Exports: ComposerPendingApprovalPanel
 
+import { resolveApprovalCardWords } from "@moss/shared/approvalWords";
 import { type ApprovalRequestId, type ProviderApprovalDecision } from "@moss/contracts";
 import {
   CODEX_MCP_APPROVAL_QUESTION,
@@ -177,67 +178,45 @@ export const ComposerPendingApprovalPanel = function ComposerPendingApprovalPane
     }
   };
 
-  const allowLabel = computerScope?.allowLabel ?? t("approvalRequestCard.allowOnce");
-  const denyLabel = computerScope?.denyLabel ?? t("approvalRequestCard.deny");
+  // The words: one choice shared with the phone (packages/shared/src/approvalWords.ts). A
+  // page tool's card and Moss's own Computer consent keep their own words below.
+  const words = resolveApprovalCardWords(
+    {
+      requestKind: approval.requestKind,
+      hasToolParams: (approval.toolParamsDisplay?.length ?? 0) > 0,
+      shellName: approval.toolName,
+      reason: approval.approvalReason,
+      editedFileCount: editedFiles.length,
+      filePath,
+      similarCommands:
+        approval.requestKind === "command" && (approval.execpolicyAmendment?.length ?? 0) > 0,
+      mcp: {
+        connectorName,
+        server: mcpTool.server,
+        tool: mcpTool.tool,
+        mossAppsAction,
+        mossOwnTool,
+        mossOwnAction,
+      },
+    },
+    (key, values) => (values ? format(key, values) : t(key)),
+  );
+  const allowLabel = computerScope?.allowLabel ?? words.allowLabel;
+  const denyLabel = computerScope?.denyLabel ?? words.denyLabel;
   // Approval dropdown: item 1 is Allow once (→ `accept`). Item 2 is the scoped
-  // action. Exec with a prefix is "Allow similar commands" → `acceptWithExecpolicyAmendment`.
-  // Patch is "Allow all edits" → `acceptForSession`. Otherwise "Allow this
-  // conversation" → `acceptForSession`. "Always allow" is the network
-  // leading button, not a second copy of the session grant.
+  // action: similar commands, all edits, or this conversation.
   const execpolicyAmendment =
-    approval.requestKind === "command" && (approval.execpolicyAmendment?.length ?? 0) > 0
-      ? approval.execpolicyAmendment
-      : null;
-  const scopedDecision: ProviderApprovalDecision = execpolicyAmendment
-    ? "acceptWithExecpolicyAmendment"
-    : "acceptForSession";
-  const scopedLabel = execpolicyAmendment
-    ? t("execApprovalRequest.allowSimilarCommands")
-    : approval.requestKind === "file-change"
-      ? t("patchApprovalRequest.allowAllEdits")
-      : t("approvalRequestCard.allowConversation");
+    words.scopedDecision === "acceptWithExecpolicyAmendment" ? approval.execpolicyAmendment : null;
+  const scopedDecision: ProviderApprovalDecision = words.scopedDecision;
+  const scopedLabel = words.scopedLabel;
 
   const identity = webMcpCall
     ? t("composer.webMcpApproval.identity")
     : computerScope !== undefined
       ? null
-      : variant === "terminal"
-        ? approval.toolName
-          ? `${t("execApprovalRequest.shellLabel")} · ${approval.toolName}`
-          : t("execApprovalRequest.shellLabel")
-        : variant === "edit"
-          ? t("patchApprovalRequest.fileEditsLabel")
-          : variant === "mcp"
-            ? connectorName
-            : approval.requestKind === "permissions" || approval.requestKind === "file-read"
-              ? t("permissionRequest.permissionsLabel")
-              : null;
+      : words.identity;
 
-  // Moss Apps says what the action does; another server names itself and its
-  // tool the way Codex does. Never a placeholder when the provider named neither.
-  const mcpApprovalTitle = () => {
-    if (mossAppsAction) {
-      return format("composer.mcpToolCallApproval.mossAppsTitle", {
-        action: `${mossAppsAction.charAt(0).toLowerCase()}${mossAppsAction.slice(1)}`,
-      });
-    }
-    if (mossOwnTool && mossOwnAction) {
-      return format("composer.mcpToolCallApproval.mossToolTitle", { action: mossOwnAction });
-    }
-    if (mossOwnTool && mcpTool.tool) {
-      return format("composer.mcpToolCallApproval.toolTitle", { toolName: mcpTool.tool });
-    }
-    if (mcpTool.server && mcpTool.tool) {
-      return format("composer.mcpToolCallApproval.title", {
-        connectorName: mcpTool.server,
-        toolName: mcpTool.tool,
-      });
-    }
-    return mcpTool.tool
-      ? format("composer.mcpToolCallApproval.toolTitle", { toolName: mcpTool.tool })
-      : t("composer.mcpToolCallApproval.genericTitle");
-  };
-
+  // A command's or an edit's reason is its title (the shared choice); its detail then skips it.
   const reasonTitle = approval.approvalReason?.trim() || null;
   const reasonIsTitle = reasonTitle !== null && (variant === "terminal" || variant === "edit");
   const title = webMcpCall
@@ -247,21 +226,7 @@ export const ComposerPendingApprovalPanel = function ComposerPendingApprovalPane
       })
     : computerScope
       ? computerScope.prompt
-      : reasonIsTitle
-        ? reasonTitle
-        : variant === "terminal"
-          ? t("execApprovalRequest.prompt")
-          : variant === "edit"
-            ? // Without the request's file list (a clamped `Edit:` input no longer parses) the
-              // card never claims more than one.
-              editedFiles.length > 1
-              ? t("patchApprovalRequest.prompt.many")
-              : t("patchApprovalRequest.prompt.one")
-            : variant === "mcp"
-              ? mcpApprovalTitle()
-              : approval.requestKind === "file-read" && filePath
-                ? format("permissionRequest.view", { paths: filePath })
-                : t("execApprovalRequest.prompt");
+      : words.title;
 
   const subtitle = webMcpCall
     ? t("composer.webMcpApproval.subtitle")

@@ -7,6 +7,11 @@
 //          resolveCodexUsageProviderInstanceId, MossUsageState
 
 import {
+  resolveMossUsageState,
+  shouldShowUsageCard,
+  type MossUsageState,
+} from "@moss/shared/mossUsage";
+import {
   DEFAULT_SERVER_SETTINGS_VIEW,
   type MossAccountSessionState,
   type MossCloudAccountState,
@@ -109,66 +114,8 @@ function statusPill(
   }
 }
 
-export type MossUsageState = "checking" | "ready" | "enterprise" | "signed-out" | "unavailable";
-
-export function resolveMossUsageState(input: {
-  accountState:
-    | Pick<MossCloudAccountState, "authenticated" | "configured" | "modelGatewayConfigured">
-    | null
-    | undefined;
-  phoneState: Pick<MossAccountSessionState, "authenticated" | "configured"> | null | undefined;
-  enterpriseState?:
-    | Pick<MossEnterpriseKeyState, "authenticated" | "configured" | "active" | "modelGatewayStatus">
-    | null
-    | undefined;
-  pending: boolean;
-  failed: boolean;
-}): MossUsageState {
-  if (
-    input.enterpriseState?.authenticated &&
-    (input.enterpriseState.active ||
-      (!input.phoneState?.authenticated && !input.accountState?.authenticated))
-  ) {
-    if (!input.enterpriseState.configured) {
-      return "unavailable";
-    }
-    const gatewayStatus = input.enterpriseState.modelGatewayStatus;
-    if (gatewayStatus === "auth-denied" || gatewayStatus === "no-entitlement") {
-      return "unavailable";
-    }
-    return "enterprise";
-  }
-  if (input.phoneState?.authenticated) {
-    // Phone and Google accounts are separate authorities. A phone session's
-    // readiness is determined by the phone realm's own `configured` flag;
-    // consulting the cloud account's modelGatewayConfigured value makes a
-    // valid domestic session look unavailable whenever the global realm is
-    // intentionally not configured (for example, on a CN-only deployment).
-    return input.phoneState.configured ? "ready" : "unavailable";
-  }
-  if (input.accountState?.authenticated) {
-    return input.accountState.modelGatewayConfigured ? "ready" : "unavailable";
-  }
-  // The phone and cloud queries resolve independently. If neither authority
-  // has confirmed an authenticated account yet, keep the surface in its
-  // loading state for the entire refresh window. This prevents a cached
-  // signed-out result or an intentionally absent cloud realm from turning a
-  // valid (but not-yet-known) domestic session into a false outage state.
-  if (input.pending) {
-    return "checking";
-  }
-  if (input.failed && !input.accountState && !input.phoneState && !input.enterpriseState) {
-    return "unavailable";
-  }
-  if (
-    input.accountState?.configured ||
-    input.phoneState?.configured ||
-    input.enterpriseState?.configured
-  ) {
-    return "signed-out";
-  }
-  return "unavailable";
-}
+// Shared with the phone (packages/shared/src/mossUsage.ts).
+export { resolveMossUsageState, type MossUsageState } from "@moss/shared/mossUsage";
 
 export function shouldShowProviderUsageSnapshot(
   snapshot: ServerProviderUsageSnapshot,
@@ -557,8 +504,7 @@ export function ProviderUsageSettingsPanel({
   // Accounts that are not signed in have no usage to show; signing in happens in 模型与智能体.
   const cards = activeSnapshots.filter(
     (snapshot) =>
-      !settings.disabledProviders.includes(snapshot.provider) &&
-      (snapshot.status ?? "ok") !== "needs-auth",
+      !settings.disabledProviders.includes(snapshot.provider) && shouldShowUsageCard(snapshot),
   );
 
   const showInitialLoading = usageQuery.isPending && !usageQuery.data;

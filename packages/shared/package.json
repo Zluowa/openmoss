@@ -1021,6 +1021,34 @@
       "types": "./src/shellCommandShape.ts",
       "import": "./src/shellCommandShape.ts"
     },
+    "./commandDisplay": {
+      "types": "./src/commandDisplay.ts",
+      "import": "./src/commandDisplay.ts"
+    },
+    "./toolArgumentSummary": {
+      "types": "./src/toolArgumentSummary.ts",
+      "import": "./src/toolArgumentSummary.ts"
+    },
+    "./toolCallGroup": {
+      "types": "./src/toolCallGroup.ts",
+      "import": "./src/toolCallGroup.ts"
+    },
+    "./turnWork": {
+      "types": "./src/turnWork.ts",
+      "import": "./src/turnWork.ts"
+    },
+    "./backgroundTasks": {
+      "types": "./src/backgroundTasks.ts",
+      "import": "./src/backgroundTasks.ts"
+    },
+    "./mossUsage": {
+      "types": "./src/mossUsage.ts",
+      "import": "./src/mossUsage.ts"
+    },
+    "./approvalWords": {
+      "types": "./src/approvalWords.ts",
+      "import": "./src/approvalWords.ts"
+    },
     "./mossToolPresentation": {
       "types": "./src/mossToolPresentation.ts",
       "import": "./src/mossToolPresentation.ts"

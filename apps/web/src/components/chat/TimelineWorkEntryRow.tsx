@@ -3,6 +3,7 @@
 // Layer: Web chat presentation component
 // Exports: TimelineWorkEntryRow, EditedFileRowContent, prefersCompactWorkEntryRow
 
+import { commandRowParts } from "@moss/shared/commandDisplay";
 import { conversationDisclosureStyle } from "~/lib/disclosureMotion";
 import { ConversationShimmer } from "./ConversationShimmer";
 import { ThreadId, type ModelSelection, type ProviderKind, type TurnId } from "@moss/contracts";
@@ -115,9 +116,7 @@ import {
   describeSearchToolTarget,
   codexMcpInvocationTitle,
   deriveMossMcpToolTitle,
-  deriveCommandReadTargets,
   deriveFriendlyCommandTarget,
-  deriveLiteralCommand,
   extractWebFetchUrl,
   isHtmlPageToolCall,
   localizeToolHeading,
@@ -125,7 +124,6 @@ import {
   isMossUserAnswerToolCall,
   isGenericToolTitle,
   normalizeToolTextForComparison,
-  resolveCommandVisualKind,
   sanitizeMossMcpToolPreview,
   type MossMcpToolStatus,
 } from "../../lib/toolCallLabel";
@@ -600,31 +598,8 @@ function commandRowDisplay(
     return null;
   }
   const running = toolWorkEntryStatus(workEntry) === "running";
-  const readTargets = deriveCommandReadTargets(command);
-  if (readTargets) {
-    return {
-      heading: localizeToolHeading(running ? "Reading" : "Read", locale),
-      // File names, like a read tool's row and every edited-file row.
-      object: readTargets.map((target) => basenameOfPath(target)).join(", "),
-      literal: false,
-    };
-  }
-  // A plain search says what it looked for, worded like a search tool's row, so
-  // `rg` (Codex) and `Grep` (Claude) read the same; the details keep the line.
-  if (resolveCommandVisualKind(command) === "search") {
-    const search = deriveReadableCommandDisplay(command, running, locale);
-    return { heading: search.verb, object: search.target, literal: false };
-  }
-  // Every other command names itself, folded or open; the details below the
-  // row hold the output, exit code and duration (upstream).
-  const literal = deriveLiteralCommand(command);
-  return literal
-    ? {
-        heading: localizeToolHeading(running ? "Running" : "Ran", locale),
-        object: literal,
-        literal: true,
-      }
-    : null;
+  // The words are shared with the phone (packages/shared/src/commandDisplay.ts).
+  return commandRowParts(command, running, locale);
 }
 
 // A search tool's row (Claude `Grep`/`Glob`, any agent whose search call
