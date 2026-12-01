@@ -12,6 +12,7 @@ import { isSidechatThread } from "@moss/shared/sidechatThread";
 import { resolveThreadStatusPill } from "./components/Sidebar.logic";
 import { resolveSubagentPresentationForThread } from "./lib/subagentPresentation";
 import { resolveTabAfterClose } from "./lib/tabStrip";
+import { isMossManagedSourceInstanceId } from "./components/chat/providerAccountSources";
 import type { SidebarThreadSummary, Thread } from "./types";
 
 export interface OpenThreadTab {
@@ -19,6 +20,8 @@ export interface OpenThreadTab {
   projectId: ProjectId;
   title: string;
   provider: ProviderKind;
+  /** Runs on a Moss model source: the tab wears the Moss mark, as its composer does (S-32). */
+  mossLane?: boolean;
   // Terminal-first threads show the terminal glyph, like the chat header and sidebar.
   isTerminal: boolean;
   // Working or connecting: the tab spins where the sidebar row does.
@@ -163,6 +166,9 @@ function resolveOpenThreadTab(source: OpenThreadTabSource): OpenThreadTab | null
           }).fullLabel
         : summary.title,
       provider: summary.session?.provider ?? summary.modelSelection.provider,
+      mossLane:
+        summary.modelSelection.instanceId !== undefined &&
+        isMossManagedSourceInstanceId(summary.modelSelection.instanceId),
       isTerminal: source.terminalEntryPoint,
       // The sidebar row's own status, so a tab and its row never disagree.
       isRunning:

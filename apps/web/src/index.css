@@ -3469,10 +3469,24 @@ body [class*="openui-theme-portal-"] {
 /* Markdown tables: lib/markdownTableLayout.ts marks each column. Numbers and short values keep
    their natural width, text columns wrap in what is left, and the table scrolls sideways only
    when the short columns alone are wider than the chat. Copy shows on hover. */
+/* The table's actions float in its top-right corner on hover instead of taking a row of their
+   own, which left an empty band above every table (C-31, C-41). */
+.chat-markdown .chat-markdown-table {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
 .chat-markdown .chat-markdown-table__actions {
+  position: absolute;
+  top: 0.25rem;
+  right: 0;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   height: 1.5rem;
+  border-radius: var(--radius-control);
+  background: var(--background);
   opacity: 0;
   transition: opacity 120ms ease;
 }
@@ -6813,4 +6827,11 @@ kbd,
 samp,
 .font-mono {
   font-variant-ligatures: none;
+}
+
+/* A context menu is open (contextMenuFallback.ts): hover cards and tooltips step aside so none
+   sits beside the menu (C-51). */
+[data-context-menu-open] [data-slot="tooltip-positioner"],
+[data-context-menu-open] [data-slot="preview-card-positioner"] {
+  display: none !important;
 }

@@ -48,6 +48,7 @@ import {
   moveThreadTabDrag,
 } from "../chat-drop-overlay/chatPaneDropTargets";
 import { ThreadTabDragOverlay } from "../chat-drop-overlay/ThreadTabDragOverlay";
+import { MossLogo } from "../MossLogo";
 import { ProviderIcon } from "../ProviderIcon";
 import { getNextVisibleSidebarThreadId } from "../Sidebar.logic";
 import { ThreadRunningSpinner } from "../ThreadRunningSpinner";
@@ -64,7 +65,7 @@ const CLOSE_TABS_MENU_ROWS: readonly { scope: OpenThreadTabCloseScope; label: st
   { scope: "others", label: "Close Other Tabs" },
 ];
 
-function OpenThreadTabIcon(props: { tab: OpenThreadTab }) {
+function OpenThreadTabIcon(props: { tab: OpenThreadTab; mossLane?: boolean | undefined }) {
   const { tab } = props;
   // A running thread spins in place of its glyph, like its sidebar row.
   if (tab.isRunning) {
@@ -77,6 +78,9 @@ function OpenThreadTabIcon(props: { tab: OpenThreadTab }) {
   if (tab.isTerminal) {
     return <TerminalIcon className="size-4 text-[var(--color-text-accent)]" />;
   }
+  // A thread on a Moss model wears the Moss mark, as its composer does (S-32).
+  if (props.mossLane || tab.mossLane)
+    return <MossLogo aria-hidden="true" className="size-4 shrink-0" />;
   return <ProviderIcon provider={tab.provider} className="size-4" />;
 }
 
@@ -88,6 +92,8 @@ export function OpenThreadTabStrip(props: {
   /** The header's title and agent for the thread on screen, shown while no strip is. */
   activeThreadTitle: string;
   activeProvider: ProviderKind;
+  /** The active thread runs on a Moss source (its composer shows the Moss mark). */
+  activeMossLane?: boolean | undefined;
   /**
    * Creates a thread in the active workspace, rendered as the strip's trailing `+` right
    * after the last tab. Null hides it: a thread with no workspace to inherit has no control.
@@ -277,7 +283,12 @@ export function OpenThreadTabStrip(props: {
     });
     const tab = tabs.find((candidate) => candidate.threadId === threadId);
     if (!payload || !tab) return;
-    const icon: ReactNode = <OpenThreadTabIcon tab={tab} />;
+    const icon: ReactNode = (
+      <OpenThreadTabIcon
+        tab={tab}
+        mossLane={tab.threadId === activeThreadId && props.activeMossLane}
+      />
+    );
     moveThreadTabDrag({ ownerId: dragOwnerId, payload, ghost: { title: tab.title, icon }, point });
   };
 
@@ -313,7 +324,9 @@ export function OpenThreadTabStrip(props: {
       <div className="flex min-w-0 items-center gap-2" data-open-thread-title="">
         <span className="inline-flex size-4 shrink-0 items-center justify-center">
           {loneTab ? (
-            <OpenThreadTabIcon tab={loneTab} />
+            <OpenThreadTabIcon tab={loneTab} mossLane={props.activeMossLane} />
+          ) : props.activeMossLane ? (
+            <MossLogo aria-hidden="true" className="size-4 shrink-0" />
           ) : (
             <ProviderIcon provider={props.activeProvider} className="size-4" />
           )}
@@ -361,7 +374,12 @@ export function OpenThreadTabStrip(props: {
           return {
             key: tab.threadId,
             title: tab.title,
-            icon: <OpenThreadTabIcon tab={tab} />,
+            icon: (
+              <OpenThreadTabIcon
+                tab={tab}
+                mossLane={tab.threadId === activeThreadId && props.activeMossLane}
+              />
+            ),
             onSelect: () => {
               if (!active) selectTab(tab.threadId);
             },

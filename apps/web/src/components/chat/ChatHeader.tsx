@@ -95,6 +95,8 @@ interface ChatHeaderProps {
   activeThreadTitle: string;
   activeThreadEntryPoint: ThreadPrimarySurface;
   activeProvider: ProviderKind;
+  /** The model runs on a Moss source: the title shows the Moss mark, as the composer does (S-32). */
+  mossLane?: boolean | undefined;
   activeProjectName: string | undefined;
   threadBreadcrumbs: ReadonlyArray<{
     threadId: ThreadId;
@@ -441,6 +443,7 @@ export function ChatHeader({
   activeThreadTitle,
   activeThreadEntryPoint,
   activeProvider,
+  mossLane,
   activeProjectName,
   threadBreadcrumbs,
   className,
@@ -707,11 +710,15 @@ export function ChatHeader({
                       title={
                         threadIconKind === "terminal"
                           ? "Terminal"
-                          : PROVIDER_DISPLAY_NAMES[activeProvider]
+                          : mossLane
+                            ? "Moss"
+                            : PROVIDER_DISPLAY_NAMES[activeProvider]
                       }
                     >
                       {threadIconKind === "terminal" ? (
                         <TerminalIcon className="size-4 text-[var(--color-text-accent)]" />
+                      ) : mossLane ? (
+                        <MossLogo aria-hidden="true" className="size-4 shrink-0" />
                       ) : (
                         renderProviderIcon(activeProvider, "size-4")
                       )}

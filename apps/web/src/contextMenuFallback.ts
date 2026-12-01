@@ -57,6 +57,7 @@ export function showContextMenuFallback<T extends string>(
 
     function cleanup(result: T | null) {
       cancelPendingSwitch();
+      delete document.documentElement.dataset.contextMenuOpen;
       document.removeEventListener("keydown", onKeyDown);
       overlay.remove();
       for (const level of levels) level.element.remove();
@@ -261,6 +262,8 @@ export function showContextMenuFallback<T extends string>(
     document.addEventListener("keydown", onKeyDown);
 
     document.body.appendChild(overlay);
+    // While a menu is open no hover card or tooltip may sit beside it (index.css, C-51).
+    document.documentElement.dataset.contextMenuOpen = "";
     openLevel(items, { x: position?.x ?? 0, y: position?.y ?? 0 });
   });
 }

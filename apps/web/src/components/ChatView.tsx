@@ -1,4 +1,5 @@
 import { MossbotConversationIdentity } from "./mossbot/MossbotConversationIdentity";
+import { isMossManagedSourceInstanceId } from "./chat/providerAccountSources";
 import { WorkingCompanionContext } from "./chat/transcript/workingCompanionContext";
 import {
   CONVERSATION_PANEL_REQUEST,
@@ -8358,6 +8359,7 @@ export default function ChatView({
             activeThreadTitle={activeThreadDisplayTitle}
             activeThreadEntryPoint={terminalState.entryPoint}
             activeProvider={activeThread.session?.provider ?? activeThread.modelSelection.provider}
+            mossLane={isMossManagedSourceInstanceId(selectedProviderInstanceId)}
             activeProjectName={isEditorRail ? undefined : activeProjectDisplayName}
             threadBreadcrumbs={threadBreadcrumbs}
             {...(isEditorRail
@@ -8384,6 +8386,7 @@ export default function ChatView({
                         activeProvider={
                           activeThread.session?.provider ?? activeThread.modelSelection.provider
                         }
+                        activeMossLane={isMossManagedSourceInstanceId(selectedProviderInstanceId)}
                         onNewThread={
                           activeProjectScripts !== undefined && !isCenteredEmptyLanding
                             ? onNewThreadFromHeader
