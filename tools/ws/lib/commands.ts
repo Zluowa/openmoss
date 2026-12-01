@@ -904,7 +904,10 @@ export async function cmdLane(
     process.cwd(),
     10_000,
   );
-  const tree = treeRun.code === 0 ? normalize(treeRun.stdout.trim()) : normalize(process.cwd());
+  const toplevel = treeRun.code === 0 ? normalize(treeRun.stdout.trim()) : normalize(process.cwd());
+  // Every desk runs `ws lane` from the shared checkout and points its command at its own work
+  // tree, so the shared checkout says nothing about which tree a job writes in.
+  const tree = samePath(toplevel, profile.primaryCheckout) ? undefined : toplevel;
   const lock = await acquireLaneSlot({
     dir: path.join(profile.stateDir, "locks"),
     name: HEAVY_LOCK,
