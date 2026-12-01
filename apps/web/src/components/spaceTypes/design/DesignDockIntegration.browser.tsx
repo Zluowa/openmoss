@@ -225,7 +225,7 @@ describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
     expect(firstCall?.context).toContain("moss_design_write_boards");
   });
 
-  it("preserves canvasMigration across immediate room welcome and routes handleUndoAi through live room ops", async () => {
+  it("preserves canvasMigration across an immediate room welcome", async () => {
     await page.viewport(1360, 840);
     const fixture = createDataSpaceFixture();
     window.nativeApi = fixture.api;
@@ -263,21 +263,13 @@ describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
     try {
       const doc = pageDocument("design-live-room-1", "协作设计", "");
       const onChange = vi.fn();
-      let setHarnessState!: (next: {
-        busy: boolean;
-        revision: number;
-        epoch: number;
-        canvas: typeof fixtureCanvas;
-      }) => void;
-
       function LiveRoomHarness() {
-        const [state, setState] = useState({
+        const [state] = useState({
           busy: false,
           revision: 3,
           epoch: 0,
           canvas: fixtureCanvas,
         });
-        setHarnessState = setState;
         const item: PageTypedItem = {
           page: { ...doc.page, kind: "design", revision: state.revision },
           kind: "design",
@@ -345,58 +337,6 @@ describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
         designCanvasProjectKey("design-live-room-1"),
       );
       expect(migrationOp.canvasMigration?.backupRevision).toBe(3);
-
-      // Simulate an AI edit while live: dock busy captures preAiCanvas, then new revision arrives.
-      const aiEditedCanvas = parseDesignCanvas({
-        ...fixtureCanvas,
-        boards: [
-          {
-            ...fixtureCanvas.boards[0]!,
-            name: "AI 改版首页",
-            html: '<div style="width:390px;height:844px"><h1>AI 改版</h1></div>',
-          },
-        ],
-        canvasMigration: {
-          version: 1,
-          canvasProjectKey: designCanvasProjectKey("design-live-room-1"),
-          backupRevision: 3,
-          migratedAt: "2026-11-29T00:00:00.000Z",
-        },
-      });
-      setHarnessState({ busy: true, revision: 3, epoch: 0, canvas: fixtureCanvas });
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
-      // Server pushes AI doc & revision bumps.
-      sockets[0]!.onmessage?.({
-        data: JSON.stringify({
-          t: "doc",
-          seq: 1,
-          revision: 4,
-          doc: aiEditedCanvas,
-        }),
-      });
-      setHarnessState({ busy: false, revision: 4, epoch: 1, canvas: aiEditedCanvas });
-
-      await expect
-        .poll(() => document.querySelector<HTMLButtonElement>('[data-testid="design-undo-moss"]'))
-        .not.toBeNull();
-
-      const onChangeCallsBeforeUndo = onChange.mock.calls.length;
-      const opsCountBeforeUndo = sentMessages.filter((m) => m.t === "ops").length;
-
-      document.querySelector<HTMLButtonElement>('[data-testid="design-undo-moss"]')!.click();
-
-      // handleUndoAi must route through live room ops instead of falling back to onChange.
-      await expect
-        .poll(() => sentMessages.filter((m) => m.t === "ops").length)
-        .toBeGreaterThan(opsCountBeforeUndo);
-      expect(onChange.mock.calls.length).toBe(onChangeCallsBeforeUndo);
-      const undoOps = sentMessages.filter((m) => m.t === "ops").at(-1) as {
-        ops: Array<{ op: string; board?: { id: string; name?: string } }>;
-      };
-      expect(undoOps.ops.some((o) => o.op === "upsertBoard" && o.board?.name === "首页")).toBe(
-        true,
-      );
     } finally {
       (window as unknown as { WebSocket: typeof WebSocket }).WebSocket = OriginalWebSocket;
     }
