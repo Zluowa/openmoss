@@ -158,7 +158,7 @@ function ComputerHistorySettingsCard({ children }: { children: ReactNode }) {
   );
 }
 
-/** Off: the same row the on state shows, with Turn on in place of the switch. */
+/** Off: the same row the on state shows, with the same switch; turning it on asks for consent first. */
 function OffState({
   disabled,
   unavailableReason,
@@ -178,16 +178,15 @@ function OffState({
           title={t("settings.history.title")}
           description={unavailableReason}
           actions={
-            <Button
-              variant="default"
-              size="sm"
-              className={COMPUTER_HISTORY_DEFAULT_BUTTON_CLASS_NAME}
+            <Switch
+              checked={false}
               disabled={disabled}
-              onClick={onTurnOn}
+              onCheckedChange={(checked) => {
+                if (checked) onTurnOn();
+              }}
+              aria-label={t("settings.history.title")}
               data-testid="computer-history-turn-on"
-            >
-              {t("settings.history.turnOnAction")}
-            </Button>
+            />
           }
         />
       </ComputerHistorySettingsCard>

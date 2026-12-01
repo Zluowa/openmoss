@@ -1,8 +1,8 @@
 // FILE: SettingControls.tsx
 // Purpose: Reusable settings row controls (reset button, select, segmented control).
 // Layer: Settings UI components
-// Exports: SettingResetButton, SettingsSelectControl, SettingsSegmentedControl,
-//          useSettingsRestoreSignal
+// Exports: SettingResetButton, SettingsRestoreDefaultsButton, SettingsSelectControl,
+//          SettingsSegmentedControl, useSettingsRestoreSignal
 
 import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { cn } from "~/lib/utils";
@@ -10,7 +10,7 @@ import { Button } from "~/components/ui/button";
 import { Select, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Tabs } from "~/components/ui/tabs";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
-import { Undo2Icon } from "~/lib/icons";
+import { ResetIcon, Undo2Icon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
 import { translateZhCnPresentationText } from "~/localization/zhCN";
 import { SETTINGS_CONTROL_RADIUS_CLASS_NAME } from "~/settingsPanelStyles";
@@ -53,6 +53,24 @@ export function SettingResetButton({ label, onClick }: { label: string; onClick:
       />
       <TooltipPopup side="top">{t("settings.resetToDefault")}</TooltipPopup>
     </Tooltip>
+  );
+}
+
+/** The page-top 恢复默认: the one place a settings page puts its rows back. Same size and
+ *  style as the row actions (`xs` outline). */
+export function SettingsRestoreDefaultsButton({
+  disabled,
+  onClick,
+}: {
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Button size="xs" variant="outline" className="shrink-0" disabled={disabled} onClick={onClick}>
+      <ResetIcon className="size-4" />
+      {t("settings.dialog.restoreDefaults")}
+    </Button>
   );
 }
 

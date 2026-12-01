@@ -113,7 +113,7 @@ const AVAILABLE_NOW_DEFINITIONS: readonly ShortcutDefinition[] = [
   },
   {
     command: ["chat.newChat", "chat.newLocal"],
-    label: "New chat",
+    label: "Open new chat page",
     description: "Open the empty chat landing view.",
   },
   {
@@ -221,7 +221,7 @@ const AVAILABLE_NOW_DEFINITIONS: readonly ShortcutDefinition[] = [
   },
   {
     command: "terminal.close",
-    label: "Close terminal",
+    label: "Close terminal (in terminal)",
     description: "Close the terminal session for this thread.",
   },
   {
@@ -332,7 +332,7 @@ const AVAILABLE_NOW_DEFINITIONS: readonly ShortcutDefinition[] = [
   },
   {
     command: "threadTab.close",
-    label: "Close tab",
+    label: "Close tab (in chat)",
     description: "Close the active open thread tab.",
   },
   {
@@ -369,17 +369,17 @@ const WORKSPACE_DEFINITIONS: readonly ShortcutDefinition[] = [
   },
   {
     command: "terminal.workspace.terminal",
-    label: "Focus terminal tab",
+    label: "Terminal tab (in terminal workspace)",
     description: "Switch the workspace to the terminal tab.",
   },
   {
     command: "terminal.workspace.chat",
-    label: "Focus chat tab",
+    label: "Chat tab (in terminal workspace)",
     description: "Switch the workspace back to the chat tab.",
   },
   {
     command: "terminal.workspace.closeActive",
-    label: "Close active workspace panel",
+    label: "Close panel (in terminal workspace)",
     description: "Close the currently focused workspace panel or tab.",
   },
 ] as const;
@@ -477,6 +477,14 @@ export function shortcutSheetCommandLabel(command: KeybindingCommand): string | 
   return null;
 }
 
+/**
+ * Whether a command does anything on this computer. The iOS Simulator pane needs a Mac, so its
+ * toggle is neither listed nor offered for rebinding anywhere else.
+ */
+export function isShortcutCommandAvailable(command: KeybindingCommand, platform: string): boolean {
+  return command !== "device.toggle" || isMacPlatform(platform);
+}
+
 function definitionToEntry(
   definition: ShortcutDefinition,
   keybindings: ResolvedKeybindingsConfig,
@@ -484,6 +492,7 @@ function definitionToEntry(
   context: ShortcutSheetContext,
 ): ShortcutSheetEntry | null {
   const commands = Array.isArray(definition.command) ? definition.command : [definition.command];
+  if (!commands.some((command) => isShortcutCommandAvailable(command, platform))) return null;
   const binding = commands.reduce<ResolvedKeybindingRule | null>(
     (resolved, command) =>
       resolved ?? resolveKeybindingForCommand(keybindings, command, { platform, context }),

@@ -2,7 +2,7 @@
 // Purpose: Own settings panels whose behavior depends on browser or desktop-native lifecycles.
 // Layer: Settings UI components
 // Exports: NotificationsSettingsPanel, AppSnapSettingsPanel, BetaChannelSettingsPanel,
-//          PreviewChannelSettingsPanel
+//          UpdatesSettingsSection
 
 import {
   type DesktopAppSnapPlatform,
@@ -10,6 +10,7 @@ import {
   type DesktopAppSnapState,
   type DesktopBetaActionResult,
   type DesktopBetaChannelState,
+  type DesktopUpdateState,
   type ResolvedKeybindingsConfig,
 } from "@moss/contracts";
 import {
@@ -54,6 +55,15 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
+import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
+import { APP_VERSION } from "~/branding";
+import {
+  getDesktopUpdateDownloadPercent,
+  resolveDesktopUpdateButtonAction,
+} from "~/components/desktopUpdate.logic";
+import { useTranslation } from "~/localization";
+import { persistAppStateNow } from "~/store";
+import { MossReleaseHistory } from "./MossReleaseHistory";
 
 /**
  * A few words under the AppSnap switch, only when the user has something to do:
@@ -817,53 +827,180 @@ export function BetaChannelSettingsPanel({ active }: { readonly active: boolean 
 }
 
 /**
- * The preview channel switch (code updates): Moss gets new versions as small background updates
- * that start at the next launch. The desktop writes a marker the shell's boot reads, so the
+ * General › Updates: the version running now with one action for where the updater stands
+ * (检查更新, then 下载 or 重启并更新), the preview channel switch, and the release notes in
+ * place. The preview channel (code updates) gets new versions as small background updates
+ * that start at the next launch; the desktop writes a marker the shell's boot reads, so the
  * change takes effect the next time Moss starts. Packaged Windows builds only.
  */
-export function PreviewChannelSettingsPanel({ active }: { readonly active: boolean }) {
-  const bridge = isElectron ? window.desktopBridge?.previewChannel : undefined;
-  const stateQuery = useQuery({
+export function UpdatesSettingsSection({ active }: { readonly active: boolean }) {
+  const { t, format } = useTranslation();
+  const previewBridge = isElectron ? window.desktopBridge?.previewChannel : undefined;
+  const previewQuery = useQuery({
     queryKey: ["desktop-preview-channel-state"],
-    queryFn: () => bridge!.get(),
-    enabled: active && bridge !== undefined,
+    queryFn: () => previewBridge!.get(),
+    enabled: active && previewBridge !== undefined,
   });
-  const [pending, setPending] = useState(false);
-  const state = stateQuery.data ?? null;
-  if (!active || !bridge || !state?.supported) return null;
+  const [previewPending, setPreviewPending] = useState(false);
+  const [releaseNotesOpen, setReleaseNotesOpen] = useState(false);
+  const update = useDesktopUpdateState(active);
+  const preview = previewQuery.data ?? null;
+  if (!active) return null;
 
-  const change = async (on: boolean) => {
-    setPending(true);
+  const changePreview = async (on: boolean) => {
+    if (!previewBridge) return;
+    setPreviewPending(true);
     try {
-      await bridge.set(on);
-      await stateQuery.refetch();
+      await previewBridge.set(on);
+      await previewQuery.refetch();
     } catch {
       toastManager.add({ type: "error", title: "Couldn't change the preview channel. Try again." });
     } finally {
-      setPending(false);
+      setPreviewPending(false);
     }
   };
-  const status =
-    state.on === state.activeNow
+  const previewStatus =
+    !preview || preview.on === preview.activeNow
       ? null
-      : state.on
+      : preview.on
         ? "Starts the next time Moss opens."
         : "Stops the next time Moss opens.";
+
+  const state = update.state;
+  const action = state?.enabled ? resolveDesktopUpdateButtonAction(state) : "none";
+  const newVersion = state ? (state.downloadedVersion ?? state.availableVersion) : null;
+  const updateStatus = !state?.enabled
+    ? undefined
+    : state.status === "checking"
+      ? t("settings.updates.checking")
+      : state.status === "up-to-date"
+        ? t("settings.updates.upToDate")
+        : state.status === "downloading"
+          ? format("settings.updates.downloading", {
+              percent: getDesktopUpdateDownloadPercent(state) ?? 0,
+            })
+          : state.status === "downloaded" && newVersion
+            ? format("settings.updates.downloaded", { version: newVersion })
+            : state.status === "available" && newVersion
+              ? format("settings.updates.available", { version: newVersion })
+              : state.status === "error"
+                ? t("settings.updates.unavailable")
+                : undefined;
 
   return (
     <SettingsSection title="Updates">
       <SettingsRow
-        title="Preview channel: get updates sooner"
-        status={status}
+        title="Version"
+        status={updateStatus}
         control={
-          <Switch
-            checked={state.on}
-            disabled={pending}
-            onCheckedChange={(next) => void change(Boolean(next))}
-            aria-label="Preview channel: get updates sooner"
-          />
+          <>
+            <span className="text-ui leading-snug font-medium text-muted-foreground tabular-nums">
+              {APP_VERSION}
+            </span>
+            {action !== "none" ? (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={update.pending || state?.status === "checking"}
+                onClick={() => void update.run(action)}
+              >
+                {t(
+                  action === "install"
+                    ? "settings.updates.install"
+                    : action === "download"
+                      ? "settings.updates.download"
+                      : "settings.updates.check",
+                )}
+              </Button>
+            ) : null}
+          </>
         }
       />
+      {previewBridge && preview?.supported ? (
+        <SettingsRow
+          title="Preview channel: get updates sooner"
+          status={previewStatus}
+          control={
+            <Switch
+              checked={preview.on}
+              disabled={previewPending}
+              onCheckedChange={(next) => void changePreview(Boolean(next))}
+              aria-label="Preview channel: get updates sooner"
+            />
+          }
+        />
+      ) : null}
+      <SettingsRow
+        title="Release notes"
+        control={
+          <Button
+            size="xs"
+            variant="outline"
+            aria-expanded={releaseNotesOpen}
+            onClick={() => setReleaseNotesOpen((open) => !open)}
+          >
+            {releaseNotesOpen ? "Hide" : "View"}
+          </Button>
+        }
+      >
+        {/* In place, not a dialog over the settings dialog. */}
+        <DisclosureRegion open={releaseNotesOpen}>
+          <MossReleaseHistory className="pt-2" />
+        </DisclosureRegion>
+      </SettingsRow>
     </SettingsSection>
   );
+}
+
+/**
+ * The desktop updater's state while the section is open, and the one action it offers. The
+ * sidebar's update button and its toasts stay the place that reports failures; this row only
+ * says where things stand.
+ */
+function useDesktopUpdateState(active: boolean) {
+  const [state, setState] = useState<DesktopUpdateState | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    const bridge = isElectron ? window.desktopBridge : undefined;
+    if (!active || typeof bridge?.getUpdateState !== "function") return;
+    let disposed = false;
+    const unsubscribe = bridge.onUpdateState((next) => {
+      if (!disposed) setState(next);
+    });
+    void bridge
+      .getUpdateState()
+      .then((next) => {
+        if (!disposed) setState((current) => current ?? next);
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+      unsubscribe();
+    };
+  }, [active]);
+
+  const run = async (action: "check" | "download" | "install") => {
+    const bridge = window.desktopBridge;
+    if (!bridge || pending) return;
+    setPending(true);
+    try {
+      if (action === "check") {
+        setState(await bridge.checkForUpdates());
+      } else if (action === "download") {
+        setState((await bridge.downloadUpdate()).state);
+      } else {
+        persistAppStateNow();
+        setState((await bridge.installUpdate()).state);
+      }
+    } catch {
+      setState((current) =>
+        current ? { ...current, status: "error", errorContext: "check" } : current,
+      );
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return { state, pending, run };
 }

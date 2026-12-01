@@ -7,7 +7,6 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ComposerPickerMenuPopup } from "~/components/chat/ComposerPickerMenuPopup";
 import { Alert, AlertAction, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
-import { EmptyContent } from "~/components/ui/empty";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Spinner } from "~/components/ui/spinner";
 import { StatusDot } from "~/components/ui/status-chip";
@@ -43,7 +42,7 @@ import {
 import { cn } from "~/lib/utils";
 import { useTranslation, type TranslationKey } from "~/localization";
 import { LARGE_DIALOG_TITLE_CLASS_NAME } from "~/surfaceStyles";
-import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState, SettingsSectionShell } from "./SettingsPanelPrimitives";
 import { SshConnectionEditor } from "./SshConnectionEditor";
 import {
   SSH_ERROR_KEYS,
@@ -352,157 +351,151 @@ export function SshConnectionsSettingsPanel({ active = true }: { readonly active
       className="flex flex-col gap-5"
       data-testid="ssh-connections-settings"
     >
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-ui-lg font-medium">{t("settings.ssh.fromThisComputer")}</h2>
-        {connections.length > 0 ? (
-          <Button size="sm" disabled={!api} onClick={openPicker}>
+      <SettingsSectionShell
+        title={t("settings.ssh.fromThisComputer")}
+        action={
+          <Button size="xs" variant="outline" disabled={!api} onClick={openPicker}>
             {t("settings.ssh.addShort")}
           </Button>
+        }
+      >
+        {!api ? (
+          <p className="text-ui text-muted-foreground">{t("settings.ssh.desktopOnly")}</p>
         ) : null}
-      </div>
-      {!api ? (
-        <p className="text-ui text-muted-foreground">{t("settings.ssh.desktopOnly")}</p>
-      ) : null}
-      {notice ? (
-        <Alert role="status">
-          <AlertTitle>{notice}</AlertTitle>
-        </Alert>
-      ) : null}
-      {visibleError ? (
-        <Alert variant="error">
-          <AlertTitle>{t(visibleError)}</AlertTitle>
-          <AlertAction>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setError(null);
-                void refresh();
-              }}
-            >
-              {t("settings.ssh.refresh")}
-            </Button>
-          </AlertAction>
-        </Alert>
-      ) : null}
-      {loading ? (
-        <p role="status" className="text-ui text-muted-foreground">
-          {t("settings.ssh.loading")}
-        </p>
-      ) : connections.length === 0 ? (
-        <SettingsEmptyState>
-          {t("settings.ssh.empty")}
-          <EmptyContent>
-            <Button size="sm" disabled={!api} onClick={openPicker}>
-              {t("settings.ssh.addShort")}
-            </Button>
-          </EmptyContent>
-        </SettingsEmptyState>
-      ) : (
-        <SettingsCard>
-          {connections.map((state) => {
-            const { connection, status, phase, errorCode } = state;
-            const enabled = enabledDraft.get(connection.id) ?? connection.enabled ?? false;
-            return (
-              <div
-                key={connection.id}
-                className="flex min-h-20 items-center gap-4 px-5 py-4"
-                data-ssh-connection={connection.id}
+        {notice ? (
+          <Alert role="status">
+            <AlertTitle>{notice}</AlertTitle>
+          </Alert>
+        ) : null}
+        {visibleError ? (
+          <Alert variant="error">
+            <AlertTitle>{t(visibleError)}</AlertTitle>
+            <AlertAction>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setError(null);
+                  void refresh();
+                }}
               >
-                <Switch
-                  checked={enabled}
-                  disabled={!api || savingIds.has(connection.id)}
-                  aria-label={format("settings.ssh.enableAria", { name: connection.displayName })}
-                  onCheckedChange={(checked) => void setEnabled(connection, checked)}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <GlobeIcon aria-hidden className="size-4 shrink-0 text-primary" />
-                    <span className="truncate text-ui-lg font-medium">
-                      {connection.displayName}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 ps-6 text-ui text-muted-foreground">
-                    {status === "connecting" ? (
-                      <Spinner aria-label="" className="size-3.5 shrink-0" />
-                    ) : (
-                      <StatusDot
-                        aria-hidden="true"
-                        className={
-                          status === "connected"
-                            ? "bg-success"
-                            : status === "failed"
-                              ? "bg-destructive"
-                              : "bg-muted-foreground/40"
-                        }
-                      />
-                    )}
-                    <span role="status" className="truncate">
-                      {t(
-                        status === "connecting" && phase
-                          ? SSH_PHASE_KEYS[phase]
-                          : SSH_STATUS_KEYS[status],
+                {t("settings.ssh.refresh")}
+              </Button>
+            </AlertAction>
+          </Alert>
+        ) : null}
+        {loading ? (
+          <p role="status" className="text-ui text-muted-foreground">
+            {t("settings.ssh.loading")}
+          </p>
+        ) : connections.length === 0 ? (
+          <SettingsEmptyState>{t("settings.ssh.empty")}</SettingsEmptyState>
+        ) : (
+          <SettingsCard>
+            {connections.map((state) => {
+              const { connection, status, phase, errorCode } = state;
+              const enabled = enabledDraft.get(connection.id) ?? connection.enabled ?? false;
+              return (
+                <div
+                  key={connection.id}
+                  className="flex min-h-20 items-center gap-4 px-5 py-4"
+                  data-ssh-connection={connection.id}
+                >
+                  <Switch
+                    checked={enabled}
+                    disabled={!api || savingIds.has(connection.id)}
+                    aria-label={format("settings.ssh.enableAria", { name: connection.displayName })}
+                    onCheckedChange={(checked) => void setEnabled(connection, checked)}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <GlobeIcon aria-hidden className="size-4 shrink-0 text-primary" />
+                      <span className="truncate text-ui-lg font-medium">
+                        {connection.displayName}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 ps-6 text-ui text-muted-foreground">
+                      {status === "connecting" ? (
+                        <Spinner aria-label="" className="size-3.5 shrink-0" />
+                      ) : (
+                        <StatusDot
+                          aria-hidden="true"
+                          className={
+                            status === "connected"
+                              ? "bg-success"
+                              : status === "failed"
+                                ? "bg-destructive"
+                                : "bg-muted-foreground/40"
+                          }
+                        />
                       )}
-                    </span>
-                    {errorCode ? (
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={t("settings.ssh.failureDetails")}
-                        onClick={() => openDetails(connection)}
-                      >
-                        <InfoIcon className="size-3.5" />
-                      </Button>
-                    ) : null}
-                    {status === "host-key-required" ? (
-                      <Button size="xs" variant="link" onClick={() => setTrustId(connection.id)}>
-                        {t("settings.ssh.verifyHost")}
-                      </Button>
-                    ) : null}
+                      <span role="status" className="truncate">
+                        {t(
+                          status === "connecting" && phase
+                            ? SSH_PHASE_KEYS[phase]
+                            : SSH_STATUS_KEYS[status],
+                        )}
+                      </span>
+                      {errorCode ? (
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={t("settings.ssh.failureDetails")}
+                          onClick={() => openDetails(connection)}
+                        >
+                          <InfoIcon className="size-3.5" />
+                        </Button>
+                      ) : null}
+                      {status === "host-key-required" ? (
+                        <Button size="xs" variant="link" onClick={() => setTrustId(connection.id)}>
+                          {t("settings.ssh.verifyHost")}
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-                <Menu>
-                  <MenuTrigger
-                    render={
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={format("settings.ssh.menuAria", {
-                          name: connection.displayName,
-                        })}
-                      />
-                    }
-                  >
-                    <EllipsisIcon className="size-5" />
-                  </MenuTrigger>
-                  <ComposerPickerMenuPopup align="end" className="min-w-40">
-                    <MenuItem onClick={() => openDetails(connection)}>
-                      <SettingsIcon className="size-4" />
-                      {t("settings.ssh.settings")}
-                    </MenuItem>
-                    {enabled && (status === "failed" || status === "disconnected") ? (
-                      <MenuItem onClick={() => void connect(connection)}>
-                        <RefreshCwIcon className="size-4" />
-                        {t("settings.ssh.retry")}
-                      </MenuItem>
-                    ) : null}
-                    <MenuSeparator />
-                    <MenuItem
-                      onClick={() => {
-                        setRemoveError(null);
-                        setRemoving(connection);
-                      }}
+                  <Menu>
+                    <MenuTrigger
+                      render={
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={format("settings.ssh.menuAria", {
+                            name: connection.displayName,
+                          })}
+                        />
+                      }
                     >
-                      <TrashCanIcon className="size-4" />
-                      {t("settings.ssh.delete")}
-                    </MenuItem>
-                  </ComposerPickerMenuPopup>
-                </Menu>
-              </div>
-            );
-          })}
-        </SettingsCard>
-      )}
+                      <EllipsisIcon className="size-5" />
+                    </MenuTrigger>
+                    <ComposerPickerMenuPopup align="end" className="min-w-40">
+                      <MenuItem onClick={() => openDetails(connection)}>
+                        <SettingsIcon className="size-4" />
+                        {t("settings.ssh.settings")}
+                      </MenuItem>
+                      {enabled && (status === "failed" || status === "disconnected") ? (
+                        <MenuItem onClick={() => void connect(connection)}>
+                          <RefreshCwIcon className="size-4" />
+                          {t("settings.ssh.retry")}
+                        </MenuItem>
+                      ) : null}
+                      <MenuSeparator />
+                      <MenuItem
+                        onClick={() => {
+                          setRemoveError(null);
+                          setRemoving(connection);
+                        }}
+                      >
+                        <TrashCanIcon className="size-4" />
+                        {t("settings.ssh.delete")}
+                      </MenuItem>
+                    </ComposerPickerMenuPopup>
+                  </Menu>
+                </div>
+              );
+            })}
+          </SettingsCard>
+        )}
+      </SettingsSectionShell>
 
       <Dialog
         open={pickerOpen}

@@ -673,7 +673,7 @@ const UI_TEXT: Readonly<Record<string, string>> = {
   Worktrees: "工作树",
   Models: "模型",
   Skills: "技能",
-  "SSH connections": "SSH 连接",
+  "SSH connections": "远程服务器",
   "Connect to a remote computer and work in its Moss workspace.":
     "连接远程电脑，在它的 Moss 工作区中处理文件和对话。",
   Advanced: "高级",

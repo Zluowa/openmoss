@@ -2,11 +2,13 @@
 // Purpose: Settings as a floating dialog over the app (the Claude desktop form): a title
 //          strip with a close button, the page list on the left and the page on the right.
 //          Closed with ×, Esc or a click outside; deep links open it at a page or row.
+//          When the dialog is narrow (under 40rem) the list and the page take turns, as in
+//          Claude: the page shows with a back control in the title strip, which brings the list.
 // Layer: Settings UI shell
 // Exports: SettingsDialog, SettingsDialogHost, preloadSettingsPages
 
 import { useLocation } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 
 import { isElectron } from "~/env";
@@ -24,7 +26,7 @@ import { resolveSettingsLocation } from "~/settingsLocation";
 import { SettingsSidebarNav } from "../SettingsSidebarNav";
 import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
-import { XIcon } from "~/lib/icons";
+import { ChevronLeftIcon, XIcon } from "~/lib/icons";
 
 // The pages pull in most of the settings code; load them the first time Settings opens.
 let settingsContentModule: Promise<typeof import("./SettingsContent")> | null = null;
@@ -49,7 +51,7 @@ const SettingsContent = lazy(() =>
  * page scrolls on its own.
  */
 export const SETTINGS_DIALOG_POPUP_CLASS_NAME =
-  "max-h-[50rem] w-[calc(100vw-2rem)] max-w-[1024px] overflow-hidden p-0";
+  "@container/settings max-h-[50rem] w-[calc(100vw-2rem)] max-w-[1024px] overflow-hidden p-0";
 /** The desktop title bar is 44px (`CHAT_SURFACE_HEADER_HEIGHT_PX`); the web keeps 1rem. */
 export const SETTINGS_DIALOG_TITLE_BAR_INSET_PX = 44;
 const SETTINGS_DIALOG_INSET = isElectron
@@ -65,6 +67,11 @@ export function SettingsDialog() {
   const close = closeSettings;
   // Focus lands on the page, not on the close button, so nothing shows a ring on open.
   const pageRef = useRef<HTMLElement>(null);
+  // Only matters when the dialog is narrow: whether the list is showing instead of the page.
+  const [narrowListOpen, setNarrowListOpen] = useState(false);
+  useEffect(() => {
+    if (!isOpen) setNarrowListOpen(false);
+  }, [isOpen]);
 
   const onNavigate: (next: SettingsOpenRequest) => void = navigateSettings;
 
@@ -102,9 +109,22 @@ export function SettingsDialog() {
         initialFocus={pageRef}
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[color:var(--color-border)] ps-5 pe-2.5">
-          <DialogTitle className="font-sans text-ui-lg font-medium">
-            {t("settings.dialog.title")}
-          </DialogTitle>
+          <div className="flex min-w-0 items-center gap-1">
+            {!narrowListOpen ? (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t("settings.dialog.showList")}
+                className="-ms-2.5 hidden @max-[40rem]/settings:inline-flex"
+                onClick={() => setNarrowListOpen(true)}
+              >
+                <ChevronLeftIcon />
+              </Button>
+            ) : null}
+            <DialogTitle className="font-sans text-ui-lg font-medium">
+              {t("settings.dialog.title")}
+            </DialogTitle>
+          </div>
           <Button
             size="icon-sm"
             variant="ghost"
@@ -116,20 +136,28 @@ export function SettingsDialog() {
         </div>
         <div className="flex min-h-0 flex-1">
           <aside
-            className="flex w-56 shrink-0 flex-col overflow-y-auto border-e border-[color:var(--color-border)] px-1.5 pt-2 pb-3"
+            className={cn(
+              "flex w-56 shrink-0 flex-col overflow-y-auto border-e border-[color:var(--color-border)] px-1.5 pt-2 pb-3",
+              "@max-[40rem]/settings:w-full @max-[40rem]/settings:border-e-0",
+              !narrowListOpen && "@max-[40rem]/settings:hidden",
+            )}
             data-testid="settings-dialog-nav"
           >
             <SettingsSidebarNav
               activeSection={location.section}
-              onSelectSection={(section, options) =>
-                onNavigate({ section, ...(options?.target ? { target: options.target } : {}) })
-              }
+              onSelectSection={(section, options) => {
+                setNarrowListOpen(false);
+                onNavigate({ section, ...(options?.target ? { target: options.target } : {}) });
+              }}
             />
           </aside>
           <main
             ref={pageRef}
             tabIndex={-1}
-            className="flex min-h-0 min-w-0 flex-1 flex-col outline-none"
+            className={cn(
+              "flex min-h-0 min-w-0 flex-1 flex-col outline-none",
+              narrowListOpen && "@max-[40rem]/settings:hidden",
+            )}
             data-testid="settings-dialog-page"
           >
             <Suspense

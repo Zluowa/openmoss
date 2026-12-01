@@ -71,15 +71,12 @@ export function PhoneAccessCard({
       <SettingsCard>
         <SettingsRow
           title={t("settings.phone.access.title")}
-          description={t("settings.phone.access.description")}
           status={
             applying ? (
               <span role="status">{t("settings.phone.access.restarting")}</span>
             ) : problemKey ? (
               <span role={unavailable ? undefined : "alert"}>{t(problemKey)}</span>
-            ) : (
-              t("settings.phone.access.notice")
-            )
+            ) : undefined
           }
           control={
             <Switch

@@ -1,8 +1,8 @@
 // FILE: IssueSourcesSettings.tsx
-// Purpose: Settings › Issue sources: where code review reads issues besides GitHub. Each source
-//          is one click: Connect opens the same sign-in as its connector (Linear, or Atlassian
-//          for Jira; one sign-in serves agents and code review), and once connected every team
-//          or site shows, each with a switch.
+// Purpose: Settings › Connections › Task trackers: where code review reads issues besides
+//          GitHub. Each source is one click: Sign in opens the same sign-in as its connector
+//          (Linear, or Atlassian for Jira; one sign-in serves agents and code review), and once
+//          connected every team or site shows, each with a switch. Rows say only their state.
 // Layer: Settings UI
 // Exports: IssueSourcesSettings
 
@@ -61,7 +61,7 @@ function IssueSourceRows({
   const description = statusQuery.isPending
     ? t("issueSources.checking")
     : !status || status.state === "unavailable"
-      ? format("issueSources.unavailable", { source: presentation.name })
+      ? t("issueSources.unavailable")
       : status.state === "not-connected"
         ? t(text.notConnected)
         : status.state === "failed"
@@ -70,13 +70,13 @@ function IssueSourceRows({
 
   const control =
     status?.state === "not-connected" && findMcpConnectorPreset(presentation.presetId) ? (
-      <Button variant="outline" size="sm" onClick={() => onConnect(source)}>
+      <Button variant="outline" size="xs" onClick={() => onConnect(source)}>
         {t("issueSources.connect")}
       </Button>
     ) : status?.state === "failed" ? (
       <Button
         variant="outline"
-        size="sm"
+        size="xs"
         onClick={() =>
           void queryClient.invalidateQueries({ queryKey: issueSourcesQueryKeys.source(source) })
         }

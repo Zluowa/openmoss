@@ -29,6 +29,7 @@ import {
 import { keybindingValueFromShortcut } from "./lib/keybindingCapture";
 import { isMacPlatform } from "./lib/utils";
 import {
+  isShortcutCommandAvailable,
   listShortcutEditorDefinitions,
   shortcutSheetCommandLabel,
   type ShortcutEditorDefinition,
@@ -246,6 +247,10 @@ function singleRow(
 
 export function buildShortcutEditorRows(source: ShortcutEditorSource): ShortcutEditorRow[] {
   return listShortcutEditorDefinitions().flatMap((definition) => {
+    if (
+      !definition.commands.some((command) => isShortcutCommandAvailable(command, source.platform))
+    )
+      return [];
     if (!definition.members) return [singleRow(source, definition)];
     const bindings = numberedFamilyBindings(source, definition.commands);
     if (!bindings) return definition.members.map((member) => singleRow(source, member));

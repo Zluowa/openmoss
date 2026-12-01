@@ -81,6 +81,7 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
     setThemeCss,
     resolvedTheme,
     systemUiFont,
+    setSystemUiFont,
     desktopBlurUnavailable,
     setWindowTranslucency,
     translucency: translucencyByVariant,
@@ -279,20 +280,25 @@ export function ThemePackEditor({ variant, isActive: isActiveProp }: ThemePackEd
           />
         </ThemeRow>
 
+        {/* The one UI font control: empty follows the system font, a name uses that font. */}
         <ThemeRow label="UI font">
           <FontInput
-            value={theme.fonts.ui ?? ""}
+            value={systemUiFont ? "" : displayFontFamily(theme.fonts.ui ?? "")}
             placeholder="System default"
             ariaLabel={`${titleLabel} UI font`}
-            onChange={(next) => updateThemeFonts(variant, { ui: next.length > 0 ? next : null })}
+            onChange={(next) => {
+              const font = next.trim();
+              updateThemeFonts(variant, { ui: font.length > 0 ? next : null });
+              setSystemUiFont(font.length === 0);
+            }}
           />
         </ThemeRow>
 
         <ThemeRow label="Code font">
           <div className="flex flex-col items-end gap-1">
             <FontInput
-              value={theme.fonts.code ?? ""}
-              placeholder='"JetBrains Mono"'
+              value={displayFontFamily(theme.fonts.code ?? "")}
+              placeholder="JetBrains Mono"
               ariaLabel={`${titleLabel} code font`}
               mono
               onChange={(next) =>
@@ -447,13 +453,13 @@ function ThemeCssSection({
 
   return (
     <div data-theme-css-section="">
-      <ThemeRow label="Custom CSS">
+      <ThemeRow label="Custom styles">
         <span className="text-ui-sm text-muted-foreground">{css.length > 0 ? "On" : "Off"}</span>
         <Button
           variant="outline"
           size="xs"
           aria-expanded={open}
-          aria-label={`${titleLabel} custom CSS`}
+          aria-label={`${titleLabel} custom styles`}
           onClick={() => setOpen((current) => !current)}
         >
           {open ? "Hide" : "Edit"}
@@ -463,7 +469,7 @@ function ThemeCssSection({
         <div className="space-y-2 border-t border-[color:var(--color-border)] px-4 py-3">
           <ThemeCssEditor
             value={value}
-            ariaLabel={`${titleLabel} custom CSS editor`}
+            ariaLabel={`${titleLabel} custom styles`}
             onChange={handleChange}
           />
           <ThemePictureButton
@@ -760,6 +766,11 @@ function CodeThemeSelectOption({ label, theme }: { label: string; theme: ChromeT
 }
 
 // ── Font input ────────────────────────────────────────────────────────────
+
+/** Font names as a person writes them: `"JetBrains Mono", monospace` shows without quotes. */
+function displayFontFamily(value: string): string {
+  return value.replace(/(^|,\s*)(["'])(.*?)\2/g, "$1$3");
+}
 
 function FontInput({
   value,

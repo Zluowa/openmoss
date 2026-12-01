@@ -6,6 +6,8 @@
 
 import { SSH_SETTINGS_TARGET } from "./connectionSettingsNavigation";
 import { rankProviderDiscoveryItems } from "~/lib/providerDiscovery";
+import { getNavigatorPlatform, isMacPlatform } from "~/lib/utils";
+import { isElectron } from "~/env";
 import {
   isSettingsSectionAvailable,
   settingRowAnchorId,
@@ -179,58 +181,58 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   {
     id: "general:environment-subagents",
     section: "general",
-    title: "Subagents",
+    title: "Show subagents",
     keywords:
       "Show a compact summary of the chat's subagents in the Environment panel and open the full list in the right dock. agents roster lineage running done stop background",
   },
   {
     id: "general:environment-usage",
     section: "general",
-    title: "Usage",
+    title: "Show usage",
     keywords: "Show the provider usage row in the chat Environment panel.",
   },
   {
     id: "general:environment-repository",
     section: "general",
-    title: "Repository",
+    title: "Show GitHub link",
     keywords: "Show the GitHub repository link in the chat Environment panel. git changes worktree",
   },
   {
     id: "general:environment-pull-request",
     section: "general",
-    title: "Pull request",
+    title: "Show code review",
     keywords:
       "Show the open pull request CI checks and review comments in the chat Environment panel. pr fix github",
   },
   {
     id: "general:environment-editor",
     section: "general",
-    title: "Editor",
+    title: "Show Open in editor",
     keywords:
       "Show the Editor section in-app editor view and Open in editor picker in the chat Environment panel.",
   },
   {
     id: "general:environment-recap",
     section: "general",
-    title: "Recap",
+    title: "Show chat summary",
     keywords: "Show the auto-generated chat recap in the Environment panel.",
   },
   {
     id: "general:environment-pinned",
     section: "general",
-    title: "Pinned messages",
+    title: "Show pinned messages",
     keywords: "Show the pinned-messages checklist in the Environment panel.",
   },
   {
     id: "general:environment-instructions",
     section: "general",
-    title: "Project instructions",
+    title: "Show project instructions",
     keywords: "Show project-level instructions in the Environment panel.",
   },
   {
     id: "general:environment-notepad",
     section: "general",
-    title: "Notepad",
+    title: "Show notepad",
     keywords: "Show the per-thread notepad in the Environment panel.",
   },
 
@@ -265,8 +267,9 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   {
     id: "appearance:system-ui-font",
     section: "appearance",
-    title: "Use default UI font",
-    keywords: "Use Moss's default interface font instead of the theme font. system font Inter",
+    title: "UI font",
+    keywords: "Interface font. Leave empty to follow the system font. system default Inter",
+    target: null,
   },
   {
     id: "appearance:ui-density",
@@ -385,7 +388,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     section: "connections",
     title: "SSH connections",
     titleKey: "settings.ssh.title",
-    keywords: "SSH remote host alias identity port connect workspace server",
+    keywords: "SSH remote server host alias identity port connect workspace 远程服务器",
     target: SSH_SETTINGS_TARGET,
   },
 
@@ -487,13 +490,14 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     id: "behavior:auto-open-simulator",
     section: "behavior",
     title: "Automatically open simulator",
+    applies: () => isElectron && isMacPlatform(getNavigatorPlatform()),
     keywords:
       "Disable automatic iOS Simulator device pane opening. Use Simulator.app without the mirrored panel reopening. background launch",
   },
   {
     id: "behavior:github-link-destination",
     section: "behavior",
-    title: "Open pull requests and issues",
+    title: "Open GitHub links",
     keywords:
       "Choose where GitHub links in chats open. built-in review view in-app browser external browser destination pr issue",
   },
@@ -507,21 +511,22 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   {
     id: "behavior:include-fork-upstreams",
     section: "behavior",
-    title: "Include fork upstreams",
+    title: "Also show the original project",
     keywords:
       "Also list pull requests and issues from each project's other GitHub remotes, such as the repository a fork was made from. code review inbox github upstream remote fork",
   },
   {
     id: "behavior:diff-layout",
     section: "behavior",
-    title: "Diff layout",
-    keywords: "Default stacked split review panel side by side unified layout per thread",
+    title: "Show changes",
+    keywords:
+      "Diff layout default one column side by side stacked split review panel side by side unified layout per thread",
   },
   {
     id: "behavior:diff-line-wrapping",
     section: "behavior",
-    title: "Diff line wrapping",
-    keywords: "Set the default wrap state when the diff panel opens. word wrap",
+    title: "Wrap long lines in changes",
+    keywords: "Diff line wrapping. Set the default wrap state when the diff panel opens. word wrap",
   },
   {
     id: "behavior:delete-confirmation",
@@ -583,21 +588,22 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   {
     id: "models:source-control-writing-style",
     section: "models",
-    title: "Source control writing style",
+    title: "How commit notes are written",
     keywords:
-      "Repository conventions Conventional Commits custom instructions commit messages PR titles descriptions",
+      "source control writing style repository conventions Conventional Commits custom instructions commit messages PR titles descriptions",
   },
   {
     id: "models:git-writing-model",
     section: "models",
-    title: "Git writing model",
-    keywords: "Used for generated commit messages, PR titles, and branch names.",
+    title: "Model that writes commit notes",
+    keywords: "git writing model generated commit messages, PR titles, and branch names.",
   },
   {
     id: "models:saved-model-slugs",
     section: "models",
-    title: "Saved model slugs",
-    keywords: "Add custom model slugs for supported providers. custom model",
+    title: "Custom models",
+    keywords: "Add custom model slugs for supported providers. custom model saved",
+    target: null,
   },
 
   // ── Providers ─────────────────────────────────────────────────────────────────

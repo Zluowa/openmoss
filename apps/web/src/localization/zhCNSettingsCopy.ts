@@ -9,7 +9,7 @@ import { lookupPhrase } from "./zhCNPhraseTable";
 
 const SETTINGS_COPY: Readonly<Record<string, string>> = {
   Connections: "连接",
-  "Manage this computer, other devices, and SSH connections.": "管理此电脑、其他设备和 SSH 连接。",
+  "Manage this computer, other devices, and SSH connections.": "管理此电脑、其他设备和远程服务器。",
   // Preview channel (code updates)
   "Preview channel: get updates sooner": "预览通道：更快收到更新",
   "Starts the next time Moss opens.": "下次打开 Moss 时开始。",
@@ -64,12 +64,40 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Sidebar only": "仅侧边栏",
   Opacity: "不透明度",
   Blur: "模糊",
-  // Theme editor: custom CSS
-  "Custom CSS": "自定义 CSS",
-  "Dark theme custom CSS": "深色主题自定义 CSS",
-  "Light theme custom CSS": "浅色主题自定义 CSS",
-  "Dark theme custom CSS editor": "深色主题自定义 CSS 编辑框",
-  "Light theme custom CSS editor": "浅色主题自定义 CSS 编辑框",
+  // Theme editor: custom styles
+  "Custom styles": "自定义样式",
+  "Dark theme custom styles": "深色主题自定义样式",
+  "Light theme custom styles": "浅色主题自定义样式",
+  // General › Environment panel: each switch says what appears in the panel
+  "Show subagents": "显示子智能体",
+  "Show usage": "显示用量",
+  "Show GitHub link": "显示 GitHub 链接",
+  "Show code review": "显示代码审查",
+  "Show Open in editor": "显示“用编辑器打开”",
+  "Show chat summary": "显示对话摘要",
+  "Show pinned messages": "显示已固定的消息",
+  "Show project instructions": "显示项目说明",
+  "Show notepad": "显示记事本",
+  // Conversation behaviour › Code review, in plain words
+  "Show changes": "改动的显示方式",
+  "One column": "上下排列",
+  "Open GitHub links": "GitHub 链接打开位置",
+  "Also show the original project": "同时列出原项目的内容",
+  "Wrap long lines in changes": "改动里的长行自动换行",
+  // Git and models
+  "How commit notes are written": "提交说明怎么写",
+  "Model that writes commit notes": "写提交说明的模型",
+  "Like the project's earlier commits": "照项目以往的写法",
+  "My own instructions": "按我的要求",
+  "Model name": "模型名称",
+  "Task trackers": "任务管理",
+  // Keybindings: names that differ by what they do, and say where a shared key works
+  "Open new chat page": "打开新建对话页",
+  "Close terminal (in terminal)": "关闭终端（在终端中）",
+  "Close tab (in chat)": "关闭标签页（在对话中）",
+  "Terminal tab (in terminal workspace)": "切到终端标签页（在终端工作区中）",
+  "Chat tab (in terminal workspace)": "切到对话标签页（在终端工作区中）",
+  "Close panel (in terminal workspace)": "关闭面板（在终端工作区中）",
   "Dark theme picture file": "深色主题图片文件",
   "Light theme picture file": "浅色主题图片文件",
   "Applies after Moss's own styles while this theme is in use. It cannot load files from other sites or add text.":
@@ -87,10 +115,6 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   "Tab indents. Shift+Tab unindents. Press Escape, then Tab to leave.":
     "Tab 缩进，Shift+Tab 取消缩进。先按 Esc，再按 Tab 可离开编辑框。",
   "Tab moves to the next control.": "Tab 会移到下一个控件。",
-  "If custom CSS makes Moss unusable, press": "出问题时按",
-  "to restore the default look.": "恢复默认外观。",
-  "Clear CSS": "清除 CSS",
-  "Restore default look": "恢复默认外观",
   "Theme imported": "主题已导入",
   "Unable to import that theme string.": "无法导入这个主题字符串。",
   "Theme share string": "主题分享字符串",
@@ -117,7 +141,7 @@ const SETTINGS_COPY: Readonly<Record<string, string>> = {
   'Hide a finished turn\'s tool calls and intermediate messages behind a single "Worked for…" line. A turn stays open while it runs or while its background subagents are still working. Turn this off to keep every step visible.':
     "把已完成回合的工具调用和中间消息折叠到一行“已工作…”里。回合运行时，或后台子智能体还在工作时，回合保持展开。关闭后每一步都会显示。",
   "Effort slider": "思考强度滑块",
-  "Rate limit warnings": "速率限制提醒",
+  "Rate limit warnings": "用量快到上限时提醒",
   "rate limit warnings": "速率限制提醒",
   "Show rate limit warnings": "显示速率限制提醒",
   "Show effort as a slider at the bottom of the composer's model picker, with fast mode and reset alongside it, instead of separate Effort and Speed rows.":

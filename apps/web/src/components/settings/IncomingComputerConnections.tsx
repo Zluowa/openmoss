@@ -15,12 +15,12 @@ import {
   AlertDialogFooter,
   AlertDialogClose,
 } from "~/components/ui/alert-dialog";
-import { CopyIcon, EyeIcon, RefreshCwIcon, TrashCanIcon } from "~/lib/icons";
+import { CopyIcon, EyeIcon, TrashCanIcon } from "~/lib/icons";
 import { Spinner } from "~/components/ui/spinner";
 import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
-import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState, SettingsSectionShell } from "./SettingsPanelPrimitives";
 import { pairingExpiryLabel } from "./remoteComputerSettingsModel";
 import { isPhonePairingLink } from "./phonePairingModel";
 
@@ -184,40 +184,43 @@ export function IncomingComputerConnections({ active }: { readonly active: boole
   };
   if (!active) return null;
   return (
-    <section className="space-y-4" data-testid="incoming-computer-connections">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-ui-lg font-medium">{t("settings.connections.incoming.title")}</h2>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t("settings.connections.incoming.refresh")}
-          onClick={() => void refresh()}
-        >
-          <RefreshCwIcon className="size-ui-icon-sm" />
-        </Button>
-      </div>
-      {loading ? (
-        <p role="status" className="flex items-center gap-2 text-ui text-muted-foreground">
-          <Spinner decorative className="size-4" />
-          {t("settings.ssh.loading")}
-        </p>
-      ) : null}
-      {loadError || actionError ? (
-        <p role="alert" className="text-ui text-destructive">
-          {t("settings.connections.incoming.error")}
-        </p>
-      ) : null}
-      {!loading && !owner ? (
-        <p className="text-ui text-muted-foreground">
-          {t("settings.connections.incoming.ownerOnly")}
-        </p>
-      ) : null}
-      {owner ? (
-        <>
-          <SettingsCard>
-            <div className="space-y-3 px-5 py-4">
-              {origin ? (
-                <>
+    <div className="flex flex-col gap-8" data-testid="incoming-computer-connections">
+      {/* The list refreshes itself every few seconds while the page is open. */}
+      <SettingsSectionShell
+        title={t("settings.connections.incoming.title")}
+        action={
+          owner ? (
+            <Button size="xs" variant="outline" disabled={creating} onClick={() => void create()}>
+              {t(
+                creating
+                  ? "settings.connections.incoming.creating"
+                  : "settings.connections.incoming.create",
+              )}
+            </Button>
+          ) : null
+        }
+      >
+        {loading ? (
+          <p role="status" className="flex items-center gap-2 text-ui text-muted-foreground">
+            <Spinner decorative className="size-4" />
+            {t("settings.ssh.loading")}
+          </p>
+        ) : null}
+        {loadError || actionError ? (
+          <p role="alert" className="text-ui text-destructive">
+            {t("settings.connections.incoming.error")}
+          </p>
+        ) : null}
+        {!loading && !owner ? (
+          <p className="text-ui text-muted-foreground">
+            {t("settings.connections.incoming.ownerOnly")}
+          </p>
+        ) : null}
+        {owner ? (
+          <>
+            {origin ? (
+              <SettingsCard>
+                <div className="space-y-3 px-5 py-4">
                   <p className="text-ui font-medium">{t("settings.connections.remote.origin")}</p>
                   <div className="flex items-center gap-3">
                     <Input
@@ -233,102 +236,96 @@ export function IncomingComputerConnections({ active }: { readonly active: boole
                       )}
                     </Button>
                   </div>
-                </>
-              ) : (
-                <p className="text-ui text-muted-foreground">
-                  {t("settings.connections.incoming.localOnly")}
-                </p>
-              )}
-              {/* One solid button per screen (添加设备 above); this one is secondary. */}
-              <Button size="sm" variant="outline" disabled={creating} onClick={() => void create()}>
-                {t(
-                  creating
-                    ? "settings.connections.incoming.creating"
-                    : "settings.connections.incoming.create",
-                )}
-              </Button>
-            </div>
-          </SettingsCard>
-          {links.length ? (
-            <SettingsCard>
-              {/* The warning sits with the codes it is about, not above an empty form. */}
-              <p className="px-5 pt-4 text-ui-sm text-muted-foreground">
-                {t("settings.connections.incoming.codeWarning")}
-              </p>
-              {links.map((link) => (
-                <div className="space-y-2 px-5 py-4" key={link.id} data-pairing-link={link.id}>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-ui font-medium">
-                      {link.label ?? t("settings.connections.incoming.codeLabel")}
-                    </p>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={t("settings.connections.incoming.revokeCode")}
-                      onClick={() =>
-                        requestRevoke({
-                          kind: "code",
-                          id: link.id,
-                          label: link.label ?? t("settings.connections.incoming.codeLabel"),
-                        })
-                      }
-                    >
-                      <TrashCanIcon className="size-ui-icon-sm" />
-                    </Button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      readOnly
-                      type={revealed.has(link.id) ? "text" : "password"}
-                      autoComplete="off"
-                      aria-label={t("settings.connections.remote.credential")}
-                      value={link.credential}
-                    />
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={t(
-                        revealed.has(link.id)
-                          ? "settings.connections.incoming.hideCode"
-                          : "settings.connections.incoming.showCode",
-                      )}
-                      aria-pressed={revealed.has(link.id)}
-                      onClick={() =>
-                        setRevealed((current) => {
-                          const next = new Set(current);
-                          if (next.has(link.id)) next.delete(link.id);
-                          else next.add(link.id);
-                          return next;
-                        })
-                      }
-                    >
-                      <EyeIcon className="size-ui-icon-sm" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void copy(link.id, link.credential)}
-                    >
-                      <CopyIcon className="size-ui-icon-sm" />
-                      {t(
-                        copied === link.id
-                          ? "settings.connections.incoming.copied"
-                          : "settings.connections.incoming.copyCode",
-                      )}
-                    </Button>
-                  </div>
-                  <p className="text-ui-sm text-muted-foreground">
-                    {format("settings.connections.remote.expiry", {
-                      time:
-                        pairingExpiryLabel(link.expiresAt, locale) ??
-                        t("settings.connections.incoming.unknownExpiry"),
-                    })}
-                  </p>
                 </div>
-              ))}
-            </SettingsCard>
-          ) : null}
-          <h3 className="text-ui-lg font-medium">{t("settings.connections.incoming.clients")}</h3>
+              </SettingsCard>
+            ) : null}
+            {!loading && !origin && links.length === 0 ? (
+              <SettingsEmptyState>{t("settings.connections.incoming.noCodes")}</SettingsEmptyState>
+            ) : null}
+            {links.length ? (
+              <SettingsCard>
+                {/* The warning sits with the codes it is about, not above an empty form. */}
+                <p className="px-5 pt-4 text-ui-sm text-muted-foreground">
+                  {t("settings.connections.incoming.codeWarning")}
+                </p>
+                {links.map((link) => (
+                  <div className="space-y-2 px-5 py-4" key={link.id} data-pairing-link={link.id}>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-ui font-medium">
+                        {link.label ?? t("settings.connections.incoming.codeLabel")}
+                      </p>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={t("settings.connections.incoming.revokeCode")}
+                        onClick={() =>
+                          requestRevoke({
+                            kind: "code",
+                            id: link.id,
+                            label: link.label ?? t("settings.connections.incoming.codeLabel"),
+                          })
+                        }
+                      >
+                        <TrashCanIcon className="size-ui-icon-sm" />
+                      </Button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        readOnly
+                        type={revealed.has(link.id) ? "text" : "password"}
+                        autoComplete="off"
+                        aria-label={t("settings.connections.remote.credential")}
+                        value={link.credential}
+                      />
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={t(
+                          revealed.has(link.id)
+                            ? "settings.connections.incoming.hideCode"
+                            : "settings.connections.incoming.showCode",
+                        )}
+                        aria-pressed={revealed.has(link.id)}
+                        onClick={() =>
+                          setRevealed((current) => {
+                            const next = new Set(current);
+                            if (next.has(link.id)) next.delete(link.id);
+                            else next.add(link.id);
+                            return next;
+                          })
+                        }
+                      >
+                        <EyeIcon className="size-ui-icon-sm" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void copy(link.id, link.credential)}
+                      >
+                        <CopyIcon className="size-ui-icon-sm" />
+                        {t(
+                          copied === link.id
+                            ? "settings.connections.incoming.copied"
+                            : "settings.connections.incoming.copyCode",
+                        )}
+                      </Button>
+                    </div>
+                    <p className="text-ui-sm text-muted-foreground">
+                      {format("settings.connections.remote.expiry", {
+                        time:
+                          pairingExpiryLabel(link.expiresAt, locale) ??
+                          t("settings.connections.incoming.unknownExpiry"),
+                      })}
+                    </p>
+                  </div>
+                ))}
+              </SettingsCard>
+            ) : null}
+          </>
+        ) : null}
+      </SettingsSectionShell>
+      {owner ? (
+        <SettingsSectionShell title={t("settings.connections.incoming.clients")}>
           {clients.length ? (
             <SettingsCard>
               {clients.map((client) => {
@@ -352,7 +349,7 @@ export function IncomingComputerConnections({ active }: { readonly active: boole
                       </p>
                     </div>
                     <Button
-                      size="sm"
+                      size="xs"
                       variant="outline"
                       onClick={() => requestRevoke({ kind: "client", id: client.sessionId, label })}
                     >
@@ -365,7 +362,7 @@ export function IncomingComputerConnections({ active }: { readonly active: boole
           ) : (
             <SettingsEmptyState>{t("settings.connections.incoming.noClients")}</SettingsEmptyState>
           )}
-        </>
+        </SettingsSectionShell>
       ) : null}
       <AlertDialog
         open={Boolean(revoking)}
@@ -400,6 +397,6 @@ export function IncomingComputerConnections({ active }: { readonly active: boole
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>
-    </section>
+    </div>
   );
 }

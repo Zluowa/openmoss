@@ -17,7 +17,7 @@ import { QrCode } from "~/components/ui/qr-code";
 import { Tabs } from "~/components/ui/tabs";
 import { toastManager } from "~/components/ui/toast";
 import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
-import { CopyIcon, DeviceMobileIcon, RefreshCwIcon } from "~/lib/icons";
+import { CopyIcon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
 import { PhoneAccessCard } from "./PhoneAccessCard";
@@ -200,19 +200,7 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
   const link = shown && origin ? phonePairingUrl(origin, shown.credential) : null;
   return (
     <div className="flex min-w-0 flex-col" data-testid="phone-settings">
-      <SettingsSectionShell
-        title={t("settings.phone.title")}
-        action={
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={t("settings.phone.refresh")}
-            onClick={() => void refresh()}
-          >
-            <RefreshCwIcon className="size-ui-icon-sm" />
-          </Button>
-        }
-      >
+      <SettingsSectionShell title={t("settings.phone.title")}>
         <div className="flex flex-col gap-4">
           {loading ? (
             <p role="status" className="text-ui text-muted-foreground">
@@ -244,7 +232,7 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
               </div>
             </SettingsCard>
           ) : null}
-          {owner && phoneAccess && origins.length > 0 ? (
+          {owner && phoneAccess && (shown || origins.length > 1) ? (
             <SettingsCard>
               <div className="space-y-4 px-5 py-4">
                 {origins.length > 1 ? (
@@ -297,18 +285,8 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
                       </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <DeviceMobileIcon className="size-5 shrink-0 text-muted-foreground" />
-                    <p className="min-w-0 flex-1 text-ui-sm text-muted-foreground">
-                      {t("settings.phone.codeWarning")}
-                    </p>
-                    <Button size="sm" disabled={creating} onClick={() => void create()}>
-                      {t(creating ? "settings.phone.creating" : "settings.phone.create")}
-                    </Button>
-                  </div>
-                )}
-                {origin && isPlaintextOrigin(origin) ? (
+                ) : null}
+                {link && origin && isPlaintextOrigin(origin) ? (
                   <p className="text-ui-sm text-muted-foreground">
                     {t("settings.phone.plaintext")}
                   </p>
@@ -319,7 +297,19 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
         </div>
       </SettingsSectionShell>
       {owner ? (
-        <SettingsSectionShell title={t("settings.phone.paired.title")}>
+        <SettingsSectionShell
+          title={t("settings.phone.paired.title")}
+          action={
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={!phoneAccess || origins.length === 0 || creating || Boolean(shown)}
+              onClick={() => void create()}
+            >
+              {t(creating ? "settings.phone.creating" : "settings.phone.create")}
+            </Button>
+          }
+        >
           {phones.length ? (
             <SettingsCard>
               {phones.map((phone) => {
@@ -347,7 +337,7 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
                       </p>
                     </div>
                     <Button
-                      size="sm"
+                      size="xs"
                       variant="outline"
                       onClick={() => void revokePhone(phone.sessionId)}
                     >

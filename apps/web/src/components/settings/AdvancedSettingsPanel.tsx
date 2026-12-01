@@ -1,7 +1,8 @@
 // FILE: AdvancedSettingsPanel.tsx
 // Purpose: What used to be the "System tools" page, folded into the pages people look in:
-//          General › About (version, release notes, feature tour, sign-out, a repair action
-//          that only appears when it is needed) and Keybindings › the config file row.
+//          General › About (sign-out and a repair action, each only when it applies; the
+//          version and release notes live in General › Updates) and Keybindings › the config
+//          file row.
 // Layer: Settings UI components
 // Exports: AboutSettingsSection, KeybindingsFileRow
 
@@ -9,7 +10,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
 import { logoutCurrentBrowserSession } from "~/authLogout";
-import { APP_VERSION } from "~/branding";
 import { resolveAndPersistPreferredEditor } from "~/editorPreferences";
 import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
@@ -17,8 +17,6 @@ import { ensureNativeApi, readNativeApi } from "~/nativeApi";
 import { serverAuthSessionQueryOptions, serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { useStore } from "~/store";
 import { createAllThreadsMessagelessSelector, createThreadShellsSelector } from "~/storeSelectors";
-import { DisclosureRegion } from "~/components/ui/DisclosureRegion";
-import { MossReleaseHistory } from "./MossReleaseHistory";
 import { SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
 
 /**
@@ -26,7 +24,6 @@ import { SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
  * history loaded — the one situation it fixes — so nobody else has to read about it.
  */
 export function AboutSettingsSection() {
-  const [releaseNotesOpen, setReleaseNotesOpen] = useState(false);
   const authSessionQuery = useQuery(serverAuthSessionQueryOptions());
   const syncServerReadModel = useStore((store) => store.syncServerReadModel);
   const threadShells = useStore(useMemo(() => createThreadShellsSelector(), []));
@@ -82,34 +79,12 @@ export function AboutSettingsSection() {
     if (result !== "redirecting") setIsLoggingOut(false);
   }, [isLoggingOut, authSessionQuery.data?.authenticated, authSessionQuery.data?.sessionMethod]);
 
+  const signedInBrowser = Boolean(
+    authSessionQuery.data?.authenticated && authSessionQuery.data.sessionMethod,
+  );
+  if (!shouldOfferRecoveryTools && !signedInBrowser) return null;
   return (
     <SettingsSection title="About">
-      <SettingsRow
-        title="Version"
-        control={
-          <span className="text-ui leading-snug font-medium text-muted-foreground tabular-nums">
-            {APP_VERSION}
-          </span>
-        }
-      />
-      <SettingsRow
-        title="Release notes"
-        control={
-          <Button
-            size="xs"
-            variant="outline"
-            aria-expanded={releaseNotesOpen}
-            onClick={() => setReleaseNotesOpen((open) => !open)}
-          >
-            {releaseNotesOpen ? "Hide" : "View"}
-          </Button>
-        }
-      >
-        {/* In place, not a dialog over the settings dialog. */}
-        <DisclosureRegion open={releaseNotesOpen}>
-          <MossReleaseHistory className="pt-2" />
-        </DisclosureRegion>
-      </SettingsRow>
       {shouldOfferRecoveryTools ? (
         <SettingsRow
           title="Repair local data"
@@ -126,7 +101,7 @@ export function AboutSettingsSection() {
           }
         />
       ) : null}
-      {authSessionQuery.data?.authenticated && authSessionQuery.data.sessionMethod ? (
+      {signedInBrowser ? (
         <SettingsRow
           title="This browser"
           control={

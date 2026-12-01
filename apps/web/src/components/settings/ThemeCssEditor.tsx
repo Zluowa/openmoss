@@ -1,15 +1,13 @@
 // FILE: ThemeCssEditor.tsx
-// Purpose: A plain code box for a theme pack's custom CSS: Tab indents, Enter keeps indentation,
-//          and the caret position shows below it.
+// Purpose: A plain code box for a theme pack's custom styles: Tab indents, Enter keeps indentation.
 // Layer: Web settings UI
 // Exports: ThemeCssEditor
 // Origin: Ported from apps/web/src/components/settings/ThemeCssEditor.tsx in T3 Code
 //   (https://github.com/pingdotgg/t3code, MIT) at 1d1489d0b8 (PR #35247). Moss changes: Moss
-//   control styles, the length limit and counter, and a hint for the reset shortcut.
+//   control styles and the length limit.
 
 import { THEME_CSS_MAX_LENGTH } from "@moss/contracts";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
-import { THEME_RESET_SHORTCUT_LABEL } from "@moss/shared/themeCss";
 import { useId, useState, type KeyboardEvent } from "react";
 
 import { cn } from "~/lib/utils";
@@ -26,13 +24,7 @@ export function ThemeCssEditor({
   onChange: (value: string) => void;
 }) {
   const hintId = useId();
-  const [position, setPosition] = useState({ line: 1, column: 1 });
   const [tabIndents, setTabIndents] = useState(true);
-
-  function updatePosition(editor: HTMLTextAreaElement) {
-    const preceding = editor.value.slice(0, editor.selectionStart).split("\n");
-    setPosition({ line: preceding.length, column: (preceding.at(-1)?.length ?? 0) + 1 });
-  }
 
   function replaceSelection(editor: HTMLTextAreaElement, replacement: string) {
     // Native insertion preserves undo history for indentation as well as typing.
@@ -40,7 +32,6 @@ export function ThemeCssEditor({
       editor.setRangeText(replacement, editor.selectionStart, editor.selectionEnd, "end");
     }
     onChange(editor.value);
-    updatePosition(editor);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -82,7 +73,6 @@ export function ThemeCssEditor({
         replaceSelection(editor, replacement);
         editor.setSelectionRange(lineStart, lineStart + replacement.length);
       }
-      updatePosition(editor);
     } else if (event.key === "Enter" && editor.selectionStart === editor.selectionEnd) {
       const precedingLine = editor.value.slice(0, editor.selectionStart).split("\n").at(-1) ?? "";
       const indent = precedingLine.match(/^[\t ]*/)?.[0] ?? "";
@@ -114,46 +104,19 @@ export function ThemeCssEditor({
           placeholder={"[data-chat-header] {\n  border-bottom: 1px solid var(--color-border);\n}"}
           value={value}
           onFocus={() => setTabIndents(true)}
-          onChange={(event) => {
-            onChange(event.currentTarget.value);
-            updatePosition(event.currentTarget);
-          }}
-          onSelect={(event) => updatePosition(event.currentTarget)}
+          onChange={(event) => onChange(event.currentTarget.value)}
           onKeyDown={handleKeyDown}
         />
-        <div className="flex items-center justify-between border-t border-[color:var(--color-border)] px-3 py-1 font-chat-code text-ui-sm text-muted-foreground tabular-nums">
-          <span>CSS</span>
-          <span>
-            {position.line}:{position.column} · {value.length.toLocaleString("en-US")}/
-            {THEME_CSS_MAX_LENGTH.toLocaleString("en-US")}
-          </span>
-        </div>
       </div>
-      <div className="flex items-start justify-between gap-2">
-        <div id={hintId} className="space-y-1 text-ui-sm text-muted-foreground">
-          {/* Read by screen readers only: the keys are the same as any code box. */}
-          <p className="sr-only">
-            {tabIndents
-              ? "Tab indents. Shift+Tab unindents. Press Escape, then Tab to leave."
-              : "Tab moves to the next control."}
-          </p>
-          <p>
-            <span>If custom CSS makes Moss unusable, press</span>{" "}
-            <kbd className="font-chat-code">{THEME_RESET_SHORTCUT_LABEL}</kbd>{" "}
-            <span>to restore the default look.</span>
-          </p>
-        </div>
-        <Button
-          size="xs"
-          variant="ghost"
-          className="shrink-0"
-          disabled={!value}
-          onClick={() => {
-            onChange("");
-            setPosition({ line: 1, column: 1 });
-          }}
-        >
-          Clear CSS
+      {/* Read by screen readers only: the keys are the same as any code box. */}
+      <p id={hintId} className="sr-only">
+        {tabIndents
+          ? "Tab indents. Shift+Tab unindents. Press Escape, then Tab to leave."
+          : "Tab moves to the next control."}
+      </p>
+      <div className="flex justify-end">
+        <Button size="xs" variant="outline" disabled={!value} onClick={() => onChange("")}>
+          Clear
         </Button>
       </div>
     </div>

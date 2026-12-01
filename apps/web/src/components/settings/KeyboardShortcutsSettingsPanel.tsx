@@ -12,10 +12,9 @@ import type {
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button } from "~/components/ui/button";
 import { IconButton } from "~/components/ui/icon-button";
 import { SearchInput } from "~/components/ui/search-input";
-import { ShortcutKbd } from "~/components/ui/kbd";
+import { Kbd, ShortcutKbd } from "~/components/ui/kbd";
 import { toastManager } from "~/components/ui/toast";
 import { showConfirmDialogFallback } from "~/confirmDialogFallback";
 import {
@@ -27,15 +26,16 @@ import {
   type ShortcutEditorSource,
 } from "~/keybindingEditor";
 import { CentralIcon } from "~/lib/central-icons";
-import { AddPlusIcon, PencilIcon, ResetIcon, TrashCanIcon } from "~/lib/icons";
+import { AddPlusIcon, PencilIcon, TrashCanIcon } from "~/lib/icons";
 import { ensureNativeApi, readNativeApi } from "~/nativeApi";
 import { serverConfigQueryOptions, serverQueryKeys } from "~/lib/serverReactQuery";
-import { cn, getNavigatorPlatform } from "~/lib/utils";
+import { cn, getNavigatorPlatform, isMacPlatform } from "~/lib/utils";
 import {
   SETTINGS_CARD_ROW_CLASS_NAME,
   SETTINGS_CARD_ROW_TITLE_CLASS_NAME,
 } from "~/settingsPanelStyles";
 import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
+import { SettingsRestoreDefaultsButton } from "./SettingControls";
 import { ShortcutRecorderDialog, type ShortcutRecorderTarget } from "./ShortcutRecorderDialog";
 
 // Stable empty reference while the server config query is still loading.
@@ -106,16 +106,10 @@ export function KeyboardShortcutsResetButton() {
   };
 
   return (
-    <Button
-      size="xs"
-      variant="outline"
-      className="shrink-0"
+    <SettingsRestoreDefaultsButton
       disabled={isLoading || !customized || isResetting}
       onClick={() => void resetAll()}
-    >
-      <ResetIcon className="size-4" />
-      Reset all to defaults
-    </Button>
+    />
   );
 }
 
@@ -162,10 +156,17 @@ export function KeyboardShortcutsSettingsPanel() {
           }}
           className="[&>[data-slot=input]]:pr-9"
         />
-        <CentralIcon
-          name="cmd-box"
-          className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70"
-        />
+        {/* Shortcuts are searchable too; the hint shows this computer's modifier key. */}
+        {isMacPlatform(getNavigatorPlatform()) ? (
+          <CentralIcon
+            name="cmd-box"
+            className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70"
+          />
+        ) : (
+          <Kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+            Ctrl
+          </Kbd>
+        )}
       </div>
 
       {isLoading ? (
@@ -266,6 +267,9 @@ function ShortcutRow({
             >
               <PencilIcon className="size-3" />
             </IconButton>
+            {/* Empty slots where a bound row has add and remove, so the pencils line up. */}
+            <span aria-hidden className="size-6 shrink-0" />
+            <span aria-hidden className="ml-auto size-6 shrink-0" />
           </div>
         )}
       </div>

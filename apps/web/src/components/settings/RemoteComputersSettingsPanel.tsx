@@ -28,7 +28,7 @@ import {
 import { DeviceLaptopIcon, TrashCanIcon } from "~/lib/icons";
 import { useTranslation, type TranslationKey } from "~/localization";
 import { LARGE_DIALOG_TITLE_CLASS_NAME } from "~/surfaceStyles";
-import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState, SettingsSectionShell } from "./SettingsPanelPrimitives";
 import {
   normalizeRemoteComputerOrigin,
   pairingExpiryLabel,
@@ -244,113 +244,122 @@ export function RemoteComputersSettingsPanel({ active }: { readonly active: bool
       className="space-y-5"
       data-testid="remote-computers-settings"
     >
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-ui-lg font-medium">{t("settings.connections.remote.title")}</h2>
-        <Button size="sm" disabled={!api} onClick={() => openPair()}>
-          {t("settings.connections.remote.add")}
-        </Button>
-      </div>
-      {api ? null : (
-        <p className="text-ui text-muted-foreground">
-          {t("settings.connections.remote.desktopOnly")}
-        </p>
-      )}
-      {notice ? (
-        <Alert role="status">
-          <AlertTitle>{t(notice)}</AlertTitle>
-        </Alert>
-      ) : null}
-      {error || loadError ? (
-        <Alert variant="error">
-          <AlertTitle>{t(error ?? "settings.connections.remote.error.load")}</AlertTitle>
-          <AlertAction>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setError(null);
-                void refresh();
-              }}
-            >
-              {t("settings.ssh.refresh")}
-            </Button>
-          </AlertAction>
-        </Alert>
-      ) : null}
-      {loading ? (
-        <p role="status" className="text-ui text-muted-foreground">
-          {t("settings.ssh.loading")}
-        </p>
-      ) : states.length ? (
-        <SettingsCard>
-          {states.map((state) => (
-            <div
-              key={state.connection.id}
-              className="flex min-h-20 items-center gap-4 px-5 py-4"
-              data-remote-computer={state.connection.id}
-            >
-              <DeviceLaptopIcon className="size-ui-icon shrink-0 text-muted-foreground" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-ui-lg font-medium">{state.connection.displayName}</p>
-                <p className="truncate text-ui text-muted-foreground">{state.connection.origin}</p>
-                <p role="status" className="mt-1 text-ui-sm text-muted-foreground">
-                  {t(REMOTE_COMPUTER_STATUS_KEYS[state.status])}
-                </p>
-                {state.errorCode ? (
-                  <p className="mt-1 text-ui-sm text-destructive">
-                    {t(remoteComputerErrorKey(state.errorCode))}
-                  </p>
-                ) : null}
-                {state.status === "needs-pairing" ? (
-                  <p className="text-ui-sm text-muted-foreground">
-                    {format("settings.connections.remote.expiry", {
-                      time:
-                        pairingExpiryLabel(state.connection.expiresAt, locale) ??
-                        state.connection.expiresAt,
-                    })}
-                  </p>
-                ) : null}
-              </div>
-              {state.status === "needs-pairing" ? (
-                <Button size="sm" onClick={() => openPair(state.connection)}>
-                  {t("settings.connections.remote.pairAgain")}
-                </Button>
-              ) : state.status === "connecting" || state.status === "connected" ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void disconnect(state.connection.id)}
-                >
-                  {t(
-                    state.status === "connecting"
-                      ? "settings.connections.remote.cancelConnect"
-                      : "settings.ssh.disconnect",
-                  )}
-                </Button>
-              ) : (
-                <Button size="sm" onClick={() => void connect(state.connection)}>
-                  {t("settings.ssh.connect")}
-                </Button>
-              )}
+      <SettingsSectionShell
+        title={t("settings.connections.remote.title")}
+        action={
+          <Button size="xs" variant="outline" disabled={!api} onClick={() => openPair()}>
+            {t("settings.connections.remote.add")}
+          </Button>
+        }
+      >
+        {api ? null : (
+          <p className="text-ui text-muted-foreground">
+            {t("settings.connections.remote.desktopOnly")}
+          </p>
+        )}
+        {notice ? (
+          <Alert role="status">
+            <AlertTitle>{t(notice)}</AlertTitle>
+          </Alert>
+        ) : null}
+        {error || loadError ? (
+          <Alert variant="error">
+            <AlertTitle>{t(error ?? "settings.connections.remote.error.load")}</AlertTitle>
+            <AlertAction>
               <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={format("settings.connections.remote.removeAria", {
-                  name: state.connection.displayName,
-                })}
+                size="sm"
+                variant="outline"
                 onClick={() => {
-                  setRemoveError(null);
-                  setRemoving(state.connection);
+                  setError(null);
+                  void refresh();
                 }}
               >
-                <TrashCanIcon className="size-ui-icon-sm" />
+                {t("settings.ssh.refresh")}
               </Button>
-            </div>
-          ))}
-        </SettingsCard>
-      ) : (
-        <SettingsEmptyState>{t("settings.connections.remote.empty")}</SettingsEmptyState>
-      )}
+            </AlertAction>
+          </Alert>
+        ) : null}
+        {loading ? (
+          <p role="status" className="text-ui text-muted-foreground">
+            {t("settings.ssh.loading")}
+          </p>
+        ) : states.length ? (
+          <SettingsCard>
+            {states.map((state) => (
+              <div
+                key={state.connection.id}
+                className="flex min-h-20 items-center gap-4 px-5 py-4"
+                data-remote-computer={state.connection.id}
+              >
+                <DeviceLaptopIcon className="size-ui-icon shrink-0 text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-ui-lg font-medium">{state.connection.displayName}</p>
+                  <p className="truncate text-ui text-muted-foreground">
+                    {state.connection.origin}
+                  </p>
+                  <p role="status" className="mt-1 text-ui-sm text-muted-foreground">
+                    {t(REMOTE_COMPUTER_STATUS_KEYS[state.status])}
+                  </p>
+                  {state.errorCode ? (
+                    <p className="mt-1 text-ui-sm text-destructive">
+                      {t(remoteComputerErrorKey(state.errorCode))}
+                    </p>
+                  ) : null}
+                  {state.status === "needs-pairing" ? (
+                    <p className="text-ui-sm text-muted-foreground">
+                      {format("settings.connections.remote.expiry", {
+                        time:
+                          pairingExpiryLabel(state.connection.expiresAt, locale) ??
+                          state.connection.expiresAt,
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+                {state.status === "needs-pairing" ? (
+                  <Button size="xs" variant="outline" onClick={() => openPair(state.connection)}>
+                    {t("settings.connections.remote.pairAgain")}
+                  </Button>
+                ) : state.status === "connecting" || state.status === "connected" ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void disconnect(state.connection.id)}
+                  >
+                    {t(
+                      state.status === "connecting"
+                        ? "settings.connections.remote.cancelConnect"
+                        : "settings.ssh.disconnect",
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void connect(state.connection)}
+                  >
+                    {t("settings.ssh.connect")}
+                  </Button>
+                )}
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={format("settings.connections.remote.removeAria", {
+                    name: state.connection.displayName,
+                  })}
+                  onClick={() => {
+                    setRemoveError(null);
+                    setRemoving(state.connection);
+                  }}
+                >
+                  <TrashCanIcon className="size-ui-icon-sm" />
+                </Button>
+              </div>
+            ))}
+          </SettingsCard>
+        ) : (
+          <SettingsEmptyState>{t("settings.connections.remote.empty")}</SettingsEmptyState>
+        )}
+      </SettingsSectionShell>
       <Dialog
         open={draft !== null}
         onOpenChange={(open) => {

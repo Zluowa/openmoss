@@ -22,9 +22,7 @@ import {
   type AppSettingsBinding,
   MAX_CUSTOM_MODEL_LENGTH,
   getCustomModelsForProvider,
-  getDefaultCustomModelsForProvider,
   getProviderInstanceOptions,
-  isGitTextGenerationSettingsDirty,
   patchCustomModels,
 } from "~/appSettings";
 import { useProviderModelCatalog } from "~/hooks/useProviderModelCatalog";
@@ -34,7 +32,7 @@ import { resolveProviderDiscoveryCwd } from "~/lib/providerDiscovery";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
 import {
-  SETTINGS_CARD_ROW_DIVIDER_CLASS_NAME,
+  SETTINGS_CARD_ROW_CLASS_NAME,
   SETTINGS_INSET_LIST_CLASS_NAME,
 } from "~/settingsPanelStyles";
 
@@ -43,11 +41,7 @@ import { DisclosureRegion } from "../ui/DisclosureRegion";
 import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import {
-  SettingResetButton,
-  SettingsSelectControl,
-  useSettingsRestoreSignal,
-} from "./SettingControls";
+import { SettingsSelectControl, useSettingsRestoreSignal } from "./SettingControls";
 import { SettingsRow, SettingsSection, SettingsSelectPopup } from "./SettingsPanelPrimitives";
 import { DebouncedSettingTextarea } from "./DebouncedSettingTextInput";
 import { useTranslation } from "~/localization";
@@ -55,23 +49,10 @@ import { useTranslation } from "~/localization";
 const SOURCE_CONTROL_WRITING_OPTIONS: readonly {
   value: SourceControlWritingStyle;
   label: string;
-  description: string;
 }[] = [
-  {
-    value: "repository",
-    label: "Repository conventions",
-    description: "Matches each project's recent commits.",
-  },
-  {
-    value: "conventional",
-    label: "Conventional Commits",
-    description: "Conventional Commit prefixes, short text.",
-  },
-  {
-    value: "custom",
-    label: "Custom instructions",
-    description: "Your own instructions, in every project.",
-  },
+  { value: "repository", label: "Like the project's earlier commits" },
+  { value: "conventional", label: "Conventional Commits" },
+  { value: "custom", label: "My own instructions" },
 ];
 
 type CustomModelValidationResult =
@@ -105,7 +86,6 @@ function isCustomModelEditorProvider(value: string | null): value is ProviderKin
 
 export function ModelsSettingsPanel({
   settings,
-  defaults,
   updateSettings,
   resetEpoch,
   active,
@@ -185,7 +165,6 @@ export function ModelsSettingsPanel({
     ],
   );
   const currentGitTextGenerationValue = `${currentGitTextGenerationInstanceId}:${currentGitTextGenerationProvider}:${currentGitTextGenerationModel}`;
-  const isGitTextGenerationModelDirty = isGitTextGenerationSettingsDirty(settings, defaults);
   const selectedGitTextGenerationPickerOption = gitTextGenerationPickerOptions.find(
     (entry) => entry.value === currentGitTextGenerationValue,
   );
@@ -266,20 +245,6 @@ export function ModelsSettingsPanel({
     [settings, updateSettings],
   );
 
-  const resetCustomModels = useCallback(() => {
-    const patch = Object.assign(
-      {},
-      ...enabledCustomModelProviderSettings.map((config) =>
-        patchCustomModels(config.provider, [
-          ...getDefaultCustomModelsForProvider(defaults, config.provider),
-        ]),
-      ),
-    );
-    updateSettings(patch);
-    setCustomModelErrorByProvider({});
-    setShowAllCustomModels(false);
-  }, [defaults, enabledCustomModelProviderSettings, updateSettings]);
-
   const renderCustomModelRow = (
     row: (typeof savedCustomModelRows)[number],
     removeFirstBorder: boolean,
@@ -310,29 +275,12 @@ export function ModelsSettingsPanel({
   const writingOption = SOURCE_CONTROL_WRITING_OPTIONS.find(
     (option) => option.value === settings.sourceControlWritingStyle,
   )!;
-  const isWritingStyleDirty =
-    settings.sourceControlWritingStyle !== defaults.sourceControlWritingStyle ||
-    settings.sourceControlCustomInstructions !== defaults.sourceControlCustomInstructions;
 
   return (
     <div className="space-y-6">
       <SettingsSection title="Generation defaults">
         <SettingsRow
-          title="Source control writing style"
-          description={writingOption.description}
-          resetAction={
-            isWritingStyleDirty ? (
-              <SettingResetButton
-                label="source control writing style"
-                onClick={() =>
-                  updateSettings({
-                    sourceControlWritingStyle: defaults.sourceControlWritingStyle,
-                    sourceControlCustomInstructions: defaults.sourceControlCustomInstructions,
-                  })
-                }
-              />
-            ) : null
-          }
+          title="How commit notes are written"
           control={
             <SettingsSelectControl
               value={settings.sourceControlWritingStyle}
@@ -342,7 +290,7 @@ export function ModelsSettingsPanel({
                 );
                 if (option) updateSettings({ sourceControlWritingStyle: option.value });
               }}
-              ariaLabel="Source control writing style"
+              ariaLabel="How commit notes are written"
               triggerClassName="w-full sm:w-60"
               valueContent={writingOption.label}
             >
@@ -367,21 +315,7 @@ export function ModelsSettingsPanel({
           </DisclosureRegion>
         </SettingsRow>
         <SettingsRow
-          title="Git writing model"
-          resetAction={
-            isGitTextGenerationModelDirty ? (
-              <SettingResetButton
-                label="git writing model"
-                onClick={() =>
-                  updateSettings({
-                    textGenerationProvider: defaults.textGenerationProvider,
-                    textGenerationProviderInstanceId: defaults.textGenerationProviderInstanceId,
-                    textGenerationModel: defaults.textGenerationModel,
-                  })
-                }
-              />
-            ) : null
-          }
+          title="Model that writes commit notes"
           control={
             <SettingsSelectControl
               value={currentGitTextGenerationValue}
@@ -396,7 +330,7 @@ export function ModelsSettingsPanel({
                   textGenerationModel: model,
                 });
               }}
-              ariaLabel="Git text generation model"
+              ariaLabel="Model that writes commit notes"
               triggerClassName="w-full sm:w-52"
               valueContent={selectedGitTextGenerationModelLabel}
             >
@@ -424,14 +358,6 @@ export function ModelsSettingsPanel({
           return (
             <SettingsRow
               title={t("settings.models.canvasModel.title")}
-              resetAction={
-                customBoardModel ? (
-                  <SettingResetButton
-                    label={t("settings.models.canvasModel.title")}
-                    onClick={() => updateSettings({ boardAssistCustomModel: null })}
-                  />
-                ) : null
-              }
               control={
                 <SettingsSelectControl
                   value={customBoardOptionValue}
@@ -472,15 +398,8 @@ export function ModelsSettingsPanel({
       </SettingsSection>
 
       <SettingsSection title="Custom models">
-        <SettingsRow
-          title="Saved model slugs"
-          resetAction={
-            savedCustomModelRows.length > 0 ? (
-              <SettingResetButton label="custom models" onClick={resetCustomModels} />
-            ) : null
-          }
-        >
-          <div className={cn("mt-4 pt-4", SETTINGS_CARD_ROW_DIVIDER_CLASS_NAME)}>
+        <div className={SETTINGS_CARD_ROW_CLASS_NAME}>
+          <div>
             {selectedCustomModelProviderSettings ? (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Select
@@ -530,11 +449,12 @@ export function ModelsSettingsPanel({
                     event.preventDefault();
                     addCustomModel(activeCustomModelProvider);
                   }}
-                  placeholder={selectedCustomModelProviderSettings.example}
+                  placeholder="Model name"
                   spellCheck={false}
                 />
                 <Button
                   className="shrink-0"
+                  size="sm"
                   variant="outline"
                   onClick={() => addCustomModel(activeCustomModelProvider)}
                 >
@@ -579,7 +499,7 @@ export function ModelsSettingsPanel({
               </div>
             ) : null}
           </div>
-        </SettingsRow>
+        </div>
       </SettingsSection>
     </div>
   );
