@@ -1428,12 +1428,33 @@ function sameSharedContinuationLock(
   );
 }
 
+/**
+ * Windows refuses to rename a folder for a moment while another program (an antivirus scan, the
+ * search indexer) still has a file in it open: EPERM, EBUSY or EACCES. A release that gave up on
+ * the first refusal left the lock behind its live owner, and every later Codex start on that home
+ * then failed after waiting 10 s.
+ */
+async function renameRetryingTransientWindowsErrors(from: string, to: string): Promise<void> {
+  const deadline = Date.now() + 3_000;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await fs.rename(from, to);
+      return;
+    } catch (error) {
+      const code = errorCode(error);
+      const transient = code === "EPERM" || code === "EBUSY" || code === "EACCES";
+      if (process.platform !== "win32" || !transient || Date.now() >= deadline) throw error;
+      await sleep(Math.min(25 * attempt, 200));
+    }
+  }
+}
+
 async function quarantineObservedSharedContinuationLock(input: {
   readonly observed: SharedContinuationLockSnapshot;
 }): Promise<boolean> {
   const quarantinePath = `${input.observed.lockPath}${MOSS_SHARED_CONTINUATION_LOCK_QUARANTINE_INFIX}${randomUUID()}`;
   try {
-    await fs.rename(input.observed.lockPath, quarantinePath);
+    await renameRetryingTransientWindowsErrors(input.observed.lockPath, quarantinePath);
   } catch (error) {
     if (isMissingPathError(error)) {
       return false;
