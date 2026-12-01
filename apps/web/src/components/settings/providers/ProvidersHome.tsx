@@ -1,4 +1,5 @@
 import type {
+  DesktopAgentRuntimeState,
   ProviderKind,
   ServerProviderStatus,
   UnifiedModelProviderConfig,
@@ -10,6 +11,11 @@ import { Button } from "~/components/ui/button";
 import { ListRow } from "~/components/ui/list-row";
 import { SelectItem } from "~/components/ui/select";
 import { StatusDot } from "~/components/ui/status-chip";
+import { useAgentRuntimeDownloads } from "~/hooks/useAgentRuntimeDownloads";
+import {
+  describeAgentRuntimePreparation,
+  pendingAgentRuntimeFor,
+} from "~/lib/agentRuntimePreparation";
 import { ChevronRightIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
@@ -40,6 +46,31 @@ function RowState({ state }: { readonly state: CliAgentState }) {
   );
 }
 
+/** Moss's own copy of this agent is still downloading: the row shows how far it is. */
+function RuntimeDownloadState({ state }: { readonly state: DesktopAgentRuntimeState }) {
+  const { format, t } = useTranslation();
+  const text = describeAgentRuntimePreparation(state, format);
+  const label =
+    text.tone === "problem"
+      ? t("agentRuntime.row.stalled")
+      : text.percent === null
+        ? t("agentRuntime.row.preparing")
+        : format("agentRuntime.row.downloading", { percent: text.percent });
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 text-ui-sm text-muted-foreground tabular-nums"
+      title={format(text.key, text.values)}
+      data-agent-runtime-phase={state.phase}
+    >
+      <StatusDot
+        aria-hidden="true"
+        className={CLI_AGENT_TONE_DOT_CLASS[text.tone === "problem" ? "attention" : "pending"]}
+      />
+      {label}
+    </span>
+  );
+}
+
 function sourceLabel(id: string, iconId: string | null, name: string) {
   return (
     <span key={id} className="flex min-w-0 items-center gap-2">
@@ -64,6 +95,7 @@ export function ProvidersHome(props: {
   const { locale, t } = useTranslation();
   const isZh = locale === "zh-CN";
   const accountState = useMossAccountGatewayState();
+  const runtimeStates = useAgentRuntimeDownloads();
   const enabledUnified = props.unifiedProviders.filter((item) => item.enabled);
   const selectedUnified = enabledUnified.find((item) => item.id === props.source);
   const source = selectedUnified
@@ -160,41 +192,51 @@ export function ProvidersHome(props: {
       </SettingsSection>
 
       <SettingsSection title={isZh ? "智能体" : "Agents"}>
-        {props.cliRows.map((row) => (
-          // A list row: the name gives way in a narrow window, the state and its one action
-          // stay on the row's right.
-          <ListRow
-            key={row.provider}
-            className={cn(SETTINGS_CARD_ROW_CLASS_NAME, "rounded-none")}
-            leading={
-              <ProviderBrandTile
-                variant="bare"
-                iconId={cliBrandIconId(row.provider)}
-                cliProvider={row.provider}
-                size="sm"
-              />
-            }
-            title={row.title}
-            onClick={() => props.onOpenCli(row.provider)}
-            hitAreaProps={{ "aria-label": row.title }}
-            trailing={<RowState state={row.state} />}
-            actions={
-              <>
-                {row.state.action ? (
-                  <CliAgentAction
-                    provider={row.provider}
-                    title={row.title}
-                    setupDocsHref={row.setupDocsHref}
-                    state={row.state}
-                    providerStatus={row.providerStatus}
-                    onOpenGuide={() => props.onOpenGuide(row.provider)}
-                  />
-                ) : null}
-                <span className="pointer-events-none">{ROW_CHEVRON}</span>
-              </>
-            }
-          />
-        ))}
+        {props.cliRows.map((row) => {
+          const downloading =
+            row.state.tone === "ready" ? null : pendingAgentRuntimeFor(row.provider, runtimeStates);
+          return (
+            // A list row: the name gives way in a narrow window, the state and its one action
+            // stay on the row's right.
+            <ListRow
+              key={row.provider}
+              className={cn(SETTINGS_CARD_ROW_CLASS_NAME, "rounded-none")}
+              leading={
+                <ProviderBrandTile
+                  variant="bare"
+                  iconId={cliBrandIconId(row.provider)}
+                  cliProvider={row.provider}
+                  size="sm"
+                />
+              }
+              title={row.title}
+              onClick={() => props.onOpenCli(row.provider)}
+              hitAreaProps={{ "aria-label": row.title }}
+              trailing={
+                downloading ? (
+                  <RuntimeDownloadState state={downloading} />
+                ) : (
+                  <RowState state={row.state} />
+                )
+              }
+              actions={
+                <>
+                  {row.state.action && !downloading ? (
+                    <CliAgentAction
+                      provider={row.provider}
+                      title={row.title}
+                      setupDocsHref={row.setupDocsHref}
+                      state={row.state}
+                      providerStatus={row.providerStatus}
+                      onOpenGuide={() => props.onOpenGuide(row.provider)}
+                    />
+                  ) : null}
+                  <span className="pointer-events-none">{ROW_CHEVRON}</span>
+                </>
+              }
+            />
+          );
+        })}
       </SettingsSection>
 
       <SettingsSection title={isZh ? "通用" : "General"}>
