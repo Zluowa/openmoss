@@ -23,7 +23,7 @@ import {
   parseDashboard,
   type DashboardWrite,
 } from "@moss/shared/spaceItems/dashboard";
-import { parseAppItem } from "@moss/shared/spaceItems/itemData";
+import { parseAppItem, parseBoardItem } from "@moss/shared/spaceItems/itemData";
 import {
   applySheetEdits,
   readSheetWorkbook,
@@ -55,6 +55,19 @@ const scopeProperty = {
     "Existing project authorization-space id; null is the default local domain. This is not a document-space id.",
 };
 const nullableId = { anyOf: [{ type: "string" }, { type: "null" }] };
+
+/** A board's card picture is for people, not the model: leave it out of what the agent reads. */
+function withoutBoardCover<T extends { readonly kind: string; readonly data: string | null }>(
+  item: T,
+): T {
+  if (item.kind !== "board" || !item.data) return item;
+  try {
+    const { cover: _cover, ...board } = parseBoardItem(item.data);
+    return { ...item, data: JSON.stringify(board) };
+  } catch {
+    return item;
+  }
+}
 
 const errorResult = (error: unknown) =>
   error instanceof SheetEditRefusal
@@ -645,13 +658,15 @@ export function makePageTypeTools({
       { pageId: { type: "string" } },
       ["pageId"],
       (args, threadId) =>
-        types.read(
-          {
-            scopeSpaceId: field.scope(args),
-            pageId: PageId.makeUnsafe(field.string(args, "pageId")!),
-          },
-          principal(threadId),
-        ),
+        types
+          .read(
+            {
+              scopeSpaceId: field.scope(args),
+              pageId: PageId.makeUnsafe(field.string(args, "pageId")!),
+            },
+            principal(threadId),
+          )
+          .pipe(Effect.map(withoutBoardCover)),
     ),
     read(
       "moss_sheet_guide",

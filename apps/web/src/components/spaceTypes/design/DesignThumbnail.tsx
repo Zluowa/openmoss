@@ -45,7 +45,7 @@ export function DesignBoardPicture(props: {
   );
   return (
     <span
-      className="relative block overflow-hidden"
+      className="relative block overflow-hidden bg-white shadow-xs ring-1 ring-black/8"
       style={{ width: props.board.w * scale, height: props.board.h * scale }}
       aria-hidden
     >
