@@ -71,7 +71,7 @@ describe("Moss auth pages", () => {
     expect(text).toContain("手机号");
     expect(text).toContain("获取验证码");
     expect(text).toContain("使用 Google 继续");
-    expect(text).toContain("使用企业 API Key 登录");
+    expect(text).toContain("使用企业密钥登录");
     expect(markup).toContain('href="/login/api-key"');
     expect(text).not.toContain("邮箱登录");
     expect(text).not.toContain("Moss Key");
@@ -368,8 +368,8 @@ describe("Moss auth pages", () => {
     });
     const text = textContent(markup);
 
-    expect(text).toContain("使用企业 API Key 登录");
-    expect(text).toContain("企业 API Key");
+    expect(text).toContain("使用企业密钥登录");
+    expect(text).toContain("企业密钥");
     expect(text).toContain("使用其他方式登录");
     expect(markup.match(/<input\b/gu)).toHaveLength(1);
     expect(markup).toContain('placeholder="moss_sk_…"');
@@ -390,8 +390,8 @@ describe("Moss auth pages", () => {
     const text = textContent(markup);
 
     expect(text).toContain("moss_sk_AbCd…");
-    expect(text).toContain("使用已保存的 Key");
-    expect(text).toContain("移除 Key");
+    expect(text).toContain("使用已保存的密钥");
+    expect(text).toContain("移除密钥");
   });
 
   it("fails closed unless a Google callback contains both code and flow id", async () => {

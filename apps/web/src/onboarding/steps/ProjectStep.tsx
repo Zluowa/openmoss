@@ -23,8 +23,8 @@ import { useWindowFolderDrop } from "~/hooks/useWindowFolderDrop";
 import { CheckIcon, FolderAddIcon, FolderIcon } from "~/lib/icons";
 import { createOrRecoverProjectFromPath } from "~/lib/projectCreation";
 import { expandProjectHomePath } from "~/lib/projectPaths";
-import { cn, getNavigatorPlatform } from "~/lib/utils";
-import { exampleProjectPath } from "../logic";
+import { cn } from "~/lib/utils";
+import { useTranslation } from "~/localization";
 import { readNativeApi } from "~/nativeApi";
 import { serverConfigQueryOptions } from "~/lib/serverReactQuery";
 import { useImportTurnedOffAgents } from "~/projectImport/useImportTurnedOffAgents";
@@ -49,6 +49,7 @@ export function ProjectStep(props: {
   onImportActionChange?: (action: ProjectImportPrimaryAction | null) => void;
 }) {
   const { settings } = useAppSettings();
+  const { t } = useTranslation();
   const turnedOffAgents = useImportTurnedOffAgents();
   // The same detection the agents step shows, so both steps agree on what is installed.
   const providerStatuses = useQuery(serverConfigQueryOptions()).data?.providers;
@@ -190,7 +191,7 @@ export function ProjectStep(props: {
                   setPath(event.target.value);
                   setError(null);
                 }}
-                placeholder={exampleProjectPath(homeDir, getNavigatorPlatform())}
+                placeholder={t("onboarding.project.pathPlaceholder")}
                 aria-label="Project folder path"
                 spellCheck={false}
                 autoCorrect="off"

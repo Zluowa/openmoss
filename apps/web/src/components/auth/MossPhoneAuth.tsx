@@ -18,7 +18,7 @@ import {
   synchronizeMossManagedChatReadiness,
 } from "./mossServerReactQuery";
 import { MOSS_IMMEDIATE_MODEL_SELECTION } from "./activateMossChatSelection";
-import { MossAuthLoading, MossAuthShell } from "./MossAuthShell";
+import { MossAuthFieldMessage, MossAuthLoading, MossAuthShell } from "./MossAuthShell";
 import { MossGoogleOAuthButton } from "./MossGoogleOAuth";
 import {
   normalizeMainlandPhoneInput,
@@ -34,20 +34,18 @@ import { MOSS_POST_AUTH_CHAT_SEARCH } from "./mossPostAuthLanding";
 
 const fieldClassName = "flex min-w-0 flex-col gap-2";
 
+/**
+ * The +86 field is the shared input's own frame drawn around a prefix and a bare input, so it
+ * has the same border in light and dark as the key field and turns red on an error like it.
+ */
+const PHONE_FIELD_FRAME_CLASS_NAME =
+  "flex min-h-control min-w-0 items-center rounded-control border border-border bg-background text-ui text-foreground has-aria-invalid:border-destructive/30 has-focus-visible:border-foreground/30 has-focus-visible:has-aria-invalid:border-destructive/50 has-disabled:opacity-64 dark:bg-input/32";
+
 async function synchronizeMossPhoneLoginSettings(
   queryClient: QueryClient,
 ): Promise<ServerSettings | null> {
   await synchronizeMossManagedChatReadiness(queryClient);
   return queryClient.getQueryData<ServerSettings>(serverQueryKeys.settings()) ?? null;
-}
-
-function FieldError({ id, message }: { readonly id: string; readonly message: string | null }) {
-  if (!message) return null;
-  return (
-    <p className="text-ui-sm leading-5 text-destructive" id={id}>
-      {message}
-    </p>
-  );
 }
 
 export function MossPhoneLoginForm({
@@ -82,6 +80,12 @@ export function MossPhoneLoginForm({
   // Every request, even one that failed or timed out, may have replaced the
   // code MemFire holds for that number, so any later code is a replacement.
   const requestedPhonesRef = useRef(new Set<string>());
+
+  // A newer error replaces the one shown: an answer from Moss or Google clears the field's own.
+  useEffect(() => {
+    if (serverError) setFieldError(null);
+  }, [serverError]);
+  const shownError = fieldError ?? serverError;
 
   const cooldownSeconds = Math.max(0, Math.ceil((cooldownEndsAt - now) / 1_000));
   useEffect(() => {
@@ -147,30 +151,24 @@ export function MossPhoneLoginForm({
   return (
     <form
       aria-busy={pending}
-      className="flex min-w-0 flex-col gap-5"
+      className="flex min-w-0 flex-col gap-3"
       noValidate
       onSubmit={handleSubmit}
     >
-      {serverError ? (
-        <Alert aria-live="assertive" role="alert" variant="error">
-          <AlertDescription>{serverError}</AlertDescription>
-        </Alert>
-      ) : null}
-
       {!challenge ? (
         <div className={fieldClassName}>
           <Label htmlFor="moss-phone-number">手机号</Label>
-          <div className="flex min-w-0 items-center rounded-control border border-input bg-background focus-within:ring-2 focus-within:ring-ring/60">
-            <span className="shrink-0 border-r border-border/70 px-3 text-ui-lg text-muted-foreground">
+          <div className={PHONE_FIELD_FRAME_CLASS_NAME}>
+            <span className="shrink-0 border-r border-border px-3 text-ui-lg text-muted-foreground">
               +86
             </span>
             <Input
               ref={phoneRef}
-              aria-describedby={fieldError ? "moss-phone-number-error" : undefined}
+              aria-describedby={shownError ? "moss-phone-number-error" : undefined}
               aria-invalid={Boolean(fieldError)}
               autoComplete="tel-national"
               autoFocus
-              className="border-0 shadow-none focus-visible:ring-0"
+              className="min-w-0 flex-1 self-stretch"
               disabled={pending}
               id="moss-phone-number"
               inputMode="tel"
@@ -181,10 +179,11 @@ export function MossPhoneLoginForm({
                 setFieldError(null);
               }}
               placeholder="请输入中国大陆手机号"
+              unstyled
               value={phoneNumber}
             />
           </div>
-          <FieldError id="moss-phone-number-error" message={fieldError} />
+          <MossAuthFieldMessage error={shownError} id="moss-phone-number-error" />
         </div>
       ) : (
         <>
@@ -210,7 +209,7 @@ export function MossPhoneLoginForm({
             </div>
             <MossOtpInput
               ref={codeRef}
-              aria-describedby={fieldError ? "moss-phone-code-error" : undefined}
+              aria-describedby="moss-phone-code-error"
               aria-invalid={Boolean(fieldError)}
               autoComplete="one-time-code"
               disabled={pending}
@@ -224,22 +223,19 @@ export function MossPhoneLoginForm({
               pasteTransformer={(pasted) => pasted.replace(/\D/gu, "").slice(0, 6)}
               value={code}
             />
-            {sendNotice ? (
-              <p
-                aria-live="polite"
-                className={
-                  sendNotice === "resent"
-                    ? "text-ui-sm leading-5 text-foreground"
-                    : "text-ui-sm leading-5 text-muted-foreground"
-                }
-                role="status"
-              >
-                {t(
-                  sendNotice === "resent" ? "mossPhoneLogin.codeResent" : "mossPhoneLogin.codeSent",
-                )}
-              </p>
-            ) : null}
-            <FieldError id="moss-phone-code-error" message={fieldError} />
+            <MossAuthFieldMessage
+              error={shownError}
+              id="moss-phone-code-error"
+              note={
+                sendNotice
+                  ? t(
+                      sendNotice === "resent"
+                        ? "mossPhoneLogin.codeResent"
+                        : "mossPhoneLogin.codeSent",
+                    )
+                  : null
+              }
+            />
           </div>
         </>
       )}
@@ -264,6 +260,8 @@ export function MossPhoneLoginPage({
   const enterpriseQuery = useQuery(serverMossEnterpriseKeyStateQueryOptions());
   const mutation = useMutation(serverMossPhoneLoginMutationOptions({ queryClient }));
   const [restorationError, setRestorationError] = useState<string | null>(null);
+  // Google's failure shows in the form's one message line; whichever came last is shown.
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const authenticatedByCurrentMutation =
     mutation.data !== undefined && "authenticated" in mutation.data && mutation.data.authenticated;
   const phoneAuthenticated = Boolean(accountQuery.data?.authenticated);
@@ -338,13 +336,15 @@ export function MossPhoneLoginPage({
         ) : (
           <MossPhoneLoginForm
             pending={mutation.isPending}
-            serverError={error}
+            serverError={googleError ?? error}
             onSendCode={async (phoneNumber) => {
+              setGoogleError(null);
               const result = await mutation.mutateAsync({ phoneNumber });
               if (!("challengeId" in result)) throw new Error("验证码请求失败，请重试。");
               return result;
             }}
             onVerifyCode={async ({ challenge, code }) => {
+              setGoogleError(null);
               const result = await mutation.mutateAsync({
                 challengeId: challenge.challengeId,
                 phoneNumber: challenge.phoneNumber,
@@ -367,20 +367,38 @@ export function MossPhoneLoginPage({
           />
         )}
 
-        <MossOtherLoginOptions />
+        <MossOtherLoginOptions
+          onGoogleError={(message) => {
+            if (message) mutation.reset();
+            setGoogleError(message);
+          }}
+        />
       </div>
     </MossAuthShell>
   );
 }
 
-/** The other two sign-in lanes: Google and an enterprise key. */
-export function MossOtherLoginOptions() {
+/**
+ * The other two sign-in lanes: Google and an enterprise key. Switching to the key page replaces
+ * this entry, so one 返回 leaves sign-in. `onGoogleError` takes Google's failure into the page's
+ * one message line; without it the button shows the line itself.
+ */
+export function MossOtherLoginOptions({
+  onGoogleError,
+}: {
+  readonly onGoogleError?: ((message: string | null) => void) | undefined;
+} = {}) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="h-px bg-border" role="separator" />
-      <MossGoogleOAuthButton />
-      <Button className="w-full" render={<Link to="/login/api-key" />} size="lg" variant="outline">
-        使用企业 API Key 登录
+      <MossGoogleOAuthButton onError={onGoogleError} />
+      <Button
+        className="w-full"
+        render={<Link replace to="/login/api-key" />}
+        size="lg"
+        variant="outline"
+      >
+        使用企业密钥登录
       </Button>
     </div>
   );

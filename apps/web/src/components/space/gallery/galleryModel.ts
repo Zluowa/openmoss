@@ -327,7 +327,7 @@ export function countTags(
     .toSorted((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "zh-CN"));
 }
 
-export type GalleryFilter = "all" | "image" | "note" | "folder";
+export type GalleryFilter = "all" | "image" | "note" | "other" | "folder";
 
 export interface GallerySearchInput {
   readonly query: string;
@@ -380,6 +380,7 @@ export function searchGallery(input: GallerySearchInput): GallerySearchResult {
   const relatedTags = countTags(items, input.tagsOf).filter((entry) => !chosen.includes(entry.tag));
   const images = items.filter((item) => galleryClassOf(item) === "image").length;
   const notes = items.filter((item) => galleryClassOf(item) === "note").length;
+  const others = items.length - images - notes;
   return {
     items,
     folders,
@@ -393,6 +394,7 @@ export function searchGallery(input: GallerySearchInput): GallerySearchResult {
       all: items.length + folders.length,
       image: images,
       note: notes,
+      other: others,
       folder: folders.length,
     },
   };
@@ -415,6 +417,7 @@ export function filterSearchResult(
   switch (filter) {
     case "image":
     case "note":
+    case "other":
       return { items: result.items.filter((item) => galleryClassOf(item) === filter), folders: [] };
     case "folder":
       return { items: [], folders: result.folders };

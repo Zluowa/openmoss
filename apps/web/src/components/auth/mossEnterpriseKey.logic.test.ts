@@ -14,23 +14,23 @@ describe("enterprise key input", () => {
   });
 
   it("rejects provider keys and partial keys", () => {
-    expect(validateMossEnterpriseKeyInput("")).toBe("请输入企业 API Key。");
-    expect(validateMossEnterpriseKeyInput("sk-or-v1-abc")).toContain("moss_sk_");
-    expect(validateMossEnterpriseKeyInput(KEY.slice(0, 20))).toContain("moss_sk_");
-    expect(validateMossEnterpriseKeyInput(`${KEY}\n`)).toBe("企业 API Key 只能是一行。");
+    expect(validateMossEnterpriseKeyInput("")).toBe("请输入企业密钥。");
+    expect(validateMossEnterpriseKeyInput("sk-or-v1-abc")).toBe("密钥格式不对。");
+    expect(validateMossEnterpriseKeyInput(KEY.slice(0, 20))).toBe("密钥格式不对。");
+    expect(validateMossEnterpriseKeyInput(`${KEY}\n`)).toBe("密钥只能是一行。");
   });
 
   it("maps server error codes without echoing server text", () => {
     expect(mossEnterpriseKeyErrorMessage({ code: "key_rejected", message: "raw" })).toContain(
-      "已被吊销",
+      "已停用",
     );
     expect(mossEnterpriseKeyErrorMessage(new Error("Failed to sign in"))).toBe(
-      "暂时无法使用企业 API Key 登录，请重试。",
+      "暂时无法用企业密钥登录，请重试。",
     );
   });
 
   it("warns about a saved key the gateway no longer accepts, not about a network blip", () => {
-    expect(mossEnterpriseKeyStatusNotice("auth-denied")).toContain("吊销");
+    expect(mossEnterpriseKeyStatusNotice("auth-denied")).toContain("停用");
     expect(mossEnterpriseKeyStatusNotice("no-entitlement")).toContain("额度");
     expect(mossEnterpriseKeyStatusNotice("transport-degraded")).toBeNull();
     expect(mossEnterpriseKeyStatusNotice("ready")).toBeNull();

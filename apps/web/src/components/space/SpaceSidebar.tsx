@@ -75,9 +75,12 @@ import { useOptionalGallery } from "./gallery/GalleryContext";
 import { type GalleryCollection, type GalleryFolder, type TagCount } from "./gallery/galleryModel";
 import {
   formatRelativeTime,
+  getSpaceSort,
   getSyncedSpaceHomeKind,
   setSyncedSpaceHomeKind,
   spaceItemDisplayTitle,
+  sortSpaceFolders,
+  subscribeSpaceSort,
   subscribeSyncedSpaceHomeKind,
   type SpaceItem,
   type SpaceKindFilter,
@@ -169,6 +172,8 @@ export function SpaceSidebar(props: {
     if (openSpaceId) setExpanded((previous) => new Set(previous).add(openSpaceId));
   }, [openSpaceId]);
   const syncedKind = useSyncExternalStore(subscribeSyncedSpaceHomeKind, getSyncedSpaceHomeKind);
+  // Folders follow the same remembered order as the home.
+  const sidebarSort = useSyncExternalStore(subscribeSpaceSort, getSpaceSort);
   const toggle = (id: string) =>
     setExpanded((previous) => {
       const next = new Set(previous);
@@ -210,9 +215,10 @@ export function SpaceSidebar(props: {
       : spaceItemDisplayTitle({ title: page.title, kind: page.kind ?? "page" });
     return (
       <div key={page.id} className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
-        <TreeRow
+        <ItemTreeRow
+          item={item}
           depth={depth}
-          icon={item ? spaceItemMeta(item).icon : spaceKindMeta(page.kind ?? "page").icon}
+          icon={spaceKindMeta(page.kind ?? "page").icon}
           label={pageTitle}
           active={props.openKey === key}
           expanded={children.length ? open : undefined}
@@ -223,6 +229,7 @@ export function SpaceSidebar(props: {
               <SidebarIconButton
                 icon={AddPlusIcon}
                 label={`在 ${pageTitle} 下新建子页面`}
+                tooltip="新建子页面"
                 onClick={() => props.onCreateSubpage(page)}
               />
             ) : null
@@ -249,6 +256,7 @@ export function SpaceSidebar(props: {
         <SidebarIconButton
           icon={XIcon}
           label="关闭资料空间"
+          tooltip="关闭资料空间"
           size="header"
           onClick={props.onClose}
         />
@@ -261,6 +269,11 @@ export function SpaceSidebar(props: {
               <SpaceCreateMenu
                 onCreate={props.onCreate}
                 onLoadWelcome={props.onLoadWelcome}
+                place={
+                  props.section.type === "space"
+                    ? props.spaces.find((space) => space.id === openSpaceId)?.title
+                    : undefined
+                }
                 trigger={
                   <button
                     type="button"
@@ -353,145 +366,148 @@ export function SpaceSidebar(props: {
             <SidebarIconButton
               icon={AddPlusIcon}
               label="新建文件夹"
+              tooltip="新建文件夹"
               onClick={() => props.onCreate("space")}
             />
           </div>
           <div className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
-            {props.spaces
-              .filter((space) => space.trashedAt === null)
-              .map((space) => {
-                // Newest first, as the space's own view lists them.
-                const children = livePages
-                  .filter((page) => page.parentPageId === space.rootPageId)
-                  .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-                const pictures = (allItems ?? []).filter(
-                  (item) =>
-                    item.spaceId === space.id && item.kind === "image" && item.trashedAt === null,
-                );
-                const open = expanded.has(space.id);
-                const active = isSection({ type: "space", spaceId: space.id });
-                return (
+            {sortSpaceFolders(
+              props.spaces.filter((space) => space.trashedAt === null),
+              sidebarSort,
+            ).map((space) => {
+              // Newest first, as the space's own view lists them.
+              const children = livePages
+                .filter((page) => page.parentPageId === space.rootPageId)
+                .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+              const pictures = (allItems ?? []).filter(
+                (item) =>
+                  item.spaceId === space.id && item.kind === "image" && item.trashedAt === null,
+              );
+              const open = expanded.has(space.id);
+              const active = isSection({ type: "space", spaceId: space.id });
+              return (
+                <div
+                  key={space.id}
+                  className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}
+                >
                   <div
-                    key={space.id}
-                    className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}
+                    className={cn(
+                      "group/space-row",
+                      SIDEBAR_HEADER_ROW_CLASS_NAME,
+                      "p-0 pe-1 ps-2",
+                      dropTarget === `space:${space.id}`
+                        ? "bg-info/12 ring-2 ring-info text-foreground"
+                        : active
+                          ? SIDEBAR_ROW_ACTIVE_CLASS_NAME
+                          : cn(SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME, SIDEBAR_ROW_HOVER_CLASS_NAME),
+                    )}
+                    onDragOver={(event) => {
+                      if (!props.onDropToSpace || !hasSpaceItemDrag(event.dataTransfer)) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                      if (dropTarget !== `space:${space.id}`) setDropTarget(`space:${space.id}`);
+                    }}
+                    onDragLeave={() => {
+                      if (dropTarget === `space:${space.id}`) setDropTarget(null);
+                    }}
+                    onDrop={(event) => {
+                      if (dropTarget === `space:${space.id}`) setDropTarget(null);
+                      if (!props.onDropToSpace) return;
+                      const keys = readDraggedSpaceKeys(event.dataTransfer);
+                      if (keys.length === 0) return;
+                      event.preventDefault();
+                      props.onDropToSpace(space.id, keys);
+                    }}
                   >
-                    <div
-                      className={cn(
-                        "group/space-row",
-                        SIDEBAR_HEADER_ROW_CLASS_NAME,
-                        "p-0 pe-1 ps-2",
-                        dropTarget === `space:${space.id}`
-                          ? "bg-info/12 ring-2 ring-info text-foreground"
-                          : active
-                            ? SIDEBAR_ROW_ACTIVE_CLASS_NAME
-                            : cn(SIDEBAR_ROW_IDLE_TEXT_CLASS_NAME, SIDEBAR_ROW_HOVER_CLASS_NAME),
-                      )}
-                      onDragOver={(event) => {
-                        if (!props.onDropToSpace || !hasSpaceItemDrag(event.dataTransfer)) return;
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                        if (dropTarget !== `space:${space.id}`) setDropTarget(`space:${space.id}`);
-                      }}
-                      onDragLeave={() => {
-                        if (dropTarget === `space:${space.id}`) setDropTarget(null);
-                      }}
-                      onDrop={(event) => {
-                        if (dropTarget === `space:${space.id}`) setDropTarget(null);
-                        if (!props.onDropToSpace) return;
-                        const keys = readDraggedSpaceKeys(event.dataTransfer);
-                        if (keys.length === 0) return;
-                        event.preventDefault();
-                        props.onDropToSpace(space.id, keys);
+                    <button
+                      type="button"
+                      className="group/space-icon relative flex size-5 shrink-0 items-center justify-center"
+                      aria-label={`${open ? "收起" : "展开"} ${space.title}`}
+                      aria-expanded={open}
+                      onClick={() => toggle(space.id)}
+                    >
+                      <span className="group-hover/space-row:opacity-0">
+                        {isKnownSpaceIcon(space.icon) ? (
+                          <SpaceIcon icon={space.icon} />
+                        ) : (
+                          <FoldersIcon aria-hidden className="size-4" />
+                        )}
+                      </span>
+                      <ChevronRightIcon
+                        aria-hidden
+                        className={cn(
+                          "absolute size-3 opacity-0 transition-transform group-hover/space-row:opacity-100",
+                          open && "rotate-90",
+                        )}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 truncate py-1.5 text-left"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        setSyncedSpaceHomeKind("any");
+                        // One click opens the space and unfolds what is in it.
+                        setExpanded((previous) => new Set(previous).add(space.id));
+                        props.onSection({ type: "space", spaceId: space.id });
                       }}
                     >
-                      <button
-                        type="button"
-                        className="group/space-icon relative flex size-5 shrink-0 items-center justify-center"
-                        aria-label={`${open ? "收起" : "展开"} ${space.title}`}
-                        aria-expanded={open}
-                        onClick={() => toggle(space.id)}
-                      >
-                        <span className="group-hover/space-row:opacity-0">
-                          {isKnownSpaceIcon(space.icon) ? (
-                            <SpaceIcon icon={space.icon} />
-                          ) : (
-                            <FoldersIcon aria-hidden className="size-4" />
-                          )}
-                        </span>
-                        <ChevronRightIcon
-                          aria-hidden
-                          className={cn(
-                            "absolute size-3 opacity-0 transition-transform group-hover/space-row:opacity-100",
-                            open && "rotate-90",
-                          )}
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        className="min-w-0 flex-1 truncate py-1.5 text-left"
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => {
-                          setSyncedSpaceHomeKind("any");
-                          // One click opens the space and unfolds what is in it.
-                          setExpanded((previous) => new Set(previous).add(space.id));
-                          props.onSection({ type: "space", spaceId: space.id });
-                        }}
-                      >
-                        {space.title}
-                      </button>
-                      <span className="flex items-center opacity-0 group-hover/space-row:opacity-100 group-focus-within/space-row:opacity-100 has-[[data-popup-open]]:opacity-100">
-                        <SpaceRowMenu
-                          space={space}
-                          scopeSpaceId={props.scopeSpaceId}
-                          onRename={() => props.onRenameSpace(space)}
-                          onIcon={(icon) => props.onSpaceIcon(space, icon)}
-                          onTrash={() => props.onTrashSpace(space)}
-                        />
-                      </span>
-                    </div>
-                    <DisclosureRegion open={open}>
-                      <div className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
-                        {children.length || pictures.length ? (
-                          <>
-                            {children
-                              .slice(0, TREE_CHILD_LIMIT)
-                              .map((page) => renderPage(page, 1, new Set()))}
-                            {pictures
-                              .slice(0, Math.max(0, TREE_CHILD_LIMIT - children.length))
-                              .map((item) => (
-                                <TreeRow
-                                  key={item.key}
-                                  depth={1}
-                                  icon={spaceItemMeta(item).icon}
-                                  label={spaceItemDisplayTitle(item)}
-                                  active={props.openKey === item.key}
-                                  onClick={() => props.onOpen(item)}
-                                />
-                              ))}
-                            {children.length + pictures.length > TREE_CHILD_LIMIT ? (
-                              <button
-                                type="button"
-                                className={cn(
-                                  SIDEBAR_HEADER_ROW_CLASS_NAME,
-                                  "p-0 ps-[50px] text-ui-sm text-muted-foreground hover:text-foreground",
-                                )}
-                                onClick={() => {
-                                  setSyncedSpaceHomeKind("any");
-                                  props.onSection({ type: "space", spaceId: space.id });
-                                }}
-                              >
-                                全部 {children.length + pictures.length} 项
-                              </button>
-                            ) : null}
-                          </>
-                        ) : (
-                          <p className="py-1.5 ps-9 text-ui-sm text-muted-foreground">空文件夹</p>
-                        )}
-                      </div>
-                    </DisclosureRegion>
+                      {space.title}
+                    </button>
+                    <span className="flex items-center opacity-0 group-hover/space-row:opacity-100 group-focus-within/space-row:opacity-100 has-[[data-popup-open]]:opacity-100">
+                      <SpaceRowMenu
+                        space={space}
+                        scopeSpaceId={props.scopeSpaceId}
+                        onRename={() => props.onRenameSpace(space)}
+                        onIcon={(icon) => props.onSpaceIcon(space, icon)}
+                        onTrash={() => props.onTrashSpace(space)}
+                      />
+                    </span>
                   </div>
-                );
-              })}
+                  <DisclosureRegion open={open}>
+                    <div className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
+                      {children.length || pictures.length ? (
+                        <>
+                          {children
+                            .slice(0, TREE_CHILD_LIMIT)
+                            .map((page) => renderPage(page, 1, new Set()))}
+                          {pictures
+                            .slice(0, Math.max(0, TREE_CHILD_LIMIT - children.length))
+                            .map((item) => (
+                              <ItemTreeRow
+                                key={item.key}
+                                item={item}
+                                depth={1}
+                                icon={spaceItemMeta(item).icon}
+                                label={spaceItemDisplayTitle(item)}
+                                active={props.openKey === item.key}
+                                onClick={() => props.onOpen(item)}
+                              />
+                            ))}
+                          {children.length + pictures.length > TREE_CHILD_LIMIT ? (
+                            <button
+                              type="button"
+                              className={cn(
+                                SIDEBAR_HEADER_ROW_CLASS_NAME,
+                                "p-0 ps-[50px] text-ui-sm text-muted-foreground hover:text-foreground",
+                              )}
+                              onClick={() => {
+                                setSyncedSpaceHomeKind("any");
+                                props.onSection({ type: "space", spaceId: space.id });
+                              }}
+                            >
+                              全部 {children.length + pictures.length} 项
+                            </button>
+                          ) : null}
+                        </>
+                      ) : (
+                        <p className="py-1.5 ps-9 text-ui-sm text-muted-foreground">空文件夹</p>
+                      )}
+                    </div>
+                  </DisclosureRegion>
+                </div>
+              );
+            })}
             {libraryOnlyFolders?.length ? (
               <SidebarMenu className="gap-0.5">
                 {libraryOnlyFolders.map((folder) => {
@@ -585,6 +601,7 @@ export function SpaceSidebar(props: {
                 <SidebarIconButton
                   icon={AddPlusIcon}
                   label="新建标签"
+                  tooltip="新建标签"
                   onClick={() => {
                     setTagsOpen(true);
                     props.onCreateTag?.();
@@ -846,6 +863,19 @@ function RecentRow(props: Omit<Parameters<typeof NavRow>[0], "icon"> & { item: S
   );
 }
 
+/** A tree row for an item: its icon is the one its card shows. */
+function ItemTreeRow(
+  props: Parameters<typeof TreeRow>[0] & { readonly item: SpaceItem | undefined },
+) {
+  const { item, ...row } = props;
+  return item ? <ItemTreeRowWithMeta {...row} item={item} /> : <TreeRow {...row} />;
+}
+
+function ItemTreeRowWithMeta(props: Parameters<typeof TreeRow>[0] & { readonly item: SpaceItem }) {
+  const { item, ...row } = props;
+  return <TreeRow {...row} icon={useSpaceItemMeta(item).icon} />;
+}
+
 /** A row of the folder tree: its type's glyph (a chevron on hover when it holds more), its name. */
 function TreeRow(props: {
   depth: number;
@@ -946,6 +976,7 @@ function SpaceRowMenu(props: {
         render={<MenuTrigger />}
         icon={EllipsisIcon}
         label={`${props.space.title} 的操作`}
+        tooltip="更多操作"
       />
       <ComposerPickerMenuPopup align="start" className="w-56 min-w-56">
         <MenuItem onClick={props.onRename}>重命名</MenuItem>
@@ -1007,6 +1038,7 @@ function TagRowMenu(props: {
         render={<MenuTrigger />}
         icon={EllipsisIcon}
         label={`标签 ${props.tag} 的操作`}
+        tooltip="更多操作"
       />
       <ComposerPickerMenuPopup align="start" className="w-40 min-w-40">
         {props.onRename ? <MenuItem onClick={props.onRename}>重命名</MenuItem> : null}

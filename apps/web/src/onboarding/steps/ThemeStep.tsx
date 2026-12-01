@@ -26,25 +26,39 @@ const ONBOARDING_THEME_PACKS = CODE_THEME_OPTIONS.filter(
 const ONBOARDING_THEME_PACK_IDS = ONBOARDING_THEME_PACKS.map((option) => option.id);
 const THEME_VARIANTS: readonly ThemeVariant[] = ["light", "dark"];
 
-/** Surface disc with the pack's accent as a corner dot, in the variant the app resolves to. */
-function ThemePackSwatch(props: { codeThemeId: string; variant: ThemeVariant }) {
-  const seed = getCodeThemeSeed(props.codeThemeId, props.variant);
+/**
+ * The pack as it looks in both modes, side by side: each half is that mode's background with a
+ * letter in its text colour and a dot of its accent. These are all a pack's own colours; several
+ * packs (经典, Moss, 石板, 纸墨, 柔和, 黑白, 湛蓝) really are a white page, near-black text and a
+ * blue accent, differing only in the shade of blue and in their dark background.
+ */
+function ThemePackSwatch(props: { codeThemeId: string }) {
   return (
     <span
       aria-hidden
-      className="relative inline-block size-[18px] shrink-0 rounded-full border"
-      style={{ backgroundColor: seed.surface, borderColor: `${seed.ink}40` }}
+      className="flex h-[22px] w-11 shrink-0 overflow-hidden rounded-[5px] border border-foreground/12"
     >
-      <span
-        className="absolute -right-px -bottom-px size-2 rounded-full border-[1.5px] border-popover"
-        style={{ backgroundColor: seed.accent }}
-      />
+      {THEME_VARIANTS.map((variant) => {
+        const seed = getCodeThemeSeed(props.codeThemeId, variant);
+        return (
+          <span
+            key={variant}
+            className="flex flex-1 items-center justify-center gap-[3px]"
+            style={{ backgroundColor: seed.surface }}
+          >
+            <span className="text-[11px] leading-none font-semibold" style={{ color: seed.ink }}>
+              A
+            </span>
+            <span className="size-[7px] rounded-full" style={{ backgroundColor: seed.accent }} />
+          </span>
+        );
+      })}
     </span>
   );
 }
 
 export function ThemeStep() {
-  const { theme, setTheme, activeTheme, resolvedTheme, setCodeThemeId } = useTheme();
+  const { theme, setTheme, activeTheme, setCodeThemeId } = useTheme();
   const { locale } = useTranslation();
   const selectedPackId = activeTheme.codeThemeId;
   const selectPack = (codeThemeId: string) => {
@@ -67,18 +81,13 @@ export function ThemeStep() {
         <ThemeModePicker value={theme} onValueChange={setTheme} ariaLabel="Theme preference" />
       </div>
       <div className="flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-ui-gap-xs gap-y-1">
-          <span id="onboarding-theme-pack-label" className="text-ui font-medium text-foreground/80">
-            Theme
-          </span>
-          <span className="text-ui-sm text-muted-foreground/80">
-            Applies to both light and dark
-          </span>
-        </div>
+        <span id="onboarding-theme-pack-label" className="text-ui font-medium text-foreground/80">
+          Theme
+        </span>
         <div
           role="radiogroup"
           aria-labelledby="onboarding-theme-pack-label"
-          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.75rem),1fr))] gap-ui-gap-xs"
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-ui-gap-xs"
         >
           {ONBOARDING_THEME_PACKS.map((option) => {
             const selected = option.id === selectedPackId;
@@ -98,7 +107,7 @@ export function ThemeStep() {
                 onClick={() => selectPack(option.id)}
                 {...radioItemProps(option.id)}
               >
-                <ThemePackSwatch codeThemeId={option.id} variant={resolvedTheme} />
+                <ThemePackSwatch codeThemeId={option.id} />
                 <span className={cn("truncate text-ui text-foreground", selected && "font-medium")}>
                   {codeThemeLabel(option.id, locale)}
                 </span>

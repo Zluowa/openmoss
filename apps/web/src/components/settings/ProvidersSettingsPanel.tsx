@@ -65,8 +65,6 @@ import {
   type ProviderInstanceOption,
   type ProviderInstancePatch,
 } from "~/appSettings";
-import { useAgentRuntimeDownloads } from "~/hooks/useAgentRuntimeDownloads";
-import { pendingAgentRuntimeFor } from "~/lib/agentRuntimePreparation";
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
 import { useRefreshProviderStatusesNow } from "~/hooks/useProviderStatusRefresh";
 import { CentralIcon } from "~/lib/central-icons";
@@ -107,7 +105,6 @@ import { providerStatusInstanceKey, resolveAgentReadiness } from "~/lib/provider
 import {
   isMossManagedSourceInstanceId,
   isMossProtectedSourceInstanceId,
-  providersServedByMoss,
 } from "~/components/chat/providerAccountSources";
 import {
   SETTINGS_INSET_LIST_CLASS_NAME,
@@ -148,7 +145,7 @@ import { CliAgentDetailPane } from "./providers/CliAgentDetailPane";
 import { ProvidersPreferencesPane } from "./providers/ProvidersPreferencesPane";
 import { ProvidersHome } from "./providers/ProvidersHome";
 import { ProvidersPage } from "./providers/ProvidersPage";
-import { resolveCliAgentState } from "./providers/cliAgentState";
+import { useCliAgentStates } from "./providers/useCliAgentStates";
 import { UnifiedProviderDetailPane } from "./providers/UnifiedProviderDetailPane";
 import {
   resolveEffectiveCliSourceUi,
@@ -1782,7 +1779,6 @@ export function ProvidersSettingsPanel({
   providerTarget = null,
   resetEpoch,
 }: ProvidersSettingsPanelProps) {
-  const agentRuntimeStates = useAgentRuntimeDownloads();
   const { locale, t } = useTranslation();
   const queryClient = useQueryClient();
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
@@ -1863,38 +1859,16 @@ export function ProvidersSettingsPanel({
   );
   const enabledProviderCount = enabledProviderOptions.length;
   const isProviderOrderDirty = !sameProviderOrder(settings.providerOrder, defaults.providerOrder);
-  const providerStatusByProvider = useMemo(
-    () =>
-      new Map<ProviderKind, ServerProviderStatus>(
-        localProviderStatuses.flatMap((status) => {
-          const driver = status.driver ?? status.provider;
-          return isProviderKind(driver) &&
-            isMossActiveProvider(driver) &&
-            providerStatusInstanceKey(status) === driver
-            ? [[driver, status] as const]
-            : [];
-        }),
-      ),
-    [localProviderStatuses],
-  );
+  const {
+    statusByProvider: providerStatusByProvider,
+    servedByMoss: servedByMossProviders,
+    stateOf: cliAgentStateOf,
+  } = useCliAgentStates();
   // Agents a working Moss lane serves: their row says so instead of asking for a sign-in.
   const mossSupportedCliDriverSet = useMemo<ReadonlySet<ProviderKind>>(
     () => new Set(MOSS_SERVER_AUTHORIZED_CLI_DRIVERS),
     [],
   );
-  const servedByMossProviders = useMemo(() => {
-    const served = new Set<ProviderKind>();
-    for (const driver of providersServedByMoss(localProviderStatuses)) {
-      if (isMossManagedCliAuthorized(settings, driver)) {
-        served.add(driver);
-      }
-    }
-    return served;
-  }, [
-    localProviderStatuses,
-    settings.mossCliModelAuthDisabledProviders,
-    settings.mossCliModelAuthEnabled,
-  ]);
   const providerStatusByInstance = useMemo(
     () =>
       new Map<string, ServerProviderStatus>(
@@ -2352,14 +2326,7 @@ export function ProvidersSettingsPanel({
             title: option.title,
             setupDocsHref: option.setupDocsHref,
             providerStatus,
-            state: resolveCliAgentState({
-              provider: option.provider,
-              enabled: !disabledProviderSet.has(option.provider),
-              statusReconciled: providerStatusesReconciled,
-              providerStatus,
-              servedByMoss: servedByMossProviders.has(option.provider),
-              runtimeDownload: pendingAgentRuntimeFor(option.provider, agentRuntimeStates),
-            }),
+            state: cliAgentStateOf(option.provider, !disabledProviderSet.has(option.provider)),
           };
         })}
         onOpenUnified={(id) => setSelection({ kind: "unified", id })}

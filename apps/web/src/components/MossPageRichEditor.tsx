@@ -23,6 +23,7 @@ import {
 } from "~/lib/pageRealtime/pagePresenceStore";
 import { PageRealtimeRelay, type PageRealtimeLink } from "~/lib/pageRealtime/pageRealtimeRelay";
 import { ensureNativeApi } from "~/nativeApi";
+import { takeFreshSpaceItem } from "./space/spaceFreshItem";
 import { Button } from "./ui/button";
 import { PageAiRunWatchers } from "./pages/ai/PageAiRunWatcher";
 import { usePageAiBridge, type PageAiHostOptions } from "./pages/ai/usePageAiBridge";
@@ -363,6 +364,12 @@ export function MossPageRichEditor(props: {
   }, [channel, ready, scrollSeq]);
   const pageId = props.realtime?.pageId ?? null;
   const scopeSpaceId = props.realtime?.scopeSpaceId ?? null;
+  // A document 创建 just made takes the keyboard as soon as its editor is ready.
+  useEffect(() => {
+    if (!ready || props.readOnly || !pageId || !takeFreshSpaceItem(pageId)) return;
+    frame.current?.focus();
+    frame.current?.contentWindow?.focus();
+  }, [ready, pageId, props.readOnly]);
   useEffect(() => {
     if (!pageId) return;
     const state = live.current;

@@ -3,20 +3,20 @@ import { isMossEnterpriseApiKey } from "@moss/shared/mossRealmCatalog";
 /** Returns the field error for a pasted key, or null when it can be submitted. */
 export function validateMossEnterpriseKeyInput(value: string): string | null {
   const key = value.trim();
-  if (key.length === 0) return "请输入企业 API Key。";
-  if (/[\r\n]/u.test(value) || value.includes("\u0000")) return "企业 API Key 只能是一行。";
-  if (!isMossEnterpriseApiKey(key)) return "请输入以 moss_sk_ 开头的完整企业 API Key。";
+  if (key.length === 0) return "请输入企业密钥。";
+  if (/[\r\n]/u.test(value) || value.includes("\u0000")) return "密钥只能是一行。";
+  if (!isMossEnterpriseApiKey(key)) return "密钥格式不对。";
   return null;
 }
 
 const ERROR_COPY: Readonly<Record<string, string>> = {
-  invalid_key: "请输入以 moss_sk_ 开头的完整企业 API Key。",
-  key_rejected: "这个企业 API Key 无效或已被吊销，请联系你的管理员。",
-  no_entitlement: "这个企业 API Key 当前没有可用的模型额度，请联系你的管理员。",
-  gateway_unavailable: "暂时无法连接 Moss 模型服务，请检查网络后重试。",
-  not_configured: "这个版本的 Moss 没有配置企业模型服务，请更新 Moss。",
-  not_signed_in: "请先登录企业 API Key。",
-  persistence_failed: "无法在本机安全保存企业 API Key，请重试。",
+  invalid_key: "密钥格式不对。",
+  key_rejected: "密钥无效或已停用，请联系管理员。",
+  no_entitlement: "这个密钥没有可用额度，请联系管理员。",
+  gateway_unavailable: "暂时连不上 Moss，请检查网络后重试。",
+  not_configured: "这个版本的 Moss 不支持企业密钥，请更新 Moss。",
+  not_signed_in: "请先用企业密钥登录。",
+  persistence_failed: "无法在本机保存密钥，请重试。",
 };
 
 /** Copy for a saved key the gateway no longer accepts; null while it is usable. */
@@ -33,5 +33,5 @@ export function mossEnterpriseKeyErrorMessage(error: unknown): string {
     error && typeof error === "object" && "code" in error && typeof error.code === "string"
       ? error.code
       : null;
-  return (code && ERROR_COPY[code]) ?? "暂时无法使用企业 API Key 登录，请重试。";
+  return (code && ERROR_COPY[code]) ?? "暂时无法用企业密钥登录，请重试。";
 }

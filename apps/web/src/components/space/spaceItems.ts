@@ -244,6 +244,49 @@ export function subscribeSyncedSpaceHomeKind(listener: () => void): () => void {
   return () => homeKindListeners.delete(listener);
 }
 
+const SPACE_SORT_STORAGE_KEY = "moss:space:sort:v1";
+const SPACE_SORTS: readonly SpaceSortOrder[] = ["updated", "created", "title"];
+const sortListeners = new Set<() => void>();
+let spaceSort: SpaceSortOrder = (() => {
+  try {
+    const stored = globalThis.localStorage?.getItem(SPACE_SORT_STORAGE_KEY);
+    return SPACE_SORTS.find((entry) => entry === stored) ?? "updated";
+  } catch {
+    return "updated";
+  }
+})();
+
+/** The sort is remembered on this device, as Claude remembers its artifacts sort. */
+export function getSpaceSort(): SpaceSortOrder {
+  return spaceSort;
+}
+
+export function setSpaceSort(next: SpaceSortOrder): void {
+  if (spaceSort === next) return;
+  spaceSort = next;
+  try {
+    globalThis.localStorage?.setItem(SPACE_SORT_STORAGE_KEY, next);
+  } catch {
+    // A private window keeps the choice for this visit only.
+  }
+  for (const listener of sortListeners) listener();
+}
+
+export function subscribeSpaceSort(listener: () => void): () => void {
+  sortListeners.add(listener);
+  return () => sortListeners.delete(listener);
+}
+
+/** Folders in the same order as their items: newest change first, or by title. */
+export function sortSpaceFolders<T extends { readonly title: string; readonly updatedAt: string }>(
+  folders: readonly T[],
+  sort: SpaceSortOrder,
+): T[] {
+  return sort === "title"
+    ? folders.toSorted((a, b) => a.title.localeCompare(b.title, "zh-CN"))
+    : folders.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 /**
  * A page is listed on its own when it is a top-level personal page or a top-level page of a
  * document space. Deeper subpages open from their parent; a space's root page is the space.
@@ -466,8 +509,9 @@ export function spaceTitle(spaces: readonly PageSpace[], spaceId: PageSpaceId | 
 
 /** Days left before a trashed item is deleted for good (never below 0). */
 export function trashDaysLeft(trashedAt: string, now: number, retentionDays: number): number {
-  const elapsed = (now - Date.parse(trashedAt)) / 86_400_000;
-  return Math.max(0, Math.ceil(retentionDays - elapsed));
+  // A clock a moment ahead must not show one day more than the rule allows.
+  const elapsed = Math.max(0, (now - Date.parse(trashedAt)) / 86_400_000);
+  return Math.max(0, Math.min(retentionDays, Math.ceil(retentionDays - elapsed)));
 }
 
 /** "刚刚", "5 分钟前", "3 小时前", "2 天前", then a date. */

@@ -21,7 +21,7 @@ import {
 
 import { ComposerPickerMenuPopup } from "../chat/ComposerPickerMenuPopup";
 import { Badge } from "../ui/badge";
-import { Menu, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from "../ui/menu";
+import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { spaceKindMeta } from "./spaceKinds";
 
 /** What the user picked; the destination decides what each one opens. */
@@ -69,6 +69,8 @@ export function SpaceCreateMenu(props: {
   onCreate: (action: SpaceCreateAction) => void;
   onLoadWelcome?: (() => void) | undefined;
   align?: "start" | "end";
+  /** The folder new items go into, when the person is looking at one. */
+  place?: string | undefined;
 }) {
   return (
     <Menu>
@@ -78,6 +80,9 @@ export function SpaceCreateMenu(props: {
           <div key={group[0]!.id}>
             {index > 0 ? <MenuSeparator /> : null}
             <MenuGroup>
+              {index === 0 && props.place ? (
+                <MenuGroupLabel className="truncate">新建到「{props.place}」</MenuGroupLabel>
+              ) : null}
               {group.map((entry) => {
                 const Icon = entry.icon;
                 return (

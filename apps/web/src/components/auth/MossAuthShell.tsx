@@ -75,6 +75,36 @@ export function MossAuthShell({
   );
 }
 
+/**
+ * The one message line of a sign-in form, under its field. An error is red and replaces the
+ * one shown before; with no error the line can carry a quiet note (the code was sent). The
+ * line keeps its height when empty, so nothing on the page moves when a message appears.
+ */
+export function MossAuthFieldMessage({
+  id,
+  error,
+  note,
+}: {
+  readonly id: string;
+  readonly error: string | null;
+  readonly note?: string | null | undefined;
+}) {
+  const text = error ?? note ?? null;
+  return (
+    <p
+      aria-live={error ? "assertive" : "polite"}
+      className={cn(
+        "min-h-5 text-ui-sm leading-5",
+        error ? "text-destructive" : "text-muted-foreground",
+      )}
+      id={id}
+      role={error ? "alert" : text ? "status" : undefined}
+    >
+      {text}
+    </p>
+  );
+}
+
 export function MossAuthLoading({ label }: { readonly label: string }) {
   return (
     <div

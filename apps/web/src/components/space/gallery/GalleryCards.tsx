@@ -15,16 +15,21 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 
-import { CheckIcon } from "~/lib/icons";
+import { createClientPointMenuAnchor } from "~/lib/clientPointMenuAnchor";
+import { CheckIcon, EllipsisIcon } from "~/lib/icons";
 import { thumbnailWidthFor, useImageThumbnail } from "~/lib/imageThumbnails";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { cn } from "~/lib/utils";
 
+import { ComposerPickerMenuPopup } from "../../chat/ComposerPickerMenuPopup";
+import { SidebarIconButton } from "../../SidebarIconButton";
 import { Button } from "../../ui/button";
+import { Menu, MenuItem, MenuSeparator, MenuTrigger } from "../../ui/menu";
 import { hasSpaceItemDrag, readDraggedSpaceKeys } from "../spaceDragState";
 import { spaceItemDisplayTitle, type SpaceItem } from "../spaceItems";
 import { spaceItemMeta } from "../spaceKinds";
@@ -32,7 +37,7 @@ import { galleryNoteImageSrc, useGalleryAspects, useGalleryImageSource } from ".
 import { folderSummary, galleryClassOf, type GalleryFolder, type NoteBlock } from "./galleryModel";
 
 const CARD_CLASS_NAME =
-  "group/gallery-card relative flex h-auto min-h-0 w-full flex-col items-stretch justify-start gap-0 overflow-hidden whitespace-normal rounded-card border border-border/80 bg-card p-0 text-left font-normal text-foreground shadow-none outline-none transition-[box-shadow,border-color,transform] hover:border-border hover:bg-card focus-visible:ring-2 focus-visible:ring-info focus-visible:ring-offset-0 data-pressed:bg-card [&_svg,&_[data-slot=central-icon]]:mx-0";
+  "group/gallery-card relative flex h-auto min-h-0 w-full flex-col items-stretch justify-start gap-0 overflow-hidden whitespace-normal rounded-card border border-border/80 bg-card p-0 text-left font-normal text-foreground shadow-none outline-none transition-[box-shadow,border-color,transform] hover:border-border hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-info data-pressed:bg-card [&_svg,&_[data-slot=central-icon]]:mx-0";
 
 /** A card is one Button: the shared focus and press treatment, drawn as a card. */
 export function SpaceCardButton(props: Omit<ComponentProps<typeof Button>, "variant" | "size">) {
@@ -57,8 +62,12 @@ export function SpaceFolderCard(props: {
   onSelect?: ((folder: GalleryFolder, event: MouseEvent<HTMLButtonElement>) => void) | undefined;
   onOpen: (folder: GalleryFolder) => void;
   onDropKeys?: ((folder: GalleryFolder, keys: readonly string[]) => void) | undefined;
+  /** 重命名 and 移到回收站 for a folder backed by a 资料空间 (not a bare 资料库 folder). */
+  onRename?: ((folder: GalleryFolder) => void) | undefined;
+  onTrash?: ((folder: GalleryFolder) => void) | undefined;
 }) {
   const { folder } = props;
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const [dropCount, setDropCount] = useState(0);
   const dragDepthRef = useRef(0);
@@ -127,90 +136,168 @@ export function SpaceFolderCard(props: {
   };
 
   return (
-    <SpaceCardButton
-      className={cn(
-        "relative overflow-visible rounded-card border-0 bg-transparent p-0 transition-transform duration-200 hover:border-transparent hover:bg-transparent focus-visible:ring-0 data-pressed:bg-transparent",
-        dropActive && "-translate-y-0.5 scale-[1.01]",
-      )}
-      data-gallery-card="folder"
-      data-gallery-key={folder.key}
-      data-selected={props.selected ? "" : undefined}
-      data-drop-active={dropActive ? "" : undefined}
-      aria-label={`文件夹 ${folder.title}，${folderSummary(folder)}`}
-      aria-selected={props.selected || undefined}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+    <div
+      className="group/folder-card relative"
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMenuAt({ x: event.clientX, y: event.clientY });
+      }}
     >
-      <span
+      <SpaceCardButton
         className={cn(
-          "relative flex h-[196px] w-full flex-col justify-end overflow-hidden rounded-b-card pt-6 transition-[filter] duration-200",
-          highlighted ? "drop-shadow-md" : "drop-shadow-xs group-hover/gallery-card:drop-shadow-sm",
+          "relative overflow-visible rounded-card border-0 bg-transparent p-0 transition-transform duration-200 hover:border-transparent hover:bg-transparent focus-visible:ring-0 data-pressed:bg-transparent",
+          dropActive && "-translate-y-0.5 scale-[1.01]",
         )}
+        data-gallery-card="folder"
+        data-gallery-key={folder.key}
+        data-selected={props.selected ? "" : undefined}
+        data-drop-active={dropActive ? "" : undefined}
+        aria-label={`文件夹 ${folder.title}，${folderSummary(folder)}`}
+        aria-selected={props.selected || undefined}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
       >
-        {/* Unified tab + folder shell path so border, tab shoulder, and corners stay razor smooth.
-            Uses `size-full mx-0 opacity-100` so Button's `[&_svg:not([class*='size-'])]` icon
-            defaults never shrink or fade the folder silhouette. */}
-        <svg
-          viewBox="0 0 320 196"
-          preserveAspectRatio="none"
-          aria-hidden
-          data-folder-shell-svg
-          className="pointer-events-none absolute inset-0 mx-0 size-full opacity-100"
-        >
-          <path
-            d="M 14 1 L 106 1 C 116 1 122 6 128 14 C 133 20 138 23 147 23 L 306 23 A 13 13 0 0 1 319 36 L 319 182 A 13 13 0 0 1 306 195 L 14 195 A 13 13 0 0 1 1 182 L 1 14 A 13 13 0 0 1 14 1 Z"
-            fill="var(--color-background-elevated-secondary)"
-            stroke={highlighted ? "var(--color-info)" : "var(--border)"}
-            strokeWidth={highlighted ? 2 : 1}
-            vectorEffect="non-scaling-stroke"
-            className={cn(
-              "transition-[stroke,stroke-width] duration-150 group-focus-visible/gallery-card:stroke-info",
-              !highlighted && "group-hover/gallery-card:stroke-foreground/25",
-            )}
-          />
-        </svg>
-
-        {dropActive ? (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-7 right-3 z-20 rounded-full bg-info px-2.5 py-0.5 text-ui-xs font-medium text-white shadow-sm"
-          >
-            {dropCount > 1 ? `松手移入 ${dropCount} 项` : "松手移入"}
-          </span>
-        ) : null}
-
-        {/* Items fanning softly out of the folder pocket. */}
-        <span aria-hidden className="relative z-0 mx-3.5 block flex-1 overflow-hidden">
-          {peeks.length === 0 ? null : (
-            <span
-              className={cn(
-                "flex items-start justify-center gap-2 pt-2 transition-transform duration-300 ease-out group-hover/gallery-card:-translate-y-1.5",
-                dropActive && "-translate-y-2.5 scale-[1.02]",
-              )}
-            >
-              {peeks.map((item, index) => (
-                <FolderPeek key={item.key} item={item} index={index} total={peeks.length} />
-              ))}
-            </span>
-          )}
-        </span>
-
-        {/* Frosted front pocket mask cleanly clipped inside the outer stroke corners. */}
         <span
           className={cn(
-            "relative z-10 mx-[1.5px] mb-[1.5px] -mt-12 flex flex-col gap-0.5 rounded-b-card border-t border-border/55 bg-card/88 px-3.5 pt-3 pb-3 shadow-xs backdrop-blur-md transition-transform duration-200",
-            dropActive && "translate-y-0.5 bg-card/95",
+            "relative flex h-[196px] w-full flex-col justify-end overflow-hidden rounded-b-card pt-6 transition-[filter] duration-200",
+            highlighted
+              ? "drop-shadow-md"
+              : "drop-shadow-xs group-hover/gallery-card:drop-shadow-sm",
           )}
         >
-          <span className="truncate text-ui font-medium text-foreground">{folder.title}</span>
-          <span className="truncate text-ui-xs text-muted-foreground">{folderSummary(folder)}</span>
+          {/* Unified tab + folder shell path so border, tab shoulder, and corners stay razor smooth.
+            Uses `size-full mx-0 opacity-100` so Button's `[&_svg:not([class*='size-'])]` icon
+            defaults never shrink or fade the folder silhouette. */}
+          <svg
+            viewBox="0 0 320 196"
+            preserveAspectRatio="none"
+            aria-hidden
+            data-folder-shell-svg
+            className="pointer-events-none absolute inset-0 mx-0 size-full opacity-100"
+          >
+            <path
+              d="M 14 1 L 106 1 C 116 1 122 6 128 14 C 133 20 138 23 147 23 L 306 23 A 13 13 0 0 1 319 36 L 319 182 A 13 13 0 0 1 306 195 L 14 195 A 13 13 0 0 1 1 182 L 1 14 A 13 13 0 0 1 14 1 Z"
+              fill="var(--color-background-elevated-secondary)"
+              stroke={highlighted ? "var(--color-info)" : "var(--border)"}
+              strokeWidth={highlighted ? 2 : 1}
+              vectorEffect="non-scaling-stroke"
+              className={cn(
+                "transition-[stroke,stroke-width] duration-150 group-focus-visible/gallery-card:stroke-info",
+                !highlighted && "group-hover/gallery-card:stroke-foreground/25",
+              )}
+            />
+          </svg>
+
+          {dropActive ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-7 right-3 z-20 rounded-full bg-info px-2.5 py-0.5 text-ui-xs font-medium text-white shadow-sm"
+            >
+              {dropCount > 1 ? `松手移入 ${dropCount} 项` : "松手移入"}
+            </span>
+          ) : null}
+
+          {/* Items fanning softly out of the folder pocket. */}
+          <span aria-hidden className="relative z-0 mx-3.5 block flex-1 overflow-hidden">
+            {peeks.length === 0 ? null : (
+              <span
+                className={cn(
+                  "flex items-start justify-center gap-2 pt-2 transition-transform duration-300 ease-out group-hover/gallery-card:-translate-y-1.5",
+                  dropActive && "-translate-y-2.5 scale-[1.02]",
+                )}
+              >
+                {peeks.map((item, index) => (
+                  <FolderPeek key={item.key} item={item} index={index} total={peeks.length} />
+                ))}
+              </span>
+            )}
+          </span>
+
+          {/* Frosted front pocket mask cleanly clipped inside the outer stroke corners. */}
+          <span
+            className={cn(
+              "relative z-10 mx-[1.5px] mb-[1.5px] -mt-12 flex flex-col gap-0.5 rounded-b-card border-t border-border/55 bg-card/88 px-3.5 pt-3 pb-3 shadow-xs backdrop-blur-md transition-transform duration-200",
+              dropActive && "translate-y-0.5 bg-card/95",
+            )}
+          >
+            <span className="truncate text-ui font-medium text-foreground">{folder.title}</span>
+            <span className="truncate text-ui-xs text-muted-foreground">
+              {folderSummary(folder)}
+            </span>
+          </span>
         </span>
+      </SpaceCardButton>
+      <span className="absolute top-8 right-2 z-20 rounded-control bg-card/90 opacity-0 backdrop-blur-sm group-hover/folder-card:opacity-100 group-focus-within/folder-card:opacity-100 has-[[data-popup-open]]:opacity-100">
+        <FolderMenu {...props} at={menuAt} onCloseAt={() => setMenuAt(null)} />
       </span>
-    </SpaceCardButton>
+    </div>
+  );
+}
+
+/** A folder card's "…" menu, also opened by a right click at the pointer. */
+function FolderMenu(props: {
+  folder: GalleryFolder;
+  onOpen: (folder: GalleryFolder) => void;
+  onRename?: ((folder: GalleryFolder) => void) | undefined;
+  onTrash?: ((folder: GalleryFolder) => void) | undefined;
+  at: { x: number; y: number } | null;
+  onCloseAt: () => void;
+}) {
+  const { folder, at } = props;
+  const anchor = useMemo(() => (at ? createClientPointMenuAnchor(at) : undefined), [at]);
+  const owned = folder.spaceId !== null;
+  const items = (
+    <>
+      <MenuItem onClick={() => props.onOpen(folder)}>打开</MenuItem>
+      {owned && props.onRename ? (
+        <MenuItem onClick={() => props.onRename?.(folder)}>重命名</MenuItem>
+      ) : null}
+      {owned && props.onTrash ? (
+        <>
+          <MenuSeparator />
+          <MenuItem variant="destructive" onClick={() => props.onTrash?.(folder)}>
+            移到回收站
+          </MenuItem>
+        </>
+      ) : null}
+    </>
+  );
+  return (
+    <>
+      <Menu>
+        <SidebarIconButton
+          render={<MenuTrigger />}
+          icon={EllipsisIcon}
+          label={`${folder.title} 的操作`}
+          tooltip="更多操作"
+          size="lg"
+        />
+        <ComposerPickerMenuPopup align="end" className="w-44 min-w-44">
+          {items}
+        </ComposerPickerMenuPopup>
+      </Menu>
+      {anchor ? (
+        <Menu
+          open
+          onOpenChange={(open) => {
+            if (!open) props.onCloseAt();
+          }}
+        >
+          <ComposerPickerMenuPopup
+            anchor={anchor}
+            side="bottom"
+            align="start"
+            className="w-44 min-w-44"
+          >
+            {items}
+          </ComposerPickerMenuPopup>
+        </Menu>
+      ) : null}
+    </>
   );
 }
 

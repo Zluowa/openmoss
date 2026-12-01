@@ -29,7 +29,8 @@ import {
 const FILTERS: ReadonlyArray<{ id: GalleryFilter; label: string }> = [
   { id: "all", label: "全部" },
   { id: "image", label: "图片" },
-  { id: "note", label: "笔记" },
+  { id: "note", label: "文档" },
+  { id: "other", label: "其他" },
   { id: "folder", label: "文件夹" },
 ];
 const CHIP_LIMIT = 8;
@@ -172,7 +173,7 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
           autoFocus
           value={query}
           aria-label="搜索资料空间"
-          placeholder={tags.length ? "在这些标签里搜索" : "搜索笔记、图片或标签"}
+          placeholder={tags.length ? "在这些标签里搜索" : "搜索文档、图片或标签"}
           className="min-w-0 flex-1 bg-transparent text-ui-lg outline-none placeholder:text-muted-foreground"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -193,31 +194,29 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
-        <span className="text-ui-xs text-muted-foreground">{chipLabel}</span>
+        {chips.length > 0 ? (
+          <span className="text-ui-xs text-muted-foreground">{chipLabel}</span>
+        ) : null}
         <div
           role="group"
           className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
           aria-label={chipLabel}
         >
-          {chips.length === 0 ? (
-            <span className="text-ui-xs text-muted-foreground">没有标签</span>
-          ) : (
-            chips.slice(0, CHIP_LIMIT).map((entry) => (
-              <Button
-                key={entry.tag}
-                size="chip"
-                variant="outline"
-                className="rounded-full"
-                aria-label={`标签 ${entry.tag}，${entry.count} 项`}
-                data-gallery-tag-chip={entry.tag}
-                onClick={() => chooseTag(entry.tag)}
-              >
-                <span className="text-muted-foreground">#</span>
-                {entry.tag}
-                <span className="text-ui-xs text-muted-foreground tabular-nums">{entry.count}</span>
-              </Button>
-            ))
-          )}
+          {chips.slice(0, CHIP_LIMIT).map((entry) => (
+            <Button
+              key={entry.tag}
+              size="chip"
+              variant="outline"
+              className="rounded-full"
+              aria-label={`标签 ${entry.tag}，${entry.count} 项`}
+              data-gallery-tag-chip={entry.tag}
+              onClick={() => chooseTag(entry.tag)}
+            >
+              <span className="text-muted-foreground">#</span>
+              {entry.tag}
+              <span className="text-ui-xs text-muted-foreground tabular-nums">{entry.count}</span>
+            </Button>
+          ))}
         </div>
         {/* The type filter is for narrowing a result, so it shows once there is one. */}
         {query.trim() || tags.length ? (
@@ -291,11 +290,11 @@ function SearchBody(props: ResultActions & { initialTags: readonly string[]; onD
           )}
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col border-t border-border pt-3">
+      <div className="flex h-[min(34rem,calc(100vh-16rem))] flex-col border-t border-border pt-3">
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
           {entries.length === 0 ? (
             <p role="status" className="py-16 text-center text-ui text-muted-foreground">
-              没有找到匹配项
+              没有找到与「{query.trim()}」匹配的内容
             </p>
           ) : (
             <SpaceMasonryGrid>

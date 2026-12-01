@@ -3,9 +3,10 @@
 // Layer: Web domain helper (no React, no I/O)
 // Exports: ONBOARDING_STEPS, nextOnboardingStep, previousOnboardingStep, resolveOnboardingGate,
 //          resolveOnboardingCompletionToReconcile, resolveLocalOnboardingCompletion,
-//          classifyProviderSetup, summarizeProviderSetup, toggleSelection
+//          summarizeProviderSetup, resolveOnboardingReadiness,
+//          toggleSelection
 
-import type { ProviderKind, ServerProviderReadiness } from "@moss/contracts";
+import type { ProviderKind } from "@moss/contracts";
 
 export const ONBOARDING_STEPS = ["welcome", "providers", "theme", "project", "done"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -128,38 +129,6 @@ export type ProviderSetupState =
   | "check-failed"
   | "disabled";
 
-/**
- * One card's state from the server's readiness for the agent (see `resolveAgentReadiness`):
- * found and signed in reads connected, found but signed out asks for a sign-in, missing
- * offers the install, and anything still being probed waits.
- */
-export function classifyProviderSetup(input: {
-  readonly readiness: Pick<ServerProviderReadiness, "state"> | null | undefined;
-  readonly disabled: boolean;
-  /** A working Moss lane runs this agent, so its own signed-out login needs nothing. */
-  readonly servedByMoss?: boolean;
-  readonly detecting?: boolean;
-  readonly detectionFailed?: boolean;
-}): ProviderSetupState {
-  if (input.disabled) return "disabled";
-  const state = input.readiness?.state;
-  if (!state || state === "checking") {
-    if (input.detecting) return "detecting";
-    if (input.detectionFailed) return "check-failed";
-    return state === "checking" ? "detecting" : "not-installed";
-  }
-  switch (state) {
-    case "ready":
-      return "connected";
-    case "needsLogin":
-      return input.servedByMoss === true ? "connected" : "needs-sign-in";
-    case "notInstalled":
-      return "not-installed";
-    case "error":
-      return "unavailable";
-  }
-}
-
 export interface ProviderSetupSummary {
   readonly enabled: number;
   readonly connected: number;
@@ -189,64 +158,17 @@ export function summarizeProviderSetup(
   return { enabled, connected, needsSignIn, notInstalled, detecting, checkFailed };
 }
 
-export function describeOnboardingAgentSummary(
-  summary: ProviderSetupSummary,
-  locale = "en",
-): string {
-  const zh = locale.toLowerCase().startsWith("zh");
-  if (summary.detecting > 0) return zh ? "正在检查智能体…" : "Checking agents…";
-  if (summary.checkFailed > 0) return zh ? "有些智能体没能检查" : "Could not check all agents";
-  // Every chosen agent ready: say how many. Otherwise say how many were chosen and what each
-  // still needs; "0 agents connected" after ticking Codex and Claude read as a failure.
-  if (summary.enabled === 0) return zh ? "未选择智能体" : "No agents chosen";
-  if (summary.connected === summary.enabled) {
-    if (zh) return `已连接 ${summary.connected} 个智能体`;
-    return `${summary.connected} agent${summary.connected === 1 ? "" : "s"} connected`;
-  }
-  const others = summary.enabled - summary.connected - summary.needsSignIn - summary.notInstalled;
-  const parts = zh
-    ? [
-        summary.connected > 0 ? `${summary.connected} 个已连接` : null,
-        summary.needsSignIn > 0 ? `${summary.needsSignIn} 个待登录` : null,
-        summary.notInstalled > 0 ? `${summary.notInstalled} 个未安装` : null,
-        others > 0 ? `${others} 个暂不可用` : null,
-      ]
-    : [
-        summary.connected > 0 ? `${summary.connected} connected` : null,
-        summary.needsSignIn > 0 ? `${summary.needsSignIn} to sign in` : null,
-        summary.notInstalled > 0 ? `${summary.notInstalled} not installed` : null,
-        others > 0 ? `${others} unavailable` : null,
-      ];
-  const detail = parts.filter((part) => part !== null).join(zh ? "，" : ", ");
-  if (zh) return `已选择 ${summary.enabled} 个智能体（${detail}）`;
-  return `${summary.enabled} agent${summary.enabled === 1 ? "" : "s"} chosen (${detail})`;
-}
+export type OnboardingReadiness = "ready" | "checking" | "none-chosen" | "pending";
 
-// The last step's one-line summary: agents, theme, projects. It names a project count only
-// for projects added in this tour: the stored list also holds projects the sidebar doesn't
-// show (Home, Groups, hidden imports), so any other count could disagree with the sidebar.
-export function describeOnboardingDoneSummary(input: {
-  readonly agents: string;
-  readonly themeLabel: string;
-  readonly projectsAdded: number;
-  /** Projects Moss already had before this tour (a replayed tour, an earlier import). */
-  readonly existingProjects?: number;
-  readonly locale?: string;
-}): string {
-  const zh = (input.locale ?? "en").toLowerCase().startsWith("zh");
-  const existing = input.existingProjects ?? 0;
-  const projects =
-    input.projectsAdded > 0
-      ? zh
-        ? `已添加 ${input.projectsAdded} 个项目`
-        : `${input.projectsAdded} project${input.projectsAdded === 1 ? "" : "s"} added`
-      : existing > 0
-        ? null
-        : zh
-          ? "还没有项目"
-          : "No project yet";
-  const theme = zh ? `${input.themeLabel} 主题` : `${input.themeLabel} theme`;
-  return [input.agents, theme, projects].filter((part) => part !== null).join(" · ");
+/**
+ * What the last step can truthfully say: ready only when every agent left on is connected;
+ * otherwise the step names what is still owed (a check running, nothing chosen, or the agents
+ * that still need a sign-in or an install).
+ */
+export function resolveOnboardingReadiness(summary: ProviderSetupSummary): OnboardingReadiness {
+  if (summary.detecting > 0) return "checking";
+  if (summary.enabled === 0) return "none-chosen";
+  return summary.connected === summary.enabled ? "ready" : "pending";
 }
 
 export function toggleSelection<T>(selection: ReadonlySet<T>, id: T): ReadonlySet<T> {
@@ -257,17 +179,4 @@ export function toggleSelection<T>(selection: ReadonlySet<T>, id: T): ReadonlySe
     next.add(id);
   }
   return next;
-}
-
-/**
- * An example project path in the home folder for the add-project field, with one separator:
- * the home folder's own (a Windows home gave `C:\\Users\\me/code/my-repo`).
- */
-export function exampleProjectPath(homeDir: string | null | undefined, platform: string): string {
-  if (!homeDir) {
-    return /^win/i.test(platform) ? "C:\\path\\to\\repository" : "/path/to/repository";
-  }
-  const windows = /^[A-Za-z]:[\\/]|^\\\\/.test(homeDir) || homeDir.includes("\\");
-  const separator = windows ? "\\" : "/";
-  return [homeDir.replace(/[\\/]+$/, ""), "code", "my-repo"].join(separator);
 }

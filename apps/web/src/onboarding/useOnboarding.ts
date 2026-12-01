@@ -2,10 +2,13 @@
 // Purpose: Decide when the welcome tour opens (first run with no ordinary projects), keep that
 //          decision revisable until authoritative data lands, and persist completion to the
 //          server with an installation-scoped local fallback reconciled on later launches.
+//          The tour waits while a sign-in page is showing: its 登录 Moss leaves it unfinished,
+//          so it comes back after signing in or on 返回 until it is finished or skipped.
 // Layer: Web hook
 // Depends on: app settings, server settings/config queries, orchestration store, spaces rule.
 
 import { useQuery } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { useEffect, useRef, useState } from "react";
 
@@ -37,6 +40,11 @@ const OnboardingStorageSchema = Schema.Struct({
 });
 
 const INITIAL_STORAGE: LocalOnboardingCompletion = { completedAt: null, installationKey: null };
+
+/** The sign-in pages (/login and its methods); the tour never covers them. */
+function isSignInPath(pathname: string): boolean {
+  return pathname === "/login" || pathname.startsWith("/login/");
+}
 
 export interface UseOnboardingResult {
   readonly isOpen: boolean;
@@ -108,6 +116,9 @@ export function useOnboarding(): UseOnboardingResult {
   const markStartupGateSettled = useOnboardingDialogStore((store) => store.markStartupGateSettled);
   // The beta welcome sheet owns first-run on beta builds; the tour waits for it.
   const betaWelcomePending = useOnboardingDialogStore((store) => store.betaWelcomePending);
+  const onSignInPage = useRouterState({
+    select: (state) => isSignInPath(state.location.pathname),
+  });
 
   const settingsSettled = settingsQuery.isSuccess || settingsQuery.isError;
   const settingsAvailable = settingsQuery.isSuccess;
@@ -130,7 +141,7 @@ export function useOnboarding(): UseOnboardingResult {
   useEffect(() => {
     if (gate === "pending" || betaWelcomePending) return;
     markStartupGateSettled();
-    if (gate === "show" && !isOpen) {
+    if (gate === "show" && !isOpen && !onSignInPage) {
       openStore("first-run");
       return;
     }
@@ -144,6 +155,7 @@ export function useOnboarding(): UseOnboardingResult {
     gate,
     isOpen,
     markStartupGateSettled,
+    onSignInPage,
     openReason,
     openStore,
   ]);

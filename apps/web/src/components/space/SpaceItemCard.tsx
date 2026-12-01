@@ -5,6 +5,7 @@
 //          view. The actions menu appears on hover.
 // Layer: Space UI
 
+import { parseBoardItem } from "@moss/shared/spaceItems/itemData";
 import { parseSheetWorkbook, readSheetRange } from "@moss/shared/spaceItems/sheetWorkbook";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -27,7 +28,10 @@ import { cn } from "~/lib/utils";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
 import { ensureNativeApi } from "~/nativeApi";
 
-import { ComposerPickerMenuPopup } from "../chat/ComposerPickerMenuPopup";
+import {
+  ComposerPickerMenuPopup,
+  ComposerPickerMenuSubPopup,
+} from "../chat/ComposerPickerMenuPopup";
 import { LocalImagePreview } from "../LocalImagePreview";
 import { PageAppThumbnail } from "../pageApps/PageAppThumbnail";
 import { SidebarIconButton } from "../SidebarIconButton";
@@ -44,7 +48,15 @@ import {
 } from "./gallery/GalleryCards";
 import { useGalleryImageSource, useOptionalGallery } from "./gallery/GalleryContext";
 import { galleryClassOf, noteBlocks, type GalleryFolder } from "./gallery/galleryModel";
-import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator, MenuTrigger } from "../ui/menu";
+import {
+  Menu,
+  MenuGroup,
+  MenuItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "../ui/menu";
 import { Button } from "../ui/button";
 import {
   formatRelativeTime,
@@ -332,6 +344,7 @@ export function SpaceItemCard(
             tags={itemTags}
             marked={highlighted}
             selected={props.selected === true}
+            selectionActive={props.selectionActive === true}
             onClick={handlePrimaryClick}
             onKeyDown={handlePrimaryKeyDown}
           />
@@ -477,10 +490,13 @@ function NoteCard(props: {
   tags: readonly string[];
   marked: boolean;
   selected?: boolean | undefined;
+  /** While anything is selected every card shows its check where the icon sits. */
+  selectionActive?: boolean | undefined;
   onClick: (event: MouseEvent<HTMLElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   const markdown = useNoteMarkdown(props.item);
+  const Icon = useSpaceItemMeta(props.item).icon;
   const blocks = markdown === null ? null : noteBlocks(markdown, 12);
   return (
     <SpaceCardButton
@@ -489,7 +505,15 @@ function NoteCard(props: {
       onClick={props.onClick}
       onKeyDown={props.onKeyDown}
     >
-      <span className="flex min-w-0 items-center gap-1.5 ps-5 pe-7 group-hover/space-item:ps-5">
+      <span className="flex min-w-0 items-center gap-1.5 pe-7">
+        {/* The type icon holds the slot the hover check takes over, so the title lines up. */}
+        <Icon
+          aria-hidden
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground transition-opacity group-hover/space-item:opacity-0 group-focus-within/space-item:opacity-0",
+            (props.selected || props.selectionActive) && "opacity-0",
+          )}
+        />
         <span className="min-w-0 flex-1 truncate text-ui font-medium">
           {spaceItemDisplayTitle(props.item)}
         </span>
@@ -536,6 +560,13 @@ function useNoteMarkdown(item: SpaceItem): string | null {
   return shared ?? query.data ?? null;
 }
 
+/**
+ * Content that keeps its own light colours (a slide, a page app, a canvas picture) sits inset in
+ * a quiet frame in dark mode, slightly dimmed, instead of glaring as a white block.
+ */
+const DARK_CONTENT_FRAME =
+  "dark:bg-[var(--color-background-elevated-secondary)] dark:p-2 dark:[&>*]:overflow-hidden dark:[&>*]:rounded-control dark:[&>*]:brightness-[0.86]";
+
 const DOT_SURFACE_STYLE: CSSProperties = {
   backgroundImage:
     "radial-gradient(circle, color-mix(in srgb, var(--foreground) 14%, transparent) 1px, transparent 1px)",
@@ -545,7 +576,7 @@ const DOT_SURFACE_STYLE: CSSProperties = {
 function PreviewFrame(props: {
   kind: string;
   className?: string;
-  style?: CSSProperties;
+  style?: CSSProperties | undefined;
   children: ReactNode;
 }) {
   return (
@@ -638,7 +669,10 @@ function SpaceItemPreview({
     return (
       <PreviewFrame
         kind="slides"
-        className="block [&>*]:h-full [&>*]:w-full [&>*]:rounded-none [&>*]:border-0"
+        className={cn(
+          "block [&>*]:h-full [&>*]:w-full [&>*]:rounded-none [&>*]:border-0",
+          DARK_CONTENT_FRAME,
+        )}
       >
         <SlidesCardPreview page={item.source.page} />
       </PreviewFrame>
@@ -664,7 +698,11 @@ function SpaceItemPreview({
     );
   }
   if (item.source.type === "app") {
-    return <PageAppThumbnail app={item.source.app} />;
+    return (
+      <span className={cn("block", DARK_CONTENT_FRAME)}>
+        <PageAppThumbnail app={item.source.app} />
+      </span>
+    );
   }
   if (item.source.type === "page" && item.kind === "page") {
     return <PageCardPreview page={item.source.page} />;
@@ -672,8 +710,8 @@ function SpaceItemPreview({
   if (item.source.type === "page" && item.kind === "sheet") {
     return <SheetCardPreview page={item.source.page} />;
   }
-  if (item.kind === "board") {
-    return <BoardCardPreview />;
+  if (item.kind === "board" && item.source.type === "page") {
+    return <BoardCardPreview page={item.source.page} />;
   }
   const Icon = meta.icon;
   return (
@@ -828,49 +866,33 @@ function SheetCardPreview({
   );
 }
 
-function BoardCardPreview() {
+/** A 画布 card shows the picture the canvas saved of itself; a board never drawn yet, its surface. */
+function BoardCardPreview(props: { page: Extract<SpaceItem["source"], { type: "page" }>["page"] }) {
+  const { page } = props;
+  const query = useQuery({
+    queryKey: ["board-card", page.scopeSpaceId, page.id, page.revision],
+    queryFn: async () => {
+      const item = await ensureNativeApi().pageTypes.read({
+        scopeSpaceId: page.scopeSpaceId,
+        pageId: page.id,
+      });
+      try {
+        return item.data ? (parseBoardItem(item.data).cover ?? null) : null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: Infinity,
+    retry: false,
+  });
+  const cover = query.data ?? null;
   return (
-    <PreviewFrame kind="board" className="p-3">
-      <span
-        aria-hidden
-        className="relative flex h-full w-full items-center justify-between overflow-hidden rounded-control border border-border/60 bg-background/95 px-3 py-2"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, color-mix(in srgb, var(--foreground) 14%, transparent) 1px, transparent 1px)",
-          backgroundSize: "10px 10px",
-        }}
-      >
-        <span
-          className="flex h-10 w-16 shrink-0 flex-col gap-1 rounded-control-xs border border-border/70 p-1.5 shadow-2xs"
-          style={{
-            backgroundColor:
-              "color-mix(in srgb, var(--color-accent-yellow) 22%, var(--background))",
-          }}
-        >
-          <span className="h-1.5 w-8 rounded-full bg-foreground/25" />
-          <span className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-        </span>
-        <svg viewBox="0 0 40 20" className="h-5 w-9 shrink-0 text-muted-foreground/60" aria-hidden>
-          <path
-            d="M2 10 C 14 2, 26 18, 36 10"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeDasharray="3 2"
-          />
-          <path d="M33 7 L38 10 L33 13" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-        <span
-          className="flex h-11 w-16 shrink-0 flex-col gap-1 rounded-control-xs border border-border/70 p-1.5 shadow-2xs"
-          style={{
-            backgroundColor: "color-mix(in srgb, var(--color-accent-blue) 18%, var(--background))",
-          }}
-        >
-          <span className="h-1.5 w-9 rounded-full bg-foreground/25" />
-          <span className="h-1 w-11 rounded-full bg-muted-foreground/30" />
-          <span className="h-1 w-7 rounded-full bg-muted-foreground/25" />
-        </span>
-      </span>
+    <PreviewFrame
+      kind="board"
+      className={cn("block", cover && DARK_CONTENT_FRAME)}
+      style={cover ? undefined : DOT_SURFACE_STYLE}
+    >
+      {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : null}
     </PreviewFrame>
   );
 }
@@ -921,28 +943,34 @@ function SpaceItemMenu(
         </MenuItem>
       ) : null}
       {canMove ? (
-        <>
-          <MenuSeparator />
-          <MenuGroup>
-            <MenuGroupLabel>移到文件夹</MenuGroupLabel>
-            {props.folders?.map((folder) => {
-              const inside = folder.key === currentFolderKey;
-              return (
-                <MenuItem
-                  key={folder.key}
-                  disabled={inside}
-                  onClick={() => props.onMoveToFolder?.([item], folder)}
-                >
-                  <span className="flex-1 truncate">{folder.title}</span>
-                  {inside ? <CheckIcon aria-hidden className="size-3.5" /> : null}
-                </MenuItem>
-              );
-            })}
-            {currentFolderKey !== null ? (
-              <MenuItem onClick={() => props.onMoveToFolder?.([item], null)}>移出文件夹</MenuItem>
-            ) : null}
-          </MenuGroup>
-        </>
+        <MenuSub>
+          <MenuSubTrigger>移到文件夹</MenuSubTrigger>
+          <ComposerPickerMenuSubPopup className="max-h-[min(24rem,calc(100dvh-5rem))] w-52 overflow-y-auto">
+            <MenuGroup>
+              {props.folders?.map((folder) => {
+                const inside = folder.key === currentFolderKey;
+                return (
+                  <MenuItem
+                    key={folder.key}
+                    disabled={inside}
+                    onClick={() => props.onMoveToFolder?.([item], folder)}
+                  >
+                    <span className="flex-1 truncate">{folder.title}</span>
+                    {inside ? <CheckIcon aria-hidden className="size-3.5" /> : null}
+                  </MenuItem>
+                );
+              })}
+              {currentFolderKey !== null ? (
+                <>
+                  <MenuSeparator />
+                  <MenuItem onClick={() => props.onMoveToFolder?.([item], null)}>
+                    移出文件夹
+                  </MenuItem>
+                </>
+              ) : null}
+            </MenuGroup>
+          </ComposerPickerMenuSubPopup>
+        </MenuSub>
       ) : null}
       {props.onTrash ? (
         <>
@@ -961,6 +989,7 @@ function SpaceItemMenu(
           render={<MenuTrigger />}
           icon={EllipsisIcon}
           label={`${spaceItemDisplayTitle(item)} 的操作`}
+          tooltip="更多操作"
           size="lg"
         />
         <ComposerPickerMenuPopup align="end" className="w-52 min-w-52">

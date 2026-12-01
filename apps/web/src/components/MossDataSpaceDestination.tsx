@@ -618,7 +618,7 @@ function DataSpaceWorkspace({
       if (open?.type === "item" && open.key === item.key) setOpen(null);
       toastManager.add({
         type: "success",
-        title: "已移到回收站",
+        title: `已将「${spaceItemDisplayTitle(item)}」移到回收站`,
         actionProps: { children: "撤销", onClick: () => void restoreItem(trashed) },
       });
     });
@@ -1282,7 +1282,9 @@ function DataSpaceWorkspace({
     });
   };
 
+  // Where an item lives: its folder first, else where it came from.
   const placeOf = (item: SpaceItem) => {
+    if (item.spaceId) return spaceTitle(spaces, item.spaceId);
     if (item.source.type === "output") return item.source.output.threadTitle || "对话";
     if (item.source.type === "library") return item.sourceThreadId ? "对话生成" : "资料库";
     return spaceTitle(spaces, item.spaceId);
@@ -1368,6 +1370,28 @@ function DataSpaceWorkspace({
       ? openedItem
       : null;
 
+  // One rename and one trash for a folder, from the tree and from its card alike.
+  const renameSpace = (space: PageSpace) => {
+    setName(space.title);
+    setError(null);
+    setDialog({ mode: "rename", space });
+  };
+  const trashSpace = (space: PageSpace) => {
+    const root = allPages.find((page) => page.id === space.rootPageId);
+    if (root)
+      void run("移到回收站", async () => {
+        await pageMutation(root, { op: "trash-space" });
+        // Its pictures (the 资料库 folder of the same name) are the same folder here.
+        const pictures = items
+          .filter((item) => item.spaceId === space.id && item.source.type === "library")
+          .map((item) => item.key.slice("library:".length));
+        if (pictures.length) await ensureNativeApi().library.trash({ ids: pictures });
+        if (section.type === "space" && section.spaceId === space.id) setSection({ type: "all" });
+      });
+  };
+  const spaceOfFolder = (folder: GalleryFolder) =>
+    folder.spaceId ? spaces.find((space) => space.id === folder.spaceId) : undefined;
+
   const body = (
     <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden" data-moss-data-spaces>
       {sidebarVisible === false ? null : (
@@ -1383,11 +1407,7 @@ function DataSpaceWorkspace({
           onOpenPage={(pageId) => void openPage(pageId)}
           onCreate={(action) => void startCreate(action)}
           onCreateSubpage={(parent) => void startCreate("page", parent)}
-          onRenameSpace={(space) => {
-            setName(space.title);
-            setError(null);
-            setDialog({ mode: "rename", space });
-          }}
+          onRenameSpace={renameSpace}
           onSpaceIcon={(space, icon) => {
             const root = allPages.find((page) => page.id === space.rootPageId);
             if (root)
@@ -1395,20 +1415,7 @@ function DataSpaceWorkspace({
                 pageMutation(root, { op: "space-icon", icon }).then(() => undefined),
               );
           }}
-          onTrashSpace={(space) => {
-            const root = allPages.find((page) => page.id === space.rootPageId);
-            if (root)
-              void run("移到回收站", async () => {
-                await pageMutation(root, { op: "trash-space" });
-                // Its pictures (the 资料库 folder of the same name) are the same folder here.
-                const pictures = items
-                  .filter((item) => item.spaceId === space.id && item.source.type === "library")
-                  .map((item) => item.key.slice("library:".length));
-                if (pictures.length) await ensureNativeApi().library.trash({ ids: pictures });
-                if (section.type === "space" && section.spaceId === space.id)
-                  setSection({ type: "all" });
-              });
-          }}
+          onTrashSpace={trashSpace}
           onClose={libraryProps.onClose}
           onSearch={() => setSearchOpen(true)}
           onLoadWelcome={
@@ -1583,6 +1590,14 @@ function DataSpaceWorkspace({
                     key={`${section.type}:${folderKeyOfSection(section) ?? ""}`}
                     marked={marked}
                     onOpenFolder={(folder) => void showSection(sectionOfFolder(folder))}
+                    onRenameFolder={(folder) => {
+                      const space = spaceOfFolder(folder);
+                      if (space) renameSpace(space);
+                    }}
+                    onTrashFolder={(folder) => {
+                      const space = spaceOfFolder(folder);
+                      if (space) trashSpace(space);
+                    }}
                     headerAction={
                       scopeSpaceId === null && section.type === "all" ? (
                         <AccountPageRecovery
@@ -1706,7 +1721,7 @@ function DataSpaceWorkspace({
           if (!next && !busy) setDialog(null);
         }}
       >
-        <DialogPopup className="max-w-md">
+        <DialogPopup className="max-w-sm">
           <DialogHeader>
             <DialogTitle>
               {dialog?.mode === "space"

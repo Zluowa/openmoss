@@ -1,6 +1,7 @@
 // FILE: OnboardingStepFooter.tsx
 // Purpose: Shared footer for every welcome-tour step: progress dots, Skip, Back, primary.
-//          No divider — space alone separates the footer from the body.
+//          No divider — space alone separates the footer from the body. One row at every
+//          width: dots and Skip at the start, Back and the primary at the end.
 // Layer: Web UI component
 
 import type { Ref } from "react";
@@ -30,12 +31,15 @@ export function OnboardingStepFooter(props: {
   primaryRef?: Ref<HTMLButtonElement>;
 }) {
   const stepIndex = ONBOARDING_STEPS.indexOf(props.step);
-  const showBack = props.step !== "welcome" && props.step !== "done";
+  const showBack = props.step !== "welcome";
   const showSkip = props.step !== "done";
   return (
     <DialogFooter
       variant="bare"
-      className={cn("items-center gap-2 pt-5 pb-6", ONBOARDING_INSET_CLASS_NAME)}
+      className={cn(
+        "flex-row flex-wrap items-center justify-end gap-2 pt-5 pb-6",
+        ONBOARDING_INSET_CLASS_NAME,
+      )}
     >
       <div className="flex flex-1 items-center gap-4">
         <div

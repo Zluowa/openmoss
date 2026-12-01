@@ -3,17 +3,18 @@
 //          Owns step navigation and the per-run results the final summary reads.
 // Layer: Web UI overlay (mounted once from the root route)
 //
-// Steps share an 800×600 baseline frame that follows the UI scale and is capped
-// by the viewport; hero steps (welcome, done) center their scrollable content in it.
+// Every step shares one 800×600 frame that follows the UI scale and is capped by the
+// viewport, so the footer buttons stay put from step to step; hero steps (welcome, done)
+// center their content in it. The dots in the footer are the only progress mark.
 
-import { VISIBLE_PROVIDER_DESCRIPTORS } from "../betaFeatures";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { useAppSettings } from "~/appSettings";
 import { APP_BASE_NAME } from "~/branding";
 import { MossLogo } from "~/components/MossLogo";
 import { useAnnouncementSheetSlot } from "~/components/announcementSheetSlot";
-import { SectionLabel } from "~/components/ui/section-label";
+import { useMossSignInState } from "~/components/auth/useMossGatewayUnreachable";
 import {
   Dialog,
   DialogDescription,
@@ -21,24 +22,15 @@ import {
   DialogPopup,
   DialogTitle,
 } from "~/components/ui/dialog";
-import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
-import { useTheme } from "~/hooks/useTheme";
 import { CheckIcon } from "~/lib/icons";
-import { providersServedByMoss } from "~/components/chat/providerAccountSources";
-import { findProviderStatus, resolveAgentReadiness } from "~/lib/providerAvailability";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
-import { useStore } from "~/store";
-import { codeThemeLabel } from "~/theme/theme.logic";
-import { ONBOARDING_INSET_CLASS_NAME } from "./layout";
+import { ONBOARDING_INSET_CLASS_NAME, ONBOARDING_TILE_CLASS_NAME } from "./layout";
 import {
-  classifyProviderSetup,
-  describeOnboardingAgentSummary,
-  describeOnboardingDoneSummary,
   isOnboardingSetupStep,
   nextOnboardingStep,
-  ONBOARDING_STEPS,
   previousOnboardingStep,
+  resolveOnboardingReadiness,
   summarizeProviderSetup,
   type OnboardingStep,
 } from "./logic";
@@ -46,7 +38,7 @@ import { useOnboardingDialogStore } from "./onboardingDialogStore";
 import { OnboardingStepFooter } from "./OnboardingStepFooter";
 import type { ProjectImportPrimaryAction } from "~/projectImport/ProjectImportPanel";
 import { ProjectStep, type OnboardingProjectResult } from "./steps/ProjectStep";
-import { ProvidersStep } from "./steps/ProvidersStep";
+import { OnboardingAgentLine, ProvidersStep, useOnboardingAgentRows } from "./steps/ProvidersStep";
 import { ThemeStep } from "./steps/ThemeStep";
 import { useProviderDetection } from "./useProviderDetection";
 
@@ -58,7 +50,7 @@ const STEP_TITLES: Record<OnboardingStep, string> = {
   done: "You're all set",
 };
 
-/** Welcome and Done are hero steps: centered header, no step counter, centered body. */
+/** Welcome and Done are hero steps: a centered header and no body. */
 function isHeroStep(step: OnboardingStep): boolean {
   return step === "welcome" || step === "done";
 }
@@ -81,11 +73,22 @@ function OnboardingFlow(props: {
   // The import's own primary action, so "Import N conversations" stays in the footer.
   const [importAction, setImportAction] = useState<ProjectImportPrimaryAction | null>(null);
   const { settings } = useAppSettings();
-  const statuses = useProviderStatusesForLocalConfig();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  // Signed out, the welcome leads to signing in to Moss. Going there closes the tour without
+  // finishing it, so it opens again after signing in or on 返回. While the answer is still
+  // loading the welcome stays as it is.
+  const signedOut = useMossSignInState() === "signed-out";
+  const closeTour = useOnboardingDialogStore((store) => store.close);
   const providerDetection = useProviderDetection();
-  const { activeTheme } = useTheme();
-  const { locale } = useTranslation();
-  const existingProjectCount = useStore((store) => store.projects.length);
+  const agentRows = useOnboardingAgentRows({ disabled: new Set(settings.disabledProviders) });
+  const readiness = resolveOnboardingReadiness(
+    summarizeProviderSetup(agentRows.map((row) => ({ provider: row.provider, state: row.state }))),
+  );
+  // The last step names what is still owed, each agent with its own button.
+  const pendingAgents = agentRows.filter(
+    (row) => row.state !== "disabled" && row.state !== "connected",
+  );
 
   const goBack = () => setStep(previousOnboardingStep(step));
   const goNext = () => setStep(nextOnboardingStep(step));
@@ -96,39 +99,28 @@ function OnboardingFlow(props: {
     if (isOnboardingSetupStep(step)) markEngaged();
   }, [markEngaged, step]);
 
-  const servedByMoss = providersServedByMoss(statuses);
-  const providerSummary = summarizeProviderSetup(
-    VISIBLE_PROVIDER_DESCRIPTORS.map((descriptor) => {
-      const status = findProviderStatus(statuses, descriptor.kind, descriptor.kind);
-      return {
-        provider: descriptor.kind,
-        state: classifyProviderSetup({
-          readiness: status ? resolveAgentReadiness(status) : null,
-          servedByMoss: servedByMoss.has(descriptor.kind),
-          disabled: settings.disabledProviders.includes(descriptor.kind),
-          detecting: providerDetection.detecting,
-          detectionFailed: providerDetection.failed,
-        }),
-      };
-    }),
-  );
-  const doneSummary = describeOnboardingDoneSummary({
-    agents: describeOnboardingAgentSummary(providerSummary, locale),
-    themeLabel: codeThemeLabel(activeTheme.codeThemeId, locale),
-    projectsAdded: projectResults.length,
-    existingProjects: existingProjectCount,
-    locale,
-  });
-
-  // Only the last step has a line under its title (its summary): every other step is its
-  // title and its rows; the rows and the theme pictures say the rest (walk D-7, WALK-7).
-  const description = step === "done" ? doneSummary : null;
-  const stepIndex = ONBOARDING_STEPS.indexOf(step);
+  const title =
+    step === "done" && readiness !== "ready" ? t("onboarding.done.almostReady") : STEP_TITLES[step];
+  const description =
+    step !== "done"
+      ? null
+      : readiness === "checking"
+        ? t("onboarding.done.checking")
+        : readiness === "none-chosen"
+          ? t("onboarding.done.noAgents")
+          : null;
   const hero = isHeroStep(step);
 
   const primaryAction = (() => {
     switch (step) {
       case "welcome":
+        if (signedOut) {
+          return {
+            label: t("onboarding.welcome.signIn"),
+            // Close once the sign-in page shows: the first-run gate holds the tour there.
+            onPrimary: () => void navigate({ to: "/login" }).then(closeTour),
+          };
+        }
         return { label: "Get started", onPrimary: goNext };
       case "providers":
       case "theme":
@@ -159,11 +151,13 @@ function OnboardingFlow(props: {
         className={cn(
           "shrink-0 gap-1.5 pt-8 pb-0",
           ONBOARDING_INSET_CLASS_NAME,
-          hero && "items-center text-center",
+          hero && "min-h-0 flex-1 items-center justify-center-safe overflow-y-auto text-center",
         )}
       >
-        {step === "welcome" ? <MossLogo aria-hidden className="mb-3.5 size-11" /> : null}
-        {step === "done" ? (
+        {step === "welcome" || (step === "done" && readiness !== "ready") ? (
+          <MossLogo aria-hidden className="mb-3.5 size-11" />
+        ) : null}
+        {step === "done" && readiness === "ready" ? (
           <span
             aria-hidden
             className="mb-3.5 flex size-11 items-center justify-center rounded-full bg-success/8 text-success dark:bg-success/16"
@@ -171,20 +165,30 @@ function OnboardingFlow(props: {
             <CheckIcon className="size-5" />
           </span>
         ) : null}
-        {hero ? null : (
-          <SectionLabel as="p" className="px-0">
-            Step {stepIndex + 1} of {ONBOARDING_STEPS.length}
-          </SectionLabel>
-        )}
-        <DialogTitle className="text-title tracking-[-0.01em]">{STEP_TITLES[step]}</DialogTitle>
+        <DialogTitle className="text-title tracking-[-0.01em]">{title}</DialogTitle>
         {description ? (
           <DialogDescription className="max-w-[560px] text-ui-lg leading-normal">
             {description}
           </DialogDescription>
         ) : null}
+        {step === "done" && readiness === "pending" ? (
+          <ul className="mt-4 flex max-w-full flex-wrap justify-center gap-2 text-start">
+            {pendingAgents.map((row) => (
+              <li
+                key={row.provider}
+                className={cn(
+                  "flex min-h-[calc(3.5rem*var(--app-ui-scale,1))] w-[calc(15rem*var(--app-ui-scale,1))] max-w-full items-center gap-ui-gap-sm px-ui-pad-md py-1",
+                  ONBOARDING_TILE_CLASS_NAME,
+                )}
+              >
+                <OnboardingAgentLine row={row} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </DialogHeader>
-      {/* The welcome is the logo, one line and its button; the last step's summary sits right
-          above its button. Neither has a body (walk 2026-11-24, D-7). */}
+      {/* The welcome is the logo, its title and its button; the last step is its title and,
+          when something is still owed, the agents that owe it. Neither has a body. */}
       {hero ? null : (
         <div
           className={cn(
@@ -250,7 +254,9 @@ export function OnboardingDialog(props: {
       <DialogPopup
         showCloseButton={false}
         initialFocus={primaryRef}
-        className="h-[min(calc(600px*var(--app-ui-scale,1)),100%)] max-h-full max-w-[800px] has-[[data-onboarding-step=welcome]]:h-auto has-[[data-onboarding-step=done]]:h-auto"
+        // One height for every step, taken from the viewport: a percentage of the dialog's grid
+        // row follows the content, which made the frame and its buttons jump between steps.
+        className="h-[min(calc(600px*var(--app-ui-scale,1)),calc(100dvh-2rem))] max-h-full max-w-[800px] max-sm:h-[calc(100dvh-3rem)]"
       >
         {/* Remount per open so a replay from Settings starts at the first step. */}
         {open ? (

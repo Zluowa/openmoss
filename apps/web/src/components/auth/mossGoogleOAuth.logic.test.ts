@@ -111,10 +111,10 @@ describe("Moss Google OAuth browser boundary", () => {
     expect(onFlowOpened).toHaveBeenCalledOnce();
   });
 
-  it("tells someone without an overseas network what to check", () => {
-    expect(mossGoogleOAuthStartErrorMessage({ code: "network_error" })).toContain("海外的网络");
+  it("says in one short line that Google could not be reached", () => {
+    expect(mossGoogleOAuthStartErrorMessage({ code: "network_error" })).toBe("连不上 Google。");
     expect(mossGoogleOAuthStartErrorMessage(new Error("opaque"))).toBe(
-      "无法安全打开 Google 登录，请稍后重试。",
+      "打不开 Google 登录，请重试。",
     );
   });
 });

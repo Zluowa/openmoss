@@ -164,8 +164,15 @@ export function ProjectImportPanel(props: {
         props.providerStatuses,
       )
     : null;
+  // When nothing was found at all, the one line saying so is the whole answer: naming the
+  // agents that weren't found under it only said it again.
   const quietNote =
-    catalog && missing ? projectImportQuietNote(missing.notFound, catalog.unreadable ?? []) : null;
+    catalog && missing
+      ? projectImportQuietNote(
+          catalog.projects.length === 0 ? [] : missing.notFound,
+          catalog.unreadable ?? [],
+        )
+      : null;
   const noConversationsNote = missing
     ? projectImportNoConversationsNote(missing.noConversations)
     : null;

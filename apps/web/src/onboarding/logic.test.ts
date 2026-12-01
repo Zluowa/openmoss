@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  classifyProviderSetup,
-  describeOnboardingAgentSummary,
-  describeOnboardingDoneSummary,
   isOnboardingSetupStep,
   nextOnboardingStep,
   previousOnboardingStep,
@@ -12,7 +9,6 @@ import {
   resolveOnboardingGate,
   summarizeProviderSetup,
   toggleSelection,
-  exampleProjectPath,
 } from "./logic";
 
 const COMPLETED_AT = "2026-09-07T00:00:00.000Z";
@@ -147,78 +143,6 @@ describe("resolveOnboardingCompletionToReconcile", () => {
   });
 });
 
-describe("classifyProviderSetup", () => {
-  it("reads a signed-out agent as connected while its Moss lane runs it", () => {
-    expect(
-      classifyProviderSetup({
-        readiness: { state: "needsLogin" },
-        disabled: false,
-        servedByMoss: true,
-      }),
-    ).toBe("connected");
-    expect(classifyProviderSetup({ readiness: { state: "needsLogin" }, disabled: false })).toBe(
-      "needs-sign-in",
-    );
-  });
-
-  it("treats a disabled provider as disabled regardless of detection", () => {
-    expect(classifyProviderSetup({ readiness: { state: "ready" }, disabled: true })).toBe(
-      "disabled",
-    );
-  });
-
-  it("offers the install for agents the server reports missing", () => {
-    expect(classifyProviderSetup({ readiness: null, disabled: false })).toBe("not-installed");
-    expect(classifyProviderSetup({ readiness: { state: "notInstalled" }, disabled: false })).toBe(
-      "not-installed",
-    );
-  });
-
-  it("waits for an in-flight probe before calling a provider without status not installed", () => {
-    expect(classifyProviderSetup({ readiness: null, disabled: false, detecting: true })).toBe(
-      "detecting",
-    );
-    expect(classifyProviderSetup({ readiness: { state: "checking" }, disabled: false })).toBe(
-      "detecting",
-    );
-    expect(
-      classifyProviderSetup({
-        readiness: { state: "notInstalled" },
-        disabled: false,
-        detecting: true,
-      }),
-    ).toBe("not-installed");
-    expect(classifyProviderSetup({ readiness: null, disabled: true, detecting: true })).toBe(
-      "disabled",
-    );
-  });
-
-  it("keeps a missing provider unknown if detection fails", () => {
-    expect(classifyProviderSetup({ readiness: null, disabled: false, detectionFailed: true })).toBe(
-      "check-failed",
-    );
-    expect(
-      classifyProviderSetup({
-        readiness: { state: "notInstalled" },
-        disabled: false,
-        detectionFailed: true,
-      }),
-    ).toBe("not-installed");
-  });
-
-  it("follows the server's readiness for found agents", () => {
-    expect(classifyProviderSetup({ readiness: { state: "needsLogin" }, disabled: false })).toBe(
-      "needs-sign-in",
-    );
-    expect(classifyProviderSetup({ readiness: { state: "ready" }, disabled: false })).toBe(
-      "connected",
-    );
-    expect(classifyProviderSetup({ readiness: { state: "error" }, disabled: false })).toBe(
-      "unavailable",
-    );
-  });
-});
-
 describe("summarizeProviderSetup", () => {
   it("counts each state and excludes disabled providers from enabled", () => {
     expect(
@@ -239,38 +163,6 @@ describe("summarizeProviderSetup", () => {
       checkFailed: 1,
     });
   });
-
-  it("keeps the final welcome summary truthful until detection succeeds", () => {
-    const summaryFor = (state: "detecting" | "check-failed" | "connected") =>
-      describeOnboardingAgentSummary(summarizeProviderSetup([{ provider: "codex", state }]));
-
-    expect(summaryFor("detecting")).toBe("Checking agents…");
-    expect(summaryFor("check-failed")).toBe("Could not check all agents");
-    expect(summaryFor("connected")).toBe("1 agent connected");
-  });
-
-  it("says what the chosen agents still need instead of 0 connected", () => {
-    const ticked = summarizeProviderSetup([
-      { provider: "codex", state: "needs-sign-in" },
-      { provider: "claudeAgent", state: "needs-sign-in" },
-      { provider: "grok", state: "disabled" },
-    ]);
-    expect(describeOnboardingAgentSummary(ticked)).toBe("2 agents chosen (2 to sign in)");
-    expect(describeOnboardingAgentSummary(ticked, "zh-CN")).toBe("已选择 2 个智能体（2 个待登录）");
-    const mixed = summarizeProviderSetup([
-      { provider: "codex", state: "connected" },
-      { provider: "claudeAgent", state: "needs-sign-in" },
-      { provider: "grok", state: "not-installed" },
-    ]);
-    expect(describeOnboardingAgentSummary(mixed, "zh-CN")).toBe(
-      "已选择 3 个智能体（1 个已连接，1 个待登录，1 个未安装）",
-    );
-    expect(
-      describeOnboardingAgentSummary(
-        summarizeProviderSetup([{ provider: "codex", state: "disabled" }]),
-      ),
-    ).toBe("No agents chosen");
-  });
 });
 
 describe("toggleSelection", () => {
@@ -280,64 +172,5 @@ describe("toggleSelection", () => {
     expect([...added]).toEqual(["a", "b"]);
     expect([...initial]).toEqual(["a"]);
     expect([...toggleSelection(added, "a")]).toEqual(["b"]);
-  });
-});
-
-describe("onboarding finish summary", () => {
-  it("reads in Chinese for a zh-CN reader", () => {
-    const summary = summarizeProviderSetup([
-      { provider: "codex", state: "connected" },
-      { provider: "grok", state: "connected" },
-    ]);
-    expect(
-      describeOnboardingDoneSummary({
-        agents: describeOnboardingAgentSummary(summary, "zh-CN"),
-        themeLabel: "Moss",
-        projectsAdded: 0,
-        locale: "zh-CN",
-      }),
-    ).toBe("已连接 2 个智能体 · Moss 主题 · 还没有项目");
-  });
-
-  it("keeps the English wording for other locales", () => {
-    expect(
-      describeOnboardingDoneSummary({
-        agents: "6 agents connected",
-        themeLabel: "Moss",
-        projectsAdded: 2,
-      }),
-    ).toBe("6 agents connected · Moss theme · 2 projects added");
-  });
-
-  it("names no count for projects Moss already had, so it can't disagree with the sidebar", () => {
-    expect(
-      describeOnboardingDoneSummary({
-        agents: "已连接 6 个智能体",
-        themeLabel: "Moss",
-        projectsAdded: 0,
-        existingProjects: 3,
-        locale: "zh-CN",
-      }),
-    ).toBe("已连接 6 个智能体 · Moss 主题");
-    expect(
-      describeOnboardingDoneSummary({
-        agents: "6 agents connected",
-        themeLabel: "Moss",
-        projectsAdded: 0,
-        existingProjects: 1,
-      }),
-    ).toBe("6 agents connected · Moss theme");
-  });
-});
-
-describe("exampleProjectPath", () => {
-  it("uses the home folder's own separator, once", () => {
-    const winHome = ["D:", "DevTemp", "iso2", "profile"].join("\\");
-    expect(exampleProjectPath(winHome, "Win32")).toBe(`${winHome}\\code\\my-repo`);
-    expect(exampleProjectPath(winHome, "Win32")).not.toContain("/");
-    expect(exampleProjectPath("/home/me", "Linux x86_64")).toBe("/home/me/code/my-repo");
-    expect(exampleProjectPath("/Users/me/", "MacIntel")).toBe("/Users/me/code/my-repo");
-    expect(exampleProjectPath(null, "Win32")).toBe("C:\\path\\to\\repository");
-    expect(exampleProjectPath(undefined, "MacIntel")).toBe("/path/to/repository");
   });
 });

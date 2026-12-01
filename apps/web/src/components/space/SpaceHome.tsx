@@ -58,6 +58,7 @@ import {
   type SpaceTemplateLaunchMetadata,
 } from "../spaceTypes/templates/TemplatePickerDialog";
 import { Button } from "../ui/button";
+import { IconButton } from "../ui/icon-button";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { GalleryCanvas } from "./gallery/GalleryCanvas";
 import { SpaceFolderCard } from "./gallery/GalleryCards";
@@ -99,6 +100,10 @@ import {
   type SpaceOwnerFilter,
   type SpaceSection,
   type SpaceSortOrder,
+  getSpaceSort,
+  setSpaceSort,
+  sortSpaceFolders,
+  subscribeSpaceSort,
 } from "./spaceItems";
 import { spaceKindMeta } from "./spaceKinds";
 
@@ -122,17 +127,6 @@ const SORT_OPTIONS: ReadonlyArray<{ id: SpaceSortOrder; label: string }> = [
   { id: "created", label: "最近创建" },
   { id: "title", label: "标题排序" },
 ];
-const SORT_STORAGE_KEY = "moss:space:sort:v1";
-
-/** The sort is remembered on this device, as Claude remembers its artifacts sort. */
-function readStoredSort(): SpaceSortOrder {
-  try {
-    const stored = globalThis.localStorage?.getItem(SORT_STORAGE_KEY);
-    return SORT_OPTIONS.find((entry) => entry.id === stored)?.id ?? "updated";
-  } catch {
-    return "updated";
-  }
-}
 
 interface CreationTile {
   readonly action: SpaceCreateAction;
@@ -250,6 +244,8 @@ export function SpaceHome(
     /** Folders shown above the items on the 全部 home: 资料空间 and 资料库 folders. */
     folders?: readonly GalleryFolder[];
     onOpenFolder?: (folder: GalleryFolder) => void;
+    onRenameFolder?: ((folder: GalleryFolder) => void) | undefined;
+    onTrashFolder?: ((folder: GalleryFolder) => void) | undefined;
     onTrashMany?: ((items: readonly SpaceItem[]) => void) | undefined;
     /** The card to outline: the folder or item the person just came back from. */
     marked?: string | null;
@@ -259,15 +255,8 @@ export function SpaceHome(
   const kind = useSyncExternalStore(subscribeSyncedSpaceHomeKind, getSyncedSpaceHomeKind);
   useSyncExternalStore(subscribeSpaceDashboardRegistry, getSpaceDashboardRegistryVersion);
   const [owner, setOwner] = useState<SpaceOwnerFilter>("any");
-  const [sort, setStoredSort] = useState<SpaceSortOrder>(readStoredSort);
-  const setSort = (next: SpaceSortOrder) => {
-    setStoredSort(next);
-    try {
-      globalThis.localStorage?.setItem(SORT_STORAGE_KEY, next);
-    } catch {
-      // A private window keeps the choice for this visit only.
-    }
-  };
+  const sort = useSyncExternalStore(subscribeSpaceSort, getSpaceSort);
+  const setSort = setSpaceSort;
   const gallery = useOptionalGallery();
   const [storedView, setView] = useState<SpaceView>(readStoredView);
   // The canvas needs the shared note reads; without them (a card shown on its own) it is a grid.
@@ -365,7 +354,7 @@ export function SpaceHome(
     isAll && kind !== "any"
       ? (SPACE_KIND_FILTERS.find((e) => e.id === kind)?.label ?? props.title)
       : props.title;
-  const folders = props.folders ?? gallery?.tree.folders ?? [];
+  const folders = sortSpaceFolders(props.folders ?? gallery?.tree.folders ?? [], sort);
   const showFolders = showHomeStarters && folders.length > 0 && props.onOpenFolder;
   // On the home, foldered items live in their folder cards; the grid lists the rest.
   const folderedKeys = new Set(
@@ -398,6 +387,26 @@ export function SpaceHome(
     restoredKey.current = scrollMemoKey;
     if (saved) el.scrollTop = saved.top;
   });
+  // Coming back puts the keyboard on the card that was open, once it is drawn.
+  const focusedMarked = useRef(false);
+  useEffect(() => {
+    const marked = props.marked;
+    if (focusedMarked.current || !marked) return;
+    const selector = `[data-space-item="${CSS.escape(marked)}"] button, [data-gallery-key="${CSS.escape(marked)}"]`;
+    let attempts = 0;
+    let frame = 0;
+    const tryFocus = () => {
+      const card = scrollContainerRef.current?.querySelector<HTMLElement>(selector);
+      if (card) {
+        focusedMarked.current = true;
+        card.focus({ preventScroll: true });
+      } else if ((attempts += 1) < 10) {
+        frame = requestAnimationFrame(tryFocus);
+      }
+    };
+    frame = requestAnimationFrame(tryFocus);
+    return () => cancelAnimationFrame(frame);
+  }, [props.marked]);
   const pagedTotalCount = view === "grid" ? gridItems.length : view === "list" ? visible.length : 0;
   const pagedGridItems = view === "grid" ? gridItems.slice(0, visibleCount) : gridItems;
   const pagedListItems = view === "list" ? visible.slice(0, visibleCount) : visible;
@@ -787,6 +796,19 @@ export function SpaceHome(
             }
           />
           <ComposerPickerMenuPopup align="end" className="w-48 min-w-48">
+            {filterLabel ? (
+              <>
+                <MenuItem
+                  onClick={() => {
+                    setOwner("any");
+                    if (isAll) setSyncedSpaceHomeKind("any");
+                  }}
+                >
+                  清除筛选
+                </MenuItem>
+                <MenuSeparator />
+              </>
+            ) : null}
             <MenuGroup>
               <MenuGroupLabel>排序方式</MenuGroupLabel>
               {SORT_OPTIONS.map((entry) => (
@@ -820,19 +842,6 @@ export function SpaceHome(
                 </MenuGroup>
               </>
             ) : null}
-            {filterLabel ? (
-              <>
-                <MenuSeparator />
-                <MenuItem
-                  onClick={() => {
-                    setOwner("any");
-                    if (isAll) setSyncedSpaceHomeKind("any");
-                  }}
-                >
-                  清除筛选
-                </MenuItem>
-              </>
-            ) : null}
           </ComposerPickerMenuPopup>
         </Menu>
         {view === "grid" ? (
@@ -840,38 +849,41 @@ export function SpaceHome(
             className="flex items-center rounded-control bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5"
             aria-label="卡片缩放"
           >
-            <Button
+            <IconButton
               type="button"
               size="icon-xs"
               variant="ghost"
-              aria-label="缩小卡片"
+              label="缩小卡片"
+              tooltip="缩小卡片"
               disabled={targetColumnWidth <= MIN_MASONRY_TARGET_WIDTH}
               className="size-6 rounded-inline text-muted-foreground hover:text-foreground disabled:opacity-40"
               onClick={() => applyZoomWidth(targetColumnWidth - 36)}
             >
               <MinusIcon aria-hidden className="size-3.5" />
-            </Button>
-            <Button
+            </IconButton>
+            <IconButton
               type="button"
               size="xs"
               variant="ghost"
-              aria-label="重置卡片大小"
+              label="重置卡片大小"
+              tooltip="重置卡片大小"
               className="h-6 rounded-inline px-1.5 text-ui-xs tabular-nums text-muted-foreground hover:text-foreground"
               onClick={() => applyZoomWidth(DEFAULT_MASONRY_TARGET_WIDTH)}
             >
               {Math.round((targetColumnWidth / DEFAULT_MASONRY_TARGET_WIDTH) * 100)}%
-            </Button>
-            <Button
+            </IconButton>
+            <IconButton
               type="button"
               size="icon-xs"
               variant="ghost"
-              aria-label="放大卡片"
+              label="放大卡片"
+              tooltip="放大卡片"
               disabled={targetColumnWidth >= MAX_MASONRY_TARGET_WIDTH}
               className="size-6 rounded-inline text-muted-foreground hover:text-foreground disabled:opacity-40"
               onClick={() => applyZoomWidth(targetColumnWidth + 36)}
             >
               <AddPlusIcon aria-hidden className="size-3.5" />
-            </Button>
+            </IconButton>
           </div>
         ) : null}
         <div className="flex items-center rounded-control bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5">
@@ -882,12 +894,12 @@ export function SpaceHome(
               ...(gallery ? ([["canvas", "画布视图", WhiteboardIcon]] as const) : []),
             ] as const
           ).map(([id, label, Icon]) => (
-            <button
+            <IconButton
               key={id}
               type="button"
-              aria-label={label}
+              label={label}
+              tooltip={label}
               aria-pressed={view === id}
-              title={label}
               className={cn(
                 "flex size-6 items-center justify-center rounded-inline text-muted-foreground",
                 view === id ? "bg-background text-foreground shadow-xs" : "hover:text-foreground",
@@ -895,7 +907,7 @@ export function SpaceHome(
               onClick={() => changeView(id)}
             >
               <Icon aria-hidden className="size-4" />
-            </button>
+            </IconButton>
           ))}
         </div>
       </header>
@@ -1070,6 +1082,8 @@ export function SpaceHome(
                         selected={selectedKeys.has(folder.key)}
                         onSelect={(entry) => handleFolderSelect(entry)}
                         onOpen={(entry) => props.onOpenFolder?.(entry)}
+                        onRename={props.onRenameFolder}
+                        onTrash={props.onTrashFolder}
                         onDropKeys={handleDropOnFolder}
                       />
                     ))}
@@ -1172,6 +1186,8 @@ export function SpaceHome(
                       selected={selectedKeys.has(folder.key)}
                       onSelect={(entry) => handleFolderSelect(entry)}
                       onOpen={(entry) => props.onOpenFolder?.(entry)}
+                      onRename={props.onRenameFolder}
+                      onTrash={props.onTrashFolder}
                       onDropKeys={handleDropOnFolder}
                     />
                   ))}

@@ -2,14 +2,14 @@ import { ProviderInstanceId } from "@moss/contracts";
 import { mossLaneEngineDefaultModel } from "@moss/shared/mossRealmCatalog";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 
-import { MossAuthLoading, MossAuthShell } from "./MossAuthShell";
+import { MossAuthFieldMessage, MossAuthLoading, MossAuthShell } from "./MossAuthShell";
 import { activateMossChatSelection } from "./activateMossChatSelection";
 import {
   mossEnterpriseKeyErrorMessage,
@@ -52,6 +52,11 @@ function EnterpriseKeyForm({
   const [apiKey, setApiKey] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const keyRef = useRef<HTMLInputElement>(null);
+  // A newer error replaces the one shown: Moss's answer clears the field's own.
+  useEffect(() => {
+    if (serverError) setFieldError(null);
+  }, [serverError]);
+  const shownError = fieldError ?? serverError;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,36 +75,30 @@ function EnterpriseKeyForm({
   return (
     <form
       aria-busy={pending}
-      className="flex min-w-0 flex-col gap-5"
+      className="flex min-w-0 flex-col gap-3"
       noValidate
       onSubmit={handleSubmit}
     >
-      {serverError ? (
-        <Alert aria-live="assertive" role="alert" variant="error">
-          <AlertDescription>{serverError}</AlertDescription>
-        </Alert>
-      ) : null}
       <div className="flex min-w-0 flex-col gap-2">
-        <Label htmlFor="moss-enterprise-api-key">企业 API Key</Label>
+        <Label htmlFor="moss-enterprise-api-key">企业密钥</Label>
         <Input
           ref={keyRef}
-          aria-describedby={fieldError ? "moss-enterprise-api-key-error" : undefined}
+          aria-describedby={shownError ? "moss-enterprise-api-key-error" : undefined}
           aria-invalid={Boolean(fieldError)}
           autoComplete="off"
           autoFocus
           id="moss-enterprise-api-key"
           name="apiKey"
-          onChange={(event) => setApiKey(event.target.value)}
+          onChange={(event) => {
+            setApiKey(event.target.value);
+            setFieldError(null);
+          }}
           placeholder="moss_sk_…"
           spellCheck={false}
           type="password"
           value={apiKey}
         />
-        {fieldError ? (
-          <p className="text-ui-sm leading-5 text-destructive" id="moss-enterprise-api-key-error">
-            {fieldError}
-          </p>
-        ) : null}
+        <MossAuthFieldMessage error={shownError} id="moss-enterprise-api-key-error" />
       </div>
       <Button className="w-full" disabled={pending} size="lg" type="submit">
         {pending ? "正在验证…" : "登录"}
@@ -126,7 +125,8 @@ export function MossEnterpriseKeyPage() {
 
   return (
     <MossAuthShell
-      title="使用企业 API Key 登录"
+      backToApp
+      title="使用企业密钥登录"
       footer={
         <span>
           <Link className={linkClassName} to="/login" replace>
@@ -136,7 +136,7 @@ export function MossEnterpriseKeyPage() {
       }
     >
       {stateQuery.isPending ? (
-        <MossAuthLoading label="正在检查企业 API Key…" />
+        <MossAuthLoading label="正在检查企业密钥…" />
       ) : stateQuery.isError ? (
         <Alert variant="error">
           <AlertDescription>无法连接 Moss，请重启后重试。</AlertDescription>
@@ -154,9 +154,9 @@ export function MossEnterpriseKeyPage() {
                 {state.active ? "，正在使用。" : "。"}
               </p>
               {statusNotice ? (
-                <Alert role="alert" variant="error">
-                  <AlertDescription>{statusNotice}</AlertDescription>
-                </Alert>
+                <p className="text-ui-sm leading-5 text-destructive" role="alert">
+                  {statusNotice}
+                </p>
               ) : null}
               <div className="flex min-w-0 flex-wrap gap-2">
                 <Button
@@ -168,7 +168,7 @@ export function MossEnterpriseKeyPage() {
                   }
                   size="sm"
                 >
-                  {state.active ? "进入 Moss" : "使用已保存的 Key"}
+                  {state.active ? "进入 Moss" : "使用已保存的密钥"}
                 </Button>
                 <Button
                   disabled={pending}
@@ -176,7 +176,7 @@ export function MossEnterpriseKeyPage() {
                   size="sm"
                   variant="ghost"
                 >
-                  移除 Key
+                  移除密钥
                 </Button>
               </div>
             </section>
