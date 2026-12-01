@@ -177,6 +177,8 @@ export class MossMediaAssetStore {
             maxConcurrent: 2,
             maxQueued: 8,
             requirePublicAddress: true,
+            // Fake-ip DNS proxies (Clash/Mihomo, Surge) resolve public hosts into 198.18.0.0/15.
+            allowBenchmarkAddressRange: true,
           },
         });
         const contentType =

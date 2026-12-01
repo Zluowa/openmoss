@@ -20,6 +20,31 @@ afterEach(() =>
 );
 
 describe("Moss media durable assets", () => {
+  it("accepts a provider host that a fake-ip proxy resolves into 198.18.0.0/15", async () => {
+    // 12-01: behind Clash's fake-ip DNS every generated image stayed 「图片没有生成出来」.
+    const seen: OutboundHttpRequest[] = [];
+    const store = new MossMediaAssetStore(directory(), async (request) => {
+      seen.push(request);
+      return {
+        status: 200,
+        body: PNG,
+        headers: new Headers({ "content-type": "image/png" }),
+        url: String(request.url),
+      };
+    });
+    const assets = await store.cache(
+      scope,
+      "moss_fakeip",
+      ["https://cdn.example/cat.png"],
+      "image",
+    );
+    expect(assets).toHaveLength(1);
+    expect(seen[0]?.policy).toMatchObject({
+      requirePublicAddress: true,
+      allowBenchmarkAddressRange: true,
+    });
+  });
+
   it("serializes concurrent commits so distinct outputs cannot overrun the account limit", async () => {
     const path = directory();
     const store = new MossMediaAssetStore(

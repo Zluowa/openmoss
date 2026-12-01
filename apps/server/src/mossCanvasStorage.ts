@@ -309,6 +309,8 @@ export async function cacheMossCanvasRemoteAsset(
       service: "moss-canvas-asset",
       allowedOrigins: [url.origin],
       requirePublicAddress: true,
+      // Fake-ip DNS proxies (Clash/Mihomo, Surge) resolve public hosts into 198.18.0.0/15.
+      allowBenchmarkAddressRange: true,
       timeoutMs: 90_000,
       maxRequestBytes: 0,
       maxResponseBytes: 128 * 1024 * 1024,
