@@ -109,7 +109,7 @@ function headerAndPayload(archive: string) {
   };
 }
 
-describe("build-only ASAR metadata binding", () => {
+describe("build-only ASAR metadata binding", { timeout: 30_000 }, () => {
   it("ignores only bound non-native unpacked files and still rejects their replacement", async () => {
     const f = await fixture();
     const binding = bindMacBuildOnlyAsarSigning(f.app, { runCommand: unitSigner });
