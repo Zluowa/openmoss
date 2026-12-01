@@ -865,7 +865,7 @@ describe("资料空间", () => {
     // 1. Home: one quiet header row, then folders, notes and pictures in one grid. A space
     //    with this much in it no longer shows 新建 and 快速开始 (创建 in the sidebar has them).
     await expect
-      .element(page.getByRole("button", { name: "文件夹 品牌方向，2 篇笔记 · 5 张图片" }))
+      .element(page.getByRole("button", { name: "文件夹 品牌方向，2 篇文档 · 5 张图片" }))
       .toBeVisible();
     expect(document.querySelector("[data-space-create-tiles]")).toBeNull();
     await shot("01-home");
@@ -997,7 +997,7 @@ describe("资料空间", () => {
     await mount("light", { firstRun: true });
     const home = content();
     await expect
-      .element(page.getByRole("button", { name: /^文件夹 苔，6 篇笔记 · 12 张图片 · 2 个其他/u }))
+      .element(page.getByRole("button", { name: /^文件夹 苔，6 篇文档 · 12 张图片 · 2 个其他/u }))
       .toBeVisible();
     // The 欢迎 note stands beside the folder, with things to try.
     await expect.element(home.getByText("先试试这几件事")).toBeVisible();
@@ -1157,9 +1157,9 @@ describe("资料空间", () => {
       new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }),
     );
 
-    // Both moved items immediately count inside 「品牌方向」 (2->4 篇笔记 · 5 张图片).
+    // Both moved items immediately count inside 「品牌方向」 (2->4 篇文档 · 5 张图片).
     await expect
-      .element(page.getByRole("button", { name: "文件夹 品牌方向，4 篇笔记 · 5 张图片" }))
+      .element(page.getByRole("button", { name: "文件夹 品牌方向，4 篇文档 · 5 张图片" }))
       .toBeVisible();
 
     // A click opens 「品牌方向」 and Ctrl+wheel scales the adaptive masonry layout smoothly.

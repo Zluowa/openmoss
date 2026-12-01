@@ -122,6 +122,17 @@ const SORT_OPTIONS: ReadonlyArray<{ id: SpaceSortOrder; label: string }> = [
   { id: "created", label: "最近创建" },
   { id: "title", label: "标题排序" },
 ];
+const SORT_STORAGE_KEY = "moss:space:sort:v1";
+
+/** The sort is remembered on this device, as Claude remembers its artifacts sort. */
+function readStoredSort(): SpaceSortOrder {
+  try {
+    const stored = globalThis.localStorage?.getItem(SORT_STORAGE_KEY);
+    return SORT_OPTIONS.find((entry) => entry.id === stored)?.id ?? "updated";
+  } catch {
+    return "updated";
+  }
+}
 
 interface CreationTile {
   readonly action: SpaceCreateAction;
@@ -248,7 +259,15 @@ export function SpaceHome(
   const kind = useSyncExternalStore(subscribeSyncedSpaceHomeKind, getSyncedSpaceHomeKind);
   useSyncExternalStore(subscribeSpaceDashboardRegistry, getSpaceDashboardRegistryVersion);
   const [owner, setOwner] = useState<SpaceOwnerFilter>("any");
-  const [sort, setSort] = useState<SpaceSortOrder>("updated");
+  const [sort, setStoredSort] = useState<SpaceSortOrder>(readStoredSort);
+  const setSort = (next: SpaceSortOrder) => {
+    setStoredSort(next);
+    try {
+      globalThis.localStorage?.setItem(SORT_STORAGE_KEY, next);
+    } catch {
+      // A private window keeps the choice for this visit only.
+    }
+  };
   const gallery = useOptionalGallery();
   const [storedView, setView] = useState<SpaceView>(readStoredView);
   // The canvas needs the shared note reads; without them (a card shown on its own) it is a grid.
@@ -328,7 +347,15 @@ export function SpaceHome(
     tagsOf: gallery?.tagsOf,
   });
   const kindLabel = SPACE_KIND_FILTERS.find((entry) => entry.id === kind)?.label ?? "全部类型";
-  const hasActiveFilter = (isAll && kind !== "any") || owner !== "any" || sort !== "updated";
+  // A filter narrows what shows and is marked; a sort only reorders and just names itself.
+  const filterLabel =
+    isAll && kind !== "any"
+      ? kindLabel
+      : owner !== "any"
+        ? (OWNER_FILTERS.find((entry) => entry.id === owner)?.label ?? null)
+        : null;
+  const sortLabel = sort === "updated" ? null : SORT_OPTIONS.find((e) => e.id === sort)!.label;
+  const headerFilterText = filterLabel ?? sortLabel;
   const showHomeStarters = isAll && kind === "any";
   // 新建 and 快速开始 help a 资料空间 get started; once it holds a few things they step aside
   // (创建 in the sidebar keeps every kind and template). The canvas is the whole wall.
@@ -749,13 +776,13 @@ export function SpaceHome(
           <MenuTrigger
             render={
               <Button
-                size={hasActiveFilter ? "sm" : "icon-sm"}
+                size={headerFilterText ? "sm" : "icon-sm"}
                 variant="ghost"
-                aria-label={isAll ? `筛选：${kindLabel}` : "排序与筛选"}
-                data-pressed={hasActiveFilter ? "" : undefined}
+                aria-label={filterLabel ? `排序与筛选：${filterLabel}` : "排序与筛选"}
+                data-pressed={filterLabel ? "" : undefined}
               >
                 <FilterIcon aria-hidden className="size-4" />
-                {hasActiveFilter ? (isAll && kind !== "any" ? kindLabel : "已筛选") : null}
+                {headerFilterText}
               </Button>
             }
           />
@@ -793,17 +820,16 @@ export function SpaceHome(
                 </MenuGroup>
               </>
             ) : null}
-            {hasActiveFilter ? (
+            {filterLabel ? (
               <>
                 <MenuSeparator />
                 <MenuItem
                   onClick={() => {
-                    setSort("updated");
                     setOwner("any");
                     if (isAll) setSyncedSpaceHomeKind("any");
                   }}
                 >
-                  重置筛选条件
+                  清除筛选
                 </MenuItem>
               </>
             ) : null}

@@ -363,6 +363,11 @@ export function SpaceItemCard(
         <span className="absolute top-2 right-2 z-20 rounded-control bg-card/90 backdrop-blur-sm opacity-0 group-hover/space-item:opacity-100 group-focus-within/space-item:opacity-100 has-[[data-popup-open]]:opacity-100">
           {actions}
         </span>
+        {renameField ? (
+          <span className="absolute inset-x-2 top-2 z-30 flex rounded-control bg-card shadow-sm">
+            {renameField}
+          </span>
+        ) : null}
       </div>
     );
   }
@@ -409,7 +414,9 @@ export function SpaceItemCard(
                 />
               ) : null}
             </span>
-            <span className="truncate text-ui-sm text-muted-foreground">{meta.label}</span>
+            <span className="truncate text-ui-sm text-muted-foreground">
+              {meta.label} · {time}
+            </span>
             {itemTags.length > 0 ? <CardTagPills tags={itemTags} limit={2} /> : null}
           </span>
         </button>

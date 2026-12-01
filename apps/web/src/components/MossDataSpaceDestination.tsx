@@ -378,8 +378,22 @@ function DataSpaceWorkspace({
   const handleTypedItemSaved = useCallback(() => {
     void refresh();
   }, [refresh]);
+  const openRef = useRef(open);
+  openRef.current = open;
+  // Coming back outlines the card that was open.
   const handleTypedItemBack = useCallback(() => {
-    void leaveRef.current().then((ok) => ok && setOpen(null));
+    void leaveRef.current().then((ok) => {
+      if (!ok) return;
+      const closing = openRef.current;
+      setMarked(
+        closing?.type === "page"
+          ? `page:${closing.pageId}`
+          : closing?.type === "item"
+            ? closing.key
+            : null,
+      );
+      setOpen(null);
+    });
   }, []);
 
   const showSection = async (next: SpaceSection) => {
@@ -1015,7 +1029,13 @@ function DataSpaceWorkspace({
           }),
         ]);
       } else if (item.source.type === "library") {
-        await ensureNativeApi().library.rename({ id: item.source.item.id, title });
+        // The name is shown without its extension; the file keeps it.
+        const extension = /\.[A-Za-z0-9]{1,8}$/u.exec(item.source.item.title)?.[0] ?? "";
+        const named =
+          extension && !title.toLowerCase().endsWith(extension.toLowerCase())
+            ? `${title}${extension}`
+            : title;
+        await ensureNativeApi().library.rename({ id: item.source.item.id, title: named });
         await client.invalidateQueries({
           queryKey: [...pagesQueryKeys.scope(account, scopeSpaceId), "library"],
         });
@@ -1222,8 +1242,13 @@ function DataSpaceWorkspace({
       if (!isCurrent()) return;
       client.setQueryData(pagesQueryKeys.read(account, scopeSpaceId, result.page.id), result);
       setDialog(null);
-      if (result.space) setSection({ type: "space", spaceId: result.space.id });
-      setOpen({ type: "page", pageId: result.page.id });
+      // A new folder opens as the empty folder; a new page opens in its editor.
+      if (result.space) {
+        setSection({ type: "space", spaceId: result.space.id });
+        setOpen(null);
+      } else {
+        setOpen(openPageState(result.page));
+      }
       await refresh();
     } catch (cause) {
       if (isPageMutationRejected(cause)) createIntent.clear();
@@ -1697,7 +1722,7 @@ function DataSpaceWorkspace({
                 autoFocus
                 className={PROJECT_DIALOG_FIELD_CONTROL_CLASS_NAME}
                 maxLength={256}
-                placeholder={dialog?.mode === "page" ? "未命名文档" : "为话题或小组起个名字"}
+                placeholder={dialog?.mode === "page" ? "未命名文档" : "未命名文件夹"}
                 value={name}
                 disabled={busy || (dialog?.mode !== "rename" && createIntent.pending !== null)}
                 onChange={(event) => setName(event.currentTarget.value)}
