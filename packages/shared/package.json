@@ -1021,6 +1021,14 @@
       "types": "./src/shellCommandShape.ts",
       "import": "./src/shellCommandShape.ts"
     },
+    "./placeNames": {
+      "types": "./src/placeNames.ts",
+      "import": "./src/placeNames.ts"
+    },
+    "./permissionModes": {
+      "types": "./src/permissionModes.ts",
+      "import": "./src/permissionModes.ts"
+    },
     "./commandDisplay": {
       "types": "./src/commandDisplay.ts",
       "import": "./src/commandDisplay.ts"

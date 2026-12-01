@@ -2,6 +2,7 @@
 // Purpose: Shared web-app view models for threads, projects, terminal layout, and sidebar rows.
 // Exports: Runtime UI types consumed across store, routes, and components.
 
+import { DEFAULT_PERMISSION_MODE } from "@moss/shared/permissionModes";
 import type {
   ModelSelection,
   MessageDispatchOrigin,
@@ -46,7 +47,7 @@ export type SessionPhase = "disconnected" | "connecting" | "ready" | "running";
  * and before editing, as Claude desktop starts. Full access is a person's own switch, and the
  * mode they pick is kept for their new chats (composer draft store: stickyRuntimeMode).
  */
-export const DEFAULT_RUNTIME_MODE: RuntimeMode = "approval-required";
+export const DEFAULT_RUNTIME_MODE: RuntimeMode = DEFAULT_PERMISSION_MODE;
 
 export const DEFAULT_INTERACTION_MODE: ProviderInteractionMode = "default";
 export const DEFAULT_THREAD_TERMINAL_ID = "default";

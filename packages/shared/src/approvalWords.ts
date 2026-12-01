@@ -62,7 +62,8 @@ const APPROVAL_MESSAGES_ZH: Record<ApprovalMessageKey, string> = {
   "composer.mcpToolCallApproval.showDetails": "显示详情",
   "composer.mcpToolCallApproval.hideDetails": "隐藏详情",
   "chat.timeline.awaitingApproval": "等待批准",
-  "chat.composer.placeholder.resolveApproval": "请先处理此批准请求再继续",
+  // What the desktop composer shows (its zhCN phrase for the English line).
+  "chat.composer.placeholder.resolveApproval": "处理此批准请求后继续",
 };
 
 export const APPROVAL_MESSAGES = {

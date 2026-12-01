@@ -3,6 +3,8 @@
 // Layer: Web UI state
 // Exports: localization provider, translation hook, and pure locale helpers
 
+import { PLACE_NAMES } from "@moss/shared/placeNames";
+import { PERMISSION_MESSAGES } from "@moss/shared/permissionModes";
 import { TOOL_GROUP_MESSAGES } from "@moss/shared/toolCallGroup";
 import { TURN_WORK_MESSAGES } from "@moss/shared/turnWork";
 import { MOSS_USAGE_MESSAGES } from "@moss/shared/mossUsage";
@@ -474,8 +476,8 @@ const EN_TRANSLATIONS = {
   "sidebar.nav.images": "Images",
   "sidebar.nav.library": "Library",
   "sidebar.nav.pullRequests": "Pull requests",
-  "sidebar.nav.scheduled": "Scheduled",
-  "sidebar.nav.plugins": "Plugins",
+  "sidebar.nav.scheduled": PLACE_NAMES.en.scheduled,
+  "sidebar.nav.plugins": PLACE_NAMES.en.plugins,
   "sidebar.nav.explore": "Explore",
   "sidebar.gettingStarted": "Getting started",
   "sidebar.gettingStarted.progress": "{progressCount} of {totalCount}",
@@ -896,14 +898,7 @@ const EN_TRANSLATIONS = {
     "Answer the approval or question that is waiting first, then continue.",
   "chat.composer.resume.refused.unavailable":
     "This task can't be continued from here. Send a message to keep going.",
-  "chat.permissions.approvalRequired": "Ask for approval",
-  "chat.permissions.approvalRequiredDescription":
-    "Always ask to edit external files and use the internet",
-  "chat.permissions.auto": "Approve for me",
-  "chat.permissions.autoDescription": "Only ask for actions detected as potentially unsafe",
-  "chat.permissions.fullAccess": "Full access",
-  "chat.permissions.fullAccessDescription":
-    "Unrestricted access to the internet and any file on your computer",
+  ...PERMISSION_MESSAGES.en,
   "chat.permissions.default": "Default permissions",
   "chat.permissions.fullAccessTitle": "Full access - click to change permissions",
   "chat.permissions.defaultTitle": "Default permissions - click to change permissions",
@@ -1601,10 +1596,6 @@ const EN_TRANSLATIONS = {
   "composer.backgroundSubagents.summary.one": "{count} background agent",
   "composer.backgroundSubagents.summary.many": "{count} background agents",
   "composer.backgroundSubagents.invokeAgents": "(@ to tag agents)",
-  "chatgptConversations.subagents.status.working": "Working",
-  "chatgptConversations.subagents.status.waiting": "Waiting",
-  "chatgptConversations.subagents.status.done": "Done",
-  "chatgptConversations.subagents.status.failed": "Failed",
   "chatgptConversations.subagents.panel.preview.stopped": "Stopped",
   "localConversation.subagentsPanel.noActive": "No active subagents",
   "codex.unifiedDiff.editedVerb": "Edited",
@@ -2646,7 +2637,7 @@ const EN_TRANSLATIONS = {
   "mossApps.detail.on": "On: every agent can use it",
   "mossApps.detail.off": "Off: agents can't see this app",
   "mossApps.detail.builtBy": "Built into Moss",
-  "mossApps.space.name": "Space",
+  "mossApps.space.name": PLACE_NAMES.en.space,
   "mossApps.space.description": "Let agents read and write your pages, sheets and files",
   "mossApps.space.about":
     "Space is where Moss keeps your pages, sheets, slides and small apps. With this on, any agent can find, read, create and edit them from a chat. Edits to a page's text arrive as drafts for you to accept.",
@@ -3538,7 +3529,7 @@ const EN_TRANSLATIONS = {
   "settings.nav.archived.description": "Find and restore archived chats.",
   "settings.nav.models.label": "Git",
   "settings.nav.models.description": "How commit notes are written.",
-  "settings.nav.providers.label": "Models & agents",
+  "settings.nav.providers.label": PLACE_NAMES.en.modelsAndAgents,
   "settings.nav.providers.description": "Sign in, install and order your coding agents.",
   "settings.nav.developer.label": "Developer API",
   "settings.nav.developer.description": "Create developer keys and use the ¥3.00 trial credit.",
@@ -4790,8 +4781,8 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "sidebar.nav.images": "图像",
   "sidebar.nav.library": "资料库",
   "sidebar.nav.pullRequests": "拉取请求",
-  "sidebar.nav.scheduled": "定时任务",
-  "sidebar.nav.plugins": "插件",
+  "sidebar.nav.scheduled": PLACE_NAMES.zh.scheduled,
+  "sidebar.nav.plugins": PLACE_NAMES.zh.plugins,
   "sidebar.nav.explore": "探索",
   "sidebar.gettingStarted": "入门",
   "sidebar.gettingStarted.progress": "{progressCount}/{totalCount}",
@@ -5182,12 +5173,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "chat.composer.resume.refused.busy": "这个对话还在运行，或还有消息在排队。等它结束后再继续。",
   "chat.composer.resume.refused.pendingInteraction": "先处理正在等待的批准或问题，再继续。",
   "chat.composer.resume.refused.unavailable": "这个任务没法从这里继续了。发一条消息就能接着做。",
-  "chat.permissions.approvalRequired": "需要批准",
-  "chat.permissions.approvalRequiredDescription": "编辑外部文件和使用互联网时始终请求批准",
-  "chat.permissions.auto": "自动批准",
-  "chat.permissions.autoDescription": "仅在检测到操作可能不安全时询问",
-  "chat.permissions.fullAccess": "完全访问",
-  "chat.permissions.fullAccessDescription": "不受限制地访问互联网和你电脑上的所有文件",
+  ...PERMISSION_MESSAGES.zh,
   "chat.permissions.default": "默认权限",
   "chat.permissions.fullAccessTitle": "完全访问 - 点击更改权限",
   "chat.permissions.defaultTitle": "默认权限 - 点击更改权限",
@@ -5862,10 +5848,6 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "composer.backgroundSubagents.summary.one": "{count} 个后台智能体",
   "composer.backgroundSubagents.summary.many": "{count} 个后台智能体",
   "composer.backgroundSubagents.invokeAgents": "（@ 以标记智能体）",
-  "chatgptConversations.subagents.status.working": "工作中",
-  "chatgptConversations.subagents.status.waiting": "等待中",
-  "chatgptConversations.subagents.status.done": "已完成",
-  "chatgptConversations.subagents.status.failed": "失败",
   "chatgptConversations.subagents.panel.preview.stopped": "已停止",
   "localConversation.subagentsPanel.noActive": "没有正在运行的子智能体",
   "codex.unifiedDiff.editedVerb": "编辑了",
@@ -6846,7 +6828,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "mossApps.detail.on": "已开启：所有智能体都能用",
   "mossApps.detail.off": "已关闭：智能体看不到这个应用",
   "mossApps.detail.builtBy": "Moss 自带",
-  "mossApps.space.name": "资料空间",
+  "mossApps.space.name": PLACE_NAMES.zh.space,
   "mossApps.space.description": "让智能体读写你的页面、表格和资料",
   "mossApps.space.about":
     "资料空间是 Moss 存放页面、表格、幻灯片和小应用的地方。开启后，任何智能体都能在对话里查找、阅读、新建和修改它们；改页面正文时会先存成草稿，由你确认。",
@@ -7686,7 +7668,7 @@ const ZH_TRANSLATIONS: Record<TranslationKey, string> = {
   "settings.nav.archived.description": "查找并恢复已归档的对话。",
   "settings.nav.models.label": "Git",
   "settings.nav.models.description": "提交说明的写法。",
-  "settings.nav.providers.label": "模型与智能体",
+  "settings.nav.providers.label": PLACE_NAMES.zh.modelsAndAgents,
   "settings.nav.providers.description": "登录、安装和排序你的编码智能体。",
   "settings.nav.developer.label": "开发者 API",
   "settings.nav.developer.description": "管理开发者密钥和体验金",

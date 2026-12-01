@@ -153,6 +153,11 @@ const TURN_WORK_MESSAGES_EN = {
   "chat.todoPlan.pillProgress": "Step {stepNumber} / {stepCount}",
   // The settled turn's line.
   "localConversation.workedFor": "Worked for {time}",
+  // A helper's run, after its task ("读 README 已完成").
+  "chatgptConversations.subagents.status.working": "Working",
+  "chatgptConversations.subagents.status.waiting": "Waiting",
+  "chatgptConversations.subagents.status.done": "Done",
+  "chatgptConversations.subagents.status.failed": "Failed",
 };
 
 export type TurnWorkMessageKey = keyof typeof TURN_WORK_MESSAGES_EN;
@@ -162,6 +167,10 @@ export const TURN_WORK_MESSAGES = {
   zh: {
     "chat.todoPlan.pillProgress": "第 {stepNumber} / {stepCount} 步",
     "localConversation.workedFor": "已工作 {time}",
+    "chatgptConversations.subagents.status.working": "工作中",
+    "chatgptConversations.subagents.status.waiting": "等待中",
+    "chatgptConversations.subagents.status.done": "已完成",
+    "chatgptConversations.subagents.status.failed": "失败",
   } satisfies Record<TurnWorkMessageKey, string>,
 } as const;
 
