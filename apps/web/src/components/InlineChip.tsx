@@ -13,6 +13,9 @@ export function InlineChipContent(props: { icon: ReactNode; label: ReactNode }) 
   return (
     <>
       {props.icon}
+      {/* A word joiner keeps the icon on the label's line: a wrapped chip never leaves its
+          icon alone at a line end (C-42). */}
+      <span aria-hidden="true">{"\u2060"}</span>
       <span className={COMPOSER_INLINE_CHIP_LABEL_CLASS_NAME}>{props.label}</span>
     </>
   );

@@ -50,16 +50,18 @@ export function ThreadErrorBanner(props: ThreadErrorBannerProps) {
         variant="error"
         data-failure-row=""
         data-error-surface="failure-row"
-        className={cn("w-full max-w-[36rem] shadow-sm", props.className)}
+        className={cn("w-full shadow-sm", props.className)}
       >
         <CircleAlertIcon />
         <AlertDescription className="min-w-0">
-          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{props.error}</p>
+          <p className="whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">
+            {props.error}
+          </p>
           {props.oneAction ? (
             <div className="flex flex-wrap items-center gap-1">
               <Button
                 size="xs"
-                variant="destructive-outline"
+                variant="outline"
                 disabled={props.recoveryDisabled}
                 onClick={props.oneAction.onAction}
               >
@@ -124,7 +126,7 @@ function ThreadErrorBannerContent({
     <Alert
       variant="error"
       data-error-surface="thread-error"
-      className={cn("w-full max-w-[36rem] shadow-sm", className)}
+      className={cn("w-full shadow-sm", className)}
     >
       <CircleAlertIcon />
       {title ? <AlertTitle>{title}</AlertTitle> : null}
@@ -133,7 +135,8 @@ function ThreadErrorBannerContent({
           ref={textRef}
           id={detailsId}
           className={cn(
-            "whitespace-pre-wrap [overflow-wrap:anywhere]",
+            // What went wrong is read like the reply text, not a muted footnote (C-36).
+            "whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
             // Room for the full sentence in a narrow column beside the dock (N2-5); only a
             // long raw error still folds behind 显示详情.
             expanded ? "max-h-60 overflow-y-auto" : "line-clamp-6",
@@ -146,12 +149,7 @@ function ThreadErrorBannerContent({
         </p>
         <div className="flex flex-wrap items-center gap-1">
           {canRetry ? (
-            <Button
-              size="xs"
-              variant="destructive-outline"
-              disabled={recoveryDisabled}
-              onClick={onRetry}
-            >
+            <Button size="xs" variant="outline" disabled={recoveryDisabled} onClick={onRetry}>
               {t("chat.error.retry")}
             </Button>
           ) : null}
@@ -184,22 +182,12 @@ function ThreadErrorBannerContent({
             </Button>
           ) : null}
           {showContinue && showChangeModel && changeModelFirst ? (
-            <Button
-              size="xs"
-              variant="destructive-outline"
-              disabled={recoveryDisabled}
-              onClick={onChangeModel}
-            >
+            <Button size="xs" variant="outline" disabled={recoveryDisabled} onClick={onChangeModel}>
               {t("chat.error.changeModel")}
             </Button>
           ) : null}
           {showContinue ? (
-            <Button
-              size="xs"
-              variant={changeModelFirst && showChangeModel ? "outline" : "destructive-outline"}
-              disabled={recoveryDisabled}
-              onClick={onContinue}
-            >
+            <Button size="xs" variant="outline" disabled={recoveryDisabled} onClick={onContinue}>
               {t("chat.error.continueTask")}
             </Button>
           ) : null}

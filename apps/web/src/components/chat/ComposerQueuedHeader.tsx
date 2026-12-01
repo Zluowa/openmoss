@@ -7,6 +7,7 @@
 // Layer: Chat composer UI
 // Exports: ComposerQueuedHeader
 
+import { type TranslationKey, useTranslation } from "~/localization";
 import type { QueuedComposerTurn } from "../../composerDraftStore";
 import type { QueuedComposerPause, QueuedComposerPauseReason } from "~/lib/queuedComposerPause";
 import { PauseIcon, SteerIcon } from "~/lib/icons";
@@ -27,11 +28,11 @@ import {
 import { COMPOSER_INLINE_ACTION_PILL_CLASS_NAME } from "./composerPickerStyles";
 import { QueuedComposerActions } from "./QueuedComposerActions";
 
-const PAUSE_DETAIL_BY_REASON: Record<QueuedComposerPauseReason, string> = {
-  stopped: "Paused after you stopped the turn",
-  error: "Paused after an error",
-  "usage-limit": "Paused: usage limit",
-};
+const PAUSE_DETAIL_KEY_BY_REASON = {
+  stopped: "chat.queue.pausedStopped",
+  error: "chat.queue.pausedError",
+  "usage-limit": "chat.queue.pausedUsageLimit",
+} as const satisfies Record<QueuedComposerPauseReason, TranslationKey>;
 
 const PAUSE_ACTION_CLASS_NAME = cn(COMPOSER_INLINE_ACTION_PILL_CLASS_NAME, "text-ui-sm");
 
@@ -44,6 +45,7 @@ function QueuedComposerPausedNotice({
   onResume: () => void;
   onEdit: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <ComposerStackedPanelRow
       role="status"
@@ -61,17 +63,17 @@ function QueuedComposerPausedNotice({
           }
         />
         <span className="min-w-0 truncate text-ui-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Queue paused</span>
+          <span className="font-medium text-foreground">{t("chat.queue.paused")}</span>
           <span aria-hidden> · </span>
-          {PAUSE_DETAIL_BY_REASON[pause.reason]}
+          {t(PAUSE_DETAIL_KEY_BY_REASON[pause.reason])}
         </span>
       </ComposerStackedPanelRowMain>
       <div className="flex shrink-0 items-center gap-1.5">
         <button type="button" className={PAUSE_ACTION_CLASS_NAME} onClick={onResume}>
-          Resume
+          {t("chat.queue.resume")}
         </button>
         <button type="button" className={PAUSE_ACTION_CLASS_NAME} onClick={onEdit}>
-          Edit
+          {t("chat.queue.edit")}
         </button>
       </div>
     </ComposerStackedPanelRow>

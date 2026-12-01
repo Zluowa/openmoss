@@ -464,7 +464,8 @@ export const TRANSCRIPT_CARDS: TranscriptCardRegistry = {
           nowLabel={nowLabel}
           modelChange={row.modelChange ?? null}
           resumedBy={row.resumedBy ?? null}
-          fontSize={env.typography.chatStyle.fontSize}
+          // The same size as the settled line and the tool rows (C-14).
+          fontSize={`${env.typography.chatFontSizePx}px`}
           timestampFormat={env.timestampFormat}
         />
       );

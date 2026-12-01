@@ -3375,7 +3375,12 @@ export const MessagesTimeline = memo(function MessagesTimeline({
                         <TurnHeaderLine
                           kind="settled"
                           header={row.turnHeader}
-                          labelOverride={locale === "zh-CN" ? collapsedWorkLabel : undefined}
+                          // A stopped or interrupted turn says so (你已停止…), not 已工作 (C-33).
+                          labelOverride={
+                            locale === "zh-CN" && row.turnHeader.outcome === "completed"
+                              ? collapsedWorkLabel
+                              : undefined
+                          }
                           fontSize={`${normalizedChatFontSizePx}px`}
                           disclosure={{
                             open: isCollapsedWorkExpanded,

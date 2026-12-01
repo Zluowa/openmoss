@@ -22,6 +22,9 @@ import {
   stopTranscriptScrollAtCurrentOffset,
 } from "./transcriptScroll";
 
+/** Longer than a disclosure's open/close motion, so the clicked control stays put through it. */
+const INTERACTION_ANCHOR_HOLD_MS = 450;
+
 interface ChatTranscriptScrollInput {
   activeThreadId: ThreadId | null;
   legendListRef: RefObject<LegendListRef | null>;
@@ -425,20 +428,28 @@ export function useChatTranscriptScroll({
       };
 
       cancelPendingInteractionAnchorAdjustment();
-      pendingInteractionAnchorFrameRef.current = window.requestAnimationFrame(() => {
+      // Hold the clicked control where it was for as long as what it opens is still growing
+      // (a disclosure animates its height), not just for one frame: otherwise a list pinned
+      // to its end pushes the control off screen (C-34).
+      const startedAt = performance.now();
+      const hold = () => {
         pendingInteractionAnchorFrameRef.current = null;
         const anchor = pendingInteractionAnchorRef.current;
-        pendingInteractionAnchorRef.current = null;
         const activeScrollContainer = legendListRef.current?.getScrollableNode?.();
         if (!(activeScrollContainer instanceof HTMLElement) || !anchor) return;
-        if (!anchor.element.isConnected || !activeScrollContainer.contains(anchor.element)) return;
-
-        const nextTop = anchor.element.getBoundingClientRect().top;
-        const delta = nextTop - anchor.top;
-        if (Math.abs(delta) < 0.5) return;
-
-        activeScrollContainer.scrollTop += delta;
-      });
+        if (!anchor.element.isConnected || !activeScrollContainer.contains(anchor.element)) {
+          pendingInteractionAnchorRef.current = null;
+          return;
+        }
+        const delta = anchor.element.getBoundingClientRect().top - anchor.top;
+        if (Math.abs(delta) >= 0.5) activeScrollContainer.scrollTop += delta;
+        if (performance.now() - startedAt < INTERACTION_ANCHOR_HOLD_MS) {
+          pendingInteractionAnchorFrameRef.current = window.requestAnimationFrame(hold);
+        } else {
+          pendingInteractionAnchorRef.current = null;
+        }
+      };
+      pendingInteractionAnchorFrameRef.current = window.requestAnimationFrame(hold);
     },
     [legendListRef, cancelPendingInteractionAnchorAdjustment],
   );
