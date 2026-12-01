@@ -407,6 +407,8 @@ export function TemplatePickerDialog(props: {
                 key={entry.id}
                 role="tab"
                 aria-selected={filter === entry.id}
+                // One tab stop: the dialog's first focus lands on the selected tab, not on 「全部」.
+                tabIndex={filter === entry.id ? 0 : -1}
                 size="xs"
                 variant={filter === entry.id ? "secondary" : "ghost"}
                 onClick={() => setFilter(entry.id)}
