@@ -692,6 +692,21 @@ export function formatShortcutLabel(
   return parts.join("+");
 }
 
+/**
+ * A control's name with its shortcut, the one way every tooltip writes it (W3-3): full-width
+ * brackets in Chinese 「搜索（Ctrl+K）」, half-width with a space otherwise "Search (Ctrl+K)".
+ */
+export function withShortcutHint(
+  label: string,
+  shortcut: string | null | undefined,
+  locale: string,
+): string {
+  if (!shortcut) return label;
+  return locale.toLowerCase().startsWith("zh")
+    ? `${label}（${shortcut}）`
+    : `${label} (${shortcut})`;
+}
+
 const MODIFIER_SYMBOLS = new Set(["⌘", "⌥", "⌃", "⇧"]);
 
 export function splitShortcutLabel(shortcutLabel: string): string[] {

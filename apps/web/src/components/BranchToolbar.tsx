@@ -132,7 +132,8 @@ function RuntimeModeMenuItem({
           <span>{presentation.label}</span>
           <span
             className={cn(
-              "runtime-mode-menu-description text-ui leading-snug font-normal",
+              // Pretty wrapping: a description never leaves one or two characters on a line (W3-4).
+              "runtime-mode-menu-description text-ui leading-snug font-normal [text-wrap:pretty]",
               accent ? "text-current" : "text-muted-foreground",
             )}
           >

@@ -118,13 +118,6 @@ export function resolveRightDockChromeContract(fullWidth: boolean): RightDockChr
   };
 }
 
-export function formatRightDockSurfaceControlTooltip(
-  label: string,
-  shortcutLabel: string | null,
-): string {
-  return shortcutLabel ? `${label} (${shortcutLabel})` : label;
-}
-
 export function resolveRightDockSurfaceControlShortcutLabels(
   keybindings: ResolvedKeybindingsConfig,
   platform?: string,

@@ -14,6 +14,8 @@ import {
 } from "~/appNavigation";
 import { desktopTitleBarControlsShown } from "~/lib/desktopTitleBar";
 import { cn, isMacNavigatorPlatform } from "~/lib/utils";
+import { withShortcutHint } from "~/keybindings";
+import { useTranslation } from "~/localization";
 import { Button } from "./ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 
@@ -21,6 +23,7 @@ export function AppNavigationButtons({ className }: { className?: string }) {
   // The router's own history (the app's history in the app); outside a router, the app's history.
   const history = useRouter({ warn: false })?.history ?? appHistory;
   const { canGoBack, canGoForward } = useAppNavigationState(history);
+  const { t, locale } = useTranslation();
   const isMac = isMacNavigatorPlatform();
   const backShortcutLabel = isMac ? "⌘[" : "Alt+Left";
   const forwardShortcutLabel = isMac ? "⌘]" : "Alt+Right";
@@ -43,16 +46,22 @@ export function AppNavigationButtons({ className }: { className?: string }) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="size-8 rounded-control"
               aria-label="Back"
-              disabled={!canGoBack}
-              onClick={() => goBackInAppHistory(history)}
+              // aria-disabled, not disabled: a disabled button gets no hover, so its tooltip
+              // never showed (W3-3).
+              aria-disabled={!canGoBack}
+              className="size-8 rounded-control aria-disabled:opacity-50"
+              onClick={() => {
+                if (canGoBack) goBackInAppHistory(history);
+              }}
             />
           }
         >
           <ArrowLeftIcon className="size-4" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">Back ({backShortcutLabel})</TooltipPopup>
+        <TooltipPopup side="bottom">
+          {withShortcutHint(t("app.navigation.back"), backShortcutLabel, locale)}
+        </TooltipPopup>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
@@ -61,16 +70,22 @@ export function AppNavigationButtons({ className }: { className?: string }) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="size-8 rounded-control"
               aria-label="Forward"
-              disabled={!canGoForward}
-              onClick={() => goForwardInAppHistory(history)}
+              // aria-disabled, not disabled: a disabled button gets no hover, so its tooltip
+              // never showed (W3-3).
+              aria-disabled={!canGoForward}
+              className="size-8 rounded-control aria-disabled:opacity-50"
+              onClick={() => {
+                if (canGoForward) goForwardInAppHistory(history);
+              }}
             />
           }
         >
           <ArrowRightIcon className="size-4" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">Forward ({forwardShortcutLabel})</TooltipPopup>
+        <TooltipPopup side="bottom">
+          {withShortcutHint(t("app.navigation.forward"), forwardShortcutLabel, locale)}
+        </TooltipPopup>
       </Tooltip>
     </div>
   );

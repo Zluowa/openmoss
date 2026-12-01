@@ -178,6 +178,7 @@ import {
   shouldShowThreadJumpHints,
   threadJumpCommandForIndex,
   threadJumpIndexFromCommand,
+  withShortcutHint,
 } from "../keybindings";
 import {
   createAllThreadsSelector,
@@ -1271,7 +1272,7 @@ export function SidebarActivityBellButton({
   shortcutLabel: string | null;
   onClick: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   return (
     <Tooltip>
       <TooltipTrigger
@@ -1305,7 +1306,7 @@ export function SidebarActivityBellButton({
         }
       />
       <TooltipPopup side="bottom">
-        {`${t("sidebar.activity.tooltip")}${shortcutLabel ? ` (${shortcutLabel})` : ""}`}
+        {withShortcutHint(t("sidebar.activity.tooltip"), shortcutLabel, locale)}
       </TooltipPopup>
     </Tooltip>
   );
@@ -1337,7 +1338,7 @@ function collapseSameTitleSidebarThreads(
 }
 
 export default function Sidebar() {
-  const { format, t } = useTranslation();
+  const { format, t, locale } = useTranslation();
   const [railFeaturesOpen, setRailFeaturesOpen] = useState(false);
   const railPlugins = useAppRailPlugins(railFeaturesOpen);
   const { state: realtimeVoiceState } = useRealtimeVoiceGlobalRuntime();
@@ -5500,11 +5501,11 @@ export default function Sidebar() {
         <SidebarIconButton
           icon={TerminalIcon}
           label={`Create new terminal thread in ${project.name}`}
-          tooltip={
-            newTerminalThreadShortcutLabel
-              ? `New terminal thread (${newTerminalThreadShortcutLabel})`
-              : "New terminal thread"
-          }
+          tooltip={withShortcutHint(
+            t("sidebar.project.newTerminalConversationTooltip"),
+            newTerminalThreadShortcutLabel,
+            locale,
+          )}
           tooltipSide="top"
           onClick={(event) => {
             event.preventDefault();
@@ -5515,11 +5516,11 @@ export default function Sidebar() {
         <SidebarIconButton
           icon={NewThreadIcon}
           label={format("sidebar.project.newConversationAria", { project: project.name })}
-          tooltip={
-            newThreadShortcutLabel
-              ? `${t("sidebar.project.newConversationTooltip")} (${newThreadShortcutLabel})`
-              : t("sidebar.project.newConversationTooltip")
-          }
+          tooltip={withShortcutHint(
+            t("sidebar.project.newConversationTooltip"),
+            newThreadShortcutLabel,
+            locale,
+          )}
           tooltipSide="top"
           data-testid="new-thread-button"
           onMouseEnter={() => {
@@ -7054,7 +7055,7 @@ export default function Sidebar() {
                     label="Search"
                     glyph="leading"
                     size="header"
-                    tooltip={searchShortcutLabel ? `Search (${searchShortcutLabel})` : "Search"}
+                    tooltip={withShortcutHint(t("sidebar.search"), searchShortcutLabel, locale)}
                     tooltipSide="bottom"
                     onClick={() => {
                       setSearchPaletteOpen(true);
@@ -7285,11 +7286,11 @@ export default function Sidebar() {
                             event.stopPropagation();
                             void handleCreateHomeChat();
                           }}
-                          tooltip={
-                            newChatShortcutLabel
-                              ? `${t("sidebar.newChat")} (${newChatShortcutLabel})`
-                              : t("sidebar.newChat")
-                          }
+                          tooltip={withShortcutHint(
+                            t("sidebar.newChat"),
+                            newChatShortcutLabel,
+                            locale,
+                          )}
                           tooltipSide="top"
                         />
                       </>
