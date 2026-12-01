@@ -89,10 +89,7 @@ export function KeyboardShortcutsResetButton() {
   const customized = rows.some((row) => !row.isDefault);
 
   const resetAll = async () => {
-    const message = [
-      "Reset all shortcuts to their defaults?",
-      "Every shortcut you changed, added, or removed goes back to what Moss ships with. Project script shortcuts are kept.",
-    ].join("\n");
+    const message = ["把所有快捷键恢复默认？", "项目脚本的快捷键会保留。"].join("\n");
     const api = readNativeApi();
     const confirmed = api
       ? await api.dialogs.confirm(message)

@@ -20,7 +20,7 @@ import { Spinner } from "~/components/ui/spinner";
 import { copyTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
-import { SettingsCard } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState } from "./SettingsPanelPrimitives";
 import { pairingExpiryLabel } from "./remoteComputerSettingsModel";
 import { isPhonePairingLink } from "./phonePairingModel";
 
@@ -363,9 +363,7 @@ export function IncomingComputerConnections({ active }: { readonly active: boole
               })}
             </SettingsCard>
           ) : (
-            <p className="text-ui text-muted-foreground">
-              {t("settings.connections.incoming.noClients")}
-            </p>
+            <SettingsEmptyState>{t("settings.connections.incoming.noClients")}</SettingsEmptyState>
           )}
         </>
       ) : null}

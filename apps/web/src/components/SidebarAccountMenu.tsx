@@ -66,6 +66,8 @@ export interface SidebarAccountIdentity {
   readonly menuLabel?: string;
   /** Optional unmasked tooltip shown only inside the account menu. */
   readonly menuTitle?: string;
+  /** False for an enterprise key: its plan is the enterprise's, nothing to buy here. */
+  readonly canUpgrade?: boolean;
 }
 
 interface AccountIdentitySource {
@@ -228,6 +230,7 @@ export function resolveSidebarAccountIdentity(input: {
       title: "企业 API Key",
       menuLabel: "企业 API Key",
       menuTitle: "企业 API Key",
+      canUpgrade: false,
     };
   }
 
@@ -399,10 +402,12 @@ function SidebarAccountMenuPopupSections({
                 className="size-4 shrink-0 text-muted-foreground/70"
               />
             </MenuItem>
-            <MenuItem className={ACCOUNT_MENU_ITEM_CLASS_NAME} onClick={onOpenUpgrade}>
-              <SparklesIcon aria-hidden="true" className="size-4" />
-              <span className="min-w-0 flex-1 truncate">{labels.upgrade}</span>
-            </MenuItem>
+            {identity.canUpgrade === false ? null : (
+              <MenuItem className={ACCOUNT_MENU_ITEM_CLASS_NAME} onClick={onOpenUpgrade}>
+                <SparklesIcon aria-hidden="true" className="size-4" />
+                <span className="min-w-0 flex-1 truncate">{labels.upgrade}</span>
+              </MenuItem>
+            )}
           </>
         ) : null}
         <MenuItem className={ACCOUNT_MENU_ITEM_CLASS_NAME} onClick={onOpenSettings}>

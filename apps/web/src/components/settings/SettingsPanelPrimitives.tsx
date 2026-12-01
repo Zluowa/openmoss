@@ -131,6 +131,7 @@ export function SettingsListRow({
   id,
   title,
   description,
+  leading,
   actions,
   align,
   onContextMenu,
@@ -139,6 +140,8 @@ export function SettingsListRow({
   id?: string;
   title: ReactNode;
   description?: ReactNode;
+  /** A picture before the text (an avatar, an app tile). */
+  leading?: ReactNode;
   actions?: ReactNode;
   align?: "center" | "start";
   onContextMenu?: ComponentProps<"div">["onContextMenu"];
@@ -149,6 +152,7 @@ export function SettingsListRow({
       className={cn(SETTINGS_CARD_ROW_CLASS_NAME, id && "scroll-mt-24")}
       title={title}
       description={description}
+      leading={leading}
       actions={actions}
       align={align ?? "center"}
       onContextMenu={onContextMenu}

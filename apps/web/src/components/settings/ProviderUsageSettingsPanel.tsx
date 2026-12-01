@@ -44,6 +44,7 @@ import { useTranslation } from "~/localization";
 import { MossBillingSettingsPanel } from "~/components/settings/MossBillingSettingsPanel";
 import {
   SettingsCard,
+  SettingsEmptyState,
   SettingsListRow,
   SettingsSection,
   SettingsSectionShell,
@@ -647,16 +648,7 @@ export function ProviderUsageSettingsPanel({
               </div>
             </SettingsCard>
           ) : cards.length === 0 ? (
-            <SettingsCard divided={false}>
-              <div className="space-y-1 px-4 py-4" data-testid="usage-personal-cli-empty">
-                <p className="text-ui font-medium text-foreground">
-                  {t("settings.usage.personal.emptyTitle")}
-                </p>
-                <p className="text-ui-sm text-muted-foreground">
-                  {t("settings.usage.personal.emptyDescription")}
-                </p>
-              </div>
-            </SettingsCard>
+            <SettingsEmptyState>{t("settings.usage.personal.emptyTitle")}</SettingsEmptyState>
           ) : (
             <div className="flex flex-col gap-3">
               {cards.map((snapshot) => {

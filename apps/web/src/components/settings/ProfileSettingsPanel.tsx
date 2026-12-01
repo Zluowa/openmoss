@@ -28,6 +28,7 @@ import {
 import { ProviderIcon } from "~/components/ProviderIcon";
 import { fallbackMossPlanName, maskPhoneNumber } from "~/components/SidebarAccountMenu";
 import { Button } from "~/components/ui/button";
+import { SectionLabel } from "~/components/ui/section-label";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Tabs } from "~/components/ui/tabs";
 import { CentralIcon } from "~/lib/central-icons";
@@ -58,6 +59,7 @@ import {
   selectProfileTopProvider,
 } from "../profile/profileSelectors";
 import { InsightRow, ModelUsageRow, StatTile } from "../profile/ProfileStatRows";
+import { SettingsEmptyState } from "./SettingsPanelPrimitives";
 import { ProfileUsageCoverage } from "../profile/ProfileUsageCoverage";
 import {
   formatDisplayHandle,
@@ -448,25 +450,31 @@ export function ProfileContent({
       </div>
 
       {/* Token activity heatmap (Daily / Weekly / Cumulative) */}
-      <section className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-ui">
-          <h3 className="text-ui-lg font-medium text-foreground">{copy.heatmap.title}</h3>
-          <Tabs
-            variant="segmented"
-            semantics="radio"
-            ariaLabel={copy.heatmap.title}
-            selected={activityView}
-            onSelect={setActivityView}
-            tabs={[
-              { id: "daily", label: copy.heatmap.daily },
-              { id: "weekly", label: copy.heatmap.weekly },
-              { id: "cumulative", label: copy.heatmap.cumulative },
-            ]}
-          />
-        </div>
+      <section className="flex min-w-0 flex-col gap-1.5">
+        <SectionLabel
+          as="h3"
+          action={
+            <Tabs
+              variant="segmented"
+              semantics="radio"
+              ariaLabel={copy.heatmap.title}
+              selected={activityView}
+              onSelect={setActivityView}
+              tabs={[
+                { id: "daily", label: copy.heatmap.daily },
+                { id: "weekly", label: copy.heatmap.weekly },
+                { id: "cumulative", label: copy.heatmap.cumulative },
+              ]}
+            />
+          }
+        >
+          {copy.heatmap.title}
+        </SectionLabel>
         {stats.providerModels.some((entry) => entry.provider === "claudeAgent") ||
         tokenStats?.providers.includes("claudeAgent") ? (
-          <p className="text-ui-sm leading-snug text-muted-foreground">{copy.heatmap.claudeNote}</p>
+          <p className="px-2 text-ui-sm leading-snug text-muted-foreground">
+            {copy.heatmap.claudeNote}
+          </p>
         ) : null}
         {tokensPending ? (
           <Skeleton className="h-32 w-full rounded-card" />
@@ -489,8 +497,8 @@ export function ProfileContent({
 
       {/* Recent project / overview + Popular plugins & agents */}
       <div className="grid gap-x-12 gap-y-7 md:grid-cols-2">
-        <section className="flex flex-col gap-3">
-          <h3 className="text-ui-lg font-medium text-foreground">{copy.sections.recentWork}</h3>
+        <section className="flex flex-col gap-1.5">
+          <SectionLabel as="h3">{copy.sections.recentWork}</SectionLabel>
           {stats.mostWorkedProject ? (
             <div className="flex items-start gap-3 rounded-card border border-border/60 bg-card/40 p-3.5">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-muted/60 text-muted-foreground">
@@ -511,7 +519,7 @@ export function ProfileContent({
               </div>
             </div>
           ) : null}
-          <dl className="flex flex-col gap-2.5">
+          <dl className="flex flex-col gap-2.5 px-2">
             <InsightRow
               label={copy.sections.mostUsedProvider}
               value={
@@ -555,13 +563,16 @@ export function ProfileContent({
               value={formatNumber(stats.activity.totalThreads)}
             />
           </dl>
-          <ProfileUsageCoverage unavailableProviders={topProvider.unavailableProviders} />
+          <ProfileUsageCoverage
+            className="px-2 text-ui leading-snug text-muted-foreground"
+            unavailableProviders={topProvider.unavailableProviders}
+          />
         </section>
 
-        <section className="flex flex-col gap-3">
-          <h3 className="text-ui-lg font-medium text-foreground">{copy.sections.popularPlugins}</h3>
+        <section className="flex flex-col gap-1.5">
+          <SectionLabel as="h3">{copy.sections.popularPlugins}</SectionLabel>
           {stats.skills.length > 0 ? (
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex flex-col gap-2.5 px-2">
               {stats.skills.slice(0, 6).map((skill) => (
                 <li
                   key={`${skill.kind}:${skill.name}`}
@@ -583,23 +594,25 @@ export function ProfileContent({
               ))}
             </ul>
           ) : (
-            <p className="text-ui-sm leading-snug text-muted-foreground">
-              {copy.sections.noPlugins}
-            </p>
+            <SettingsEmptyState>{copy.sections.noPlugins}</SettingsEmptyState>
           )}
         </section>
       </div>
 
       {/* Model usage */}
-      <section className="flex flex-col gap-3">
-        <h3 className="text-ui-lg font-medium text-foreground">{copy.sections.modelUsage}</h3>
-        <p className="text-ui-sm leading-snug text-muted-foreground">
-          {modelUsage.metric === "tokens"
-            ? copy.sections.shareOfTokens
-            : copy.sections.shareOfTurns}
-        </p>
+      <section className="flex flex-col gap-1.5">
+        <SectionLabel
+          as="h3"
+          detail={
+            modelUsage.metric === "tokens"
+              ? copy.sections.shareOfTokens
+              : copy.sections.shareOfTurns
+          }
+        >
+          {copy.sections.modelUsage}
+        </SectionLabel>
         {hasRealUse && modelUsage.entries.length > 0 ? (
-          <ul className="grid grid-cols-1 gap-x-12 gap-y-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-12 gap-y-3 px-2 sm:grid-cols-2">
             {modelUsage.entries.slice(0, 8).map((entry) => (
               <ModelUsageRow
                 key={`${entry.instanceId}:${entry.model}`}
@@ -616,11 +629,12 @@ export function ProfileContent({
             ))}
           </ul>
         ) : (
-          <p className="text-ui-sm leading-snug text-muted-foreground">
-            {copy.sections.noModelActivity}
-          </p>
+          <SettingsEmptyState>{copy.sections.noModelActivity}</SettingsEmptyState>
         )}
-        <ProfileUsageCoverage unavailableProviders={modelUsage.unavailableProviders} />
+        <ProfileUsageCoverage
+          className="px-2 text-ui leading-snug text-muted-foreground"
+          unavailableProviders={modelUsage.unavailableProviders}
+        />
       </section>
 
       <ShareDialog

@@ -21,7 +21,7 @@ import { CopyIcon, DeviceMobileIcon, RefreshCwIcon } from "~/lib/icons";
 import { useTranslation } from "~/localization";
 import { ensureNativeApi } from "~/nativeApi";
 import { PhoneAccessCard } from "./PhoneAccessCard";
-import { SettingsCard } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState, SettingsSectionShell } from "./SettingsPanelPrimitives";
 import {
   isPairedPhoneSession,
   isPlaintextOrigin,
@@ -199,117 +199,127 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
   if (!active) return null;
   const link = shown && origin ? phonePairingUrl(origin, shown.credential) : null;
   return (
-    <section className="space-y-4" data-testid="phone-settings">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-ui-lg font-medium">{t("settings.phone.title")}</h2>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t("settings.phone.refresh")}
-          onClick={() => void refresh()}
-        >
-          <RefreshCwIcon className="size-ui-icon-sm" />
-        </Button>
-      </div>
-      {loading ? (
-        <p role="status" className="text-ui text-muted-foreground">
-          {t("settings.ssh.loading")}
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-ui text-destructive">
-          {t("settings.phone.error")}
-        </p>
-      ) : null}
-      {!loading && !owner ? (
-        <p className="text-ui text-muted-foreground">{t("settings.phone.ownerOnly")}</p>
-      ) : null}
-      {owner && phoneAccess ? (
-        <PhoneAccessCard
-          bridge={phoneAccess}
-          onRestarting={beginRestart}
-          onRestarted={finishRestart}
-        />
-      ) : null}
-      {owner && !loading && !phoneAccess ? (
-        <SettingsCard>
-          <div className="space-y-1 px-5 py-4" data-testid="phone-settings-local-only">
-            <p className="text-ui font-medium">{t("settings.phone.localOnly.title")}</p>
-            <p className="text-ui-sm text-muted-foreground">
-              {t("settings.phone.localOnly.description")}
+    <div className="flex min-w-0 flex-col" data-testid="phone-settings">
+      <SettingsSectionShell
+        title={t("settings.phone.title")}
+        action={
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t("settings.phone.refresh")}
+            onClick={() => void refresh()}
+          >
+            <RefreshCwIcon className="size-ui-icon-sm" />
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {loading ? (
+            <p role="status" className="text-ui text-muted-foreground">
+              {t("settings.ssh.loading")}
             </p>
-          </div>
-        </SettingsCard>
-      ) : null}
-      {owner && phoneAccess && origins.length > 0 ? (
-        <SettingsCard>
-          <div className="space-y-4 px-5 py-4">
-            {origins.length > 1 ? (
-              <div className="space-y-2">
-                <p className="text-ui-sm text-muted-foreground">{t("settings.phone.address")}</p>
-                <Tabs
-                  variant="segmented"
-                  semantics="radio"
-                  ariaLabel={t("settings.phone.address")}
-                  selected={origin}
-                  onSelect={setOrigin}
-                  tabs={origins.map((candidate) => ({
-                    id: candidate,
-                    label: phoneOriginLabel(candidate),
-                  }))}
-                />
+          ) : null}
+          {error ? (
+            <p role="alert" className="text-ui text-destructive">
+              {t("settings.phone.error")}
+            </p>
+          ) : null}
+          {!loading && !owner ? (
+            <p className="text-ui text-muted-foreground">{t("settings.phone.ownerOnly")}</p>
+          ) : null}
+          {owner && phoneAccess ? (
+            <PhoneAccessCard
+              bridge={phoneAccess}
+              onRestarting={beginRestart}
+              onRestarted={finishRestart}
+            />
+          ) : null}
+          {owner && !loading && !phoneAccess ? (
+            <SettingsCard>
+              <div className="space-y-1 px-5 py-4" data-testid="phone-settings-local-only">
+                <p className="text-ui font-medium">{t("settings.phone.localOnly.title")}</p>
+                <p className="text-ui-sm text-muted-foreground">
+                  {t("settings.phone.localOnly.description")}
+                </p>
               </div>
-            ) : null}
-            {link && shown ? (
-              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                <QrCode
-                  value={link}
-                  size={196}
-                  alt={t("settings.phone.qrAlt")}
-                  failedLabel={t("settings.phone.qrFailed")}
-                />
-                <div className="w-full min-w-0 flex-1 space-y-2">
-                  <p className="text-ui-sm text-muted-foreground">
-                    {t("settings.phone.step.scan")}
-                  </p>
-                  <p className="text-ui-sm text-muted-foreground">
-                    {format("settings.phone.expiry", {
-                      time:
-                        pairingExpiryLabel(shown.expiresAt, locale) ??
-                        t("settings.connections.incoming.unknownExpiry"),
-                    })}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => void copy("link", link)}>
-                      <CopyIcon className="size-ui-icon-sm" />
-                      {t(copied === "link" ? "settings.phone.copied" : "settings.phone.copyLink")}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => void cancel()}>
-                      {t("settings.phone.cancel")}
+            </SettingsCard>
+          ) : null}
+          {owner && phoneAccess && origins.length > 0 ? (
+            <SettingsCard>
+              <div className="space-y-4 px-5 py-4">
+                {origins.length > 1 ? (
+                  <div className="space-y-2">
+                    <p className="text-ui-sm text-muted-foreground">
+                      {t("settings.phone.address")}
+                    </p>
+                    <Tabs
+                      variant="segmented"
+                      semantics="radio"
+                      ariaLabel={t("settings.phone.address")}
+                      selected={origin}
+                      onSelect={setOrigin}
+                      tabs={origins.map((candidate) => ({
+                        id: candidate,
+                        label: phoneOriginLabel(candidate),
+                      }))}
+                    />
+                  </div>
+                ) : null}
+                {link && shown ? (
+                  <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                    <QrCode
+                      value={link}
+                      size={196}
+                      alt={t("settings.phone.qrAlt")}
+                      failedLabel={t("settings.phone.qrFailed")}
+                    />
+                    <div className="w-full min-w-0 flex-1 space-y-2">
+                      <p className="text-ui-sm text-muted-foreground">
+                        {t("settings.phone.step.scan")}
+                      </p>
+                      <p className="text-ui-sm text-muted-foreground">
+                        {format("settings.phone.expiry", {
+                          time:
+                            pairingExpiryLabel(shown.expiresAt, locale) ??
+                            t("settings.connections.incoming.unknownExpiry"),
+                        })}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" onClick={() => void copy("link", link)}>
+                          <CopyIcon className="size-ui-icon-sm" />
+                          {t(
+                            copied === "link" ? "settings.phone.copied" : "settings.phone.copyLink",
+                          )}
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => void cancel()}>
+                          {t("settings.phone.cancel")}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <DeviceMobileIcon className="size-5 shrink-0 text-muted-foreground" />
+                    <p className="min-w-0 flex-1 text-ui-sm text-muted-foreground">
+                      {t("settings.phone.codeWarning")}
+                    </p>
+                    <Button size="sm" disabled={creating} onClick={() => void create()}>
+                      {t(creating ? "settings.phone.creating" : "settings.phone.create")}
                     </Button>
                   </div>
-                </div>
+                )}
+                {origin && isPlaintextOrigin(origin) ? (
+                  <p className="text-ui-sm text-muted-foreground">
+                    {t("settings.phone.plaintext")}
+                  </p>
+                ) : null}
               </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <DeviceMobileIcon className="size-5 shrink-0 text-muted-foreground" />
-                <p className="min-w-0 flex-1 text-ui-sm text-muted-foreground">
-                  {t("settings.phone.codeWarning")}
-                </p>
-                <Button size="sm" disabled={creating} onClick={() => void create()}>
-                  {t(creating ? "settings.phone.creating" : "settings.phone.create")}
-                </Button>
-              </div>
-            )}
-            {origin && isPlaintextOrigin(origin) ? (
-              <p className="text-ui-sm text-muted-foreground">{t("settings.phone.plaintext")}</p>
-            ) : null}
-          </div>
-        </SettingsCard>
-      ) : null}
+            </SettingsCard>
+          ) : null}
+        </div>
+      </SettingsSectionShell>
       {owner ? (
-        <>
-          <h3 className="text-ui-lg font-medium">{t("settings.phone.paired.title")}</h3>
+        <SettingsSectionShell title={t("settings.phone.paired.title")}>
           {phones.length ? (
             <SettingsCard>
               {phones.map((phone) => {
@@ -348,11 +358,11 @@ export function PhoneSettingsPanel({ active }: { readonly active: boolean }) {
               })}
             </SettingsCard>
           ) : (
-            <p className="text-ui text-muted-foreground">{t("settings.phone.paired.none")}</p>
+            <SettingsEmptyState>{t("settings.phone.paired.none")}</SettingsEmptyState>
           )}
-        </>
+        </SettingsSectionShell>
       ) : null}
-    </section>
+    </div>
   );
 }
 

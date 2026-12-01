@@ -24,7 +24,14 @@ import {
   describeExternalMcpProjects,
   externalMcpSetupAction,
 } from "./externalMcpSetup";
-import { SettingsListRow, SettingsRow, SettingsSection } from "./SettingsPanelPrimitives";
+import {
+  SettingsCard,
+  SettingsEmptyState,
+  SettingsListRow,
+  SettingsRow,
+  SettingsSection,
+  SettingsSectionShell,
+} from "./SettingsPanelPrimitives";
 import { useTranslation } from "~/localization";
 
 const INTEGRATIONS_QUERY_KEY = ["server", "externalMcpIntegrations"] as const;
@@ -561,76 +568,75 @@ export function ExternalMcpSettingsPanel(props: { active: boolean }) {
         </SettingsSection>
       ) : null}
 
-      <SettingsSection title="Connected agents">
+      <SettingsSectionShell title="Connected agents">
         {integrationsQuery.isLoading ? (
-          <SettingsListRow title="Loading connections..." />
+          <SettingsEmptyState>Loading connections...</SettingsEmptyState>
         ) : integrationsQuery.data?.length ? (
-          integrationsQuery.data.map((integration) => {
-            const active =
-              integration.revokedAt === null && dateMillis(integration.expiresAt) > nowMs;
-            const status = active
-              ? integration.lastUsedAt
-                ? "Connected"
-                : integration.pairedAt
-                  ? "Paired — not used yet"
-                  : "Waiting for pairing"
-              : integration.revokedAt
-                ? "Revoked"
-                : "Expired";
-            return (
-              <SettingsListRow
-                key={integration.integrationId}
-                align="start"
-                title={integration.name}
-                description={
-                  <div className="space-y-1">
-                    <div>{status}</div>
-                    <div>Projects: {describeExternalMcpProjects(integration)}</div>
-                    <div>
-                      Permissions: {describeExternalMcpPermissions(integration.capabilities)}
+          <SettingsCard>
+            {integrationsQuery.data.map((integration) => {
+              const active =
+                integration.revokedAt === null && dateMillis(integration.expiresAt) > nowMs;
+              const status = active
+                ? integration.lastUsedAt
+                  ? "Connected"
+                  : integration.pairedAt
+                    ? "Paired — not used yet"
+                    : "Waiting for pairing"
+                : integration.revokedAt
+                  ? "Revoked"
+                  : "Expired";
+              return (
+                <SettingsListRow
+                  key={integration.integrationId}
+                  align="start"
+                  title={integration.name}
+                  description={
+                    <div className="space-y-1">
+                      <div>{status}</div>
+                      <div>Projects: {describeExternalMcpProjects(integration)}</div>
+                      <div>
+                        Permissions: {describeExternalMcpPermissions(integration.capabilities)}
+                      </div>
+                      <div>
+                        Created {formatDate(integration.createdAt)} · Last used{" "}
+                        {formatDate(integration.lastUsedAt)} · Expires{" "}
+                        {formatDate(integration.expiresAt)}
+                      </div>
                     </div>
-                    <div>
-                      Created {formatDate(integration.createdAt)} · Last used{" "}
-                      {formatDate(integration.lastUsedAt)} · Expires{" "}
-                      {formatDate(integration.expiresAt)}
-                    </div>
-                  </div>
-                }
-                actions={
-                  active ? (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={refreshPairingMutation.isPending}
-                        onClick={() => {
-                          if (integration.pairedAt) continuePairedSetup(integration);
-                          else refreshPairingMutation.mutate(integration.integrationId);
-                        }}
-                      >
-                        {integration.pairedAt ? "Continue setup" : "Resume pairing"}
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="destructive-outline"
-                        disabled={revokeMutation.isPending}
-                        onClick={() => revokeMutation.mutate(integration.integrationId)}
-                      >
-                        Revoke
-                      </Button>
-                    </div>
-                  ) : null
-                }
-              />
-            );
-          })
+                  }
+                  actions={
+                    active ? (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          disabled={refreshPairingMutation.isPending}
+                          onClick={() => {
+                            if (integration.pairedAt) continuePairedSetup(integration);
+                            else refreshPairingMutation.mutate(integration.integrationId);
+                          }}
+                        >
+                          {integration.pairedAt ? "Continue setup" : "Resume pairing"}
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="destructive-outline"
+                          disabled={revokeMutation.isPending}
+                          onClick={() => revokeMutation.mutate(integration.integrationId)}
+                        >
+                          Revoke
+                        </Button>
+                      </div>
+                    ) : null
+                  }
+                />
+              );
+            })}
+          </SettingsCard>
         ) : (
-          <SettingsListRow
-            title="No connected agents"
-            description="Agents you connect show up here."
-          />
+          <SettingsEmptyState>No connected agents</SettingsEmptyState>
         )}
-      </SettingsSection>
+      </SettingsSectionShell>
     </div>
   );
 }

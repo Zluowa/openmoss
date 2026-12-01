@@ -187,11 +187,6 @@ const ALLOWED_SITES: readonly AllowedSite[] = [
     reason: "records keys; the dialog has no text field",
   },
   {
-    file: "confirmDialogFallback.ts",
-    line: 'e.key === "Enter"',
-    reason: "its own modal holds focus; only buttons",
-  },
-  {
     file: "contextMenuFallback.ts",
     line: 'e.key === "Enter"',
     reason: "its own menu holds focus; only items",

@@ -15,7 +15,7 @@ import {
   SIDEBAR_SECTION_LABEL_CLASS_NAME,
 } from "~/sidebarRowStyles";
 import { SidebarPanelTitle } from "./SidebarPanelTitle";
-import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { useTranslation } from "~/localization";
 import type { ReactNode } from "react";
 
@@ -113,7 +113,7 @@ export function MossCustomizeSecondarySidebar({
       )}
     >
       <SidebarPanelTitle title={t("plugins.customize.title")}>
-        <Button
+        <IconButton
           type="button"
           size="icon-sm"
           variant="ghost"
@@ -121,8 +121,8 @@ export function MossCustomizeSecondarySidebar({
             "text-muted-foreground hover:text-foreground",
             SIDEBAR_ROW_HOVER_CLASS_NAME,
           )}
-          aria-label={t("plugins.customize.searchAria")}
-          title={t("plugins.customize.searchAria")}
+          label={t("plugins.customize.searchAria")}
+          tooltip={t("plugins.customize.searchAria")}
           disabled={searchDisabled}
           onClick={() => {
             if (onSearch) {
@@ -137,7 +137,7 @@ export function MossCustomizeSecondarySidebar({
           }}
         >
           <SearchIcon className="size-4" />
-        </Button>
+        </IconButton>
       </SidebarPanelTitle>
 
       <nav aria-label={t("plugins.customize.title")} className="flex flex-col gap-0 px-2">

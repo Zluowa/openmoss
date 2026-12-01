@@ -34,7 +34,7 @@ import {
   type UsageAnalyticsWindow,
   usageAnalyticsWindow,
 } from "./usageAnalytics.logic";
-import { SettingsCard, SettingsListRow } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState, SettingsListRow } from "./SettingsPanelPrimitives";
 
 const RANGES: ReadonlyArray<UsageAnalyticsRange> = ["7d", "30d", "90d", "1y"];
 
@@ -206,20 +206,9 @@ export function UsageAnalyticsPanel() {
           />
         </SettingsCard>
       ) : !view ? (
-        <SettingsCard>
-          <SettingsListRow title={t("settings.usage.analytics.loading")} />
-        </SettingsCard>
+        <SettingsEmptyState>{t("settings.usage.analytics.loading")}</SettingsEmptyState>
       ) : view.totals.tokens === 0 && view.totals.costUsd === 0 && view.totals.turns === 0 ? (
-        <SettingsCard>
-          <SettingsListRow
-            title={t("settings.usage.analytics.empty.title")}
-            description={t(
-              scope === "computer"
-                ? "settings.usage.analytics.empty.computer"
-                : "settings.usage.analytics.empty.moss",
-            )}
-          />
-        </SettingsCard>
+        <SettingsEmptyState>{t("settings.usage.analytics.empty.title")}</SettingsEmptyState>
       ) : (
         <div
           aria-busy={loadingNewPeriod}

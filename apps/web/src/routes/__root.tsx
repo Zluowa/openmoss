@@ -64,6 +64,7 @@ import { WorkspaceImportDialog } from "../components/WorkspaceImportDialog";
 import { useWorkspaceImportDialogStore } from "../workspaceImportDialogStore";
 import { Button, dialogActionButtonClassName } from "../components/ui/button";
 import { AnchoredToastProvider, ToastProvider, toastManager } from "../components/ui/toast";
+import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
 import { useGitProgressToastPreview } from "../components/useGitProgressToastPreview";
 import { resolveAndPersistPreferredEditor } from "../editorPreferences";
 import { useFeatureFlags } from "../featureFlags";
@@ -363,6 +364,7 @@ function RootRouteView() {
           <ProviderStatusRefreshCoordinator />
           <ProviderModelDiscoveryWarmer />
           <GlobalShortcutsDialog />
+          <ConfirmDialogHost />
           <BrowserVaultDialog />
           <GlobalFeedbackDialog />
           <DevsReportConfirmDialog />

@@ -18,7 +18,7 @@ import { serverUsageAnalyticsQueryOptions } from "~/lib/serverReactQuery";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import { buildUsageBreakdownRows } from "./mossUsagePresentation.logic";
-import { SettingsCard, SettingsSectionShell } from "./SettingsPanelPrimitives";
+import { SettingsCard, SettingsEmptyState, SettingsSectionShell } from "./SettingsPanelPrimitives";
 import { ChartLegend, DailyBarChart } from "./UsageAnalyticsCharts";
 import {
   buildUsageAnalyticsView,
@@ -206,13 +206,9 @@ export function UsageOverviewActivitySection({
           </div>
         </SettingsCard>
       ) : !view || !hasActivity ? (
-        <SettingsCard divided={false}>
-          <div className="space-y-1 px-4 py-5" data-testid="usage-overview-activity-empty">
-            <p className="text-ui font-medium text-foreground">
-              {formatText("settings.usage.activity.emptyTitle", { days: rangeDays })}
-            </p>
-          </div>
-        </SettingsCard>
+        <SettingsEmptyState>
+          {formatText("settings.usage.activity.emptyTitle", { days: rangeDays })}
+        </SettingsEmptyState>
       ) : (
         <div
           aria-busy={analyticsQuery.isPlaceholderData}

@@ -2,7 +2,13 @@ import { MOSS_ACCESS_LANES, type MossAccessLane } from "@moss/shared/mossRealmCa
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
+import {
+  SettingsCard,
+  SettingsListRow,
+  SettingsSectionShell,
+} from "~/components/settings/SettingsPanelPrimitives";
 import { Alert, AlertDescription } from "~/components/ui/alert";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 
 import {
@@ -61,103 +67,92 @@ export function MossAccessLanesPanel({
   };
 
   return (
-    <section
-      aria-labelledby="moss-access-lanes-heading"
-      className="rounded-card border border-border/70"
-    >
-      <header className="px-4 pt-4 pb-2">
-        <h2 id="moss-access-lanes-heading" className="text-ui-lg font-medium">
-          登录方式
-        </h2>
-      </header>
-      <ul className="divide-y divide-border/70">
+    <SettingsSectionShell title="登录方式">
+      <SettingsCard>
         {MOSS_ACCESS_LANES.map((lane) => {
           const signedIn = isMossAccessLaneSignedIn(lane, states);
           const isActive = active === lane;
           return (
-            <li key={lane} className="flex min-w-0 items-center justify-between gap-4 px-4 py-3">
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 text-ui-lg font-medium">
+            <SettingsListRow
+              key={lane}
+              title={
+                <span className="flex items-center gap-2">
                   {MOSS_ACCESS_LANE_METHOD[lane]}
-                  {isActive ? (
-                    <span className="rounded-control bg-muted px-1.5 text-ui-sm font-normal text-muted-foreground">
-                      使用中
-                    </span>
-                  ) : null}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {signedIn && !isActive ? (
-                  <Button
-                    disabled={switching}
-                    onClick={() => switchTo(lane)}
-                    size="sm"
-                    variant="outline"
-                  >
-                    切换到此方式
-                  </Button>
-                ) : null}
-                {lane === "enterprise" && signedIn ? (
-                  <Button
-                    render={<Link onClick={onNavigateToAuth} to="/login/api-key" />}
-                    size="sm"
-                    variant="ghost"
-                  >
-                    管理
-                  </Button>
-                ) : null}
-                {lane === "global" && signedIn ? (
-                  onManageGoogle ? (
-                    <Button onClick={onManageGoogle} size="sm" variant="ghost">
-                      管理
-                    </Button>
-                  ) : (
+                  {isActive ? <Badge>使用中</Badge> : null}
+                </span>
+              }
+              actions={
+                <>
+                  {signedIn && !isActive ? (
                     <Button
-                      render={
-                        <Link
-                          onClick={onNavigateToAuth}
-                          search={{ accountView: "google" }}
-                          to="/account"
-                        />
-                      }
-                      size="sm"
-                      variant="ghost"
+                      disabled={switching}
+                      onClick={() => switchTo(lane)}
+                      size="xs"
+                      variant="outline"
+                    >
+                      切换到此方式
+                    </Button>
+                  ) : null}
+                  {lane === "enterprise" && signedIn ? (
+                    <Button
+                      render={<Link onClick={onNavigateToAuth} to="/login/api-key" />}
+                      size="xs"
+                      variant="outline"
                     >
                       管理
                     </Button>
-                  )
-                ) : null}
-                {!signedIn ? (
-                  <Button
-                    render={
-                      lane === "cn" ? (
-                        <Link
-                          onClick={onNavigateToAuth}
-                          search={{ add: "phone" }}
-                          to={SIGN_IN_ROUTE[lane]}
-                        />
-                      ) : (
-                        <Link onClick={onNavigateToAuth} to={SIGN_IN_ROUTE[lane]} />
-                      )
-                    }
-                    size="sm"
-                    variant="ghost"
-                  >
-                    登录
-                  </Button>
-                ) : null}
-              </div>
-            </li>
+                  ) : null}
+                  {lane === "global" && signedIn ? (
+                    onManageGoogle ? (
+                      <Button onClick={onManageGoogle} size="xs" variant="outline">
+                        管理
+                      </Button>
+                    ) : (
+                      <Button
+                        render={
+                          <Link
+                            onClick={onNavigateToAuth}
+                            search={{ accountView: "google" }}
+                            to="/account"
+                          />
+                        }
+                        size="xs"
+                        variant="outline"
+                      >
+                        管理
+                      </Button>
+                    )
+                  ) : null}
+                  {!signedIn ? (
+                    <Button
+                      render={
+                        lane === "cn" ? (
+                          <Link
+                            onClick={onNavigateToAuth}
+                            search={{ add: "phone" }}
+                            to={SIGN_IN_ROUTE[lane]}
+                          />
+                        ) : (
+                          <Link onClick={onNavigateToAuth} to={SIGN_IN_ROUTE[lane]} />
+                        )
+                      }
+                      size="xs"
+                      variant="outline"
+                    >
+                      登录
+                    </Button>
+                  ) : null}
+                </>
+              }
+            />
           );
         })}
-      </ul>
+      </SettingsCard>
       {switchError ? (
-        <div className="px-4 pb-4">
-          <Alert role="alert" variant="error">
-            <AlertDescription>{switchError}</AlertDescription>
-          </Alert>
-        </div>
+        <Alert role="alert" variant="error">
+          <AlertDescription>{switchError}</AlertDescription>
+        </Alert>
       ) : null}
-    </section>
+    </SettingsSectionShell>
   );
 }

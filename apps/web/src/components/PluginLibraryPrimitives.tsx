@@ -37,6 +37,7 @@ import { useTranslation } from "~/localization";
 import { cn } from "~/lib/utils";
 import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { ListRow } from "./ui/list-row";
 import { SectionLabel } from "./ui/section-label";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from "./ui/menu";
@@ -126,7 +127,6 @@ function HeaderCreateMenu({
         ref={triggerRef}
         variant="default"
         size="sm"
-        title={onlyAction.label}
         disabled={!onlyAction.onSelect}
         onClick={onlyAction.onSelect}
         className={ADD_BUTTON_CLASS_NAME}
@@ -419,11 +419,12 @@ export function PluginLibraryHeaderActions({
       {search}
       <div className="flex items-center">
         {hideRefresh ? null : (
-          <Button
+          <IconButton
             variant="ghost"
             size="icon"
-            aria-label={labels.refresh}
-            title={labels.refresh}
+            label={labels.refresh}
+            tooltip={labels.refresh}
+            tooltipSide="bottom"
             aria-busy={refreshing || undefined}
             disabled={refreshing}
             onClick={onRefresh}
@@ -432,20 +433,21 @@ export function PluginLibraryHeaderActions({
             <RefreshCwIcon
               className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")}
             />
-          </Button>
+          </IconButton>
         )}
         {mode === "browse" && onManage ? (
-          <Button
+          <IconButton
             variant="ghost"
             size="icon"
-            aria-label={labels.manage}
-            title={labels.manage}
+            label={labels.manage}
+            tooltip={labels.manage}
+            tooltipSide="bottom"
             data-plugin-library-focus-key="header:manage"
             onClick={() => onManage()}
             className="sm:size-8"
           >
             <SettingsIcon className="size-4" />
-          </Button>
+          </IconButton>
         ) : null}
       </div>
       {/* Codex hides Add on Skills while Create skill is unavailable. */}

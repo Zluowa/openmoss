@@ -989,18 +989,11 @@ function providerAccountIdentityFields(
   ];
 }
 
-const ACCOUNT_STATUS_PILL_CLASS_NAME: Record<ProviderAccountStatusTone, string> = {
-  ready: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-  warning: "bg-amber-500/14 text-amber-700 dark:text-amber-300",
-  error: "bg-red-500/12 text-red-700 dark:text-red-300",
-  idle: "bg-muted text-muted-foreground",
-};
-
 const ACCOUNT_STATUS_DOT_CLASS_NAME: Record<ProviderAccountStatusTone, string> = {
-  ready: "bg-emerald-500",
-  warning: "bg-amber-500",
-  error: "bg-red-500",
-  idle: "bg-muted-foreground/40",
+  ready: "bg-success",
+  warning: "bg-warning",
+  error: "bg-destructive",
+  idle: "bg-muted-foreground/45",
 };
 
 const ProviderSignInDialog = lazy(() => import("./ProviderSignInDialog"));
@@ -1465,8 +1458,7 @@ function ProviderAccountsControl(props: {
               ) : null}
             </div>
             <StatusChip
-              variant="pill"
-              className={cn("mt-1 w-fit max-w-full", ACCOUNT_STATUS_PILL_CLASS_NAME[status.tone])}
+              className="mt-1 w-fit max-w-full text-ui-xs text-muted-foreground"
               dotClassName={ACCOUNT_STATUS_DOT_CLASS_NAME[status.tone]}
             >
               <span className="truncate">{status.headline}</span>

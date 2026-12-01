@@ -217,7 +217,7 @@ export function ProjectStep(props: {
       <TextAction
         size="sm"
         disabled={busy}
-        className="w-fit"
+        className="-ms-2 w-fit"
         onClick={() => {
           props.onImportActionChange?.(null);
           setShowImport((current) => !current);

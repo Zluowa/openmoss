@@ -438,7 +438,7 @@ function AppPicker({
             ) : null}
             {!loading && !error && filtered.length === 0 ? (
               <p className="px-2 py-3 text-ui-sm text-muted-foreground">
-                {unselected.length === 0
+                {applications.length > 0 && unselected.length === 0
                   ? t("settings.history.allAppsAdded")
                   : t("settings.history.noApps")}
               </p>

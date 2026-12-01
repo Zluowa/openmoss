@@ -37,6 +37,12 @@ import { ArrowLeftIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
 import { closeSettings, type SettingsOpenRequest } from "~/settingsDialogStore";
+import {
+  SettingsCard,
+  SettingsEmptyState,
+  SettingsListRow,
+  SettingsSectionShell,
+} from "./SettingsPanelPrimitives";
 
 function formatSessionDate(value: string, locale: string): string {
   const date = new Date(value);
@@ -159,37 +165,30 @@ function AccountIdentityBanner({
   const initials = initialsOverride ?? deriveProfileInitials(effectiveName, "M");
 
   return (
-    <section
-      className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-card border border-border/70 p-4"
-      data-testid="settings-account-summary"
-    >
-      <div className="flex min-w-0 items-center gap-3.5">
-        <ProfileAvatar
-          initials={initials}
-          color={avatarColor}
-          image={avatarSrc}
-          className="size-12 shrink-0 border border-border/60"
-          textClassName="text-ui-lg"
-        />
-        <div className="min-w-0">
-          <p className="text-ui-xs text-muted-foreground">{eyebrow}</p>
-          <p
-            className={cn(
-              "mt-0.5 truncate text-ui-lg font-medium text-foreground",
-              monoTitle && "font-mono",
-            )}
-          >
-            {title}
-          </p>
-          {subtitle ? (
-            <p className="mt-0.5 truncate text-ui-sm text-muted-foreground">{subtitle}</p>
-          ) : null}
-        </div>
-      </div>
-      <Button type="button" variant="outline" size="sm" onClick={onOpenProfile}>
-        {copy.accountSettings.openProfile}
-      </Button>
-    </section>
+    <div data-testid="settings-account-summary">
+      <SettingsSectionShell title={eyebrow}>
+        <SettingsCard>
+          <SettingsListRow
+            leading={
+              <ProfileAvatar
+                initials={initials}
+                color={avatarColor}
+                image={avatarSrc}
+                className="size-8 shrink-0 border border-border/60"
+                textClassName="text-ui-sm"
+              />
+            }
+            title={<span className={cn(monoTitle && "font-mono")}>{title}</span>}
+            description={subtitle ? <span className="block truncate">{subtitle}</span> : undefined}
+            actions={
+              <Button type="button" variant="outline" size="xs" onClick={onOpenProfile}>
+                {copy.accountSettings.openProfile}
+              </Button>
+            }
+          />
+        </SettingsCard>
+      </SettingsSectionShell>
+    </div>
   );
 }
 
@@ -224,17 +223,21 @@ function MossPhoneAccountSettingsBody({
   }
   if (!session) {
     return (
-      <section className="flex flex-col items-start gap-3 rounded-card border border-dashed p-5 text-ui text-muted-foreground">
-        <p>{copy.accountSettings.signedOutTitle}</p>
-        <Button type="button" size="sm" onClick={onOpenLogin}>
-          {copy.accountSettings.goToSignIn}
-        </Button>
-      </section>
+      <SettingsCard>
+        <SettingsListRow
+          title={copy.accountSettings.signedOutTitle}
+          actions={
+            <Button type="button" size="xs" variant="outline" onClick={onOpenLogin}>
+              {copy.accountSettings.goToSignIn}
+            </Button>
+          }
+        />
+      </SettingsCard>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6" data-testid="settings-account-phone">
+    <div className="flex min-w-0 flex-col *:not-first:mt-4" data-testid="settings-account-phone">
       <AccountIdentityBanner
         eyebrow="Moss 账号"
         title={session.user.displayName ?? session.user.phoneNumber}
@@ -246,14 +249,16 @@ function MossPhoneAccountSettingsBody({
 
       <MossPayPanel />
 
-      <section className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-card border border-border/70 p-4">
-        <h2 className="min-w-0 text-ui-lg font-medium">
-          {copy.accountSettings.usageAndCreditsTitle}
-        </h2>
-        <Button type="button" onClick={onOpenUsage} size="sm">
-          {copy.accountSettings.openUsage}
-        </Button>
-      </section>
+      <SettingsCard>
+        <SettingsListRow
+          title={copy.accountSettings.usageAndCreditsTitle}
+          actions={
+            <Button type="button" onClick={onOpenUsage} size="xs" variant="outline">
+              {copy.accountSettings.openUsage}
+            </Button>
+          }
+        />
+      </SettingsCard>
 
       <section className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-border/70 pt-5">
         <p aria-live="polite" className="text-ui-sm text-muted-foreground" role="status">
@@ -344,15 +349,13 @@ function MossCloudAccountSettingsBody({
             </Button>
           </div>
         ) : null}
-        <p className="text-ui text-muted-foreground" role="status">
-          {copy.accountSettings.signInUnavailable}
-        </p>
+        <SettingsEmptyState>{copy.accountSettings.signInUnavailable}</SettingsEmptyState>
       </div>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6" data-testid="settings-account-cloud">
+    <div className="flex min-w-0 flex-col *:not-first:mt-4" data-testid="settings-account-cloud">
       {canReturnToPhone && onBackToPhone ? (
         <div>
           <Button type="button" variant="ghost" size="sm" onClick={onBackToPhone}>
@@ -374,19 +377,26 @@ function MossCloudAccountSettingsBody({
           onOpenProfile={onOpenProfile}
         />
       ) : (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border/70 p-4">
-          <h2 className="min-w-0 text-ui-lg font-medium text-foreground">
-            {copy.accountSettings.signedOutTitle}
-          </h2>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onOpenProfile}>
-              {copy.accountSettings.openProfile}
-            </Button>
-            <Button type="button" size="sm" onClick={() => onOpenLogin(false)}>
-              {copy.accountSettings.goToSignIn}
-            </Button>
-          </div>
-        </section>
+        <SettingsCard>
+          <SettingsListRow
+            title={copy.accountSettings.signedOutTitle}
+            actions={
+              <>
+                <Button type="button" variant="outline" size="xs" onClick={onOpenProfile}>
+                  {copy.accountSettings.openProfile}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => onOpenLogin(false)}
+                >
+                  {copy.accountSettings.goToSignIn}
+                </Button>
+              </>
+            }
+          />
+        </SettingsCard>
       )}
 
       {operationError ? (
@@ -400,121 +410,120 @@ function MossCloudAccountSettingsBody({
 
       {account ? <MossAccessLanesPanel onNavigateToAuth={closeSettings} /> : null}
 
-      <section aria-labelledby="saved-accounts-heading" className="min-w-0">
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="saved-accounts-heading" className="text-ui-lg font-medium">
-            {copy.accountSettings.googleAccountsTitle}
-          </h2>
+      <SettingsSectionShell
+        title={copy.accountSettings.googleAccountsTitle}
+        action={
           <Link
-            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "shrink-0")}
+            className={cn(buttonVariants({ size: "xs", variant: "outline" }), "shrink-0")}
             onClick={closeSettings}
             search={{ add: true }}
             to="/login"
           >
             {copy.accountSettings.addAccount}
           </Link>
-        </div>
-
+        }
+      >
         {accounts.length === 0 ? (
-          <p className="mt-3 rounded-card border border-dashed p-4 text-ui-sm text-muted-foreground">
-            {copy.accountSettings.noSavedAccounts}
-          </p>
+          <SettingsEmptyState>{copy.accountSettings.noSavedAccounts}</SettingsEmptyState>
         ) : (
-          <ul
-            className="mt-3 divide-y overflow-hidden rounded-card border border-border/70"
-            aria-label={copy.accountSettings.googleAccountsTitle}
-          >
+          <SettingsCard>
             {accounts.map((saved) => {
               const busy =
                 (selectMutation.isPending && selectMutation.variables?.accountId === saved.id) ||
                 (removeMutation.isPending && removeMutation.variables?.accountId === saved.id);
               return (
-                <li className="flex min-w-0 items-center gap-3 p-3" key={saved.id}>
-                  <span
-                    aria-hidden="true"
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-ui font-medium"
-                  >
-                    {saved.email.slice(0, 1).toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-ui font-medium">
-                      {saved.displayName ?? saved.email}
-                    </p>
-                    <p className="truncate text-ui-xs text-muted-foreground">
+                <SettingsListRow
+                  key={saved.id}
+                  leading={
+                    <span
+                      aria-hidden="true"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ui-sm font-medium"
+                    >
+                      {saved.email.slice(0, 1).toUpperCase()}
+                    </span>
+                  }
+                  title={saved.displayName ?? saved.email}
+                  description={
+                    <span className="block truncate">
                       {saved.email} ·{" "}
                       {saved.selected
                         ? copy.accountSettings.current
                         : saved.sessionAvailable
                           ? copy.accountSettings.ready
                           : copy.accountSettings.signInAgain}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {saved.selected ? (
+                    </span>
+                  }
+                  actions={
+                    <>
+                      {saved.selected ? (
+                        <Button
+                          type="button"
+                          aria-label={`Use ${saved.email}`}
+                          disabled
+                          size="xs"
+                          variant="outline"
+                        >
+                          {copy.accountSettings.current}
+                        </Button>
+                      ) : saved.sessionAvailable ? (
+                        <Button
+                          type="button"
+                          aria-label={`Use ${saved.email}`}
+                          disabled={busy || selectMutation.isPending || removeMutation.isPending}
+                          onClick={() => selectMutation.mutate({ accountId: saved.id })}
+                          size="xs"
+                          variant="outline"
+                        >
+                          {selectMutation.isPending &&
+                          selectMutation.variables?.accountId === saved.id
+                            ? copy.accountSettings.switching
+                            : copy.accountSettings.use}
+                        </Button>
+                      ) : (
+                        <Link
+                          aria-label={`Use ${saved.email}`}
+                          className={buttonVariants({ size: "xs", variant: "outline" })}
+                          onClick={closeSettings}
+                          search={{ add: true }}
+                          to="/login"
+                        >
+                          {copy.signIn}
+                        </Link>
+                      )}
                       <Button
                         type="button"
-                        aria-label={`Use ${saved.email}`}
-                        disabled
-                        size="sm"
-                        variant="outline"
-                      >
-                        {copy.accountSettings.current}
-                      </Button>
-                    ) : saved.sessionAvailable ? (
-                      <Button
-                        type="button"
-                        aria-label={`Use ${saved.email}`}
+                        aria-label={`Remove ${saved.email}`}
                         disabled={busy || selectMutation.isPending || removeMutation.isPending}
-                        onClick={() => selectMutation.mutate({ accountId: saved.id })}
-                        size="sm"
+                        onClick={() => removeMutation.mutate({ accountId: saved.id })}
+                        size="xs"
                         variant="outline"
                       >
-                        {selectMutation.isPending &&
-                        selectMutation.variables?.accountId === saved.id
-                          ? copy.accountSettings.switching
-                          : copy.accountSettings.use}
+                        {removeMutation.isPending &&
+                        removeMutation.variables?.accountId === saved.id
+                          ? copy.accountSettings.removing
+                          : copy.accountSettings.remove}
                       </Button>
-                    ) : (
-                      <Link
-                        aria-label={`Use ${saved.email}`}
-                        className={buttonVariants({ size: "sm", variant: "outline" })}
-                        onClick={closeSettings}
-                        search={{ add: true }}
-                        to="/login"
-                      >
-                        {copy.signIn}
-                      </Link>
-                    )}
-                    <Button
-                      type="button"
-                      aria-label={`Remove ${saved.email}`}
-                      disabled={busy || selectMutation.isPending || removeMutation.isPending}
-                      onClick={() => removeMutation.mutate({ accountId: saved.id })}
-                      size="sm"
-                      variant="ghost"
-                    >
-                      {removeMutation.isPending && removeMutation.variables?.accountId === saved.id
-                        ? copy.accountSettings.removing
-                        : copy.accountSettings.remove}
-                    </Button>
-                  </div>
-                </li>
+                    </>
+                  }
+                />
               );
             })}
-          </ul>
+          </SettingsCard>
         )}
-      </section>
+      </SettingsSectionShell>
 
       {account && state.session ? <MossPayPanel /> : null}
       {account && state.session ? (
-        <section className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-card border border-border/70 p-4">
-          <h2 className="min-w-0 text-ui-lg font-medium">
-            {copy.accountSettings.usageAndCreditsTitle}
-          </h2>
-          <Button type="button" onClick={onOpenUsage} size="sm">
-            {copy.accountSettings.openUsage}
-          </Button>
-        </section>
+        <SettingsCard>
+          <SettingsListRow
+            title={copy.accountSettings.usageAndCreditsTitle}
+            actions={
+              <Button type="button" onClick={onOpenUsage} size="xs" variant="outline">
+                {copy.accountSettings.openUsage}
+              </Button>
+            }
+          />
+        </SettingsCard>
       ) : null}
 
       {account && state.session ? (
@@ -565,17 +574,24 @@ function MossEnterpriseAccountSettingsBody({
   }
   if (!state?.authenticated) {
     return (
-      <section className="flex flex-col items-start gap-3 rounded-card border border-dashed p-5 text-ui text-muted-foreground">
-        <p>{copy.accountSettings.signedOutTitle}</p>
-        <Button type="button" size="sm" onClick={onOpenLogin}>
-          {copy.accountSettings.goToSignIn}
-        </Button>
-      </section>
+      <SettingsCard>
+        <SettingsListRow
+          title={copy.accountSettings.signedOutTitle}
+          actions={
+            <Button type="button" size="xs" variant="outline" onClick={onOpenLogin}>
+              {copy.accountSettings.goToSignIn}
+            </Button>
+          }
+        />
+      </SettingsCard>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6" data-testid="settings-account-enterprise">
+    <div
+      className="flex min-w-0 flex-col *:not-first:mt-4"
+      data-testid="settings-account-enterprise"
+    >
       <AccountIdentityBanner
         eyebrow="Moss 企业账号"
         title="企业 API Key"
