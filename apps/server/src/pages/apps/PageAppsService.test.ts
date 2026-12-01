@@ -9,6 +9,9 @@ import {
 } from "@moss/contracts";
 import { Effect, Exit, Layer, Stream } from "effect";
 
+import { parseAppItem } from "@moss/shared/spaceItems/itemData";
+import { findBuiltInTemplate } from "@moss/shared/spaceItems/templates";
+
 import { SqlitePersistenceMemory } from "../../persistence/Layers/Sqlite";
 import { makePageAppsServiceShape, PageAppsService, LOCAL_OWNER_VIEWER } from "./PageAppsService";
 
@@ -285,6 +288,18 @@ tests("PageAppsService", (it) => {
       };
       assert.isFalse(hidden.exists);
       void service;
+    }),
+  );
+
+  it.effect("a page made from a Moss template does not ask its owner again", () =>
+    Effect.gen(function* () {
+      const template = parseAppItem(findBuiltInTemplate("builtin:poll-signup")!.data!);
+      const declared = Object.fromEntries(template.capabilities.map((name) => [name, {}]));
+      const fromTemplate = yield* create(declared, template.html);
+      yield* dbCall(fromTemplate, "set", { path: "votes/v1", data: { n: 1 } });
+      const edited = yield* create(declared, `${template.html}<!-- -->`);
+      const ungranted = yield* Effect.exit(dbCall(edited, "get", { path: "votes/v1" }));
+      assert.isTrue(Exit.isFailure(ungranted) && JSON.stringify(ungranted).includes("not_granted"));
     }),
   );
 

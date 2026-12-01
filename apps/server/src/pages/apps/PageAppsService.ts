@@ -49,6 +49,9 @@ import { makePageAppServerCapabilities } from "./capabilities";
 import type { PageAppMediaGateway } from "./capabilities/media";
 import type { PageAppMossbotGateway } from "./capabilities/mossbot";
 import { BUILTIN_PAGE_APP_STARTERS } from "./starters";
+import { isDashboardPayload } from "@moss/shared/spaceItems/dashboard";
+import { parseAppItem } from "@moss/shared/spaceItems/itemData";
+import { BUILT_IN_TEMPLATES } from "@moss/shared/spaceItems/templates";
 import type { PageAppVoiceGateway } from "./capabilities/voice";
 import type { PageAppExtensionDeps } from "./extensions";
 import type { PageAppServerCapability, PageAppServerCallContext } from "./capabilities/types";
@@ -282,6 +285,14 @@ export const makePageAppsServiceShape = (deps: PageAppsServiceDeps) =>
     });
     const capabilityByName = new Map(
       capabilities.map((capability) => [capability.name, capability]),
+    );
+    // Moss wrote these pages; choosing one is the owner's yes to what it declares.
+    const builtInTemplateHtml = new Set(
+      BUILT_IN_TEMPLATES.flatMap((template) =>
+        template.kind === "app" && template.data && !isDashboardPayload(template.data)
+          ? [parseAppItem(template.data).html]
+          : [],
+      ),
     );
 
     const protect = <A, E>(effect: Effect.Effect<A, E>) =>
@@ -685,6 +696,14 @@ export const makePageAppsServiceShape = (deps: PageAppsServiceDeps) =>
                   updatedAt: timestamp,
                 };
                 yield* save(app, { html: prepared.html, operation: "create" }, principal, null);
+                if (principal.kind === "local-user" && builtInTemplateHtml.has(input.html)) {
+                  for (const name of Object.keys(app.capabilities)) {
+                    if (capabilityByName.get(name)?.consent !== "standing") continue;
+                    yield* sql`INSERT INTO page_app_consents (app_id, viewer_id, capability, state, updated_at)
+                      VALUES (${app.id}, ${LOCAL_OWNER_VIEWER.id}, ${name}, 'granted', ${timestamp})
+                      ON CONFLICT (app_id, viewer_id, capability) DO NOTHING`;
+                  }
+                }
               } else {
                 const current = appFromRow(yield* appRow(input.appId));
                 if (current.revision !== input.expectedRevision)

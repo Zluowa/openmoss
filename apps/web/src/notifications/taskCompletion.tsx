@@ -15,6 +15,7 @@ import { useTranslation } from "../localization";
 import { selectSplitView, useSplitViewStore } from "../splitViewStore";
 import { selectRightDockState, useRightDockStore } from "../rightDockStore";
 import { useQuickChatVisibilityStore } from "../quickChatVisibilityStore";
+import { useItemDockVisibilityStore } from "../itemDockVisibilityStore";
 import { useStore } from "../store";
 import {
   collectSnoozedThreadIds,
@@ -209,6 +210,7 @@ export function TaskCompletionNotifications() {
   const terminalStateByThreadId = useTerminalStateStore((store) => store.terminalStateByThreadId);
   const quickChatWindowOpen = useQuickChatVisibilityStore((store) => store.windowOpen);
   const quickChatActiveThreadId = useQuickChatVisibilityStore((store) => store.activeThreadId);
+  const itemDockThreadId = useItemDockVisibilityStore((store) => store.threadId);
   const visibleThreadIds = resolveVisibleToastThreadIds({
     activeThreadId,
     splitView,
@@ -216,6 +218,7 @@ export function TaskCompletionNotifications() {
     rightDockState,
     quickChatWindowOpen,
     quickChatActiveThreadId,
+    itemDockThreadId,
   });
   const previousThreadsRef = useRef<readonly Thread[]>([]);
   const previousTerminalStateRef = useRef(terminalStateByThreadId);

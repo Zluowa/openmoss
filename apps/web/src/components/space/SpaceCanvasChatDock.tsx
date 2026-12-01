@@ -62,6 +62,7 @@ function readStartupBearerHeaders(): Record<string, string> {
 }
 import { createDefaultRightDockState, type RightDockPane } from "~/rightDockStore.logic";
 import { useStore } from "~/store";
+import { useItemDockVisibilityStore } from "~/itemDockVisibilityStore";
 import { useTerminalStateStore } from "~/terminalStateStore";
 import { retainThreadDetailSubscription } from "~/threadDetailSubscriptionRetention";
 import {
@@ -597,6 +598,16 @@ export function SpaceCanvasChatDockHost(props: {
       threadSummary.latestTurn?.state === "running"),
   );
   const busy = askSubmitting || liveThreadBusy;
+  const shownThreadId =
+    dockState === "pip" ? primaryThreadId : dockState === "docked" ? activeTabThreadId : null;
+  useEffect(() => {
+    if (!shownThreadId) return;
+    useItemDockVisibilityStore.setState({ threadId: shownThreadId });
+    return () => {
+      if (useItemDockVisibilityStore.getState().threadId === shownThreadId)
+        useItemDockVisibilityStore.setState({ threadId: null });
+    };
+  }, [shownThreadId]);
 
   useEffect(() => {
     if (busy) {

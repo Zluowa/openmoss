@@ -40,6 +40,7 @@ import { useDiffRouteSearch } from "../../hooks/useDiffRouteSearch";
 import { selectSplitView, useSplitViewStore } from "../../splitViewStore";
 import { selectRightDockState, useRightDockStore } from "../../rightDockStore";
 import { useQuickChatVisibilityStore } from "../../quickChatVisibilityStore";
+import { useItemDockVisibilityStore } from "../../itemDockVisibilityStore";
 import {
   resolveVisibleToastThreadIds,
   shouldRenderToastForVisibleThreads,
@@ -171,6 +172,7 @@ function useVisibleThreadIdsFromRoute(): ReadonlySet<ThreadId> {
 
   const quickChatWindowOpen = useQuickChatVisibilityStore((store) => store.windowOpen);
   const quickChatActiveThreadId = useQuickChatVisibilityStore((store) => store.activeThreadId);
+  const itemDockThreadId = useItemDockVisibilityStore((store) => store.threadId);
 
   return resolveVisibleToastThreadIds({
     activeThreadId,
@@ -179,6 +181,7 @@ function useVisibleThreadIdsFromRoute(): ReadonlySet<ThreadId> {
     rightDockState,
     quickChatWindowOpen,
     quickChatActiveThreadId,
+    itemDockThreadId,
   });
 }
 

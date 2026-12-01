@@ -14,6 +14,7 @@ export function resolveVisibleToastThreadIds(input: {
   rightDockState?: RightDockThreadState | null;
   quickChatWindowOpen?: boolean;
   quickChatActiveThreadId?: ThreadId | null;
+  itemDockThreadId?: ThreadId | null;
 }): ReadonlySet<ThreadId> {
   const visibleThreadIds = input.splitView
     ? new Set(resolveSplitViewThreadIds(input.splitView))
@@ -32,6 +33,10 @@ export function resolveVisibleToastThreadIds(input: {
 
   if (input.quickChatWindowOpen && input.quickChatActiveThreadId) {
     visibleThreadIds.add(input.quickChatActiveThreadId);
+  }
+
+  if (input.itemDockThreadId) {
+    visibleThreadIds.add(input.itemDockThreadId);
   }
 
   return visibleThreadIds;
