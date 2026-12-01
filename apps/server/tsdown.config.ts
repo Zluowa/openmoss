@@ -57,10 +57,7 @@ function isBundledRuntimePackage(id: string): boolean {
 }
 
 const shared = {
-  format: ["esm", "cjs"],
-  checks: {
-    legacyCjs: false,
-  },
+  format: "esm",
   outDir: "dist",
   // Bun builtins only resolve at runtime under Bun; MigrationBackup.ts guards
   // the import behind a `process.versions.bun` check.

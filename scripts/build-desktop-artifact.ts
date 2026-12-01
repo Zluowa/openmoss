@@ -3777,9 +3777,26 @@ export function desktopExtraResources(input: {
   ];
 }
 
-/** app.asar's `files` patterns: the platform's list, then the stage-only Codex compliance tree. */
+/**
+ * Staged files the packaged app never loads: TypeScript sources (every export condition Node uses
+ * points at built JavaScript); @effect/*, which the server bundles into its dist and the desktop
+ * does not require; and @opencode/protocol and @opencode/schema with their own Effect copies, which
+ * only @opencode/client's Effect entry imports (the server uses its promise entry). The top-level
+ * effect package stays: the desktop main process requires it.
+ */
+const NEVER_LOADED_STAGED_FILES = [
+  "!**/node_modules/**/*.{ts,mts,cts}",
+  "!**/node_modules/@effect{,/**}",
+  "!**/node_modules/@opencode/{protocol,schema}{,/**}",
+];
+
+/** app.asar's `files` patterns: the platform's list, the stage-only Codex compliance tree, and files never loaded. */
 export function desktopAsarFilePatterns(platformFiles: ReadonlyArray<string>): string[] {
-  return [...platformFiles, BUNDLED_CODEX_COMPLIANCE_STAGE_ASAR_EXCLUSION];
+  return [
+    ...platformFiles,
+    BUNDLED_CODEX_COMPLIANCE_STAGE_ASAR_EXCLUSION,
+    ...NEVER_LOADED_STAGED_FILES,
+  ];
 }
 
 const createBuildConfig = Effect.fn("createBuildConfig")(function* (
