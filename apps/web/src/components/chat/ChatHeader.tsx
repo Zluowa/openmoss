@@ -102,6 +102,8 @@ interface ChatHeaderProps {
     threadId: ThreadId;
     title: string;
   }>;
+  /** A chat that belongs to a 资料空间 item leads back to it (L-021). */
+  spaceItemReturn?: { readonly label: string; readonly onOpen: () => void } | null;
   className?: string;
   // Open-thread tabs rendered in place of the thread title (the rail shell's single chat).
   // They stay visible on the empty-draft landing so switching threads never loses the row.
@@ -446,6 +448,7 @@ export function ChatHeader({
   mossLane,
   activeProjectName,
   threadBreadcrumbs,
+  spaceItemReturn,
   className,
   threadTabs,
   compactAssistantHeader = false,
@@ -619,6 +622,16 @@ export function ChatHeader({
   const inlineThreadBreadcrumbs = threadBreadcrumbs.filter(
     (breadcrumb) => !openTabThreadIds.includes(breadcrumb.threadId),
   );
+  const spaceItemReturnLink = spaceItemReturn ? (
+    <button
+      type="button"
+      className="min-w-0 shrink-0 truncate transition-colors hover:text-foreground/80"
+      data-space-item-return
+      onClick={spaceItemReturn.onOpen}
+    >
+      {spaceItemReturn.label}
+    </button>
+  ) : null;
   const renderBreadcrumbLinks = (breadcrumbs: typeof threadBreadcrumbs) =>
     breadcrumbs.map((breadcrumb, index) => (
       <React.Fragment key={breadcrumb.threadId}>
@@ -665,6 +678,11 @@ export function ChatHeader({
         )}
         {threadTabs ? (
           <div className="flex min-w-0 flex-1 items-center gap-2">
+            {!minimalChrome && spaceItemReturnLink ? (
+              <div className="flex min-w-0 max-w-[30%] shrink-0 items-center gap-1 overflow-hidden text-ui-sm text-muted-foreground/55">
+                {spaceItemReturnLink}
+              </div>
+            ) : null}
             {!minimalChrome && inlineThreadBreadcrumbs.length > 0 ? (
               // Inline lineage for a subagent thread: the tabs own the row, so its
               // parents sit ahead of them instead of stacked above the title.
@@ -689,8 +707,9 @@ export function ChatHeader({
                 editorChatControls && "h-full justify-center",
               )}
             >
-              {threadBreadcrumbs.length > 0 ? (
+              {threadBreadcrumbs.length > 0 || spaceItemReturnLink ? (
                 <div className="flex min-w-0 items-center gap-1 overflow-hidden text-ui-sm text-muted-foreground/55">
+                  {spaceItemReturnLink}
                   {renderBreadcrumbLinks(threadBreadcrumbs)}
                 </div>
               ) : null}

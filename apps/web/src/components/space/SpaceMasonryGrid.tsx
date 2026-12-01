@@ -26,8 +26,14 @@ import {
 const VIRTUALIZE_FROM = 150;
 /** How far past the screen, in screens, cards stay drawn. */
 const OVERSCAN_SCREENS = 1.5;
+/** Card heights by column width, kept across mounts so coming back lays out the same. */
+const knownHeights = new Map<string, number>();
+const heightKey = (columnWidth: number, key: string) => `${Math.round(columnWidth)}:${key}`;
 
 function scrollParentOf(node: HTMLElement): HTMLElement | null {
+  // The 资料空间 view marks its scroller, so no styles are read while the page is mounting.
+  const marked = node.closest<HTMLElement>("[data-space-scroll]");
+  if (marked) return marked;
   for (let parent = node.parentElement; parent; parent = parent.parentElement) {
     if (/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) return parent;
   }
@@ -92,6 +98,7 @@ export function SpaceMasonryGrid(props: {
         const height = Math.round(box ? box.blockSize : entry.contentRect.height);
         if (height > 0 && heightsRef.current.get(key) !== height) {
           heightsRef.current.set(key, height);
+          knownHeights.set(heightKey(columnWidthRef.current, key), height);
           changed = true;
         }
       }
@@ -148,6 +155,8 @@ export function SpaceMasonryGrid(props: {
     () => computeMasonryMetrics(containerWidth, targetWidth),
     [containerWidth, targetWidth],
   );
+  const columnWidthRef = useRef(metrics.columnWidth);
+  columnWidthRef.current = metrics.columnWidth;
 
   // Cards glide to their new places only when the columns change (zoom, resize), never while
   // pictures load or the grid grows.
@@ -173,6 +182,14 @@ export function SpaceMasonryGrid(props: {
       measuredWidth.current = metrics.columnWidth;
       heightsRef.current.clear();
     }
+    for (const key of keys) {
+      if (heightsRef.current.has(key)) continue;
+      const known = knownHeights.get(heightKey(metrics.columnWidth, key));
+      if (known !== undefined) {
+        heightsRef.current.set(key, known);
+        changed = true;
+      }
+    }
     for (const key of heightsRef.current.keys()) {
       if (!activeKeys.has(key)) {
         heightsRef.current.delete(key);
@@ -184,6 +201,7 @@ export function SpaceMasonryGrid(props: {
       const height = Math.round(cell.offsetHeight);
       if (height > 0) {
         heightsRef.current.set(key, height);
+        knownHeights.set(heightKey(metrics.columnWidth, key), height);
         changed = true;
       }
     }

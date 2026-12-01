@@ -40,9 +40,18 @@ export function clearSpacePageHash() {
     history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 
-/** Switches to 资料空间 and opens the item; the shell and the Space both listen for the hash. */
+/** Switches to 资料空间 and opens the item. In the app the URL hash is the route, so an open
+ * from inside the app goes through this event and the Space takes the id when it mounts. */
+export const SPACE_PAGE_OPEN_EVENT = "moss:open-space-page";
+let pendingSpacePage: string | null = null;
 export function openSpacePage(pageId: string) {
-  window.location.hash = `${SPACE_PAGE_HASH_PREFIX}${encodeURIComponent(pageId)}`;
+  pendingSpacePage = pageId;
+  window.dispatchEvent(new Event(SPACE_PAGE_OPEN_EVENT));
+}
+export function takePendingSpacePage(): string | null {
+  const id = pendingSpacePage;
+  pendingSpacePage = null;
+  return id;
 }
 
 /** The slide number of a `moss://space-page/<id>#slide-N` link (1-based), else null. */

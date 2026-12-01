@@ -120,6 +120,7 @@ function toThreadShell(thread: Thread): ThreadShell {
     sidechatExpiredAt: thread.sidechatExpiredAt ?? null,
     canvasEditedAt: thread.canvasEditedAt ?? null,
     ...(thread.listedAfterFirstSend ? { listedAfterFirstSend: true } : {}),
+    ...(thread.spaceItem ? { spaceItem: thread.spaceItem } : {}),
     lastKnownPr: thread.lastKnownPr ?? null,
     pullRequests: thread.pullRequests ?? [],
     handoff: thread.handoff ?? null,
@@ -396,6 +397,7 @@ function sidebarThreadSummariesEqual(
     (left.sidechatExpiredAt ?? null) === (right.sidechatExpiredAt ?? null) &&
     (left.canvasEditedAt ?? null) === (right.canvasEditedAt ?? null) &&
     (left.listedAfterFirstSend ?? null) === (right.listedAfterFirstSend ?? null) &&
+    deepEqualJson(left.spaceItem ?? null, right.spaceItem ?? null) &&
     deepEqualJson(left.lastKnownPr ?? null, right.lastKnownPr ?? null) &&
     deepEqualJson(left.pullRequests ?? [], right.pullRequests ?? []) &&
     (left.handoff ?? null) === (right.handoff ?? null) &&
@@ -452,6 +454,7 @@ function buildSidebarThreadSummary(
     sidechatExpiredAt: thread.sidechatExpiredAt ?? null,
     canvasEditedAt: thread.canvasEditedAt ?? null,
     ...(thread.listedAfterFirstSend ? { listedAfterFirstSend: true } : {}),
+    ...(thread.spaceItem ? { spaceItem: thread.spaceItem } : {}),
     lastKnownPr: thread.lastKnownPr ?? null,
     pullRequests: thread.pullRequests ?? [],
     handoff: thread.handoff ?? null,

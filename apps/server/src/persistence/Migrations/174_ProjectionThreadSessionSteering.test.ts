@@ -103,12 +103,12 @@ it.effect("is declared additive, so the floor release opens a database migrated 
     assert.deepStrictEqual(decodeMigrationReaderFloor(marker?.user_version), {
       kind: "floor",
       floor: MIGRATION_READER_FLOOR,
-      writtenAt: 175,
+      writtenAt: 176,
     });
 
     assert.deepStrictEqual(yield* runMigrationsAsFloorRelease(), []);
     assert.deepStrictEqual(yield* runMigrations(), []);
     const inspection = yield* inspectCurrentMigrationLineage;
-    assert.deepStrictEqual(inspection.classification, { kind: "moss-prefix", highWaterMark: 175 });
+    assert.deepStrictEqual(inspection.classification, { kind: "moss-prefix", highWaterMark: 176 });
   }).pipe(Effect.provide(NodeSqliteClient.layerMemory())),
 );

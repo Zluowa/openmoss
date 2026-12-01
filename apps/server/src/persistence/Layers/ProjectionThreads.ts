@@ -21,6 +21,7 @@ import {
   ThreadHandoff,
   ThreadGoalAchievements,
   ThreadSidechatContext,
+  ThreadSpaceItem,
 } from "@moss/contracts";
 
 const SqliteBoolean = Schema.Number.pipe(
@@ -44,6 +45,9 @@ const ProjectionThreadDbRow = ProjectionThread.mapFields(
     lastKnownPr: Schema.NullOr(Schema.fromJsonString(OrchestrationThreadPullRequest)),
     pullRequests: Schema.optional(PullRequestLinksJsonColumn),
     sidechatContext: Schema.optional(Schema.NullOr(Schema.fromJsonString(ThreadSidechatContext))),
+    spaceItem: Schema.optional(Schema.NullOr(Schema.fromJsonString(ThreadSpaceItem))).pipe(
+      Schema.withDecodingDefault(() => null),
+    ),
     pinnedMessages: Schema.NullOr(Schema.fromJsonString(ThreadPinnedMessages)),
     goalAchievements: Schema.optional(
       Schema.NullOr(Schema.fromJsonString(ThreadGoalAchievements)),
@@ -93,6 +97,7 @@ const makeProjectionThreadRepository = Effect.gen(function* () {
           sidechat_expired_at,
           canvas_edited_at,
           listed_after_first_send,
+          space_item_json,
           last_known_pr_json,
           pull_requests_json,
           latest_turn_id,
@@ -150,6 +155,7 @@ const makeProjectionThreadRepository = Effect.gen(function* () {
           ${row.sidechatExpiredAt ?? null},
           ${row.canvasEditedAt ?? null},
           ${row.listedAfterFirstSend == null ? null : row.listedAfterFirstSend ? 1 : 0},
+          ${row.spaceItem == null ? null : JSON.stringify(row.spaceItem)},
           ${row.lastKnownPr === null ? null : JSON.stringify(row.lastKnownPr)},
           ${row.pullRequests == null ? null : JSON.stringify(row.pullRequests)},
           ${row.latestTurnId},
@@ -212,6 +218,7 @@ const makeProjectionThreadRepository = Effect.gen(function* () {
             projection_threads.listed_after_first_send,
             excluded.listed_after_first_send
           ),
+          space_item_json = COALESCE(projection_threads.space_item_json, excluded.space_item_json),
           last_known_pr_json = excluded.last_known_pr_json,
           pull_requests_json = CASE
             WHEN ${row.pullRequests == null ? 1 : 0} = 1
@@ -287,6 +294,7 @@ const makeProjectionThreadRepository = Effect.gen(function* () {
           sidechat_expired_at AS "sidechatExpiredAt",
           canvas_edited_at AS "canvasEditedAt",
           listed_after_first_send AS "listedAfterFirstSend",
+          space_item_json AS "spaceItem",
           last_known_pr_json AS "lastKnownPr",
           pull_requests_json AS "pullRequests",
           latest_turn_id AS "latestTurnId",
@@ -353,6 +361,7 @@ const makeProjectionThreadRepository = Effect.gen(function* () {
           sidechat_expired_at AS "sidechatExpiredAt",
           canvas_edited_at AS "canvasEditedAt",
           listed_after_first_send AS "listedAfterFirstSend",
+          space_item_json AS "spaceItem",
           last_known_pr_json AS "lastKnownPr",
           pull_requests_json AS "pullRequests",
           latest_turn_id AS "latestTurnId",

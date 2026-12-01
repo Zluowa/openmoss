@@ -696,6 +696,16 @@ const SidechatLifecycleTimestamp = Schema.optional(Schema.NullOr(IsoDateTime)).p
   Schema.withDecodingDefault(() => null),
 );
 /**
+ * The 资料空间 item a chat belongs to: it was started from that item's 问 Moss. Such a chat is
+ * entered from the item and is never listed on its own (L-021).
+ */
+export const ThreadSpaceItem = Schema.Struct({
+  pageId: TrimmedNonEmptyString,
+  kind: TrimmedNonEmptyString,
+  scopeSpaceId: Schema.NullOr(TrimmedNonEmptyString),
+});
+export type ThreadSpaceItem = typeof ThreadSpaceItem.Type;
+/**
  * What a standalone sidechat is about. A sidechat either forks a source thread
  * (`sidechatSourceThreadId`) or, with no source thread, carries this context: today only a
  * GitHub pull request or issue asked about from the inbox. Identifiers only; the item's
@@ -1446,6 +1456,7 @@ export const OrchestrationThread = Schema.Struct({
   canvasEditedAt: SidechatLifecycleTimestamp,
   /** Made before anything was sent (an item panel's warm-up): listed only after the first send. */
   listedAfterFirstSend: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  spaceItem: Schema.optional(Schema.NullOr(ThreadSpaceItem)),
   lastKnownPr: Schema.optional(Schema.NullOr(OrchestrationThreadPullRequest)).pipe(
     Schema.withDecodingDefault(() => null),
   ),
@@ -1578,6 +1589,7 @@ export const OrchestrationThreadShell = Schema.Struct({
   canvasEditedAt: SidechatLifecycleTimestamp,
   /** Made before anything was sent (an item panel's warm-up): listed only after the first send. */
   listedAfterFirstSend: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  spaceItem: Schema.optional(Schema.NullOr(ThreadSpaceItem)),
   lastKnownPr: Schema.optional(Schema.NullOr(OrchestrationThreadPullRequest)).pipe(
     Schema.withDecodingDefault(() => null),
   ),
@@ -2036,6 +2048,8 @@ const ThreadCreateCommand = Schema.Struct({
    * until something is sent in it (WALK-1 S-6). Absent for every other thread.
    */
   listedAfterFirstSend: Schema.optional(Schema.Boolean),
+  /** Started from a 资料空间 item's 问 Moss: the chat belongs to that item. */
+  spaceItem: Schema.optional(ThreadSpaceItem),
   createdAt: IsoDateTime,
 });
 
@@ -3182,6 +3196,7 @@ export const ThreadCreatedPayload = Schema.Struct({
   sidechatExpiredAt: SidechatLifecycleTimestamp,
   /** Made before anything was sent (an item panel's warm-up): listed only after the first send. */
   listedAfterFirstSend: Schema.optional(Schema.NullOr(Schema.Boolean)),
+  spaceItem: Schema.optional(Schema.NullOr(ThreadSpaceItem)),
   lastKnownPr: Schema.optional(Schema.NullOr(OrchestrationThreadPullRequest)).pipe(
     Schema.withDecodingDefault(() => null),
   ),

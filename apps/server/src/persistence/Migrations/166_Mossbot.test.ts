@@ -61,6 +61,7 @@ it.layer(NodeSqliteClient.layerMemory())(
             [173, "ProjectionThreadsCanvasEditedAt"],
             [174, "ProjectionThreadSessionSteering"],
             [175, "PageAppPinnedAndStarters"],
+            [176, "ProjectionThreadsSpaceItem"],
           ],
         );
         const after = yield* snapshot;
@@ -78,12 +79,14 @@ it.layer(NodeSqliteClient.layerMemory())(
             pull_requests_json: null,
             listed_after_first_send: null,
             canvas_edited_at: null,
+            space_item_json: null,
           })),
         );
         assert.deepStrictEqual(after.messages, before.messages);
         assert.deepStrictEqual(
           yield* sql`SELECT migration_id, name FROM effect_sql_migrations ORDER BY migration_id DESC LIMIT 10`,
           [
+            { migration_id: 176, name: "ProjectionThreadsSpaceItem" },
             { migration_id: 175, name: "PageAppPinnedAndStarters" },
             { migration_id: 174, name: "ProjectionThreadSessionSteering" },
             { migration_id: 173, name: "ProjectionThreadsCanvasEditedAt" },
@@ -93,7 +96,6 @@ it.layer(NodeSqliteClient.layerMemory())(
             { migration_id: 169, name: "PageDocStyleAndTextComments" },
             { migration_id: 168, name: "PageItemKindsOpen" },
             { migration_id: 167, name: "UsageAnalyticsDeletedTokens" },
-            { migration_id: 166, name: "Mossbot" },
           ],
         );
         // Only the two known kinds are accepted.
@@ -119,7 +121,7 @@ it.layer(NodeSqliteClient.layerMemory())(
           const executed = yield* runMigrations();
           assert.deepStrictEqual(
             executed.map(([id]) => id),
-            [166, 167, 168, 169, 170, 171, 172, 173, 174, 175],
+            [166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176],
           );
           assert.deepStrictEqual(yield* snapshot, before);
           assert.deepStrictEqual(

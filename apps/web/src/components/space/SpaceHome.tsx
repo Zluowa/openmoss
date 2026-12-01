@@ -901,6 +901,7 @@ export function SpaceHome(
       </header>
       <div
         ref={scrollContainerRef}
+        data-space-scroll
         onPointerDown={handleContainerPointerDown}
         className={cn(
           "relative min-h-0 flex-1 overflow-y-auto px-6 md:px-10",

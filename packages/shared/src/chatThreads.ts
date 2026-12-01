@@ -11,14 +11,17 @@ export const GENERIC_CHAT_THREAD_TITLE = "New thread";
  * 画布 was opened) carries `listedAfterFirstSend` and shows nowhere until something is sent in it
  * (WALK-1 S-6) or its 画布 holds something (WALK-7 N7-1). Every other chat, including a
  * terminal-first one or a new chat named before its first send, is listed as before. Nothing is
- * deleted; the rule only decides what is listed.
+ * deleted; the rule only decides what is listed. A chat that belongs to a 资料空间 item (started
+ * from its 问 Moss, `spaceItem`) is never listed: it is entered from the item (L-021).
  */
 export function chatThreadIsListed(thread: {
   readonly latestTurn: unknown;
   readonly latestUserMessageAt?: string | null | undefined;
   readonly listedAfterFirstSend?: boolean | null | undefined;
   readonly canvasEditedAt?: string | null | undefined;
+  readonly spaceItem?: unknown;
 }): boolean {
+  if (thread.spaceItem != null) return false;
   if (thread.listedAfterFirstSend !== true) return true;
   return (
     thread.latestTurn != null || thread.latestUserMessageAt != null || thread.canvasEditedAt != null

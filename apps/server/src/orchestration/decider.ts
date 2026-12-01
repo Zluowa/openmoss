@@ -1622,6 +1622,7 @@ export const decideOrchestrationCommand = Effect.fn("decideOrchestrationCommand"
           forkSourceThreadId: null,
           // An item panel's warm-up chat: not listed until something is sent in it (WALK-1 S-6).
           ...(command.listedAfterFirstSend === true ? { listedAfterFirstSend: true } : {}),
+          ...(command.spaceItem ? { spaceItem: command.spaceItem } : {}),
           // A standalone sidechat starts its inactivity clock at creation, like a forked one.
           ...(sidechatContext !== null
             ? {

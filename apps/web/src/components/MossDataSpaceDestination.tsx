@@ -29,7 +29,13 @@ import { useMossImagesAccountBoundary } from "~/lib/mossImagesAccountBoundary";
 import { pagesQueryKeys } from "~/lib/pagesReactQuery";
 import { isPageMutationRejected, PageMutationIntent } from "~/lib/pageMutationIntent";
 import { listSpacePageApps, moveSpacePageApp, promoteHtmlToPageApp } from "~/lib/spacePageApps";
-import { clearSpacePageHash, readSpacePageHash, SPACE_PAGE_HASH_PREFIX } from "~/lib/spacePageLink";
+import {
+  clearSpacePageHash,
+  readSpacePageHash,
+  SPACE_PAGE_HASH_PREFIX,
+  SPACE_PAGE_OPEN_EVENT,
+  takePendingSpacePage,
+} from "~/lib/spacePageLink";
 
 import { MossLibraryDestination } from "./MossLibraryDestination";
 import { PageView } from "./pages/PageView";
@@ -134,7 +140,7 @@ function openPageState(page: {
     : { type: "item", key: `page:${page.id}` };
 }
 
-export { SPACE_PAGE_HASH_PREFIX };
+export { SPACE_PAGE_HASH_PREFIX, SPACE_PAGE_OPEN_EVENT };
 
 /** The folder card a section came from, to outline it on the way back. */
 function folderKeyOfSection(section: SpaceSection): string | null {
@@ -254,7 +260,7 @@ function DataSpaceWorkspace({
   // its own editor by kind, whether the Space is just mounting or already open.
   const openFromHash = useRef<() => void>(() => {});
   openFromHash.current = () => {
-    const id = readSpacePageHash();
+    const id = takePendingSpacePage() ?? readSpacePageHash();
     if (!id) return;
     clearSpacePageHash();
     const pageId = PageId.makeUnsafe(id);
@@ -267,7 +273,11 @@ function DataSpaceWorkspace({
     openFromHash.current();
     const onHash = () => openFromHash.current();
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    window.addEventListener(SPACE_PAGE_OPEN_EVENT, onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener(SPACE_PAGE_OPEN_EVENT, onHash);
+    };
   }, []);
 
   const spacesQuery = useQuery({

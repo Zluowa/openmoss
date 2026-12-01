@@ -21,6 +21,7 @@ import {
   ThreadPinnedMessages,
   ThreadHandoff,
   ThreadSidechatContext,
+  ThreadSpaceItem,
   ProjectId,
   ProviderInteractionMode,
   RuntimeMode,
@@ -88,6 +89,10 @@ export const ProjectionThread = Schema.Struct({
   ),
   // An item panel's warm-up chat, listed only after its first send (migration 172, WALK-1 S-6).
   listedAfterFirstSend: Schema.optional(Schema.NullOr(Schema.Boolean)).pipe(
+    Schema.withDecodingDefault(() => null),
+  ),
+  // The 资料空间 item this chat belongs to (migration 176, L-021); set at creation only.
+  spaceItem: Schema.optional(Schema.NullOr(ThreadSpaceItem)).pipe(
     Schema.withDecodingDefault(() => null),
   ),
   lastKnownPr: Schema.NullOr(OrchestrationThreadPullRequest),

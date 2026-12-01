@@ -336,6 +336,11 @@ const publishCmd = Command.make(
 // pack subcommand
 // ---------------------------------------------------------------------------
 
+const SSH_PACK_CLIENT_ENTRIES: ReadonlySet<string> = new Set([
+  "index.html",
+  "inline-visualization-libs",
+]);
+
 const packCmd = Command.make(
   "pack",
   {
@@ -348,6 +353,13 @@ const packCmd = Command.make(
       const fs = yield* FileSystem.FileSystem;
 
       const { stagedPackageDir, version, pkg } = yield* stageDistributionPackage(config.appVersion);
+      // The window never loads the web app from an SSH host; the server there reads only the
+      // chart libraries beside index.html (pages, shares).
+      const stagedClientDir = path.join(stagedPackageDir, "dist/client");
+      for (const entry of yield* fs.readDirectory(stagedClientDir)) {
+        if (!SSH_PACK_CLIENT_ENTRIES.has(entry))
+          yield* fs.remove(path.join(stagedClientDir, entry), { recursive: true });
+      }
       // The SSH runtime installs this pack with `npm ci`. Pin every production
       // package to the release, tarball and integrity this repository installed
       // from bun.lock, so a remote install cannot pick up a newer upstream release.

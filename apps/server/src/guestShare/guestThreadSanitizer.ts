@@ -90,6 +90,8 @@ export function sanitizeGuestThread(thread: OrchestrationThread): OrchestrationT
     goalPausedAt: _goalPausedAt,
     goalAchievements: _goalAchievements,
     pendingInteractions: _pendingInteractions,
+    // The owner's 资料空间 item; a guest cannot open it.
+    spaceItem: _spaceItem,
     ...visible
   } = thread;
   return {
@@ -147,6 +149,7 @@ export const GUEST_THREAD_FIELD_DECISIONS = {
   sidechatExpiredAt: "kept",
   canvasEditedAt: "kept",
   listedAfterFirstSend: "kept",
+  spaceItem: "removed",
   latestTurn: "kept",
   latestUserMessageAt: "kept",
   latestHumanMessageAt: "kept",

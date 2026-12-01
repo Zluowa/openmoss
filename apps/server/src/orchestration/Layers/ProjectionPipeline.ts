@@ -621,6 +621,7 @@ const makeOrchestrationProjectionPipeline = Effect.gen(function* () {
             sidechatLastActivityAt: event.payload.sidechatLastActivityAt,
             sidechatExpiredAt: event.payload.sidechatExpiredAt,
             listedAfterFirstSend: event.payload.listedAfterFirstSend === true ? true : null,
+            spaceItem: event.payload.spaceItem ?? null,
             lastKnownPr: event.payload.lastKnownPr ?? null,
             pullRequests:
               pullRequestLinksFromEventPayload(event.payload, event.payload.createdAt) ?? [],

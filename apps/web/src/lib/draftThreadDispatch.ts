@@ -18,6 +18,7 @@ import type {
   RuntimeMode,
   ThreadEnvironmentMode,
   ThreadId,
+  ThreadSpaceItem,
   TurnId,
 } from "@moss/contracts";
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@moss/contracts";
@@ -120,6 +121,8 @@ interface DraftThreadDispatchInput {
   promptAsFile?: boolean;
   /** Names a chat this dispatch creates; by default the prompt names it. */
   title?: string;
+  /** A chat this dispatch creates belongs to this 资料空间 item (L-021). */
+  spaceItem?: ThreadSpaceItem | undefined;
 }
 
 export type DraftDispatchProviderInstance = Pick<
@@ -260,6 +263,7 @@ function promoteDraftThread(args: {
   createdAt: string;
   /** Made before anything is sent: not listed until its first send (WALK-1 S-6). */
   listedAfterFirstSend?: true;
+  spaceItem?: ThreadSpaceItem | undefined;
 }) {
   const { api, input } = args;
   const composerStore = useComposerDraftStore.getState();
@@ -296,6 +300,7 @@ function promoteDraftThread(args: {
       // the first turn instead of carrying the draft's idle time into sorting.
       createdAt: args.createdAt,
       ...(args.listedAfterFirstSend ? { listedAfterFirstSend: true } : {}),
+      ...(args.spaceItem ? { spaceItem: args.spaceItem } : {}),
     },
     api,
   );
@@ -313,6 +318,7 @@ export async function createDraftThreadWithoutTurn(input: {
   title: string;
   defaultProvider: ProviderKind;
   providerInstances?: ReadonlyArray<DraftDispatchProviderInstance> | undefined;
+  spaceItem?: ThreadSpaceItem | undefined;
 }): Promise<boolean> {
   const api = readNativeApi();
   if (!api) return false;
@@ -335,6 +341,7 @@ export async function createDraftThreadWithoutTurn(input: {
       DEFAULT_INTERACTION_MODE,
     createdAt: new Date().toISOString(),
     listedAfterFirstSend: true,
+    spaceItem: input.spaceItem,
   });
   return promotion !== "unavailable";
 }
@@ -531,6 +538,7 @@ async function dispatchDraftThreadOnce(
         runtimeMode,
         interactionMode,
         createdAt,
+        spaceItem: input.spaceItem,
       });
       if (promotion === "unavailable") {
         await turnAttachmentsPromise.then(

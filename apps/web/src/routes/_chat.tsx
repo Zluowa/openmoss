@@ -91,6 +91,7 @@ import { ensureNativeApi } from "../nativeApi";
 import {
   MossDataSpaceDestination,
   SPACE_PAGE_HASH_PREFIX,
+  SPACE_PAGE_OPEN_EVENT,
 } from "../components/MossDataSpaceDestination";
 import { selectThreadTerminalState, useTerminalStateStore } from "../terminalStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
@@ -739,9 +740,17 @@ function ChatRouteLayout() {
       useRailShellStore.getState().selectRouteItem("library");
       setDestinationSurface("library");
     };
+    const showForOpen = () => {
+      useRailShellStore.getState().selectRouteItem("library");
+      setDestinationSurface("library");
+    };
     show();
     window.addEventListener("hashchange", show);
-    return () => window.removeEventListener("hashchange", show);
+    window.addEventListener(SPACE_PAGE_OPEN_EVENT, showForOpen);
+    return () => {
+      window.removeEventListener("hashchange", show);
+      window.removeEventListener(SPACE_PAGE_OPEN_EVENT, showForOpen);
+    };
   }, []);
   useEffect(
     () =>

@@ -6196,9 +6196,19 @@ export default function Sidebar() {
       : null;
   const searchPaletteProjects = useMemo<SidebarSearchProject[]>(
     () =>
-      // A group chat's hidden container never appears in search.
+      // A group chat's hidden container never appears in search. A chat's own folder appears
+      // only with a chat that is listed: a 资料空间 item's 问 Moss chat is entered from the item
+      // (L-021), so its folder stays out too.
       projects
-        .filter((project) => project.kind !== "room")
+        .filter((project) => {
+          if (project.kind === "room") return false;
+          if (project.kind !== "chat") return true;
+          return Object.values(sidebarThreadSummaryById).some(
+            (thread) =>
+              thread?.projectId === project.id &&
+              isSidebarThreadVisible(thread, { includeSnoozed: true }),
+          );
+        })
         .map((project) => ({
           id: project.id,
           name: project.name,
@@ -6212,7 +6222,7 @@ export default function Sidebar() {
           createdAt: project.createdAt,
           updatedAt: project.updatedAt,
         })),
-    [projects],
+    [projects, sidebarThreadSummaryById],
   );
   const searchPaletteActions = useMemo<SidebarSearchAction[]>(
     () => [

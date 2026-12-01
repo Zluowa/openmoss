@@ -36,6 +36,7 @@ import type {
   RuntimeMode,
   ThreadCreationSource,
   ThreadEnvironmentMode,
+  ThreadSpaceItem,
 } from "@moss/contracts";
 import type { ProjectAppearance } from "./lib/projectAppearance";
 
@@ -276,6 +277,8 @@ export interface Thread extends ThreadWorkspaceState {
   canvasEditedAt?: string | null;
   /** An item panel's chat made before anything was sent: listed only after its first send. */
   listedAfterFirstSend?: boolean | null;
+  /** Started from a 资料空间 item's 问 Moss: entered from that item, never listed on its own. */
+  spaceItem?: ThreadSpaceItem | null;
   handoff?: ThreadHandoff | null;
   claudeCacheReview?: PendingClaudeCacheReview | null;
   /** Client projection cursor shared by shell and detail cache-review updates. */
@@ -340,6 +343,8 @@ export interface ThreadShell extends ThreadWorkspaceState {
   canvasEditedAt?: string | null;
   /** An item panel's chat made before anything was sent: listed only after its first send. */
   listedAfterFirstSend?: boolean | null;
+  /** Started from a 资料空间 item's 问 Moss: entered from that item, never listed on its own. */
+  spaceItem?: ThreadSpaceItem | null;
   handoff?: ThreadHandoff | null;
   claudeCacheReview?: PendingClaudeCacheReview | null;
   claudeCacheReviewSequence?: number;
@@ -412,6 +417,8 @@ export interface SidebarThreadSummary {
   canvasEditedAt?: string | null;
   /** An item panel's chat made before anything was sent: listed only after its first send. */
   listedAfterFirstSend?: boolean | null;
+  /** Started from a 资料空间 item's 问 Moss: entered from that item, never listed on its own. */
+  spaceItem?: ThreadSpaceItem | null;
   handoff?: ThreadHandoff | null;
   lastKnownPr?: OrchestrationThreadPullRequest | null;
   pullRequests?: ReadonlyArray<OrchestrationThreadPullRequestLink>;

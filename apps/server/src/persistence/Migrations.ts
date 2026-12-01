@@ -237,6 +237,7 @@ import Migration0172 from "./Migrations/172_ProjectionThreadsListedAfterFirstSen
 import Migration0173 from "./Migrations/173_ProjectionThreadsCanvasEditedAt.ts";
 import Migration0174 from "./Migrations/174_ProjectionThreadSessionSteering.ts";
 import Migration0175 from "./Migrations/175_PageAppPinnedAndStarters.ts";
+import Migration0176 from "./Migrations/176_ProjectionThreadsSpaceItem.ts";
 
 /**
  * Migration loader with all migrations defined inline.
@@ -426,6 +427,7 @@ export const migrationEntries = [
   [173, "ProjectionThreadsCanvasEditedAt", Migration0173],
   [174, "ProjectionThreadSessionSteering", Migration0174],
   [175, "PageAppPinnedAndStarters", Migration0175],
+  [176, "ProjectionThreadsSpaceItem", Migration0176],
 ] as const;
 
 export const makeMigrationLoader = (throughId?: number) =>
@@ -498,6 +500,10 @@ export const MIGRATIONS_OLDER_READERS_MAY_IGNORE: ReadonlyArray<readonly [number
   [174, "ProjectionThreadSessionSteering"],
   // Additive nullable columns on page_apps + dismissal table for starters; older readers ignore them.
   [175, "PageAppPinnedAndStarters"],
+  // A new nullable `space_item_json`, backfilled (mark only) from the item's default chat. It rides
+  // on `thread.created` as an optional field older decoders drop; older builds upsert threads by
+  // named columns and never touch it, and the newer upsert keeps the value set at creation.
+  [176, "ProjectionThreadsSpaceItem"],
 ];
 
 /**

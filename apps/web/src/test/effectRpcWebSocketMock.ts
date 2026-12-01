@@ -275,6 +275,7 @@ export function createShellSnapshotFromReadModel(
         sidechatExpiredAt: thread.sidechatExpiredAt ?? null,
         canvasEditedAt: thread.canvasEditedAt ?? null,
         ...(thread.listedAfterFirstSend ? { listedAfterFirstSend: true } : {}),
+        ...(thread.spaceItem ? { spaceItem: thread.spaceItem } : {}),
         latestTurn: thread.latestTurn,
         latestUserMessageAt: thread.latestUserMessageAt ?? null,
         hasPendingApprovals: thread.hasPendingApprovals ?? false,

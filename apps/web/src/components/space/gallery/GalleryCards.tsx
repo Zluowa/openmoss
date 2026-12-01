@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { CheckIcon } from "~/lib/icons";
+import { thumbnailWidthFor, useImageThumbnail } from "~/lib/imageThumbnails";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { cn } from "~/lib/utils";
 
@@ -222,7 +223,14 @@ function FolderPeek(props: { item: SpaceItem; index: number; total: number }) {
   };
   const isImage = galleryClassOf(item) === "image";
   const source = useGalleryImageSource(item, { enabled: isImage });
-  const src = isImage ? source.src : null;
+  const fullSrc = isImage ? source.src : null;
+  // A peek is about a third of a folder card, a few hundred pixels at most.
+  const thumbnail = useImageThumbnail(
+    fullSrc ? `${item.key}:${item.updatedAt}` : null,
+    fullSrc,
+    thumbnailWidthFor(160),
+  );
+  const src = thumbnail;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   const retriedSrc = useRef<string | null>(null);
   const [attempt, setAttempt] = useState(0);

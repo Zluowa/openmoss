@@ -182,4 +182,20 @@ describe("chatThreadIsListed", () => {
     // Opened and closed without drawing: nothing recorded, not listed.
     expect(chatThreadIsListed({ ...opened, canvasEditedAt: null })).toBe(false);
   });
+
+  it("never lists a chat that belongs to a 资料空间 item, sent in or not (L-021)", () => {
+    const spaceItem = { pageId: "page-1", kind: "page", scopeSpaceId: null };
+    expect(chatThreadIsListed({ latestTurn: null, spaceItem, listedAfterFirstSend: true })).toBe(
+      false,
+    );
+    expect(
+      chatThreadIsListed({
+        latestTurn: { turnId: "t" },
+        latestUserMessageAt: "2026-12-01T00:00:00Z",
+        canvasEditedAt: "2026-12-01T00:00:00Z",
+        spaceItem,
+      }),
+    ).toBe(false);
+    expect(chatThreadIsListed({ latestTurn: { turnId: "t" }, spaceItem: null })).toBe(true);
+  });
 });

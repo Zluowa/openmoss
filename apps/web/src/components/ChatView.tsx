@@ -426,6 +426,7 @@ import {
 } from "./chat/MossControlPlanePanel";
 import { resolveMossShellProductizationState } from "../mossShellProductization";
 import { ChatHeader } from "./chat/ChatHeader";
+import { openSpacePage } from "~/lib/spacePageLink";
 import { OpenThreadTabStrip } from "./chat/OpenThreadTabStrip";
 import { ChatSurfaceHeader } from "./chat/ChatSurfaceHeader";
 import { useAsyncUserInputResponse } from "./chat/useAsyncUserInputResponse";
@@ -2543,6 +2544,7 @@ export default function ChatView({
     threadDetailHydration === "ready";
   const isEmptyChatLanding =
     isCenteredEmptyLanding && Boolean(homeDir) && isContainerLandingProject;
+  const activeSpaceItemPageId = activeThread?.spaceItem?.pageId ?? null;
   // Code review sidechats keep an item-specific composer placeholder.
   const standaloneSidechatContext =
     activeThread && isStandaloneSidechatThread(activeThread) ? activeThread.sidechatContext : null;
@@ -8362,6 +8364,14 @@ export default function ChatView({
             mossLane={isMossManagedSourceInstanceId(selectedProviderInstanceId)}
             activeProjectName={isEditorRail ? undefined : activeProjectDisplayName}
             threadBreadcrumbs={threadBreadcrumbs}
+            spaceItemReturn={
+              activeSpaceItemPageId
+                ? {
+                    label: `回到「${activeThreadDisplayTitle}」`,
+                    onOpen: () => openSpacePage(activeSpaceItemPageId),
+                  }
+                : null
+            }
             {...(isEditorRail
               ? { className: cn(CHAT_SURFACE_HEADER_PADDING_X_CLASS, "h-full") }
               : {})}

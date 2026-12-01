@@ -1,6 +1,7 @@
 import {
   type ModelSelection,
   type PagesReadResult,
+  type ThreadSpaceItem,
   type ProjectId,
   type ProviderInstanceId,
   type ProviderKind,
@@ -128,6 +129,18 @@ export interface SpaceArtifactAssistantTarget {
   readonly sourceThreadId?: string | null | undefined;
   readonly revision?: number | null | undefined;
 }
+
+/** A chat started from an item belongs to it: entered from the item, never listed (L-021). */
+const spaceItemOfTarget = (target: SpaceArtifactAssistantTarget): ThreadSpaceItem => ({
+  pageId: target.itemId,
+  kind: target.kind,
+  scopeSpaceId: target.scopeSpaceId,
+});
+const spaceItemOfPage = (document: PagesReadResult): ThreadSpaceItem => ({
+  pageId: document.page.id,
+  kind: document.page.kind ?? "page",
+  scopeSpaceId: document.page.scopeSpaceId,
+});
 
 /**
  * 图像 and 资料空间 prepare their chat bare. The right dock's 画布 in a new chat passes
@@ -425,6 +438,7 @@ export function useHandleNewThread() {
       ),
       providerInstances,
       ...(title ? { title } : {}),
+      spaceItem: spaceItemOfPage(document),
     });
     if (dispatch.kind === "error") throw new Error(dispatch.message);
     if (dispatch.kind === "unavailable")
@@ -501,6 +515,7 @@ export function useHandleNewThread() {
         title,
         defaultProvider: selection.provider,
         providerInstances,
+        spaceItem: spaceItemOfPage(document),
       });
       if (!created) return null;
       pageAssistantThreads.set(pageKey, threadId);
@@ -695,6 +710,7 @@ export function useHandleNewThread() {
           title: options?.title ?? target.title,
           defaultProvider: selection.provider,
           providerInstances,
+          spaceItem: spaceItemOfTarget(target),
         });
         if (!created) return threadId;
         return threadId;
@@ -746,6 +762,7 @@ export function useHandleNewThread() {
         title: options?.title ?? `${target.title} · 临时对话`,
         defaultProvider: selection.provider,
         providerInstances,
+        spaceItem: spaceItemOfTarget(target),
       });
       return threadId;
     } catch {
@@ -811,6 +828,7 @@ export function useHandleNewThread() {
         ),
         providerInstances,
         title: options?.title ?? target.title,
+        spaceItem: spaceItemOfTarget(target),
       });
       if (dispatch.kind === "error") throw new Error(dispatch.message);
       if (dispatch.kind === "unavailable") {

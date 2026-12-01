@@ -1585,6 +1585,7 @@ export function projectEvent(
             sidechatLastActivityAt: payload.sidechatLastActivityAt,
             sidechatExpiredAt: payload.sidechatExpiredAt,
             ...(payload.listedAfterFirstSend === true ? { listedAfterFirstSend: true } : {}),
+            ...(payload.spaceItem ? { spaceItem: payload.spaceItem } : {}),
             lastKnownPr: payload.lastKnownPr ?? null,
             pullRequests: pullRequestLinksFromEventPayload(payload, payload.createdAt) ?? [],
             latestTurn: null,

@@ -209,6 +209,7 @@ export function threadShellsEqual(left: ThreadShell | undefined, right: ThreadSh
     (left.sidechatExpiredAt ?? null) === (right.sidechatExpiredAt ?? null) &&
     (left.canvasEditedAt ?? null) === (right.canvasEditedAt ?? null) &&
     (left.listedAfterFirstSend ?? null) === (right.listedAfterFirstSend ?? null) &&
+    deepEqualJson(left.spaceItem ?? null, right.spaceItem ?? null) &&
     deepEqualJson(left.lastKnownPr ?? null, right.lastKnownPr ?? null) &&
     deepEqualJson(left.pullRequests ?? [], right.pullRequests ?? []) &&
     (left.handoff ?? null) === (right.handoff ?? null) &&
@@ -1987,6 +1988,7 @@ export function normalizeThreadFromReadModel(
     (previous.sidechatExpiredAt ?? null) === (incoming.sidechatExpiredAt ?? null) &&
     (previous.canvasEditedAt ?? null) === (incoming.canvasEditedAt ?? null) &&
     (previous.listedAfterFirstSend ?? null) === (incoming.listedAfterFirstSend ?? null) &&
+    deepEqualJson(previous.spaceItem ?? null, incoming.spaceItem ?? null) &&
     deepEqualJson(previous.lastKnownPr ?? null, lastKnownPr) &&
     (previous.handoff ?? null) === handoff &&
     (previous.isProjectImport ?? false) === (incoming.isProjectImport ?? false) &&
@@ -2051,6 +2053,7 @@ export function normalizeThreadFromReadModel(
     sidechatExpiredAt: incoming.sidechatExpiredAt ?? null,
     canvasEditedAt: incoming.canvasEditedAt ?? null,
     ...(incoming.listedAfterFirstSend ? { listedAfterFirstSend: true } : {}),
+    ...(incoming.spaceItem ? { spaceItem: incoming.spaceItem } : {}),
     lastKnownPr,
     pullRequests,
     handoff,
@@ -2210,6 +2213,7 @@ export function normalizeThreadShellSnapshot(
     sidechatExpiredAt: incoming.sidechatExpiredAt ?? null,
     canvasEditedAt: incoming.canvasEditedAt ?? null,
     ...(incoming.listedAfterFirstSend ? { listedAfterFirstSend: true } : {}),
+    ...(incoming.spaceItem ? { spaceItem: incoming.spaceItem } : {}),
     lastKnownPr,
     pullRequests,
     handoff,
