@@ -13,6 +13,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -106,6 +107,8 @@ const VIEW_STORAGE_KEY = "moss:space:view";
 const YOUNG_SPACE_ITEMS = 6;
 /** Progressive render batch size so large 资料空间 collections stay responsive. */
 const INITIAL_PAGE_SIZE = 48;
+/** Where each view was scrolled to and how much of it was drawn, so coming back lands there. */
+const savedScroll = new Map<string, { readonly top: number; readonly count: number }>();
 const PAGE_STEP = 48;
 
 const OWNER_FILTERS: ReadonlyArray<{ id: SpaceOwnerFilter; label: string }> = [
@@ -343,15 +346,35 @@ export function SpaceHome(
   );
   const gridItems = showFolders ? visible.filter((item) => !folderedKeys.has(item.key)) : visible;
   const currentSectionKey = sectionKey(props.section);
+  const scrollMemoKey = `${currentSectionKey}:${effectiveKind}:${owner}:${sort}:${view}`;
   useEffect(() => {
-    setVisibleCount(INITIAL_PAGE_SIZE);
+    setVisibleCount(savedScroll.get(scrollMemoKey)?.count ?? INITIAL_PAGE_SIZE);
     setSelectedKeys(new Set());
     anchorKeyRef.current = null;
-  }, [props.section.type, currentSectionKey, effectiveKind, owner, sort, view]);
+  }, [scrollMemoKey]);
+  const visibleCountRef = useRef(visibleCount);
+  visibleCountRef.current = visibleCount;
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const onScroll = () =>
+      savedScroll.set(scrollMemoKey, { top: el.scrollTop, count: visibleCountRef.current });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollMemoKey]);
+  const restoredKey = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (restoredKey.current === scrollMemoKey) return;
+    const el = scrollContainerRef.current;
+    const saved = savedScroll.get(scrollMemoKey);
+    if (!el || (saved && visibleCount < saved.count)) return;
+    restoredKey.current = scrollMemoKey;
+    if (saved) el.scrollTop = saved.top;
+  });
   const pagedTotalCount = view === "grid" ? gridItems.length : view === "list" ? visible.length : 0;
   const pagedGridItems = view === "grid" ? gridItems.slice(0, visibleCount) : gridItems;
   const pagedListItems = view === "list" ? visible.slice(0, visibleCount) : visible;
-  const orderedInteractiveItems = view === "list" ? pagedListItems : pagedGridItems;
+  const orderedInteractiveItems = view === "list" ? visible : gridItems;
   const remainingCount = Math.max(0, pagedTotalCount - visibleCount);
   const hasMore = remainingCount > 0;
   useEffect(() => {
@@ -1025,22 +1048,18 @@ export function SpaceHome(
                     ))}
                   </div>
                 </section>
-                <section
-                  aria-label="未归入文件夹"
-                  data-space-loose-section
-                  className="border-t border-border/50 pt-5"
-                >
-                  <div className="mb-3 flex items-baseline gap-2">
-                    <h2 className="text-ui font-medium text-foreground">未归入文件夹</h2>
-                    <span className="text-ui-xs tabular-nums text-muted-foreground">
-                      {gridItems.length}
-                    </span>
-                  </div>
-                  {gridItems.length === 0 ? (
-                    <p className="py-8 text-center text-ui-sm text-muted-foreground">
-                      所有散落条目都已归入上方文件夹
-                    </p>
-                  ) : (
+                {gridItems.length > 0 ? (
+                  <section
+                    aria-label="未归入文件夹"
+                    data-space-loose-section
+                    className="border-t border-border/50 pt-5"
+                  >
+                    <div className="mb-3 flex items-baseline gap-2">
+                      <h2 className="text-ui font-medium text-foreground">未归入文件夹</h2>
+                      <span className="text-ui-xs tabular-nums text-muted-foreground">
+                        {gridItems.length}
+                      </span>
+                    </div>
                     <SpaceMasonryGrid data-space-grid targetColumnWidth={targetColumnWidth}>
                       {pagedGridItems.map((item) => ({
                         key: item.key,
@@ -1065,8 +1084,8 @@ export function SpaceHome(
                         ),
                       }))}
                     </SpaceMasonryGrid>
-                  )}
-                </section>
+                  </section>
+                ) : null}
               </>
             ) : (
               <SpaceMasonryGrid data-space-grid targetColumnWidth={targetColumnWidth}>

@@ -402,19 +402,7 @@ export function useNearViewport(ref: RefObject<Element | null>, active: boolean)
       setVisible(true);
       return;
     }
-    // Synchronously latch already-visible cards so above-the-fold cards never stall waiting
-    // on an async observer callback inside transformed masonry cells.
-    const rect = element.getBoundingClientRect();
-    if (
-      (rect.width > 0 || rect.height > 0) &&
-      rect.bottom >= -NEAR_VIEWPORT_MARGIN_PX &&
-      rect.top <= window.innerHeight + NEAR_VIEWPORT_MARGIN_PX &&
-      rect.right >= -NEAR_VIEWPORT_MARGIN_PX &&
-      rect.left <= window.innerWidth + NEAR_VIEWPORT_MARGIN_PX
-    ) {
-      setVisible(true);
-      return;
-    }
+    // The observer answers on the next frame without forcing a layout per card.
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
