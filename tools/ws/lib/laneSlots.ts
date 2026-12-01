@@ -42,19 +42,23 @@ export type LaneClass = (typeof LANE_CLASSES)[number];
  * Which classes may run at the same time (the table is symmetric). What may not, and why:
  * - build + build: installer and package builds share electron-builder's download and signing-tool
  *   cache in %LOCALAPPDATA%, the build wrappers write fixed output folders, and each takes gigabytes.
- * - window + window: the launchers in use (accept/launch-iso.mjs) take the debugging port and the
- *   profile folder from the caller, so two sessions can pick the same ones; each window is ~1-2 GB.
  * - build + window: a window run is timed (screenshots, 15 s tool limits) and a build saturates the
  *   processors and the disk; not shown to be safe, so not allowed.
+ * Windows run beside each other, up to MAX_WINDOWS at once: each is an isolated off-screen instance
+ * with its own profile folder and debugging port (the launchers refuse a port that is taken), about
+ * 1.5 GB; the memory admission floors decide whether one more fits.
  * Tests and typechecks write only inside their own work tree (`ws new` gives each tree real cache
  * folders) and per-run TEMP; Vitest's browser API port moves to the next free port when taken.
  */
 export const MAY_OVERLAP: Readonly<Record<LaneClass, readonly LaneClass[]>> = {
   build: ["test", "typecheck"],
-  window: ["test", "typecheck"],
+  window: ["window", "test", "typecheck"],
   test: ["build", "window", "test", "typecheck"],
   typecheck: ["build", "window", "test", "typecheck"],
 };
+
+/** Most window jobs running at the same time. */
+export const MAX_WINDOWS = 3;
 
 /** A job admitted beside running ones waits this long after the newest of them started. */
 export const ADMIT_SETTLE_MS = 60_000;
@@ -128,6 +132,11 @@ export function decideAdmission(input: {
     const why = collision(me, h);
     if (why) return { go: false, reason: why };
   }
+  if (
+    me.laneClass === "window" &&
+    holders.filter((h) => h.laneClass === "window").length >= MAX_WINDOWS
+  )
+    return { go: false, reason: `${MAX_WINDOWS} windows are already running` };
   const newest = Math.max(...holders.map((h) => h.startedMs));
   const settle = input.settleMs ?? ADMIT_SETTLE_MS;
   if (input.nowMs - newest < settle)

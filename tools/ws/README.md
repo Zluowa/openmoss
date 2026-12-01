@@ -74,16 +74,16 @@ commit headroom are above the admission floor at that moment. Otherwise it waits
 A job queued ahead that cannot start (its class collides) is passed; a job without a class is
 never passed. Jobs of the old single-slot code have no class, so nothing joins them.
 
-| May run together | build | window | test | typecheck |
-| ---------------- | ----- | ------ | ---- | --------- |
-| build            | no    | no     | yes  | yes       |
-| window           | no    | no     | yes  | yes       |
-| test             | yes   | yes    | yes  | yes       |
-| typecheck        | yes   | yes    | yes  | yes       |
+| May run together | build | window        | test | typecheck |
+| ---------------- | ----- | ------------- | ---- | --------- |
+| build            | no    | no            | yes  | yes       |
+| window           | no    | yes (up to 3) | yes  | yes       |
+| test             | yes   | yes           | yes  | yes       |
+| typecheck        | yes   | yes           | yes  | yes       |
 
 build + build: electron-builder's cache in %LOCALAPPDATA% and the build wrappers' fixed output
-folders are shared. window + window: the launchers take the debugging port and profile folder from
-the caller. build + window: a timed window run beside a build is not shown to be safe.
+folders are shared. window + window: allowed, at most 3 windows at once; each is an isolated
+off-screen instance with its own profile and port, and the memory floors decide. build + window: a timed window run beside a build is not shown to be safe.
 
 ## Differences from the operator's `mkwt.mjs`
 
