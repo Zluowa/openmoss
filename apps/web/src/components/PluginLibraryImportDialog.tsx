@@ -45,6 +45,7 @@ import {
 } from "~/lib/pluginImportAdapter";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
+import { SectionLabel } from "./ui/section-label";
 import {
   Dialog,
   DialogFooter,
@@ -708,9 +709,9 @@ export function PluginLibraryImportDialog({
                 </div>
               </div>
               <div>
-                <p className="mb-1 text-ui-sm font-medium uppercase tracking-wide text-muted-foreground">
+                <SectionLabel as="p" className="mb-1 px-0">
                   {t(candidate.metadataLabelKey)}
-                </p>
+                </SectionLabel>
                 <pre className="plugin-import-preview overflow-auto rounded-card border border-border bg-muted/30 p-3 text-ui-sm leading-5 text-foreground">
                   {candidate.previewKey && candidate.previewValues
                     ? format(candidate.previewKey, candidate.previewValues)

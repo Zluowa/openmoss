@@ -11,11 +11,21 @@ import type {
   ProviderPluginMarketplaceLoadError,
   ProviderSkillDescriptor,
 } from "@moss/contracts";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Button } from "./ui/button";
 import { IconButton } from "./ui/icon-button";
+import { ListRow } from "./ui/list-row";
+import { PageHeader } from "./ui/page-header";
 import { Spinner } from "./ui/spinner";
 import { Switch } from "./ui/switch";
 import { Tabs } from "./ui/tabs";
@@ -57,7 +67,6 @@ import type {
   PluginLibraryManageSnapshot,
   PluginLibraryManageTab,
 } from "~/lib/pluginLibraryHistoryState";
-import { PAGE_TITLE_CLASS_NAME } from "~/surfaceStyles";
 import type { MossBuiltInAppId, MossBuiltInAppPanel } from "@moss/shared/mossBuiltInApps";
 import { MossBuiltInAppDetail } from "./settings/MossBuiltInAppDetail";
 import {
@@ -164,74 +173,66 @@ function ManagementArtwork({ row }: { readonly row: ManagementRow }) {
 }
 
 /**
- * Codex manage row: a 64px line in the tab's bordered list — artwork, name with
- * an optional tag over a one-line summary, then the enable switch and a chevron
- * when the row opens its detail.
+ * Codex manage row on the shared {@link ListRow} (`lg`): artwork, name with an optional tag over
+ * a one-line summary, then the enable switch and a chevron when the row opens its detail (the
+ * whole row opens it too).
  */
 function Row({ row }: { row: ManagementRow }) {
   const { format, t } = useTranslation();
   const moreActionsLabel = t("plugins.manage.moreActions");
-  const content = (
-    <>
-      <ManagementArtwork row={row} />
-      <div className="min-w-0 flex-1">
-        <p className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-ui-lg leading-5 font-medium text-foreground">
-            {row.title}
-          </span>
-          {row.tag ? (
-            <span className="shrink-0 truncate text-ui leading-5 text-muted-foreground">
-              {row.tag}
-            </span>
-          ) : null}
-        </p>
-        {row.subtitle ? (
-          <p className="truncate text-ui leading-5 text-muted-foreground">{row.subtitle}</p>
-        ) : null}
-      </div>
-    </>
-  );
+  const onOpen = row.onOpen;
   return (
-    <div
+    <ListRow
       data-testid={row.testId}
-      className="group flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-foreground/[0.03] plugin-library-motion"
-    >
-      {row.onOpen ? (
-        <button
-          type="button"
-          aria-label={row.title}
-          data-plugin-library-focus-key={`manage:${row.key}:primary`}
-          onClick={(event) => row.onOpen?.(event.currentTarget)}
-          className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {content}
-        </button>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-3">{content}</div>
-      )}
-      <div className="flex shrink-0 items-center gap-2">
-        {row.trailing ?? (
-          <Switch
-            className="min-h-6"
-            checked={row.enabled}
-            disabled={!row.canToggle}
-            onCheckedChange={(checked) => row.onToggle?.(Boolean(checked))}
-            aria-label={format("plugins.manage.toggleAria", { name: row.title })}
-          />
-        )}
-        {row.onOpen ? (
-          <IconButton
-            label={moreActionsLabel}
-            tooltip={moreActionsLabel}
-            size="icon-sm"
-            data-plugin-library-focus-key={`manage:${row.key}:overflow`}
-            onClick={(event) => row.onOpen?.(event.currentTarget)}
-          >
-            <ChevronRightIcon aria-hidden="true" />
-          </IconButton>
-        ) : null}
-      </div>
-    </div>
+      size="lg"
+      className="rounded-none"
+      {...(onOpen
+        ? {
+            onClick: (event: MouseEvent<HTMLElement>) =>
+              onOpen(event.currentTarget as HTMLButtonElement),
+            hitAreaProps: {
+              "aria-label": row.title,
+              "data-plugin-library-focus-key": `manage:${row.key}:primary`,
+            },
+          }
+        : {})}
+      leading={<ManagementArtwork row={row} />}
+      title={
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate">{row.title}</span>
+          {row.tag ? (
+            <span className="shrink-0 truncate font-normal text-muted-foreground">{row.tag}</span>
+          ) : null}
+        </span>
+      }
+      description={
+        row.subtitle ? <span className="block truncate">{row.subtitle}</span> : undefined
+      }
+      actions={
+        <>
+          {row.trailing ?? (
+            <Switch
+              className="min-h-6"
+              checked={row.enabled}
+              disabled={!row.canToggle}
+              onCheckedChange={(checked) => row.onToggle?.(Boolean(checked))}
+              aria-label={format("plugins.manage.toggleAria", { name: row.title })}
+            />
+          )}
+          {onOpen ? (
+            <IconButton
+              label={moreActionsLabel}
+              tooltip={moreActionsLabel}
+              size="icon-sm"
+              data-plugin-library-focus-key={`manage:${row.key}:overflow`}
+              onClick={(event) => onOpen(event.currentTarget)}
+            >
+              <ChevronRightIcon aria-hidden="true" />
+            </IconButton>
+          ) : null}
+        </>
+      }
+    />
   );
 }
 
@@ -931,22 +932,18 @@ export function PluginManagementPanel(props: PluginManagementPanelProps) {
     <div className="min-h-full w-full">
       {/* Codex: a 768px column with 20px gutters inside it, so the page is 728px wide. */}
       <div data-testid="plugin-manage-content" className={contentColumnClassName}>
-        <header
-          className={cn(
-            "flex flex-wrap items-start justify-between gap-4",
-            props.settingsPage ? "pb-7" : "pb-8",
-          )}
-        >
-          <div className={cn("flex min-w-0 flex-col", props.settingsPage ? "gap-1" : "gap-1.5")}>
-            <h1 className={PAGE_TITLE_CLASS_NAME}>{t("plugins.hero.plugins")}</h1>
-          </div>
-          {props.headerActions ? (
-            // The settings drag strip overlaps this row; keep its buttons clickable.
-            <div className="flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]">
-              {props.headerActions}
-            </div>
-          ) : null}
-        </header>
+        <PageHeader
+          className={cn("pt-0", props.settingsPage ? "pb-7" : "pb-8")}
+          title={t("plugins.hero.plugins")}
+          actions={
+            props.headerActions ? (
+              // The settings drag strip overlaps this row; keep its buttons clickable.
+              <div className="flex items-center gap-2 [-webkit-app-region:no-drag]">
+                {props.headerActions}
+              </div>
+            ) : null
+          }
+        />
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Tabs

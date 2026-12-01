@@ -127,7 +127,7 @@ import {
   settingRowAnchorId,
 } from "~/settingsNavigation";
 import { isAudioLevelAvailable } from "~/lib/audioLevel";
-import { PAGE_TITLE_CLASS_NAME } from "~/surfaceStyles";
+import { PageHeader } from "~/components/ui/page-header";
 import { useSettingsPageStartsAtTop, useSettingsTargetScroll } from "./useSettingsTargetScroll";
 
 // ── Settings taxonomy ──────────────────────────────────────────────────────
@@ -1716,25 +1716,26 @@ export function SettingsContent({
           data-settings-section={activeSection}
         >
           {!pageOwnsHeader ? (
-            <header className="mb-7 flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h1 className={PAGE_TITLE_CLASS_NAME}>{pageTitle}</h1>
-              </div>
-              {activeSection === "shortcuts" ? (
-                <KeyboardShortcutsResetButton />
-              ) : pageHasNoDefaults ? null : (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  className="shrink-0 text-muted-foreground"
-                  disabled={changedSettingLabels.length === 0}
-                  onClick={() => void restoreDefaults()}
-                >
-                  <ResetIcon className="size-4" />
-                  {t("settings.dialog.restoreDefaults")}
-                </Button>
-              )}
-            </header>
+            <PageHeader
+              className="mb-7 py-0"
+              title={pageTitle}
+              actions={
+                activeSection === "shortcuts" ? (
+                  <KeyboardShortcutsResetButton />
+                ) : pageHasNoDefaults ? null : (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="shrink-0 text-muted-foreground"
+                    disabled={changedSettingLabels.length === 0}
+                    onClick={() => void restoreDefaults()}
+                  >
+                    <ResetIcon className="size-4" />
+                    {t("settings.dialog.restoreDefaults")}
+                  </Button>
+                )
+              }
+            />
           ) : null}
 
           {renderRouteOwnedPanel()}

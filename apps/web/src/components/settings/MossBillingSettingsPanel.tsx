@@ -24,12 +24,13 @@ import { MossLogo } from "~/components/MossLogo";
 import { SettingsCard } from "~/components/settings/SettingsPanelPrimitives";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { ListRow } from "~/components/ui/list-row";
+import { SectionLabel } from "~/components/ui/section-label";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Switch } from "~/components/ui/switch";
 import { CircleAlertIcon, RotateCcwIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
-import { SETTINGS_SECTION_LABEL_CLASS_NAME } from "~/settingsPanelStyles";
 import type { MossLocaleCode } from "~/uiLocale";
 import {
   findExhaustedMossQuotaWindow,
@@ -85,13 +86,12 @@ function MossDisabledCapabilityRow({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[color:var(--color-border)] px-4 py-3.5">
-      <div className="min-w-0 flex-1">
-        <p className="text-ui font-medium text-foreground">{title}</p>
-        <p className="mt-0.5 text-ui-sm text-muted-foreground">{description}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">{children}</div>
-    </div>
+    <ListRow
+      className="rounded-none border-t border-[color:var(--color-border)] px-4 py-3.5"
+      title={title}
+      description={description}
+      actions={children}
+    />
   );
 }
 
@@ -270,9 +270,9 @@ function MossBillingSkeleton() {
       role="status"
     >
       <section aria-labelledby="moss-billing-skeleton-plan-heading" className="space-y-1.5">
-        <h2 className={SETTINGS_SECTION_LABEL_CLASS_NAME} id="moss-billing-skeleton-plan-heading">
+        <SectionLabel id="moss-billing-skeleton-plan-heading">
           {t("mossPay.settings.currentPlan")}
-        </h2>
+        </SectionLabel>
         <SettingsCard divided={false}>
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0 space-y-2">
@@ -285,9 +285,9 @@ function MossBillingSkeleton() {
       </section>
 
       <section aria-labelledby="moss-billing-skeleton-limit-heading" className="space-y-1.5">
-        <h2 className={SETTINGS_SECTION_LABEL_CLASS_NAME} id="moss-billing-skeleton-limit-heading">
+        <SectionLabel id="moss-billing-skeleton-limit-heading">
           {t("mossPay.settings.generalLimits")}
-        </h2>
+        </SectionLabel>
         <SettingsCard divided={false}>
           <div className="space-y-4 px-4 py-4">
             <div className="flex items-center justify-between gap-4">
@@ -406,9 +406,9 @@ export function MossBillingSettingsPanel() {
     <div className="space-y-6" data-testid="moss-billing-settings-panel">
       <section aria-labelledby="moss-current-plan-heading" className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className={SETTINGS_SECTION_LABEL_CLASS_NAME} id="moss-current-plan-heading">
+          <SectionLabel id="moss-current-plan-heading">
             {t("mossPay.settings.currentPlan")}
-          </h2>
+          </SectionLabel>
           <Button
             className="shrink-0"
             data-testid="moss-quota-refresh"
@@ -503,9 +503,9 @@ export function MossBillingSettingsPanel() {
 
       {showLegacyCredits ? (
         <section aria-labelledby="moss-credit-balance-heading" className="space-y-1.5">
-          <h2 className={SETTINGS_SECTION_LABEL_CLASS_NAME} id="moss-credit-balance-heading">
+          <SectionLabel id="moss-credit-balance-heading">
             {t("mossPay.settings.creditBalance")}
-          </h2>
+          </SectionLabel>
           <SettingsCard divided={false}>
             <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
               <div className="min-w-0 flex-1">
@@ -553,9 +553,9 @@ export function MossBillingSettingsPanel() {
       ) : null}
 
       <section aria-labelledby="moss-general-limits-heading" className="space-y-1.5">
-        <h2 className={SETTINGS_SECTION_LABEL_CLASS_NAME} id="moss-general-limits-heading">
+        <SectionLabel id="moss-general-limits-heading">
           {t("mossPay.settings.generalLimits")}
-        </h2>
+        </SectionLabel>
         <SettingsCard divided={false}>
           {accountTransitionPending ? (
             <p

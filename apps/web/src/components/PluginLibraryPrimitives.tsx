@@ -37,6 +37,8 @@ import { useTranslation } from "~/localization";
 import { cn } from "~/lib/utils";
 import { ComposerPickerMenuPopup } from "./chat/ComposerPickerMenuPopup";
 import { Button } from "./ui/button";
+import { ListRow } from "./ui/list-row";
+import { SectionLabel } from "./ui/section-label";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from "./ui/menu";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "./ui/input-group";
 import { PageHeader } from "./ui/page-header";
@@ -570,39 +572,30 @@ export function PluginLibrarySectionHeader({
   readonly trailing?: ReactNode;
   readonly testId?: string;
 }) {
-  return (
-    <div
-      className={cn(
-        "flex min-h-7 items-center justify-between gap-3",
-        divided && "border-b border-border/60 pb-3",
+  const label = (
+    <SectionLabel action={trailing} className="flex min-w-0 items-center gap-1.5">
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          data-testid={testId}
+          className="group/section-link flex min-w-0 items-center gap-0.5 rounded-row text-left outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="truncate">{title}</span>
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="size-4 shrink-0 transition-transform plugin-library-motion group-hover/section-link:translate-x-0.5"
+          />
+        </button>
+      ) : (
+        <span className="truncate" data-testid={testId}>
+          {title}
+        </span>
       )}
-    >
-      <h2 className="flex min-w-0 items-center gap-1.5 text-[16px] font-medium leading-6 text-foreground">
-        {onOpen ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            data-testid={testId}
-            className="group/section-link flex min-w-0 items-center gap-0.5 rounded-row text-left outline-none transition-colors hover:text-foreground/75 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="truncate">{title}</span>
-            <ChevronRightIcon
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground transition-transform plugin-library-motion group-hover/section-link:translate-x-0.5"
-            />
-          </button>
-        ) : (
-          <span className="truncate" data-testid={testId}>
-            {title}
-          </span>
-        )}
-        {count === undefined ? null : (
-          <span className="font-normal text-muted-foreground">{count}</span>
-        )}
-      </h2>
-      {trailing}
-    </div>
+      {count === undefined ? null : <span className="tabular-nums">{count}</span>}
+    </SectionLabel>
   );
+  return divided ? <div className="border-b border-border/60 pb-3">{label}</div> : label;
 }
 
 export function PluginLibraryCardIconBox({
@@ -776,10 +769,10 @@ export function PluginLibraryTwoColumnGrid({ children }: { readonly children: Re
 }
 
 /**
- * Codex directory row: a borderless 68px row whose hover surface bleeds 10px
- * past the column so the icon stays on the page's text edge. A 36px icon tile,
- * name (with an optional origin badge), over a one-line description where one is given, and one
- * trailing control — "+" before install, "…" once installed, ✓ for skills.
+ * Codex directory row on the shared {@link ListRow} (`lg`, whole row opens the detail): a 36px
+ * icon tile, name (with an optional origin badge) over a one-line description where one is
+ * given, and one trailing control — "+" before install, "…" once installed, ✓ for skills. The
+ * row's hover surface bleeds past the column so the icon stays on the page's text edge.
  */
 export function PluginLibraryRow({
   glyph,
@@ -807,49 +800,37 @@ export function PluginLibraryRow({
   dimmed?: boolean;
 }) {
   return (
-    <article
+    <ListRow
       id={domId}
+      size="lg"
+      selected={active}
       data-search-result-active={active || undefined}
-      className={cn(
-        "plugin-library-plugin-row group -mx-2.5 flex items-center gap-3 rounded-row px-2.5 transition-colors plugin-library-motion hover:bg-foreground/[0.04] focus-within:bg-foreground/[0.04]",
-        active && "bg-foreground/[0.06] ring-1 ring-foreground/15",
-      )}
-    >
-      <button
-        type="button"
-        aria-label={title}
-        data-plugin-library-focus-key={focusKey}
-        onClick={(event) => onOpen(event.currentTarget)}
-        className={cn(
-          "flex min-w-0 flex-1 cursor-interaction items-center gap-3 self-stretch rounded-row text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          dimmed && "opacity-60",
-        )}
-      >
-        <span className="shrink-0">{glyph}</span>
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-ui-lg font-medium leading-5 text-foreground">
-              {title}
-            </span>
-            {titleAccessory}
-          </span>
-          {description ? (
-            <PluginLibraryOneLineDescription>
-              <span
-                className="text-ui leading-5 text-muted-foreground"
-                data-translation-skip="true"
-              >
-                {description}
-              </span>
-            </PluginLibraryOneLineDescription>
-          ) : null}
+      className="-mx-ui-pad-md"
+      onClick={(event) => onOpen(event.currentTarget as HTMLButtonElement)}
+      hitAreaProps={{ "aria-label": title, "data-plugin-library-focus-key": focusKey }}
+      leading={<span className={cn(dimmed && "opacity-60")}>{glyph}</span>}
+      title={
+        <span className={cn("flex min-w-0 items-center gap-1.5", dimmed && "opacity-60")}>
+          <span className="truncate">{title}</span>
+          {titleAccessory}
         </span>
-      </button>
-      <div className="flex shrink-0 items-center">
-        {action}
-        {overflow}
-      </div>
-    </article>
+      }
+      description={
+        description ? (
+          <span className={cn(dimmed && "opacity-60")}>
+            <PluginLibraryOneLineDescription>
+              <span data-translation-skip="true">{description}</span>
+            </PluginLibraryOneLineDescription>
+          </span>
+        ) : undefined
+      }
+      actions={
+        <>
+          {action}
+          {overflow}
+        </>
+      }
+    />
   );
 }
 

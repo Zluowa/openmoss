@@ -19,6 +19,7 @@ import { InsightRow, ModelUsageRow, StatTileGrid } from "../profile/ProfileStatR
 import { SegmentedPicker } from "../SegmentedPicker";
 import { ProviderIcon } from "../ProviderIcon";
 import { Button } from "../ui/button";
+import { SectionLabel } from "../ui/section-label";
 import { ChartLegend, DailyBarChart, ProviderLineChart, RhythmChart } from "./UsageAnalyticsCharts";
 import {
   buildUsageAnalyticsView,
@@ -74,16 +75,12 @@ function useMoneyFormat() {
   }, [locale]);
 }
 
-/** A section heading with a one-line explanation and an optional control on the right. */
+/** A section label with a one-line explanation and an optional control on the right. */
 function SectionTitle(props: { title: string; detail?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-      <div className="min-w-0 space-y-0.5">
-        <h3 className="text-ui-lg font-medium text-foreground">{props.title}</h3>
-        {props.detail ? <p className="text-ui text-muted-foreground">{props.detail}</p> : null}
-      </div>
-      {props.action}
-    </div>
+    <SectionLabel as="h3" detail={props.detail || undefined} action={props.action}>
+      {props.title}
+    </SectionLabel>
   );
 }
 

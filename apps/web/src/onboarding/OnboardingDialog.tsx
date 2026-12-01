@@ -13,6 +13,7 @@ import { useAppSettings } from "~/appSettings";
 import { APP_BASE_NAME } from "~/branding";
 import { MossLogo } from "~/components/MossLogo";
 import { useAnnouncementSheetSlot } from "~/components/announcementSheetSlot";
+import { SectionLabel } from "~/components/ui/section-label";
 import {
   Dialog,
   DialogDescription,
@@ -171,9 +172,9 @@ function OnboardingFlow(props: {
           </span>
         ) : null}
         {hero ? null : (
-          <span className="text-ui-sm font-medium tracking-[0.04em] text-muted-foreground/70 uppercase">
+          <SectionLabel as="p" className="px-0">
             Step {stepIndex + 1} of {ONBOARDING_STEPS.length}
-          </span>
+          </SectionLabel>
         )}
         <DialogTitle className="text-title tracking-[-0.01em]">{STEP_TITLES[step]}</DialogTitle>
         {description ? (

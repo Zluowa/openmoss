@@ -29,6 +29,7 @@ import { MossLogoMark } from "~/components/MossLogoMark";
 import { CHAT_BACKGROUND_CLASS_NAME } from "~/components/chat/composerPickerStyles";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { SectionLabel } from "~/components/ui/section-label";
 import { Textarea } from "~/components/ui/textarea";
 import { cn } from "~/lib/utils";
 import { useTranslation } from "~/localization";
@@ -626,7 +627,7 @@ function CommentsPanel(props: {
             className="mb-5 flex flex-col gap-3"
             data-guest-text-comments=""
           >
-            <h2 className="text-ui-xs font-medium text-muted-foreground">{copy.textComments}</h2>
+            <SectionLabel className="px-0">{copy.textComments}</SectionLabel>
             {props.textDraft && props.canComment ? (
               <form
                 className="flex flex-col gap-2 rounded-card border border-ring p-3"
@@ -765,9 +766,7 @@ function CommentsPanel(props: {
                 {copy.resolvedCount(threads.filter((thread) => thread.resolved).length)}
               </p>
             ) : null}
-            <h2 className="mt-2 text-ui-xs font-medium text-muted-foreground">
-              {copy.wholePageComments}
-            </h2>
+            <SectionLabel className="mt-2 px-0">{copy.wholePageComments}</SectionLabel>
           </section>
         ) : null}
         {comments.length === 0 ? (

@@ -33,6 +33,8 @@ import {
 } from "./PluginLibraryPrimitives";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { ListRow } from "./ui/list-row";
+import { SectionLabel } from "./ui/section-label";
 import {
   Dialog,
   DialogFooter,
@@ -258,11 +260,7 @@ export function MossDetectedResourcesSection({
 
   return (
     <section className="flex flex-col gap-3" data-testid="moss-detected-resources">
-      <div className="flex flex-col gap-1 px-2">
-        <h2 className="text-ui-lg font-medium text-foreground opacity-75">
-          {t("plugins.detected.title")}
-        </h2>
-      </div>
+      <SectionLabel>{t("plugins.detected.title")}</SectionLabel>
       <PluginLibraryTwoColumnGrid>
         {groups.map((group) => {
           const Icon = group.kind === "mcp" ? McpIcon : SkillCubeIcon;
@@ -330,22 +328,17 @@ function SettingsListHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-end justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <h3 className="text-ui-lg font-medium text-foreground">
-          {t(
-            kind === "mcp"
-              ? "plugins.detected.settingsTitle.mcp"
-              : "plugins.detected.settingsTitle.skills",
-          )}
-        </h3>
-      </div>
-      {action}
-    </div>
+    <SectionLabel as="h3" action={action}>
+      {t(
+        kind === "mcp"
+          ? "plugins.detected.settingsTitle.mcp"
+          : "plugins.detected.settingsTitle.skills",
+      )}
+    </SectionLabel>
   );
 }
 
-function SettingsListRow({
+function DetectedResourceRow({
   kind,
   title,
   subtitle,
@@ -369,44 +362,43 @@ function SettingsListRow({
   const { t } = useTranslation();
   const Icon = kind === "mcp" ? McpIcon : SkillCubeIcon;
   return (
-    <div
+    <ListRow
       data-testid="moss-detected-settings-row"
-      className="flex items-center justify-between gap-3 px-3 py-3"
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      size="lg"
+      leading={
         <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-border/60 text-muted-foreground">
           <Icon aria-hidden="true" className="size-4" />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-ui font-medium text-foreground">{title}</span>
-          <span className="block truncate text-ui-sm text-muted-foreground">{subtitle}</span>
-        </span>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {(badges ?? []).map((badge) => (
-          <Badge key={badge} variant="secondary" className="text-ui-2xs font-medium">
-            {badge}
-          </Badge>
-        ))}
-        {done ? (
-          <span className="inline-flex h-6 items-center gap-1 px-2 text-ui-sm text-muted-foreground">
-            <CheckIcon aria-hidden="true" className="size-3.5" />
-            {t("plugins.detected.imported")}
-          </span>
-        ) : (
-          <Button
-            variant="outline"
-            size="xs"
-            aria-label={importLabel}
-            disabled={disabled}
-            onClick={onImport}
-          >
-            {busy ? <Spinner className="size-3.5" /> : null}
-            {t("plugins.detected.import")}
-          </Button>
-        )}
-      </div>
-    </div>
+      }
+      title={title}
+      description={<span className="block truncate">{subtitle}</span>}
+      actions={
+        <>
+          {(badges ?? []).map((badge) => (
+            <Badge key={badge} variant="secondary" className="text-ui-2xs font-medium">
+              {badge}
+            </Badge>
+          ))}
+          {done ? (
+            <span className="inline-flex h-6 items-center gap-1 px-2 text-ui-sm text-muted-foreground">
+              <CheckIcon aria-hidden="true" className="size-3.5" />
+              {t("plugins.detected.imported")}
+            </span>
+          ) : (
+            <Button
+              variant="outline"
+              size="xs"
+              aria-label={importLabel}
+              disabled={disabled}
+              onClick={onImport}
+            >
+              {busy ? <Spinner className="size-3.5" /> : null}
+              {t("plugins.detected.import")}
+            </Button>
+          )}
+        </>
+      }
+    />
   );
 }
 
@@ -510,7 +502,7 @@ function DetectedSkillSourcesList({
   const rows = (
     <div className={SETTINGS_LIST_CLASS_NAME}>
       {sources.map((entry) => (
-        <SettingsListRow
+        <DetectedResourceRow
           key={entry.source}
           kind="skill"
           title={entry.label}
@@ -644,7 +636,7 @@ function DetectedMcpServersList({
       />
       <div className={SETTINGS_LIST_CLASS_NAME}>
         {groups.map((group) => (
-          <SettingsListRow
+          <DetectedResourceRow
             key={group.key}
             kind="mcp"
             title={group.name}

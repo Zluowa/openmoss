@@ -1,5 +1,5 @@
 // FILE: settingsSidebarNavStyles.ts
-// Purpose: Settings sidebar navigation layout tokens (section labels, groups).
+// Purpose: Settings sidebar navigation layout tokens (groups, rows).
 // Layer: UI styling helper
 // Exports: settings-specific section tokens; row tokens re-exported from sidebarRowStyles
 
@@ -11,10 +11,6 @@ import {
 
 /** Codex settings nav: a gap separates each expanded group. */
 export const SETTINGS_SIDEBAR_SECTION_CLASS_NAME = "flex flex-col gap-1 not-first:mt-4";
-
-/** Section labels use an 8px start inset and no vertical padding. */
-export const SETTINGS_SIDEBAR_SECTION_LABEL_CLASS_NAME =
-  "flex items-center justify-between gap-2 pe-0.5 ps-2 text-ui-sm font-normal text-muted-foreground opacity-75";
 
 /**
  * Nav row inside the Settings and group-settings dialogs: Claude desktop's dialog list is a

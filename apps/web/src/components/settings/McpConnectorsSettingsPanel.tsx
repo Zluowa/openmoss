@@ -4,7 +4,6 @@
 // Layer: Settings UI components
 // Exports: McpConnectorsSettingsPanel
 
-import { HitArea } from "~/components/ui/hit-area";
 import type { McpConnector } from "@moss/contracts";
 import {
   defaultMcpConnectorName,
@@ -39,6 +38,8 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { IconButton } from "~/components/ui/icon-button";
+import { ListRow } from "~/components/ui/list-row";
+import { SectionLabel } from "~/components/ui/section-label";
 import { Input } from "~/components/ui/input";
 import { Menu, MenuItem, MenuTrigger } from "~/components/ui/menu";
 import { SearchInput } from "~/components/ui/search-input";
@@ -113,40 +114,22 @@ function matchesSearch(query: string, ...fields: ReadonlyArray<string>): boolean
 function ConnectorShelf(props: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-1">
-      <h2 className="px-3 text-ui-lg font-medium text-foreground">{props.title}</h2>
+      <SectionLabel>{props.title}</SectionLabel>
       <div className="grid grid-cols-1 gap-x-2 sm:grid-cols-2">{props.children}</div>
     </section>
   );
 }
 
-const CONNECTOR_ROW_CLASS_NAME = "flex w-full min-w-0 items-center gap-3 rounded-row px-3 py-2.5";
-
-function ConnectorRowText(props: { title: string; description: ReactNode }) {
-  return (
-    <span className="min-w-0 flex-1">
-      <span className="block truncate text-ui-lg font-medium leading-snug text-foreground">
-        {props.title}
-      </span>
-      <span className="mt-0.5 block truncate text-ui text-muted-foreground">
-        {props.description}
-      </span>
-    </span>
-  );
-}
-
 function PresetRow(props: { preset: McpConnectorPreset; onSelect: () => void }) {
   return (
-    <HitArea
+    <ListRow
+      size="lg"
       onClick={props.onSelect}
-      className={`${CONNECTOR_ROW_CLASS_NAME} group text-left transition-colors hover:bg-[var(--sidebar-accent)] focus-visible:outline-2 focus-visible:outline-ring`}
-    >
-      <McpConnectorGlyph name={props.preset.name} url={props.preset.url} />
-      <ConnectorRowText title={props.preset.name} description={props.preset.description} />
-      <AddPlusIcon
-        className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-        aria-hidden="true"
-      />
-    </HitArea>
+      leading={<McpConnectorGlyph name={props.preset.name} url={props.preset.url} />}
+      title={props.preset.name}
+      description={<span className="block truncate">{props.preset.description}</span>}
+      trailing={<AddPlusIcon className="size-5 shrink-0" aria-hidden="true" />}
+    />
   );
 }
 
@@ -159,45 +142,55 @@ function ConnectedRow(props: {
   const { connector } = props;
   const needsAuth = connector.status === "needs-auth";
   return (
-    <div className={CONNECTOR_ROW_CLASS_NAME}>
-      <McpConnectorGlyph name={connector.name} url={connector.url} />
-      <ConnectorRowText
-        title={connector.name}
-        description={
-          needsAuth ? (
+    <ListRow
+      size="lg"
+      leading={<McpConnectorGlyph name={connector.name} url={connector.url} />}
+      title={connector.name}
+      description={
+        <span className="block truncate">
+          {needsAuth ? (
             <span className="text-destructive">Sign-in expired. Reconnect to keep using it.</span>
           ) : (
             (connectorPreset(connector)?.description ?? connectorHost(connector))
-          )
-        }
-      />
-      {needsAuth ? (
-        <Button size="xs" variant="outline" onClick={props.onReconnect}>
-          Reconnect
-        </Button>
-      ) : null}
-      <Menu>
-        <MenuTrigger
-          render={
-            <IconButton
-              variant="ghost"
-              size="icon-sm"
-              shape="capsule"
-              label={`${connector.name} actions`}
-              disabled={props.disconnecting}
+          )}
+        </span>
+      }
+      actions={
+        <>
+          {needsAuth ? (
+            <Button size="xs" variant="outline" onClick={props.onReconnect}>
+              Reconnect
+            </Button>
+          ) : null}
+          <Menu>
+            <MenuTrigger
+              render={
+                <IconButton
+                  variant="ghost"
+                  size="icon-sm"
+                  shape="capsule"
+                  label={`${connector.name} actions`}
+                  disabled={props.disconnecting}
+                >
+                  <EllipsisIcon className="size-4" />
+                </IconButton>
+              }
+            />
+            <ComposerPickerMenuPopup
+              align="end"
+              side="bottom"
+              sideOffset={6}
+              className="w-44 min-w-44"
             >
-              <EllipsisIcon className="size-4" />
-            </IconButton>
-          }
-        />
-        <ComposerPickerMenuPopup align="end" side="bottom" sideOffset={6} className="w-44 min-w-44">
-          {needsAuth ? null : <MenuItem onClick={props.onReconnect}>Reconnect</MenuItem>}
-          <MenuItem variant="destructive" onClick={props.onDisconnect}>
-            Disconnect
-          </MenuItem>
-        </ComposerPickerMenuPopup>
-      </Menu>
-    </div>
+              {needsAuth ? null : <MenuItem onClick={props.onReconnect}>Reconnect</MenuItem>}
+              <MenuItem variant="destructive" onClick={props.onDisconnect}>
+                Disconnect
+              </MenuItem>
+            </ComposerPickerMenuPopup>
+          </Menu>
+        </>
+      }
+    />
   );
 }
 

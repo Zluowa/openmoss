@@ -114,6 +114,7 @@ import { Spinner } from "~/components/ui/spinner";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { DisclosureChevron } from "../ui/DisclosureChevron";
 import { SelectItem } from "../ui/select";
+import { SectionLabel } from "../ui/section-label";
 import { Switch } from "../ui/switch";
 import { toastManager } from "../ui/toast";
 import { ProviderIcon } from "../ProviderIcon";
@@ -1731,9 +1732,9 @@ function ProviderInstanceStatusLine(props: { status: ProviderAccountStatusSummar
 function ProviderAccountEditorSection(props: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2 border-b border-border/70 px-3 py-3 last:border-b-0">
-      <h4 className="text-ui-xs font-medium tracking-wide text-muted-foreground uppercase">
+      <SectionLabel as="h4" className="px-0">
         {props.title}
-      </h4>
+      </SectionLabel>
       {props.children}
     </section>
   );

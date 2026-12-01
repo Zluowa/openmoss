@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { Empty } from "~/components/ui/empty";
+import { SectionLabel } from "~/components/ui/section-label";
 import { useTranslation } from "~/localization";
 import type { MossRelease, MossReleaseGroupKind } from "~/whatsNew/mossReleases";
 import { useMossWhatsNew } from "~/whatsNew/useMossWhatsNew";
@@ -94,9 +95,9 @@ function MossWhatsNewReleaseSection({
             if (items.length === 0) return null;
             return (
               <div key={kind} className="flex flex-col gap-1.5">
-                <h4 className="text-ui-xs font-medium tracking-wide text-muted-foreground">
+                <SectionLabel as="h4" className="px-0">
                   {t(GROUP_LABEL_KEY[kind])}
-                </h4>
+                </SectionLabel>
                 <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-ui text-muted-foreground">
                   {items.map((item) => (
                     <li key={item}>{item}</li>

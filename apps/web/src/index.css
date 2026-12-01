@@ -4691,9 +4691,13 @@ diffs-container {
     min-height: var(--height-toolbar, 46px);
   }
 
-  .computer-history-settings-card > [data-slot="settings-row"]:not(:last-child)::after {
+  .computer-history-settings-card > [data-slot="list-row"] {
+    position: relative;
+  }
+
+  .computer-history-settings-card > [data-slot="list-row"]:not(:last-child)::after {
     position: absolute;
-    inset-inline: 16px;
+    inset-inline: 12px;
     bottom: 0;
     height: 0.5px;
     background: var(--color-border);

@@ -46,8 +46,8 @@ import {
   SETTINGS_SIDEBAR_ROW_FILL_ACTIVE_CLASS_NAME,
   SETTINGS_SIDEBAR_ROW_FILL_HOVER_CLASS_NAME,
   SETTINGS_SIDEBAR_SECTION_CLASS_NAME,
-  SETTINGS_SIDEBAR_SECTION_LABEL_CLASS_NAME,
 } from "../settingsSidebarNavStyles";
+import { SectionLabel } from "./ui/section-label";
 
 // Cap the result list so a broad query stays a quick scan rather than a wall of rows.
 const SETTINGS_SEARCH_RESULTS_LIMIT = 12;
@@ -167,7 +167,7 @@ export function SettingsSidebarNav(props: {
 
       {isSearching ? (
         results.length === 0 ? (
-          <p className={SETTINGS_SIDEBAR_SECTION_LABEL_CLASS_NAME}>No matching settings.</p>
+          <SectionLabel as="p">No matching settings.</SectionLabel>
         ) : (
           <ul
             aria-label="Settings search results"
@@ -194,12 +194,9 @@ export function SettingsSidebarNav(props: {
                 aria-labelledby={`settings-nav-${group.id}`}
                 className={SETTINGS_SIDEBAR_SECTION_CLASS_NAME}
               >
-                <h2
-                  id={`settings-nav-${group.id}`}
-                  className={SETTINGS_SIDEBAR_SECTION_LABEL_CLASS_NAME}
-                >
+                <SectionLabel id={`settings-nav-${group.id}`}>
                   {t(`settings.nav.group.${group.id}`)}
-                </h2>
+                </SectionLabel>
                 <ul className={cn("flex flex-col", SETTINGS_SIDEBAR_LIST_GAP_CLASS_NAME)}>
                   {items.map((item) => {
                     const isActive = item.id === props.activeSection;

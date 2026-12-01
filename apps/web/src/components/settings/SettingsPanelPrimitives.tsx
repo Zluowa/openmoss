@@ -13,10 +13,11 @@ import {
   SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME,
   SETTINGS_CARD_ROW_TITLE_CLASS_NAME,
   SETTINGS_PANEL_SECTION_CLASS_NAME,
-  SETTINGS_SECTION_LABEL_CLASS_NAME,
   SETTINGS_STACKED_ROWS_DIVIDER_CLASS_NAME,
 } from "~/settingsPanelStyles";
 import { Empty } from "~/components/ui/empty";
+import { ListRow } from "~/components/ui/list-row";
+import { SectionLabel } from "~/components/ui/section-label";
 import { SelectPopup } from "~/components/ui/select";
 import { composerPickerMenuShellClassName } from "~/components/chat/composerPickerSize";
 
@@ -70,14 +71,7 @@ export function SettingsSectionShell({
 }) {
   return (
     <section id={id} className={cn(SETTINGS_PANEL_SECTION_CLASS_NAME, id && "scroll-mt-24")}>
-      {action != null ? (
-        <div className="flex items-center justify-between gap-2">
-          <h2 className={SETTINGS_SECTION_LABEL_CLASS_NAME}>{title}</h2>
-          {action}
-        </div>
-      ) : (
-        <h2 className={SETTINGS_SECTION_LABEL_CLASS_NAME}>{title}</h2>
-      )}
+      <SectionLabel action={action}>{title}</SectionLabel>
       {children}
     </section>
   );
@@ -128,21 +122,17 @@ export function SettingsSelectPopup({
 }
 
 /**
- * A list item row inside a settings card — same chrome and typography as
- * {@link SettingsRow}, but for dynamic collections (archived threads, managed
- * worktrees, …) rather than a single setting + control. It deliberately omits
- * the search anchor (titles are data, not stable setting names) and supports a
- * right-click handler plus top-alignment for rows whose body can grow tall.
- *
- * Separators come from the parent card's `divide-y` (see {@link SettingsCard} /
- * {@link SettingsSection}); the row never draws its own border.
+ * A list item row inside a settings card: the shared {@link ListRow} with the settings card's
+ * row padding, so it lines up with {@link SettingsRow}. For dynamic collections (archived
+ * threads, managed worktrees, …); titles are data, so it carries no search anchor unless given
+ * an `id`. Separators come from the parent card's `divide-y`.
  */
 export function SettingsListRow({
   id,
   title,
   description,
   actions,
-  align: alignProp,
+  align,
   onContextMenu,
 }: {
   /** Deep-link anchor (`?target=…`). */
@@ -153,33 +143,16 @@ export function SettingsListRow({
   align?: "center" | "start";
   onContextMenu?: ComponentProps<"div">["onContextMenu"];
 }) {
-  const align = alignProp ?? "center";
   return (
-    <div
+    <ListRow
       id={id}
       className={cn(SETTINGS_CARD_ROW_CLASS_NAME, id && "scroll-mt-24")}
-      data-slot="settings-row"
+      title={title}
+      description={description}
+      actions={actions}
+      align={align ?? "center"}
       onContextMenu={onContextMenu}
-    >
-      <div
-        className={cn(
-          "flex flex-col gap-2.5 sm:flex-row sm:justify-between",
-          align === "start" ? "sm:items-start" : "sm:items-center",
-        )}
-      >
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <div className={cn(SETTINGS_CARD_ROW_TITLE_CLASS_NAME, "truncate")}>{title}</div>
-          {description != null ? (
-            <div className={SETTINGS_CARD_ROW_DESCRIPTION_CLASS_NAME}>{description}</div>
-          ) : null}
-        </div>
-        {actions != null ? (
-          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
-            {actions}
-          </div>
-        ) : null}
-      </div>
-    </div>
+    />
   );
 }
 

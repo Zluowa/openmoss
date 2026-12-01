@@ -27,7 +27,8 @@ import {
   ComputerHistorySearchIcon,
   ComputerHistoryTrashIcon,
 } from "~/components/settings/ComputerHistoryIcons";
-import { SettingsCard } from "~/components/settings/SettingsPanelPrimitives";
+import { SettingsCard, SettingsListRow } from "~/components/settings/SettingsPanelPrimitives";
+import { ListRow } from "~/components/ui/list-row";
 import { ComputerHistoryModal } from "~/components/settings/ComputerHistorySettingsDialogs";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -73,35 +74,6 @@ const COMPUTER_HISTORY_CLEAR_BUTTON_CLASS_NAME =
   "!h-7 !rounded-control !gap-1.5 !px-3 !text-ui-lg !leading-[18px]";
 const COMPUTER_HISTORY_DIALOG_BUTTON_CLASS_NAME =
   "!h-auto !min-h-0 !rounded-control !px-4 !py-1.5 !text-ui-lg !leading-[18px]";
-
-function ComputerHistorySettingsRow({
-  title,
-  description,
-  control,
-}: {
-  title: ReactNode;
-  description?: ReactNode;
-  control: ReactNode;
-}) {
-  return (
-    <div
-      className="relative flex items-center justify-between gap-6 px-4 py-3"
-      data-slot="settings-row"
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="min-w-0 text-ui leading-[18px] font-medium text-foreground">{title}</div>
-          {description ? (
-            <div className="min-w-0 text-ui-sm leading-4 text-balance text-[var(--color-text-foreground-secondary)]">
-              {description}
-            </div>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex max-w-full shrink-0 items-center gap-3">{control}</div>
-    </div>
-  );
-}
 
 const ASK_ABOUT_HISTORY_PROMPTS = [
   "Give me a list of tasks I’ve worked on today and their status",
@@ -202,10 +174,10 @@ function OffState({
   return (
     <div className="flex flex-col" data-testid="computer-history-off-state">
       <ComputerHistorySettingsCard>
-        <ComputerHistorySettingsRow
+        <SettingsListRow
           title={t("settings.history.title")}
           description={unavailableReason}
-          control={
+          actions={
             <Button
               variant="default"
               size="sm"
@@ -310,27 +282,24 @@ function PermissionRuleRow({
   onRemove: () => void;
 }) {
   return (
-    <div className="group/permission grid min-h-10 shrink-0 grid-cols-[24px_minmax(0,1fr)_24px] items-center gap-2.5 rounded-control px-2 py-1.5 text-ui leading-[17px] hover:bg-secondary/50 focus-within:bg-secondary/50">
-      {icon}
-      <div className="flex min-w-0 flex-col">
-        <span className="truncate">{label}</span>
-        {subtitle ? (
-          <span className="truncate text-ui-xs leading-[15px] text-muted-foreground">
-            {subtitle}
-          </span>
-        ) : null}
-      </div>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        type="button"
-        className="opacity-0 transition-opacity duration-150 group-focus-within/permission:opacity-100 group-hover/permission:opacity-100 focus-visible:opacity-100"
-        aria-label={removeLabel}
-        onClick={onRemove}
-      >
-        <ComputerHistoryRemoveIcon className="size-3" aria-hidden="true" />
-      </Button>
-    </div>
+    <ListRow
+      className="group/permission"
+      leading={icon}
+      title={label}
+      description={subtitle ? <span className="block truncate">{subtitle}</span> : undefined}
+      actions={
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          type="button"
+          className="opacity-0 transition-opacity duration-150 group-focus-within/permission:opacity-100 group-hover/permission:opacity-100 focus-visible:opacity-100"
+          aria-label={removeLabel}
+          onClick={onRemove}
+        >
+          <ComputerHistoryRemoveIcon className="size-3" aria-hidden="true" />
+        </Button>
+      }
+    />
   );
 }
 
@@ -1856,9 +1825,9 @@ export function ComputerHistorySettingsPanel() {
   return (
     <div className="flex flex-col gap-8" data-testid="computer-history-settings">
       <ComputerHistorySettingsCard>
-        <ComputerHistorySettingsRow
+        <SettingsListRow
           title={t("settings.history.title")}
-          control={
+          actions={
             <div className="flex items-center gap-2">
               {state.activationState === "waiting_for_permissions" ? (
                 <Button
@@ -1914,9 +1883,9 @@ export function ComputerHistorySettingsPanel() {
             </div>
           }
         />
-        <ComputerHistorySettingsRow
+        <SettingsListRow
           title={t("settings.history.permissions")}
-          control={
+          actions={
             <Button
               disabled={mutationPending}
               variant="secondary"

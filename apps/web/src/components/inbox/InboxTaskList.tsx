@@ -6,10 +6,11 @@
 // Exports: InboxTaskList, Group
 
 import type { ThreadId } from "@moss/contracts";
-import { HitArea } from "~/components/ui/hit-area";
 import { pluralize } from "@moss/shared/text";
 import { useId, type DragEvent, type ReactNode } from "react";
 
+import { ListRow } from "~/components/ui/list-row";
+import { SectionLabel } from "~/components/ui/section-label";
 import { Spinner } from "~/components/ui/spinner";
 import { beginThreadDrag, endThreadDrag } from "~/lib/threadDrag";
 import {
@@ -22,8 +23,6 @@ import {
 import { formatRelativeTime } from "~/lib/relativeTime";
 import { resolveThreadDisplayProvider } from "~/lib/threadDisplayProvider";
 import { cn } from "~/lib/utils";
-import { SIDEBAR_ROW_FOCUS_CLASS_NAME } from "~/sidebarRowStyles";
-import { ELEVATED_HOVER_SURFACE_CLASS_NAME } from "~/surfaceStyles";
 import type { Project, SidebarThreadSummary } from "~/types";
 import { DiffStat } from "../chat/DiffStatLabel";
 import { ProviderIcon } from "../ProviderIcon";
@@ -79,40 +78,29 @@ function TaskRow({
   threadId?: ThreadId | undefined;
 }) {
   return (
-    // A whole-row hit area (the standard allows it): UI SDK's button with the row's look.
-    <HitArea
-      type="button"
+    <ListRow
+      align="start"
       onClick={() => {
         onOpen();
       }}
-      {...(threadId
-        ? {
-            draggable: true,
-            onDragStart: (event: DragEvent<HTMLElement>) => beginThreadDrag(event, threadId),
-            onDragEnd: endThreadDrag,
-          }
-        : {})}
-      className={cn(
-        "flex w-full min-w-0 items-start gap-2.5 rounded-row px-3 py-2 text-left",
-        SIDEBAR_ROW_FOCUS_CLASS_NAME,
-        ELEVATED_HOVER_SURFACE_CLASS_NAME,
-      )}
-    >
-      <span className="mt-0.5 flex">
-        <RowIcon tone={tone} icon={icon} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-ui leading-5 text-foreground">{title}</span>
-        <span className="flex min-w-0 items-center gap-1.5 truncate text-ui-sm text-muted-foreground">
-          {meta}
+      hitAreaProps={
+        threadId
+          ? {
+              draggable: true,
+              onDragStart: (event: DragEvent<HTMLElement>) => beginThreadDrag(event, threadId),
+              onDragEnd: endThreadDrag,
+            }
+          : undefined
+      }
+      leading={
+        <span className="mt-0.5 flex">
+          <RowIcon tone={tone} icon={icon} />
         </span>
-      </span>
-      {time ? (
-        <span className="mt-0.5 shrink-0 text-ui-sm tabular-nums text-muted-foreground">
-          {time}
-        </span>
-      ) : null}
-    </HitArea>
+      }
+      title={title}
+      description={<span className="flex min-w-0 items-center gap-1.5 truncate">{meta}</span>}
+      trailing={time ? <span className="mt-0.5 tabular-nums">{time}</span> : undefined}
+    />
   );
 }
 
@@ -131,16 +119,10 @@ export function Group({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
-      <div className="flex h-7 items-center justify-between gap-3 px-3">
-        <h2
-          id={headingId}
-          className="flex items-center gap-1.5 text-ui-sm font-normal text-muted-foreground"
-        >
-          {label}
-          <span className="text-muted-foreground/60 tabular-nums">{count}</span>
-        </h2>
-        {action}
-      </div>
+      <SectionLabel id={headingId} action={action} className="flex items-center gap-1.5">
+        {label}
+        <span className="tabular-nums">{count}</span>
+      </SectionLabel>
       {children}
     </section>
   );

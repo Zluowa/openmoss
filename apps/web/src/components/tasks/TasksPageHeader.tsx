@@ -11,9 +11,8 @@ import type { ReactNode } from "react";
 
 import type { TasksViewMode } from "~/appSettings";
 import { Button } from "~/components/ui/button";
+import { PageHeader } from "~/components/ui/page-header";
 import { ArrowLeftIcon } from "~/lib/icons";
-import { cn } from "~/lib/utils";
-import { PAGE_TITLE_CLASS_NAME } from "../../surfaceStyles";
 import { RouteSurfaceHeader } from "../RouteSurface";
 import { NewTaskButton } from "./NewTaskButton";
 import { TasksViewSwitch } from "./TasksViewSwitch";
@@ -42,14 +41,10 @@ export function TasksPageHeader({
   return (
     <>
       <RouteSurfaceHeader divider={false} className="shrink-0" />
-      <div
-        className={cn(
-          "flex shrink-0 flex-wrap items-center gap-x-ui-gap-sm gap-y-ui-gap-xs pt-ui-pad-xs pb-ui-pad-lg",
-          className,
-        )}
-      >
-        <div className="flex min-w-0 flex-1 items-center gap-ui-gap-xs">
-          {onBack ? (
+      <PageHeader
+        className={className}
+        leading={
+          onBack ? (
             <Button
               size="icon-sm"
               variant="ghost"
@@ -60,15 +55,17 @@ export function TasksPageHeader({
             >
               <ArrowLeftIcon className="size-4" />
             </Button>
-          ) : null}
-          <h1 className={cn("min-w-0 truncate", PAGE_TITLE_CLASS_NAME)}>{title}</h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-ui-gap-xs">
-          {onBack ? null : <TasksViewSwitch current={view} />}
-          {filter}
-          <NewTaskButton disabled={newTaskDisabled} onClick={onNewTask} />
-        </div>
-      </div>
+          ) : null
+        }
+        title={title}
+        actions={
+          <>
+            {onBack ? null : <TasksViewSwitch current={view} />}
+            {filter}
+            <NewTaskButton disabled={newTaskDisabled} onClick={onNewTask} />
+          </>
+        }
+      />
     </>
   );
 }

@@ -2,17 +2,13 @@
   container-type: inline-size;
 }
 
-/* Codex directory grid: two 40px-apart columns of 68px rows with no row gap;
-   rows bleed their hover surface 10px past each column edge. */
+/* Codex directory grid: two 40px-apart columns of list rows with no row gap;
+   rows bleed their hover surface past each column edge. */
 .plugin-library-plugin-grid {
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
   column-gap: 2.5rem;
   row-gap: 0;
-}
-
-.plugin-library-plugin-row {
-  min-height: 68px;
 }
 
 .text-token-text-secondary {
