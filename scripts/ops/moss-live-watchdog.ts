@@ -4,7 +4,7 @@
 //          writes atomic D:\DevTemp\moss-ops\health-status.json + watchdog.log, and posts
 //          plain-Chinese alerts to the Vercel Board on green -> red transitions.
 
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { connect as tlsConnect } from "node:tls";
@@ -122,6 +122,8 @@ export interface CockpitServiceSummary {
   readonly proxyOk: boolean | null;
   readonly latencyMs: number;
   readonly httpStatus: number | null;
+  /** Consecutive rounds this service has been bad, this one included (0 when it is not bad). */
+  readonly badRounds?: number;
 }
 
 export interface CountdownSummary {
@@ -144,6 +146,19 @@ export interface WatchdogStatusDocument {
   readonly countdowns: ReadonlyArray<CountdownSummary>;
   readonly tlsCerts: ReadonlyArray<TlsCertResult>;
   readonly retiredHosts: ReadonlyArray<{ readonly host: string; readonly note: string }>;
+  /** Consecutive rounds the overall state has been bad, this one included. */
+  readonly overallBadRounds?: number;
+}
+
+/** A failure is reported once it has held for this many consecutive rounds (five minutes apart). */
+export const ALERT_AFTER_ROUNDS = 2;
+const BOARD_POST_TIMEOUT_MS = 30_000;
+
+function badRoundsBefore(
+  previous: { readonly status?: HealthLevel; readonly badRounds?: number | undefined } | undefined,
+) {
+  if (!previous) return 0;
+  return previous.badRounds ?? (previous.status === "bad" ? 1 : 0);
 }
 
 export interface WatchdogDependencies {
@@ -504,28 +519,48 @@ export async function defaultTlsProbe(
   });
 }
 
+/**
+ * Posts on the board through the native vercel.exe (the vercel.cmd shim starts node, which starts
+ * vercel.exe, so a timeout on the shim leaves vercel.exe running). The text goes on stdin, so
+ * line breaks and Chinese reach the board intact. Past the time limit the process is killed.
+ */
 export async function defaultPostBoardAlert(input: {
   readonly channel: string;
   readonly actor: string;
   readonly message: string;
 }): Promise<void> {
-  const vercelBin =
+  const bin =
     process.platform === "win32"
-      ? join(process.env.APPDATA ?? "", "npm", "vercel.cmd") || "vercel.cmd"
+      ? join(
+          process.env.APPDATA ?? "",
+          "npm/node_modules/vercel/node_modules/@vercel/vc-native-win32-x64/bin/vercel.exe",
+        )
       : "vercel";
-  if (process.platform === "win32") {
-    await execFileAsync(
-      "cmd.exe",
-      ["/c", vercelBin, "board", "post", input.channel, input.message, "--as", input.actor],
-      { timeout: 15_000, windowsHide: true },
-    );
-    return;
-  }
-  await execFileAsync(
-    vercelBin,
-    ["board", "post", input.channel, input.message, "--as", input.actor],
-    { timeout: 15_000 },
-  );
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(bin, ["board", "post", input.channel, "-", "--as", input.actor], {
+      stdio: ["pipe", "ignore", "pipe"],
+      windowsHide: true,
+    });
+    let stderr = "";
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      reject(new Error(`board post did not finish in ${BOARD_POST_TIMEOUT_MS} ms`));
+    }, BOARD_POST_TIMEOUT_MS);
+    child.stderr.on("data", (chunk) => {
+      stderr += String(chunk);
+    });
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else
+        reject(new Error(`board post exited ${code}: ${redactWatchdogText(stderr.slice(-300))}`));
+    });
+    child.stdin.end(input.message);
+  });
 }
 
 function evaluateEndpointLane(
@@ -818,6 +853,10 @@ export async function runWatchdogOnce(deps: WatchdogDependencies = {}): Promise<
       proxyOk,
       latencyMs: maxLatency,
       httpStatus: firstHttpStatus,
+      badRounds:
+        status === "bad"
+          ? badRoundsBefore(previousDoc?.services.find((s) => s.id === slotId)) + 1
+          : 0,
     };
   });
 
@@ -885,6 +924,14 @@ export async function runWatchdogOnce(deps: WatchdogDependencies = {}): Promise<
     countdowns,
     tlsCerts,
     retiredHosts: RETIRED_HOSTS,
+    overallBadRounds:
+      overall === "bad"
+        ? badRoundsBefore(
+            previousDoc
+              ? { status: previousDoc.overall, badRounds: previousDoc.overallBadRounds }
+              : undefined,
+          ) + 1
+        : 0,
   };
 
   // Atomic write health-status.json
@@ -899,43 +946,41 @@ export async function runWatchdogOnce(deps: WatchdogDependencies = {}): Promise<
   const logLine = `${nowIso} overall=${overall} checks=${checks.filter((c) => c.ok).length}/${checks.length} bad=[${badNames}] earliest_tls=${earliestCert ? `${earliestCert.host}:${earliestCert.daysRemaining}d` : "n/a"} tldraw=${tldrawDays}d cvm=${cvmDays}d\n`;
   appendFileSync(logPath, redactWatchdogText(logLine), "utf8");
 
-  // Detect green -> red transitions
-  const transitions = detectGreenToRedTransitions(previousDoc, doc);
+  // Alert once a failure has held for ALERT_AFTER_ROUNDS consecutive rounds: a single failed round
+  // is usually this PC being starved, not production.
+  const transitions = detectConfirmedFailures(doc);
   let alerted = false;
   if (transitions.length > 0) {
     const alertText = redactWatchdogText(
-      `【线上巡检告警】发现服务由正常转为异常（${nowIso}）：\n${transitions.map((t) => `- ${t}`).join("\n")}\n详情已写入 D:\\DevTemp\\moss-ops\\health-status.json。`,
+      `【线上巡检告警】以下服务连续 ${ALERT_AFTER_ROUNDS} 次检查失败（${nowIso}）：\n${transitions.map((t) => `- ${t}`).join("\n")}`,
     );
     try {
       await postBoardAlert({ channel: boardChannel, actor: boardActor, message: alertText });
       alerted = true;
-    } catch {
-      // Alert failure must not prevent status file persistence.
+    } catch (error) {
+      appendFileSync(
+        logPath,
+        redactWatchdogText(`${nowIso} board alert not posted: ${(error as Error).message}
+`),
+        "utf8",
+      );
     }
   }
 
   return { status: doc, alerted, transitions };
 }
 
-export function detectGreenToRedTransitions(
-  previous: WatchdogStatusDocument | null,
-  current: WatchdogStatusDocument,
-): ReadonlyArray<string> {
-  if (!previous) return [];
-  const transitions: string[] = [];
-  const prevById = new Map(previous.services.map((s) => [s.id, s]));
-  for (const service of current.services) {
-    const prev = prevById.get(service.id);
-    if (prev && prev.status !== "bad" && service.status === "bad") {
-      transitions.push(
-        `${service.name}（${service.region}）：${service.label} — ${service.plainDetail}`,
-      );
-    }
+/** Services (or the overall state) that have just reached ALERT_AFTER_ROUNDS bad rounds in a row. */
+export function detectConfirmedFailures(current: WatchdogStatusDocument): ReadonlyArray<string> {
+  const failures = current.services
+    .filter((service) => service.badRounds === ALERT_AFTER_ROUNDS)
+    .map(
+      (service) => `${service.name}（${service.region}）：${service.label}，${service.plainDetail}`,
+    );
+  if (failures.length === 0 && current.overallBadRounds === ALERT_AFTER_ROUNDS) {
+    failures.push(`整体状态异常：${current.summaryLabel}`);
   }
-  if (transitions.length === 0 && previous.overall !== "bad" && current.overall === "bad") {
-    transitions.push(`整体状态变为异常：${current.summaryLabel}`);
-  }
-  return transitions;
+  return failures;
 }
 
 if (import.meta.main) {
