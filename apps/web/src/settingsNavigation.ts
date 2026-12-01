@@ -253,7 +253,7 @@ const ALL_SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
     id: "developer",
     group: "coding",
     label: "Developer API",
-    description: "Create API keys and use ¥3.00 developer credit.",
+    description: "Create API keys; free trial usage included.",
     icon: "key-1",
     eyebrow: "Developer API",
   },

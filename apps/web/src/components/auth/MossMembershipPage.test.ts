@@ -2,10 +2,10 @@ import type { MossPayPlan } from "@moss/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
-  formatMossMembershipPriceNumber,
   isCurrentMossPlan,
   mossMembershipAgentUsageMultiplier,
   mossMembershipPlanName,
+  mossPointPackageMultiple,
   mossPlansPurchasable,
   visibleMossMembershipPlans,
 } from "./MossMembershipPage.logic";
@@ -32,12 +32,6 @@ function plan(code: string, sortOrder: number, monthlyPriceCny = 4_900): MossPay
 }
 
 describe("Moss membership catalog rules", () => {
-  it("keeps the CNY symbol separate without duplicating it in English", () => {
-    expect(formatMossMembershipPriceNumber(4_900, "zh-CN")).toBe("49");
-    expect(formatMossMembershipPriceNumber(4_900, "en")).toBe("49");
-    expect(formatMossMembershipPriceNumber(990, "en")).toBe("9.90");
-  });
-
   it("closes plans only when the catalog says so", () => {
     expect(mossPlansPurchasable({ plansPurchasable: false })).toBe(false);
     expect(mossPlansPurchasable({ plansPurchasable: true })).toBe(true);
@@ -52,11 +46,29 @@ describe("Moss membership catalog rules", () => {
     expect(isCurrentMossPlan(null, "basic")).toBe(false);
   });
 
-  it("keeps the four product tier names canonical across regional catalogs", () => {
-    expect(mossMembershipPlanName({ code: "max", displayName: "最大" })).toBe("Max");
-    expect(mossMembershipPlanName({ code: "enterprise", displayName: "Enterprise" })).toBe(
-      "Enterprise",
-    );
+  it("names plans by their usage multiple, never by price", () => {
+    const plans = [
+      { monthlyPriceCny: 4_900 },
+      { monthlyPriceCny: 9_900 },
+      { monthlyPriceCny: 69_900 },
+    ];
+    expect(
+      mossMembershipPlanName(
+        { code: "basic", displayName: "Basic", monthlyPriceCny: 4_900 },
+        plans,
+      ),
+    ).toBe("Moss 1×");
+    expect(
+      mossMembershipPlanName({ code: "max", displayName: "最大", monthlyPriceCny: 69_900 }, plans),
+    ).toBe("Moss 14×");
+    expect(
+      mossMembershipPlanName({ code: "free", displayName: "Free", monthlyPriceCny: 0 }, plans),
+    ).toBe("Free");
+  });
+
+  it("names top-up packs by size against the smallest pack", () => {
+    const packs = [{ points: 100 }, { points: 550 }, { points: 1_200 }];
+    expect(packs.map((pack) => mossPointPackageMultiple(pack, packs))).toEqual([1, 5.5, 12]);
   });
 
   it("expresses Agent usage as a price-backed multiple of Basic", () => {

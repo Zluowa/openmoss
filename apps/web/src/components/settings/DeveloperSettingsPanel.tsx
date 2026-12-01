@@ -1,6 +1,6 @@
 // FILE: DeveloperSettingsPanel.tsx
 // Purpose: Google AI Studio / Build-style Settings panel for Personal Moss Developer API Keys,
-//          isolated ¥3.00 trial credit balance, capability usage breakdown, and copyable SDK snippets.
+//          free trial usage shown as percent left, capability usage breakdown, and copyable SDK snippets.
 // Layer: Settings UI components
 // Exports: DeveloperSettingsPanel
 
@@ -58,23 +58,29 @@ type SnippetLanguage = "curl" | "javascript";
 
 const ALL_CAPABILITIES: readonly MossDeveloperCapability[] = ["llm", "image", "video", "voice"];
 
-function formatNanoCny(nanoStr: string): string {
+/**
+ * A share of the trial grant as a percentage ("12%", "<1%"). Usage is never shown as money.
+ * `signed` keeps the sign for ledger rows (a release gives usage back).
+ */
+export function formatDeveloperGrantShare(
+  nanoCny: string | bigint,
+  initialGrantFen: number,
+  signed = false,
+): string {
+  let nano: bigint;
   try {
-    const nano = BigInt(nanoStr);
-    const negative = nano < 0n;
-    const abs = negative ? -nano : nano;
-    if (abs === 0n) return "¥0.00";
-    const cny = Number(abs) / 1_000_000_000;
-    const formatted =
-      cny >= 0.01 ? cny.toFixed(2) : cny.toFixed(4).replace(/0+$/u, "").replace(/\.$/u, "");
-    return `${negative ? "-" : ""}¥${formatted}`;
+    nano = typeof nanoCny === "bigint" ? nanoCny : BigInt(nanoCny);
   } catch {
-    return "¥0.00";
+    nano = 0n;
   }
-}
-
-function formatFen(fen: number): string {
-  return `¥${(Math.max(0, fen) / 100).toFixed(2)}`;
+  const negative = nano < 0n;
+  const abs = negative ? -nano : nano;
+  const grantNano = BigInt(Math.max(0, Math.round(initialGrantFen))) * 10_000_000n;
+  const sign = signed && abs > 0n ? (negative ? "−" : "+") : "";
+  if (abs === 0n || grantNano === 0n) return "0%";
+  const percent = Number((abs * 1000n) / grantNano) / 10;
+  if (percent < 1) return `${sign}<1%`;
+  return `${sign}${Math.round(percent)}%`;
 }
 
 function formatTimestamp(iso: string | null, neverLabel: string): string {
@@ -419,6 +425,8 @@ export function DeveloperSettingsPanel(_props: {
   const heldFen = wallet?.heldFen ?? 0;
   const remainingRatio =
     initialGrantFen > 0 ? Math.max(0, Math.min(100, (availableFen / initialGrantFen) * 100)) : 0;
+  const fenShare = (fen: number) =>
+    formatDeveloperGrantShare(BigInt(Math.max(0, Math.round(fen))) * 10_000_000n, initialGrantFen);
   const isExhausted = availableFen <= 0;
 
   return (
@@ -455,23 +463,17 @@ export function DeveloperSettingsPanel(_props: {
                   isExhausted ? "text-destructive" : "text-foreground",
                 )}
               >
-                {formatFen(availableFen)}
+                {format("mossPay.settings.remainingPercent", { value: Math.round(remainingRatio) })}
               </div>
             </div>
             <div className="flex items-center gap-5 text-caption text-muted-foreground tabular-nums">
               <div>
-                <div>{t("settings.developer.initialGrantLabel")}</div>
-                <div className="mt-0.5 font-medium text-foreground">
-                  {formatFen(initialGrantFen)}
-                </div>
-              </div>
-              <div>
                 <div>{t("settings.developer.spentLabel")}</div>
-                <div className="mt-0.5 font-medium text-foreground">{formatFen(spentFen)}</div>
+                <div className="mt-0.5 font-medium text-foreground">{fenShare(spentFen)}</div>
               </div>
               <div>
                 <div>{t("settings.developer.heldLabel")}</div>
-                <div className="mt-0.5 font-medium text-foreground">{formatFen(heldFen)}</div>
+                <div className="mt-0.5 font-medium text-foreground">{fenShare(heldFen)}</div>
               </div>
             </div>
           </div>
@@ -502,7 +504,7 @@ export function DeveloperSettingsPanel(_props: {
                     {t(capabilityLabelKey(capability))}
                   </div>
                   <div className="mt-1 text-ui font-medium tabular-nums text-foreground">
-                    {formatNanoCny(stats?.spentNanoCny ?? "0")}
+                    {formatDeveloperGrantShare(stats?.spentNanoCny ?? "0", initialGrantFen)}
                   </div>
                   <div className="text-caption text-muted-foreground tabular-nums">
                     {stats?.requestCount ?? 0} {t("settings.developer.requestsUnit")}
@@ -776,7 +778,7 @@ export function DeveloperSettingsPanel(_props: {
                   </div>
                 </div>
                 <div className="font-mono font-medium tabular-nums text-foreground">
-                  {formatNanoCny(entry.deltaAvailableNanoCny)}
+                  {formatDeveloperGrantShare(entry.deltaAvailableNanoCny, initialGrantFen, true)}
                 </div>
               </div>
             ))}

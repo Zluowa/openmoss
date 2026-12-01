@@ -1521,7 +1521,7 @@ describe("Moss Images browser workflow", () => {
       await mountWorkspace();
       await page.getByRole("button", { name: "打开图像：山间日出", exact: true }).click();
       await expectDecodedImage(originalImage);
-      await expect.element(page.getByText("历史费用 ¥0.000000001", { exact: true })).toBeVisible();
+      await expect.element(page.getByText("已计入用量", { exact: true })).toBeVisible();
       const openMenu = () => {
         document.querySelector('[data-testid="generated-image-preview-scroll"] img')!.dispatchEvent(
           new MouseEvent("contextmenu", {
@@ -1605,7 +1605,7 @@ describe("Moss Images browser workflow", () => {
       }),
       expect.any(AbortSignal),
     );
-    await expect.element(page.getByText("扣除 12 体验积分", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("已计入用量", { exact: true })).toBeVisible();
     await capture("focused");
 
     calls.generate.mockImplementationOnce(async () =>
@@ -1703,7 +1703,7 @@ describe("Moss Images browser workflow", () => {
       await capture(`reconciliation-${status}-${billingStatus}`);
       await page.getByRole("button", { name: "检查任务与费用" }).click();
       await expectDecodedImage(originalImage);
-      await expect.element(page.getByText("扣除 12 体验积分", { exact: true })).toBeVisible();
+      await expect.element(page.getByText("已计入用量", { exact: true })).toBeVisible();
       expect(calls.loadJob).toHaveBeenCalledExactlyOnceWith(
         "moss_landscape",
         expect.any(AbortSignal),

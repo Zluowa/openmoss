@@ -26,7 +26,6 @@ import {
   mossQuotaRemainingPercent,
   resolveMossPlanPresentation,
 } from "./MossBillingSettingsPanel";
-import { formatMossPayPrice } from "~/components/auth/MossPayPanel";
 
 const SESSION_REFRESHED_AT = "2026-08-13T00:00:00.000Z";
 const ACCOUNT_IDENTITY = `cloud:cloud-account:${SESSION_REFRESHED_AT}`;
@@ -179,11 +178,10 @@ describe("MossBillingSettingsPanel", () => {
     expect(markup).toContain("剩余");
     expect(markup).not.toContain('data-testid="moss-pricing-buy-credits"');
     expect(markup).not.toContain("媒体积分");
-    expect(markup).not.toContain("自动充值");
-    expect(markup).not.toContain("赠送额度");
+    expect(markup).not.toContain("自动加购");
+    expect(markup).not.toContain("赠送用量");
   });
-  it("formats authoritative plan prices without inventing a fallback price", () => {
-    expect(formatMossPayPrice(990, "zh-CN")).toBe("¥9.90");
+  it("names plans without inventing a fallback", () => {
     expect(
       resolveMossPlanPresentation({
         planCode: "starter-trial",
@@ -199,14 +197,14 @@ describe("MossBillingSettingsPanel", () => {
     expect(mossQuotaRemainingPercent(1, null)).toBeNull();
   });
 
-  it("uses the catalog display name when it matches the authoritative quota plan", () => {
+  it("names the authoritative quota plan by its usage multiple", () => {
     const presentation = resolveMossPlanPresentation({
       planCode: "starter",
       catalog: catalog(),
       unavailableLabel: "Unavailable",
     });
 
-    expect(presentation.name).toBe("Starter plan");
+    expect(presentation.name).toBe("Moss 1×");
     expect(presentation.plan?.code).toBe("starter");
   });
 
@@ -227,18 +225,19 @@ describe("MossBillingSettingsPanel", () => {
     ).toMatchObject({ name: "Unavailable", plan: null });
   });
 
-  it("keeps real credits and quota visible while routing both CTAs to the commerce home", () => {
+  it("keeps usage visible as percentages while routing both CTAs to the commerce home", () => {
     const markup = renderSettings({ snapshot: quota() });
 
-    expect(markup).toContain("Starter plan");
+    expect(markup).toContain("Moss 1×");
+    expect(markup).not.toContain("¥");
     expect(markup).toContain("8");
     expect(markup).toContain("每周使用限额");
     expect(markup).toContain("剩余 88%");
     expect(markup).not.toContain("100,000");
     expect(markup).toContain('data-testid="moss-pricing-view-plans"');
     expect(markup).toContain('data-testid="moss-pricing-buy-credits"');
-    expect(markup).toContain("自动充值");
-    expect(markup).toContain("赠送额度");
+    expect(markup).toContain("自动加购");
+    expect(markup).toContain("赠送用量");
     expect(markup).toContain("disabled");
     expect(markup).not.toContain("订阅档位");
     expect(markup).not.toContain('role="dialog"');
@@ -289,7 +288,7 @@ describe("MossBillingSettingsPanel", () => {
     expect(markup).toContain("剩余 80%");
     // Never leak internal plan slug, credit balance card, or the 5 RMB grant figure.
     expect(markup).not.toContain("starter-trial");
-    expect(markup).not.toContain("积分余额");
+    expect(markup).not.toContain("剩余用量");
     expect(markup).not.toContain('data-testid="moss-pricing-buy-credits"');
     expect(markup).not.toMatch(/5\s*元|[¥￥]\s*5|5\s*RMB|CNY\s*5/i);
     expect(markup).not.toContain(">5<");
@@ -337,9 +336,9 @@ describe("MossBillingSettingsPanel", () => {
     expect(markup).toContain('data-testid="moss-quota-retry"');
     expect(markup).toContain("重试");
     expect(markup).toContain("Moss 额度暂时不可用");
-    expect(markup).not.toContain("积分余额");
-    expect(markup).not.toContain("自动充值");
-    expect(markup).not.toContain("赠送额度");
+    expect(markup).not.toContain("剩余用量");
+    expect(markup).not.toContain("自动加购");
+    expect(markup).not.toContain("赠送用量");
   });
 
   it("renders a Claude-style limit-hit alert matching composer wording when quota reaches 0% remaining", () => {

@@ -249,8 +249,9 @@ describe("选择套餐 in the dark theme", () => {
       expect(contrast(buttonStyle.backgroundColor, cardBackground)).toBeGreaterThan(3);
       expect(contrast(buttonStyle.color, buttonStyle.backgroundColor)).toBeGreaterThan(4.5);
 
-      // The price says what is bought: a one-time pack, not 「/份」.
-      expect(card.textContent).toContain("一次性");
+      // Plans are named by usage multiple; no price before the payment step.
+      expect(card.textContent).toContain("Moss 2×");
+      expect(card.textContent).not.toMatch(/[¥￥]/u);
       expect(document.body.textContent).not.toContain("/份");
       // The audience switch is Chinese.
       await expect

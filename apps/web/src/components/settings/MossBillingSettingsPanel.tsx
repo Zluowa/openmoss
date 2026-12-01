@@ -10,10 +10,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { isBuiltInFreeMossPlanCode } from "~/components/auth/MossMembershipPage.logic";
+import {
+  isBuiltInFreeMossPlanCode,
+  mossMembershipAgentUsageMultiplier,
+  mossMembershipBasePriceCny,
+  mossMembershipPlanName,
+  visibleMossMembershipPlans,
+} from "~/components/auth/MossMembershipPage.logic";
 import {
   formatMossPayCount,
-  formatMossPayPrice,
   formatMossPayReset,
   isMossPayQuotaUnlimited,
   safeMossPayErrorMessage,
@@ -61,7 +66,10 @@ export function resolveMossPlanPresentation(input: {
     planCode.length > 0
       ? (input.catalog?.plans.find((candidate) => candidate.code === planCode) ?? null)
       : null;
-  const catalogName = plan?.displayName.trim() ?? "";
+  const catalogName =
+    plan && plan.monthlyPriceCny > 0
+      ? mossMembershipPlanName(plan, visibleMossMembershipPlans(input.catalog?.plans ?? []))
+      : (plan?.displayName.trim() ?? "");
   if (!plan && isBuiltInFreeMossPlanCode(planCode) && input.freePlanLabel) {
     return {
       name: input.freePlanLabel,
@@ -335,8 +343,22 @@ export function MossBillingSettingsPanel() {
     planPresentation.isBuiltInFreePlan ||
     quota?.billingModel === "wallet_credits_v1" ||
     isBuiltInFreeMossPlanCode(quota?.planCode);
+  const planPlans = visibleMossMembershipPlans(catalogQuery.data?.plans ?? []);
   const planPrice = planPresentation.plan
-    ? `${formatMossPayPrice(planPresentation.plan.monthlyPriceCny, locale)} ${t("mossPay.catalog.perMonth")}`
+    ? format("mossPay.membership.usageMultiple", {
+        value: formatMossPayCount(
+          mossMembershipAgentUsageMultiplier(
+            planPresentation.plan,
+            mossMembershipBasePriceCny(planPlans),
+          ),
+          locale,
+        ),
+      })
+    : null;
+  const legacyLimit =
+    quota?.usageLimits.find((limit) => limit.key === "lifetime") ?? quota?.usageLimits[0];
+  const legacyRemainingPercent = legacyLimit
+    ? mossQuotaRemainingPercent(legacyLimit.used, legacyLimit.limit)
     : null;
   const quotaIsUnlimited = quota ? isMossPayQuotaUnlimited(quota) : false;
   const exhaustedWindow = findExhaustedMossQuotaWindow(quota, quotaIsUnlimited);
@@ -510,8 +532,10 @@ export function MossBillingSettingsPanel() {
             <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
               <div className="min-w-0 flex-1">
                 <p className="text-ui-lg font-medium text-foreground tabular-nums">
-                  {quota
-                    ? formatMossPayCount(quota.creditBalance, locale)
+                  {legacyRemainingPercent !== null
+                    ? format("mossPay.settings.remainingPercent", {
+                        value: formatMossPayCount(legacyRemainingPercent, locale),
+                      })
                     : t("mossPay.quota.unknown")}
                 </p>
                 <p className="mt-0.5 text-ui-sm text-muted-foreground">

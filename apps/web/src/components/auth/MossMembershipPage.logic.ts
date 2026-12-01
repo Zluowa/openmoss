@@ -12,13 +12,6 @@ export function mossPlansPurchasable(
   return catalog?.plansPurchasable !== false;
 }
 
-export function formatMossMembershipPriceNumber(cents: number, locale: MossLocaleCode): string {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(Math.max(0, cents) / 100);
-}
-
 export function isBuiltInFreeMossPlanCode(planCode: string | null | undefined): boolean {
   const normalized = planCode?.trim().toLocaleLowerCase("en-US") ?? "";
   return normalized === "starter-trial" || normalized === "free";
@@ -38,12 +31,39 @@ export function visibleMossMembershipPlans(plans: readonly MossPayPlan[]): reado
     .toSorted((left, right) => left.sortOrder - right.sortOrder);
 }
 
-export function mossMembershipPlanName(plan: Pick<MossPayPlan, "code" | "displayName">): string {
-  return (
-    ({ basic: "Basic", plus: "Plus", pro: "Pro", max: "Max" } as const)[
-      plan.code as "basic" | "plus" | "pro" | "max"
-    ] ?? plan.displayName
-  );
+/** The smallest paid plan's monthly price: every plan's usage is a multiple of it. */
+export function mossMembershipBasePriceCny(
+  plans: readonly Pick<MossPayPlan, "monthlyPriceCny">[],
+): number {
+  const prices = plans
+    .map((plan) => plan.monthlyPriceCny)
+    .filter((price) => Number.isFinite(price) && price > 0);
+  return prices.length > 0 ? Math.min(...prices) : 0;
+}
+
+/**
+ * Plans are named by how much usage they give, as a multiple of the smallest plan ("Moss 4×"),
+ * never by price. A plan's usage budget is proportional to its price (`moss_plans`
+ * `usage_cost_budget_bps`), so the price ratio is the usage ratio.
+ */
+export function mossMembershipPlanName(
+  plan: Pick<MossPayPlan, "code" | "displayName" | "monthlyPriceCny">,
+  plans: readonly Pick<MossPayPlan, "monthlyPriceCny">[],
+): string {
+  const basePriceCny = mossMembershipBasePriceCny(plans);
+  if (plan.monthlyPriceCny <= 0 || basePriceCny <= 0) return plan.displayName;
+  return `Moss ${mossMembershipAgentUsageMultiplier(plan, basePriceCny)}×`;
+}
+
+/** A top-up pack is named by its size as a multiple of the smallest pack, never by price. */
+export function mossPointPackageMultiple(
+  pack: { readonly points: number },
+  packs: readonly { readonly points: number }[],
+): number {
+  const sizes = packs.map((item) => item.points).filter((points) => points > 0);
+  const smallest = sizes.length > 0 ? Math.min(...sizes) : 0;
+  if (smallest <= 0 || pack.points <= 0) return 1;
+  return Math.round((pack.points / smallest) * 10) / 10;
 }
 
 export function mossMembershipAgentUsageMultiplier(

@@ -2,7 +2,7 @@
 // Purpose: Settings → 账号 panel. Houses all functionality moved from the removed
 //          full-page `/account` screen: phone/Google/enterprise account status,
 //          登录方式 (`MossAccessLanesPanel`), saved Google accounts,
-//          会员与积分 (`MossPayPanel`), 用量与充值 shortcut, and 退出登录.
+//          会员与用量 (`MossPayPanel`), 用量与会员 shortcut, and 退出登录.
 // Layer: Settings UI components
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

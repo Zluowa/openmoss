@@ -443,7 +443,9 @@ describe("MossPayPanel quota presentation", () => {
       catalogPlanName: "Plus",
     });
 
-    expect(markup).toContain("Plus");
+    // Plans are named by usage multiple; no price appears before the purchase step.
+    expect(markup).toContain("Moss 1×");
+    expect(markup).not.toContain("¥");
     expect(markup).toContain("订阅档位");
   });
 
@@ -464,7 +466,7 @@ describe("MossPayPanel quota presentation", () => {
 
     expect(open).not.toContain(translateMoss("zh-CN", "mossPay.catalog.plansNotPurchasable"));
     // The plan stays visible, with its subscribe button disabled and the reason shown.
-    expect(closed).toContain("Plus");
+    expect(closed).toContain("Moss 1×");
     expect(closed).toContain(translateMoss("zh-CN", "mossPay.catalog.plansNotPurchasable"));
     expect(closed).toContain(translateMoss("zh-CN", "mossPay.membership.notPurchasableShort"));
     expect(closed).not.toContain("Stripe");

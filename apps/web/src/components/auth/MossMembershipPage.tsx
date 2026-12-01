@@ -9,16 +9,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   formatMossPayCount,
-  formatMossPayPrice,
   isMossPayAccountTransitionPending,
   resolveMossPayQuotaAccountIdentity,
 } from "~/components/auth/MossPayPanel";
 import {
-  formatMossMembershipPriceNumber,
   isBuiltInFreeMossPlanCode,
   isCurrentMossPlan,
   mossMembershipAgentUsageMultiplier,
+  mossMembershipBasePriceCny,
   mossMembershipPlanName,
+  mossPointPackageMultiple,
   mossPlansPurchasable,
   visibleMossMembershipPlans,
 } from "~/components/auth/MossMembershipPage.logic";
@@ -133,6 +133,7 @@ function MembershipBusinessSkeleton() {
 
 function PersonalPlanCard({
   plan,
+  plans,
   basicMonthlyPriceCny,
   current,
   pending,
@@ -140,6 +141,7 @@ function PersonalPlanCard({
   onSelect,
 }: {
   readonly plan: MossPayPlan;
+  readonly plans: readonly MossPayPlan[];
   readonly basicMonthlyPriceCny: number;
   readonly current: boolean;
   readonly pending: boolean;
@@ -160,17 +162,13 @@ function PersonalPlanCard({
         className="truncate text-[28px] leading-8 font-semibold tracking-[-0.03em]"
         data-translation-skip="true"
       >
-        {mossMembershipPlanName(plan)}
+        {mossMembershipPlanName(plan, plans)}
       </h2>
-      <div className="mt-8 flex min-h-14 items-end gap-1.5">
-        <span className="pb-1 text-[18px] text-muted-foreground">¥</span>
-        <span className="text-[48px] leading-none font-semibold tracking-[-0.05em] tabular-nums">
-          {formatMossMembershipPriceNumber(plan.monthlyPriceCny, locale)}
-        </span>
-        <span className="ml-1 pb-1 text-ui-sm text-muted-foreground">
-          {t("mossPay.catalog.perMonth")}
-        </span>
-      </div>
+      <p className="mt-3 min-h-10 text-ui text-muted-foreground">
+        {format("mossPay.membership.usageMultiple", {
+          value: formatMossPayCount(agentUsageMultiplier, locale),
+        })}
+      </p>
       <Button
         className="mt-5 h-11 w-full"
         data-testid={`moss-membership-subscribe-${plan.code}`}
@@ -192,11 +190,6 @@ function PersonalPlanCard({
         <p className="mb-4 text-ui font-medium">{t("mossPay.membership.included")}</p>
         <ul className="space-y-4">
           <PlanFeature icon={BrainIcon}>{t("mossPay.membership.allModels")}</PlanFeature>
-          <PlanFeature icon={MessageCircleIcon}>
-            {format("mossPay.membership.agentUsageMultiplier", {
-              value: formatMossPayCount(agentUsageMultiplier, locale),
-            })}
-          </PlanFeature>
           <PlanFeature icon={GaugeIcon}>{t("mossPay.membership.weightedUsage")}</PlanFeature>
           <PlanFeature icon={GaugeIcon}>{t("mossPay.membership.rollingWindows")}</PlanFeature>
           <PlanFeature icon={ZapIcon}>{t("mossPay.membership.codingAgent")}</PlanFeature>
@@ -275,13 +268,12 @@ export function MossMembershipPage({
           ? ({ id: "stripe_checkout", displayName: "Stripe", kind: "hosted" } as const)
           : null);
   const plans = useMemo(() => visibleMossMembershipPlans(catalog?.plans ?? []), [catalog?.plans]);
-  const basicMonthlyPriceCny =
-    plans.find((plan) => plan.code === "basic")?.monthlyPriceCny ?? 4_900;
+  const basicMonthlyPriceCny = mossMembershipBasePriceCny(plans);
   const currentPlan = quota?.planCode
     ? (catalog?.plans.find((plan) => plan.code === quota.planCode) ?? null)
     : null;
   const currentPlanName =
-    (currentPlan ? mossMembershipPlanName(currentPlan) : null) ??
+    (currentPlan ? mossMembershipPlanName(currentPlan, plans) : null) ??
     (isBuiltInFreeMossPlanCode(quota?.planCode)
       ? t("mossPay.settings.freePlan")
       : quota?.planCode) ??
@@ -411,6 +403,7 @@ export function MossMembershipPage({
                   {plans.map((plan) => (
                     <PersonalPlanCard
                       basicMonthlyPriceCny={basicMonthlyPriceCny}
+                      plans={plans}
                       current={isCurrentMossPlan(quota?.planCode, plan.code)}
                       key={plan.code}
                       onSelect={() => startOrder("plan", plan.code)}
@@ -436,25 +429,16 @@ export function MossMembershipPage({
             >
               <article className="flex min-h-[560px] flex-col rounded-card border border-border/70 bg-background px-7 py-7">
                 <h2 className="text-[26px] font-semibold tracking-[-0.025em]">{currentPlanName}</h2>
-                {currentPlan ? (
-                  <p className="mt-16 text-[42px] leading-none font-semibold tracking-[-0.04em]">
-                    {formatMossPayPrice(currentPlan.monthlyPriceCny, locale)}
-                    <span className="ml-1.5 text-ui-sm font-normal text-muted-foreground">
-                      {t("mossPay.catalog.perMonth")}
-                    </span>
-                  </p>
-                ) : (
-                  <p className="mt-16 text-2xl font-semibold">
-                    {t("mossPay.membership.personalPlan")}
-                  </p>
-                )}
+                <p className="mt-16 text-2xl font-semibold">
+                  {t("mossPay.membership.personalPlan")}
+                </p>
                 <p className="mt-8 text-ui-lg font-medium">
                   {format("mossPay.membership.currentSummary", { plan: currentPlanName })}
                 </p>
                 {currentPlan ? (
                   <ul className="mt-8 space-y-4">
                     <PlanFeature icon={MessageCircleIcon}>
-                      {format("mossPay.membership.agentUsageMultiplier", {
+                      {format("mossPay.membership.usageMultiple", {
                         value: formatMossPayCount(
                           mossMembershipAgentUsageMultiplier(currentPlan, basicMonthlyPriceCny),
                           locale,
@@ -544,15 +528,14 @@ export function MossMembershipPage({
                       className="rounded-card border border-border/70 bg-background p-5"
                       key={pointPackage.code}
                     >
-                      <h3 className="text-base font-semibold">{pointPackage.displayName}</h3>
-                      <p className="mt-3 text-3xl font-semibold tracking-tight">
-                        {formatMossPayPrice(pointPackage.priceCny, locale)}
-                      </p>
-                      <p className="mt-2 text-ui-sm text-muted-foreground">
-                        {format("mossPay.catalog.flexibleCredits", {
-                          points: formatMossPayCount(pointPackage.points, locale),
+                      <h3 className="text-base font-semibold">
+                        {format("mossPay.catalog.packName", {
+                          value: formatMossPayCount(
+                            mossPointPackageMultiple(pointPackage, catalog.pointPackages),
+                            locale,
+                          ),
                         })}
-                      </p>
+                      </h3>
                       <Button
                         className="mt-5 w-full rounded-full"
                         data-testid={`moss-membership-buy-${pointPackage.code}`}

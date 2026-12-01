@@ -522,7 +522,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     closeSettings();
     expect(screen.queryByText("充值")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^打开图像：A kitten/ }));
-    expect(screen.getByText("费用待结算")).toBeTruthy();
+    expect(screen.getByText("已计入用量")).toBeTruthy();
     expect(screen.queryByText(/扣除 0/)).toBeNull();
   });
 
@@ -663,7 +663,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "检查任务与费用" }));
     await waitFor(() => expect(screen.getByAltText("Preview")).toBeTruthy());
     expect(calls.loadJob).toHaveBeenCalledWith(uncertain.jobId, expect.any(AbortSignal));
-    expect(screen.getByText("扣除 3 体验积分")).toBeTruthy();
+    expect(screen.getByText("已计入用量")).toBeTruthy();
     expect(calls.generate).not.toHaveBeenCalled();
     expect(calls.wait).toHaveBeenCalledWith(expect.objectContaining({ job: resumed }));
   });
@@ -699,7 +699,7 @@ describe("MossImagesWorkspace account media lifecycle", () => {
     calls.loadJob.mockResolvedValueOnce(billed);
     calls.load.mockResolvedValue({ ...initial, jobs: [billed] });
     fireEvent.click(screen.getByRole("button", { name: "检查任务与费用" }));
-    await waitFor(() => expect(screen.getByText("扣除 3 体验积分")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("已计入用量")).toBeTruthy());
     expect(screen.getByAltText("Preview")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "检查任务与费用" })).toBeNull();
     expect(calls.loadJob).toHaveBeenCalledWith(complete.jobId, expect.any(AbortSignal));

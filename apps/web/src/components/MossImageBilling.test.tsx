@@ -19,49 +19,22 @@ describe("exact media billing display", () => {
       creditsCharged: 0,
     },
   };
-  it("does not mistake the pending SQL zero placeholder for a captured charge", () => {
-    const html = renderToStaticMarkup(<MossImageBilling job={job} />);
-    expect(html).toContain("费用待结算");
-    expect(html).toContain("历史预留 ¥0.000000001");
-    expect(html).not.toContain("扣除");
-  });
-  it("shows a tiny captured charge exactly and releases without a charge label", () => {
-    expect(
+  it("shows how a job counts against usage, never an amount of money", () => {
+    const statuses = ["pending", "captured", "released", "exempt", "unknown"] as const;
+    const lines = statuses.map((billingStatus) =>
       renderToStaticMarkup(
         <MossImageBilling
-          job={{
-            ...job,
-            billingStatus: "captured",
-            billing: { ...job.billing, chargedNanoCny: "1" },
-          }}
+          job={{ ...job, billingStatus, billing: { ...job.billing, chargedNanoCny: "123000000" } }}
         />,
       ),
-    ).toContain("历史费用 ¥0.000000001");
-    const released = renderToStaticMarkup(
-      <MossImageBilling job={{ ...job, billingStatus: "released" }} />,
     );
-    expect(released).toContain("费用已释放");
-    expect(released).not.toContain("扣除");
-  });
-  it("reports package settlement without selling a separate balance", () => {
-    const captured = renderToStaticMarkup(
-      <MossImageBilling
-        job={{
-          ...job,
-          billingStatus: "captured",
-          billing: { ...job.billing, walletKind: "package_cost_v1", chargedNanoCny: "123000000" },
-        }}
-      />,
-    );
-    expect(captured).toContain("已计入套餐用量");
-    expect(captured).not.toContain("媒体积分");
-    expect(captured).not.toContain("历史费用");
-    const pending = renderToStaticMarkup(
-      <MossImageBilling
-        job={{ ...job, billing: { ...job.billing, walletKind: "package_cost_v1" } }}
-      />,
-    );
-    expect(pending).toContain("套餐额度已预留");
-    expect(pending).not.toContain("充值");
+    expect(lines).toEqual([
+      "<span>用量待结算</span>",
+      "<span>已计入用量</span>",
+      "<span>已退回用量</span>",
+      "<span>本次不计用量</span>",
+      "<span>用量待结算</span>",
+    ]);
+    for (const line of lines) expect(line).not.toMatch(/¥|积分|费用/);
   });
 });

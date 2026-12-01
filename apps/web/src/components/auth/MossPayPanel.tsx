@@ -25,7 +25,12 @@ import { useTranslation } from "~/localization";
 import type { MossLocaleCode } from "~/uiLocale";
 import {
   isBuiltInFreeMossPlanCode,
+  mossMembershipAgentUsageMultiplier,
+  mossMembershipBasePriceCny,
+  mossMembershipPlanName,
   mossPlansPurchasable,
+  mossPointPackageMultiple,
+  visibleMossMembershipPlans,
   safeMossPayOrderErrorMessage,
 } from "./MossMembershipPage.logic";
 
@@ -35,18 +40,6 @@ export {
 } from "~/lib/mossPayQuotaIdentity";
 
 const SEVEN_DAYS_SECONDS = 7 * 24 * 60 * 60;
-
-export function formatMossPayPrice(cents: number, locale: MossLocaleCode): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "CNY",
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  }).format(Math.max(0, cents) / 100);
-}
-
-function formatCny(cents: number, locale: MossLocaleCode): string {
-  return formatMossPayPrice(cents, locale);
-}
 
 export function formatMossPayOrderAmount(
   order: Pick<MossPayOrder, "amountMinor" | "currency">,
@@ -268,9 +261,13 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
     quota && isWeeklyMossQuotaWindow(quota)
       ? t("mossPay.quota.weekly")
       : t("mossPay.quota.current");
+  const visiblePlans = visibleMossMembershipPlans(catalog?.plans ?? []);
+  const currentCatalogPlan = quota?.planCode
+    ? catalog?.plans.find((plan) => plan.code === quota.planCode)
+    : undefined;
   const currentPlanName =
     (quota?.planCode
-      ? (catalog?.plans.find((plan) => plan.code === quota.planCode)?.displayName ??
+      ? ((currentCatalogPlan ? mossMembershipPlanName(currentCatalogPlan, visiblePlans) : null) ??
         (isBuiltInFreeMossPlanCode(quota.planCode)
           ? t("mossPay.settings.freePlan")
           : quota.planCode))
@@ -279,7 +276,9 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
   const isFreeWallet =
     quota?.billingModel === "wallet_credits_v1" || isBuiltInFreeMossPlanCode(quota?.planCode);
   const packageCost = quota?.billingModel === "cost_budget_v1" || isFreeWallet;
-  const packageLimit = quota?.usageLimits.find((limit) => limit.key === "lifetime");
+  // Usage reads as a percentage only: the lifetime allowance, else the first window.
+  const packageLimit =
+    quota?.usageLimits.find((limit) => limit.key === "lifetime") ?? quota?.usageLimits[0];
   const packageUsedPercent = packageLimit
     ? quotaPercent(packageLimit.used, packageLimit.limit)
     : null;
@@ -309,8 +308,6 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
             >
               {t("mossPay.heading")}
             </h2>
-            {/* Rule 1: a paying person relies on how usage is charged. */}
-            <p className="mt-1 text-ui-sm text-muted-foreground">{t("mossPay.costNote")}</p>
           </div>
           {!showCatalog && (quota || quotaLoading) ? (
             <div className="shrink-0 text-right">
@@ -324,11 +321,7 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
                 )}
               </p>
               {quota ? (
-                <p className="text-lg font-semibold tabular-nums">
-                  {packageCost
-                    ? packageRemainingLabel
-                    : formatMossPayCount(quota.creditBalance, locale)}
-                </p>
+                <p className="text-lg font-semibold tabular-nums">{packageRemainingLabel}</p>
               ) : (
                 <Skeleton className="ml-auto mt-1 h-6 w-14 rounded-control-xs" />
               )}
@@ -353,11 +346,7 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
                     </p>
                     <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
                       {quota ? (
-                        packageCost ? (
-                          packageRemainingLabel
-                        ) : (
-                          formatMossPayCount(quota.creditBalance, locale)
-                        )
+                        packageRemainingLabel
                       ) : quotaLoading || accountLoading ? (
                         <Skeleton className="h-9 w-24 rounded-control bg-background/20" />
                       ) : (
@@ -461,9 +450,7 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
               <div className="flex items-center justify-between text-ui-sm text-muted-foreground">
                 <span id="moss-pay-text-quota-heading">
                   {quotaHeading}
-                  {quota.planCode
-                    ? ` (${isBuiltInFreeMossPlanCode(quota.planCode) ? t("mossPay.settings.freePlan") : quota.planCode})`
-                    : ""}
+                  {quota.planCode ? ` (${currentPlanName})` : ""}
                 </span>
               </div>
               <div className="mt-2 divide-y divide-border/60">
@@ -737,7 +724,7 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="min-w-0 truncate text-ui-lg font-medium">
-                          {plan.displayName}
+                          {mossMembershipPlanName(plan, visiblePlans)}
                         </p>
                         {quota?.planCode === plan.code ? (
                           <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-ui-2xs font-medium text-muted-foreground">
@@ -745,11 +732,16 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-4 text-2xl font-semibold tracking-tight">
-                        {formatCny(plan.monthlyPriceCny, locale)}
-                        <span className="ml-1 text-ui-sm font-normal text-muted-foreground">
-                          {t("mossPay.catalog.perMonth")}
-                        </span>
+                      <p className="mt-4 text-ui text-foreground">
+                        {format("mossPay.membership.usageMultiple", {
+                          value: formatMossPayCount(
+                            mossMembershipAgentUsageMultiplier(
+                              plan,
+                              mossMembershipBasePriceCny(visiblePlans),
+                            ),
+                            locale,
+                          ),
+                        })}
                       </p>
                       <div className="mt-4 space-y-2 text-ui-sm text-muted-foreground">
                         {plan.billingModel !== "cost_budget_v1" && (
@@ -809,11 +801,12 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
                     className="flex min-w-0 flex-col rounded-card border bg-background p-3"
                     key={pkg.code}
                   >
-                    <p className="truncate text-ui-lg font-medium">{pkg.displayName}</p>
-                    <p className="mt-2 text-lg font-semibold">{formatCny(pkg.priceCny, locale)}</p>
-                    <p className="mt-1 text-ui-sm text-muted-foreground">
-                      {format("mossPay.catalog.flexibleCredits", {
-                        points: formatMossPayCount(pkg.points, locale),
+                    <p className="truncate text-ui-lg font-medium">
+                      {format("mossPay.catalog.packName", {
+                        value: formatMossPayCount(
+                          mossPointPackageMultiple(pkg, catalog.pointPackages),
+                          locale,
+                        ),
                       })}
                     </p>
                     <Button

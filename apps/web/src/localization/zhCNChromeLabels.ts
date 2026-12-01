@@ -124,8 +124,6 @@ const CHROME_LABELS: Readonly<Record<string, string>> = {
   "This sign-in can’t be verified. Start again.": "无法验证这次登录。请重新开始。",
   "Completing Google sign-in…": "正在完成 Google 登录…",
   "Signing in with Google": "正在使用 Google 登录",
-  "Usage and credits": "用量和积分",
-  "Open Settings → Usage to see quota and buy credits.": "在设置 → 用量里查看额度并充值。",
   "Open Usage": "打开用量",
 
   // Composer
