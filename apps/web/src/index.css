@@ -3316,13 +3316,13 @@ body [class*="openui-theme-portal-"] {
   display: inline-block;
 }
 
-/* "Working for" uses `--color-text` at 70% for the resting ink and CanvasText
-   for the band. The generic shimmer (description at 55% plus a white band)
-   disappears on the conversation surface. */
+/* "Working for" uses `--color-text` at 70% for the resting ink and the full ink for the
+   band. The theme's own ink, not CanvasText, which stays black when the page is not in a
+   dark color scheme and hid the words on a dark theme (C-45). */
 .codex-loading-shimmer-working {
   --loading-shimmer-foreground: var(--color-text);
   --loading-shimmer-base: color-mix(in srgb, var(--color-text) 70%, transparent);
-  --loading-shimmer-highlight: CanvasText;
+  --loading-shimmer-highlight: var(--color-text);
 }
 
 .codex-loading-shimmer:hover {

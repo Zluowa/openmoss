@@ -8128,7 +8128,9 @@ export default function ChatView({
                             ? "Add feedback to refine the plan, or leave this blank to implement it"
                             : activeThread?.parentThreadId
                               ? "Message this subagent"
-                              : hasLiveTurn
+                              : // A conversation keeps one placeholder: not one while a turn runs and
+                                // another when it ends (C-48).
+                                timelineEntries.length > 0
                                 ? "Ask for follow-up changes"
                                 : standaloneSidechatContext
                                   ? `Ask about this ${standaloneSidechatItemNoun}`
