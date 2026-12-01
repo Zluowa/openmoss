@@ -42,8 +42,8 @@ export type LaneClass = (typeof LANE_CLASSES)[number];
  * Which classes may run at the same time (the table is symmetric). What may not, and why:
  * - build + build: at most MAX_BUILDS at once, and the second only while BUILD_BESIDE_BUILD_FREE_GB of
  *   memory is free (a web build peaks at about 4 GB); a third stays out.
- * - build + window: a window run is timed (screenshots, 15 s tool limits) and a build saturates the
- *   processors and the disk; not shown to be safe, so not allowed.
+ * A window runs beside a build: it is a built app (about 1.5 GB) and touches none of the build's
+ * files; memory admission decides whether it fits.
  * Windows run beside each other, up to MAX_WINDOWS at once: each is an isolated off-screen instance
  * with its own profile folder and debugging port (the launchers refuse a port that is taken), about
  * 1.5 GB; the memory admission floors decide whether one more fits.
@@ -51,8 +51,8 @@ export type LaneClass = (typeof LANE_CLASSES)[number];
  * folders) and per-run TEMP; Vitest's browser API port moves to the next free port when taken.
  */
 export const MAY_OVERLAP: Readonly<Record<LaneClass, readonly LaneClass[]>> = {
-  build: ["build", "test", "typecheck"],
-  window: ["window", "test", "typecheck"],
+  build: ["build", "window", "test", "typecheck"],
+  window: ["build", "window", "test", "typecheck"],
   test: ["build", "window", "test", "typecheck"],
   typecheck: ["build", "window", "test", "typecheck"],
 };
@@ -87,7 +87,15 @@ export interface LaneJob {
 export function collision(a: LaneJob, b: LaneJob): string | undefined {
   if (!a.laneClass) return `${a.lane} has no class and runs alone`;
   if (!b.laneClass) return `${b.lane} has no class and runs alone`;
-  if (a.tree && b.tree && samePath(a.tree, b.tree)) return `${b.lane} runs in the same work tree`;
+  // Only two builds in one work tree write the same files; a window job writes to no tree.
+  if (
+    a.laneClass === "build" &&
+    b.laneClass === "build" &&
+    a.tree &&
+    b.tree &&
+    samePath(a.tree, b.tree)
+  )
+    return `${b.lane} builds in the same work tree`;
   if (!MAY_OVERLAP[a.laneClass].includes(b.laneClass))
     return `${a.laneClass} and ${b.laneClass} never run together (${b.lane} is running)`;
   return undefined;
