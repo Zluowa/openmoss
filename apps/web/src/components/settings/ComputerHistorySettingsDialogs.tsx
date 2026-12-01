@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import { useTranslation } from "~/localization";
@@ -9,7 +9,6 @@ export function ComputerHistoryModal({
   onClose,
   size = "default",
   showCloseButton = false,
-  onPopupElement,
   children,
 }: {
   readonly open: boolean;
@@ -17,22 +16,8 @@ export function ComputerHistoryModal({
   readonly onClose: () => void;
   readonly size?: "default" | "xwide";
   readonly showCloseButton?: boolean;
-  readonly onPopupElement?: (element: HTMLDivElement | null) => void;
   readonly children: ReactNode;
 }) {
-  const onOpenAutoFocus = useCallback(
-    (element: HTMLDivElement | null) => {
-      if (element) onPopupElement?.(element);
-    },
-    [onPopupElement],
-  );
-  const handlePopupElement = useCallback(
-    (element: HTMLDivElement | null) => {
-      if (element) onOpenAutoFocus(element);
-      else onPopupElement?.(null);
-    },
-    [onOpenAutoFocus, onPopupElement],
-  );
   return (
     <Dialog
       open={open}
@@ -49,16 +34,13 @@ export function ComputerHistoryModal({
         backdropClassName="bg-[#00000022] !transition-none !duration-0 data-ending-style:!opacity-100 data-starting-style:!opacity-100 motion-reduce:transition-none"
         bottomStickOnMobile={false}
         showCloseButton={showCloseButton}
-        ref={handlePopupElement}
         data-testid="computer-history-dialog"
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           const target = event.target;
           if (
             target instanceof Element &&
-            target.closest(
-              "[data-computer-history-permission-popover], [data-computer-history-website-editor]",
-            )
+            target.closest("[data-computer-history-website-editor]")
           ) {
             event.preventDefault();
             event.stopPropagation();

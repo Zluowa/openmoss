@@ -49,6 +49,14 @@ import {
 } from "../chat/chatHeaderControls";
 import { DiffPanelShell, type DiffPanelMode } from "../DiffPanelShell";
 import { browserAddressDisplay } from "./browserPanelChrome.logic";
+import {
+  AlertDialog,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Input } from "../ui/input";
@@ -674,98 +682,111 @@ export function ServerBrowserPanel({
               </p>
             </div>
           ) : null}
-          {youControl && dialog ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-text-foreground)_8%,transparent)] px-4">
-              <form
-                role="alertdialog"
-                aria-label={t("browser.server.pageSays")}
-                className="flex w-full max-w-80 flex-col gap-3 rounded-popover border border-border bg-popover p-3 shadow-xl"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  send({
-                    type: "dialogAnswer",
-                    id: dialog.id,
-                    accept: true,
-                    ...(dialog.kind === "prompt" ? { promptText } : {}),
-                  });
-                  setDialog(null);
-                }}
-              >
-                <div className="flex flex-col gap-1">
-                  <p className="text-ui font-medium text-foreground">
-                    {t("browser.server.pageSays")}
-                  </p>
-                  <p className="max-h-40 overflow-auto text-ui-sm whitespace-pre-wrap text-muted-foreground">
-                    {dialog.message}
-                  </p>
-                </div>
-                {dialog.kind === "prompt" ? (
-                  <Input
-                    size="sm"
-                    autoFocus
-                    value={promptText}
-                    aria-label={dialog.message}
-                    onChange={(event) => setPromptText(event.target.value)}
-                  />
-                ) : null}
-                <div className="flex justify-end gap-1.5">
-                  {dialog.kind !== "alert" ? (
+          {/* The page's alert, confirm or prompt and its file chooser wait on an answer; Escape
+              answers Cancel (OK for a plain alert). */}
+          <AlertDialog
+            open={youControl && dialog !== null}
+            onOpenChange={(open) => {
+              if (open || !dialog) return;
+              send({ type: "dialogAnswer", id: dialog.id, accept: dialog.kind === "alert" });
+              setDialog(null);
+            }}
+          >
+            <AlertDialogPopup className="max-w-sm">
+              {dialog ? (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    send({
+                      type: "dialogAnswer",
+                      id: dialog.id,
+                      accept: true,
+                      ...(dialog.kind === "prompt" ? { promptText } : {}),
+                    });
+                    setDialog(null);
+                  }}
+                >
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t("browser.server.pageSays")}</AlertDialogTitle>
+                    <AlertDialogDescription className="max-h-40 overflow-auto whitespace-pre-wrap">
+                      {dialog.message}
+                    </AlertDialogDescription>
+                    {dialog.kind === "prompt" ? (
+                      <Input
+                        className="mt-2"
+                        autoFocus
+                        value={promptText}
+                        aria-label={dialog.message}
+                        onChange={(event) => setPromptText(event.target.value)}
+                      />
+                    ) : null}
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    {dialog.kind !== "alert" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          send({ type: "dialogAnswer", id: dialog.id, accept: false });
+                          setDialog(null);
+                        }}
+                      >
+                        {t("browser.server.cancel")}
+                      </Button>
+                    ) : null}
+                    <Button type="submit" autoFocus={dialog.kind !== "prompt"}>
+                      {t("browser.server.ok")}
+                    </Button>
+                  </AlertDialogFooter>
+                </form>
+              ) : null}
+            </AlertDialogPopup>
+          </AlertDialog>
+          <AlertDialog
+            open={youControl && chooser !== null}
+            onOpenChange={(open) => {
+              if (open || !chooser) return;
+              send({ type: "fileChooserAnswer", id: chooser.id, files: [] });
+              setChooser(null);
+            }}
+          >
+            <AlertDialogPopup className="max-w-sm">
+              {chooser ? (
+                <>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t("browser.server.fileChooser")}</AlertDialogTitle>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
                     <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
+                      variant="outline"
                       onClick={() => {
-                        send({ type: "dialogAnswer", id: dialog.id, accept: false });
-                        setDialog(null);
+                        send({ type: "fileChooserAnswer", id: chooser.id, files: [] });
+                        setChooser(null);
                       }}
                     >
                       {t("browser.server.cancel")}
                     </Button>
-                  ) : null}
-                  <Button type="submit" size="xs" autoFocus={dialog.kind !== "prompt"}>
-                    {t("browser.server.ok")}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          ) : null}
-          {youControl && chooser ? (
-            <div className="absolute inset-x-0 top-3 flex justify-center px-3">
-              <div
-                role="dialog"
-                aria-label={t("browser.server.fileChooser")}
-                className="flex items-center gap-1.5 rounded-popover border border-border bg-popover p-1 ps-3 text-ui shadow-xl"
-              >
-                <span className="me-1 text-foreground">{t("browser.server.fileChooser")}</span>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => {
-                    send({ type: "fileChooserAnswer", id: chooser.id, files: [] });
-                    setChooser(null);
-                  }}
-                >
-                  {t("browser.server.cancel")}
-                </Button>
-                <Button size="xs" onClick={() => fileInputRef.current?.click()}>
-                  {t("browser.server.chooseFile")}
-                </Button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  hidden
-                  multiple={chooser.multiple}
-                  accept={chooser.accept || undefined}
-                  onChange={(event) => {
-                    const picked = [...(event.currentTarget.files ?? [])];
-                    event.currentTarget.value = "";
-                    if (picked.length === 0) return;
-                    void sendPickedFiles(chooser.id, picked);
-                  }}
-                />
-              </div>
-            </div>
-          ) : null}
+                    <Button autoFocus onClick={() => fileInputRef.current?.click()}>
+                      {t("browser.server.chooseFile")}
+                    </Button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      hidden
+                      multiple={chooser.multiple}
+                      accept={chooser.accept || undefined}
+                      onChange={(event) => {
+                        const picked = [...(event.currentTarget.files ?? [])];
+                        event.currentTarget.value = "";
+                        if (picked.length === 0) return;
+                        void sendPickedFiles(chooser.id, picked);
+                      }}
+                    />
+                  </AlertDialogFooter>
+                </>
+              ) : null}
+            </AlertDialogPopup>
+          </AlertDialog>
           {download ? (
             <div className="absolute inset-x-0 top-3 flex justify-center px-3">
               <div

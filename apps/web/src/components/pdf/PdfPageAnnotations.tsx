@@ -1,6 +1,6 @@
 import { Button } from "~/components/ui/button";
+import { Popover, PopoverPopup } from "~/components/ui/popover";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   isPdfAnnotationShortcut,
   normalizePdfAnnotationRect,
@@ -26,10 +26,7 @@ export function PdfPageAnnotations(props: {
   const [region, setRegion] = useState<PdfAnnotationRect | null>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const draftRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    if (draft) draftRef.current?.focus();
-  }, [draft]);
+  const highlightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const readSelection = (): SelectionAnchor | null => {
@@ -87,23 +84,10 @@ export function PdfPageAnnotations(props: {
     setBody("");
   };
   const pageBounds = props.pageRef.current?.getBoundingClientRect();
-  const draftLeft =
-    pageBounds && draft
-      ? Math.max(
-          8,
-          Math.min(window.innerWidth - 302, pageBounds.left + draft.rect.x * pageBounds.width),
-        )
-      : 8;
-  const draftTop =
-    pageBounds && draft
-      ? Math.max(
-          8,
-          Math.min(
-            window.innerHeight - 190,
-            pageBounds.top + (draft.rect.y + draft.rect.height) * pageBounds.height + 8,
-          ),
-        )
-      : 8;
+  const cancelDraft = () => {
+    setDraft(null);
+    setBody("");
+  };
   const highlight = draft?.rect ?? region;
   const regionAt = (x: number, y: number) => {
     const start = dragStart.current;
@@ -167,6 +151,7 @@ export function PdfPageAnnotations(props: {
     >
       {highlight ? (
         <div
+          ref={highlightRef}
           data-testid="artifact-pdf-annotation-highlight"
           className="pointer-events-none absolute rounded-inline border border-blue-500 bg-blue-500/10"
           style={{
@@ -192,21 +177,30 @@ export function PdfPageAnnotations(props: {
           Ask for change
         </button>
       ) : null}
-      {draft
-        ? createPortal(
+      {/* The comment box is a popover on the marked text or region. Only Escape or Cancel
+          drops the draft; a press elsewhere keeps what was typed. */}
+      <Popover
+        open={draft !== null}
+        onOpenChange={(open, details) => {
+          if (!open && details.reason === "escape-key") cancelDraft();
+        }}
+      >
+        <PopoverPopup
+          anchor={highlightRef}
+          side="bottom"
+          align="start"
+          sideOffset={8}
+          initialFocus={draftRef}
+          finalFocus="none"
+          aria-label="PDF annotation"
+          className="w-[294px] [&_[data-slot=popover-viewport]]:p-3"
+        >
+          {draft ? (
             <form
-              role="dialog"
-              aria-label="PDF annotation"
-              className="fixed z-50 flex w-[294px] flex-col gap-2 rounded-popover border border-border bg-popover p-3 text-popover-foreground shadow-xl"
-              style={{ left: draftLeft, top: draftTop }}
+              className="flex flex-col gap-2"
               onPointerDown={(event) => event.stopPropagation()}
               onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setDraft(null);
-                  setBody("");
-                } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                   event.preventDefault();
                   event.currentTarget.requestSubmit();
                 }
@@ -236,25 +230,17 @@ export function PdfPageAnnotations(props: {
                 onChange={(event) => setBody(event.target.value)}
               />
               <div className="flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  onClick={() => {
-                    setDraft(null);
-                    setBody("");
-                  }}
-                >
+                <Button variant="ghost" size="sm" type="button" onClick={cancelDraft}>
                   Cancel
                 </Button>
                 <Button variant="default" size="sm" type="submit" disabled={!body.trim()}>
                   Add comment
                 </Button>
               </div>
-            </form>,
-            document.body,
-          )
-        : null}
+            </form>
+          ) : null}
+        </PopoverPopup>
+      </Popover>
     </div>
   );
 }

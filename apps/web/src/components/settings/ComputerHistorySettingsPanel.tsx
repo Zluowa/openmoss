@@ -11,7 +11,6 @@ import {
   COMPUTER_HISTORY_MENTION_TOKEN,
 } from "@moss/shared/computerHistoryMention";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
 import {
@@ -33,6 +32,7 @@ import { ComputerHistoryModal } from "~/components/settings/ComputerHistorySetti
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
+import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { IconButton } from "~/components/ui/icon-button";
 import { Spinner } from "~/components/ui/spinner";
 import { StatusDot } from "~/components/ui/status-chip";
@@ -334,37 +334,37 @@ function PermissionRuleRow({
   );
 }
 
+/**
+ * The "Add app" picker: a popover on its button with a search field and the apps not yet
+ * listed. Arrows move through the list, Enter adds, Escape closes and returns to the button.
+ */
 function AppPicker({
+  open,
   applications,
   selected,
   query,
   loading,
   error,
-  anchorElement,
-  portalContainer,
+  disabled,
+  onOpenChange,
   onQueryChange,
   onSelect,
-  onDismiss,
   t,
 }: {
+  open: boolean;
   applications: readonly ComputerHistoryApp[];
   selected: readonly string[];
   query: string;
   loading: boolean;
   error: string | null;
-  anchorElement: HTMLButtonElement | null;
-  portalContainer: HTMLElement | null;
+  disabled: boolean;
+  onOpenChange: (open: boolean) => void;
   onQueryChange: (query: string) => void;
   onSelect: (app: ComputerHistoryApp) => void;
-  onDismiss: () => void;
   t: (key: TranslationKey) => string;
 }) {
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [position, setPosition] = useState<{
-    left: number;
-    top: number;
-    maxHeight: number;
-  } | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const unselected = applications.filter((app) => !selected.includes(app.bundleIdentifier));
   const filtered = unselected.filter((app) => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -388,131 +388,114 @@ function AppPicker({
       activeElement.scrollIntoView({ block: "nearest" });
     }
   }, [activeIndex, activeOptionId]);
-  useEffect(() => {
-    const updatePosition = () => {
-      if (!anchorElement || !portalContainer) {
-        setPosition(null);
-        return;
-      }
-      const rect = anchorElement.getBoundingClientRect();
-      const containingBlock = portalContainer.getBoundingClientRect();
-      const collisionPadding = 6;
-      const availableBelow = Math.max(0, window.innerHeight - rect.bottom - 1 - collisionPadding);
-      const availableAbove = Math.max(0, rect.top - 1 - collisionPadding);
-      const opensBelow = availableBelow >= 350 || availableBelow >= availableAbove;
-      const maxHeight = Math.min(350, Math.max(1, opensBelow ? availableBelow : availableAbove));
-      const popupWidth = 240;
-      const left = Math.min(
-        Math.max(rect.left, collisionPadding),
-        Math.max(collisionPadding, window.innerWidth - popupWidth - collisionPadding),
-      );
-      setPosition({
-        left: left - containingBlock.left,
-        top:
-          (opensBelow ? rect.bottom + 1 : Math.max(collisionPadding, rect.top - maxHeight - 1)) -
-          containingBlock.top,
-        maxHeight,
-      });
-    };
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
-    return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
-    };
-  }, [anchorElement, portalContainer]);
-  if (position === null || portalContainer === null || typeof document === "undefined") return null;
-  return createPortal(
-    <div
-      className="fixed z-50 m-px flex w-[240px] select-none flex-col overflow-y-auto rounded-popover bg-[var(--color-surface-elevated-secondary)]/90 px-1 py-1 text-[var(--color-text-foreground)] shadow-xl ring-[0.5px] ring-border backdrop-blur-sm max-h-[min(350px,calc(100vh-16px))]"
-      style={{ left: position.left, top: position.top, maxHeight: position.maxHeight }}
-      role="listbox"
-      aria-label={t("settings.history.searchApps")}
-      aria-activedescendant={activeOptionId}
-      data-computer-history-permission-popover
-      onKeyDown={(event) => {
-        if (isImeComposingKeyEvent(event)) return;
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          onDismiss();
-        } else if (event.key === "ArrowDown" && filtered.length > 0) {
-          event.preventDefault();
-          setActiveIndex((current) =>
-            current < 0 ? 0 : Math.min(current + 1, filtered.length - 1),
-          );
-        } else if (event.key === "ArrowUp" && filtered.length > 0) {
-          event.preventDefault();
-          setActiveIndex((current) =>
-            current < 0 ? filtered.length - 1 : Math.max(current - 1, 0),
-          );
-        } else if (event.key === "Enter" && filtered[activeIndex]) {
-          event.preventDefault();
-          onSelect(filtered[activeIndex]);
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mx-1 mt-1 !h-10 w-[calc(100%-0.5rem)] justify-start !gap-2.5 border-0 !px-2 text-[var(--color-text-foreground)]"
+            disabled={disabled}
+          />
         }
-      }}
-    >
-      <div className="flex w-full items-center gap-1.5 px-2 py-1">
-        <ComputerHistorySearchIcon
-          className="size-4 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          autoFocus
-          type="text"
-          role="searchbox"
-          unstyled
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={t("settings.history.searchApps")}
+      >
+        <span className="flex size-6 items-center justify-center text-muted-foreground">
+          <ComputerHistoryPlusIcon className="size-4" aria-hidden="true" />
+        </span>
+        {t("settings.history.addApp")}
+      </PopoverTrigger>
+      <PopoverPopup
+        side="bottom"
+        align="start"
+        sideOffset={1}
+        initialFocus={searchInputRef}
+        className="w-[240px] [&_[data-slot=popover-viewport]]:max-h-[min(350px,var(--available-height))] [&_[data-slot=popover-viewport]]:p-1"
+      >
+        <div
+          className="flex select-none flex-col"
+          role="listbox"
           aria-label={t("settings.history.searchApps")}
-          className="!flex-1 !w-auto !min-w-0 !rounded-none !border-0 !bg-transparent !px-0 !py-0 !text-ui !leading-[17px] !outline-none"
-        />
-      </div>
-      <div className="flex flex-col pb-1">
-        {loading ? (
-          <p
-            role="status"
-            className="flex items-center gap-2 px-2 py-3 text-ui-sm text-muted-foreground"
-          >
-            <Spinner decorative className="size-4" />
-            {t("settings.history.loadingApps")}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="px-2 py-3 text-ui-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {!loading && !error && filtered.length === 0 ? (
-          <p className="px-2 py-3 text-ui-sm text-muted-foreground">
-            {unselected.length === 0
-              ? t("settings.history.allAppsAdded")
-              : t("settings.history.noApps")}
-          </p>
-        ) : null}
-        {!loading && !error
-          ? filtered.map((app, filteredIndex) => (
-              <button
-                key={app.bundleIdentifier}
-                type="button"
-                role="option"
-                id={`computer-history-app-option-${app.bundleIdentifier.replace(/[^a-zA-Z0-9_-]/gu, "-")}`}
-                aria-selected={false}
-                tabIndex={-1}
-                className="flex w-full items-center gap-2.5 rounded-row px-2 py-[5px] text-left text-ui leading-[17px] outline-none hover:bg-secondary/50 focus-visible:bg-secondary/50 data-[active=true]:bg-secondary/50"
-                data-active={activeIndex === filteredIndex ? "true" : undefined}
-                onClick={() => onSelect(app)}
+          aria-activedescendant={activeOptionId}
+          onKeyDown={(event) => {
+            if (isImeComposingKeyEvent(event)) return;
+            if (event.key === "ArrowDown" && filtered.length > 0) {
+              event.preventDefault();
+              setActiveIndex((current) =>
+                current < 0 ? 0 : Math.min(current + 1, filtered.length - 1),
+              );
+            } else if (event.key === "ArrowUp" && filtered.length > 0) {
+              event.preventDefault();
+              setActiveIndex((current) =>
+                current < 0 ? filtered.length - 1 : Math.max(current - 1, 0),
+              );
+            } else if (event.key === "Enter" && filtered[activeIndex]) {
+              event.preventDefault();
+              onSelect(filtered[activeIndex]);
+            }
+          }}
+        >
+          <div className="flex w-full items-center gap-1.5 px-2 py-1">
+            <ComputerHistorySearchIcon
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              ref={searchInputRef}
+              type="text"
+              role="searchbox"
+              unstyled
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder={t("settings.history.searchApps")}
+              aria-label={t("settings.history.searchApps")}
+              className="!flex-1 !w-auto !min-w-0 !rounded-none !border-0 !bg-transparent !px-0 !py-0 !text-ui !leading-[17px] !outline-none"
+            />
+          </div>
+          <div className="flex flex-col pb-1">
+            {loading ? (
+              <p
+                role="status"
+                className="flex items-center gap-2 px-2 py-3 text-ui-sm text-muted-foreground"
               >
-                <AppIcon name={app.name} iconDataURL={app.iconDataURL} />
-                <span className="min-w-0 flex-1 truncate">{app.name}</span>
-              </button>
-            ))
-          : null}
-      </div>
-    </div>,
-    portalContainer,
+                <Spinner decorative className="size-4" />
+                {t("settings.history.loadingApps")}
+              </p>
+            ) : null}
+            {error ? (
+              <p className="px-2 py-3 text-ui-sm text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+            {!loading && !error && filtered.length === 0 ? (
+              <p className="px-2 py-3 text-ui-sm text-muted-foreground">
+                {unselected.length === 0
+                  ? t("settings.history.allAppsAdded")
+                  : t("settings.history.noApps")}
+              </p>
+            ) : null}
+            {!loading && !error
+              ? filtered.map((app, filteredIndex) => (
+                  <button
+                    key={app.bundleIdentifier}
+                    type="button"
+                    role="option"
+                    id={`computer-history-app-option-${app.bundleIdentifier.replace(/[^a-zA-Z0-9_-]/gu, "-")}`}
+                    aria-selected={false}
+                    tabIndex={-1}
+                    className="flex min-h-8 w-full items-center gap-2.5 rounded-row px-2 py-[5px] text-left text-ui leading-[17px] outline-none hover:bg-secondary/50 focus-visible:bg-secondary/50 data-[active=true]:bg-secondary/50"
+                    data-active={activeIndex === filteredIndex ? "true" : undefined}
+                    onClick={() => onSelect(app)}
+                  >
+                    <AppIcon name={app.name} iconDataURL={app.iconDataURL} />
+                    <span className="min-w-0 flex-1 truncate">{app.name}</span>
+                  </button>
+                ))
+              : null}
+          </div>
+        </div>
+      </PopoverPopup>
+    </Popover>
   );
 }
 
@@ -603,19 +586,8 @@ export function ComputerHistorySettingsPanel() {
   );
   const [highlightedApp, setHighlightedApp] = useState<string | null>(null);
   const [mutationPending, setMutationPending] = useState(false);
-  const appPickerAnchorRef = useRef<HTMLButtonElement | null>(null);
-  const [permissionDialogElement, setPermissionDialogElement] = useState<HTMLDivElement | null>(
-    null,
-  );
   const hoverClearTimeoutRef = useRef<number | null>(null);
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
-  const closeAppPicker = useCallback(() => {
-    setAppPickerOpen(false);
-  }, []);
-  const dismissAppPicker = useCallback(() => {
-    closeAppPicker();
-    window.setTimeout(() => appPickerAnchorRef.current?.focus(), 0);
-  }, [closeAppPicker]);
 
   const refresh = useCallback(
     (options: { readonly silent?: boolean } = {}): Promise<void> => {
@@ -719,34 +691,14 @@ export function ComputerHistorySettingsPanel() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (appPickerOpen) {
-        event.preventDefault();
-        dismissAppPicker();
-        return;
-      }
       setWebsiteDraftOpen(false);
-      setAppMenuTarget(null);
       setHighlightedApp(null);
-      setClearMenuOpen(false);
       setDeleteEntryId(null);
     };
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (appPickerOpen && !target.closest("[data-computer-history-permission-popover]")) {
-        closeAppPicker();
-        const focusTarget = target.closest<HTMLElement>(
-          "button, [role=button], input, [role=combobox]",
-        );
-        focusTarget?.focus();
-      }
       if (!target.closest("[data-computer-history-website-editor]")) setWebsiteDraftOpen(false);
-      if (
-        !target.closest("[data-computer-history-clear-menu]") &&
-        !target.closest('[data-slot="menu-popup"]')
-      ) {
-        setClearMenuOpen(false);
-      }
       if (!target.closest("[data-chronicle-delete-confirming=true]")) setDeleteEntryId(null);
     };
     document.addEventListener("keydown", onKeyDown);
@@ -755,15 +707,7 @@ export function ComputerHistorySettingsPanel() {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [
-    appPickerOpen,
-    websiteDraftOpen,
-    appMenuTarget,
-    clearMenuOpen,
-    deleteEntryId,
-    closeAppPicker,
-    dismissAppPicker,
-  ]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -1111,7 +1055,6 @@ export function ComputerHistorySettingsPanel() {
         title={t("settings.history.permissionsDialog")}
         onClose={closePermissions}
         size="xwide"
-        onPopupElement={setPermissionDialogElement}
       >
         {permissionLoading ? (
           <div
@@ -1154,45 +1097,28 @@ export function ComputerHistorySettingsPanel() {
                 />
                 <div className="relative flex h-[250px] min-h-0 min-w-0 flex-col overflow-visible rounded-card border border-border bg-foreground/[0.025]">
                   <div className="relative">
-                    <Button
-                      ref={appPickerAnchorRef}
-                      variant="ghost"
-                      size="sm"
-                      className="mx-1 mt-1 !h-10 w-[calc(100%-0.5rem)] justify-start !gap-2.5 border-0 !px-2 text-[var(--color-text-foreground)]"
-                      onClick={() => {
-                        const nextOpen = !appPickerOpen;
-                        setAppPickerOpen(nextOpen);
-                        if (nextOpen) void loadApplicationCatalog();
-                      }}
-                      aria-expanded={appPickerOpen}
-                      disabled={permissionSaving || catalogLoading}
-                    >
-                      <span className="flex size-6 items-center justify-center text-muted-foreground">
-                        <ComputerHistoryPlusIcon className="size-4" aria-hidden="true" />
-                      </span>
-                      {t("settings.history.addApp")}
-                    </Button>
-                  </div>
-                  {appPickerOpen ? (
                     <AppPicker
+                      open={appPickerOpen}
                       applications={permissionApplications}
                       selected={appRules}
                       query={permissionSearch}
                       loading={catalogLoading}
                       error={catalogError}
-                      anchorElement={appPickerAnchorRef.current}
-                      portalContainer={permissionDialogElement}
+                      disabled={permissionSaving || catalogLoading}
+                      onOpenChange={(nextOpen) => {
+                        setAppPickerOpen(nextOpen);
+                        if (nextOpen) void loadApplicationCatalog();
+                      }}
                       onQueryChange={setPermissionSearch}
                       onSelect={(app) => {
                         setAppRules((current) => [...new Set([...current, app.bundleIdentifier])]);
                         setPermissionSearch("");
-                        closeAppPicker();
+                        setAppPickerOpen(false);
                         setPermissionError(null);
                       }}
-                      onDismiss={dismissAppPicker}
                       t={t}
                     />
-                  ) : null}
+                  </div>
                   <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
                     {appRules.length > 0
                       ? appRules.map((bundleIdentifier) => {
@@ -1364,7 +1290,7 @@ export function ComputerHistorySettingsPanel() {
   const renderTimeline = () => {
     const historyTitle = <span>{t("settings.history.historyTitle")}</span>;
     const clearMenu = (
-      <div className="relative" data-computer-history-clear-menu>
+      <div className="relative">
         <Menu open={clearMenuOpen} onOpenChange={setClearMenuOpen}>
           <MenuTrigger
             render={

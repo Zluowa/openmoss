@@ -2,10 +2,9 @@
 // Purpose: Confirms desktop quit while work is running (it is never shown for an idle app),
 //          listing the chats and the other work that quitting would stop.
 // Layer: Root web overlay
-// Depends on: Base UI alert-dialog primitives, the ⌘P palette surface, the shared running spinner,
+// Depends on: the shared alert dialog, the ⌘P palette surface, the shared running spinner,
 // and the persisted "resume chats after quit" app setting.
 
-import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { useId } from "react";
 
 import { useAppSettings } from "~/appSettings";
@@ -13,10 +12,10 @@ import { APP_DISPLAY_NAME } from "~/branding";
 import { ThreadRunningSpinner } from "~/components/ThreadRunningSpinner";
 import {
   AlertDialog,
-  AlertDialogBackdrop,
   AlertDialogClose,
-  AlertDialogPortal,
-  AlertDialogViewport,
+  AlertDialogDescription,
+  AlertDialogPopup,
+  AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -73,29 +72,25 @@ export function RunningChatsQuitDialog({
         if (!open) onStay();
       }}
     >
-      <AlertDialogPortal>
-        <AlertDialogBackdrop />
-        <AlertDialogViewport>
-          <AlertDialogPrimitive.Popup
-            className={cn(
-              commandDialogPopupClassName,
-              uiFont,
-              // Keep the palette's hairline border but drop its inner top highlight/shadow.
-              "w-[520px] max-w-[calc(100vw-2rem)] max-h-full text-ui before:shadow-none dark:before:shadow-none",
-            )}
-          >
-            {copy && chats ? (
-              <RunningChatsQuitDialogContent
-                chats={chats}
-                work={work}
-                copy={copy}
-                quitting={quitting}
-                onQuit={onQuit}
-              />
-            ) : null}
-          </AlertDialogPrimitive.Popup>
-        </AlertDialogViewport>
-      </AlertDialogPortal>
+      <AlertDialogPopup
+        bottomStickOnMobile={false}
+        className={cn(
+          commandDialogPopupClassName,
+          uiFont,
+          // Keep the palette's hairline border but drop its inner top highlight/shadow.
+          "w-[520px] max-w-[calc(100vw-2rem)] max-h-full text-ui before:shadow-none dark:before:shadow-none",
+        )}
+      >
+        {copy && chats ? (
+          <RunningChatsQuitDialogContent
+            chats={chats}
+            work={work}
+            copy={copy}
+            quitting={quitting}
+            onQuit={onQuit}
+          />
+        ) : null}
+      </AlertDialogPopup>
     </AlertDialog>
   );
 }
@@ -121,17 +116,17 @@ function RunningChatsQuitDialogContent({
   return (
     <>
       <div className={BODY_CLASS}>
-        <AlertDialogPrimitive.Title className={cn(uiFont, "m-0 text-ui-lg font-medium leading-5")}>
+        <AlertDialogTitle className={cn(uiFont, "m-0 text-ui-lg font-medium leading-5")}>
           {copy.title}
-        </AlertDialogPrimitive.Title>
-        <AlertDialogPrimitive.Description
+        </AlertDialogTitle>
+        <AlertDialogDescription
           className={cn(
             uiFont,
             "m-0 mt-1 text-ui-lg font-normal leading-[18px] text-muted-foreground",
           )}
         >
           {copy.description}
-        </AlertDialogPrimitive.Description>
+        </AlertDialogDescription>
         {chats.length > 0 || work.length > 0 ? (
           <ul
             className={cn(

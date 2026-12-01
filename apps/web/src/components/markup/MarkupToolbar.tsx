@@ -33,6 +33,13 @@ import {
 import { cn } from "~/lib/utils";
 import { useTranslation, type TranslationKey } from "~/localization";
 
+import {
+  AlertDialog,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import {
@@ -359,8 +366,8 @@ export function MarkupToolbar(props: MarkupToolbarProps) {
   const hasSelect = props.selectAvailable !== undefined;
   const roomRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  // Only the full bar folds; the compact bar and the discard question are small enough.
-  const folded = useFoldToFit(roomRef, barRef, expanded && !props.confirmingDiscard) && expanded;
+  // Only the full bar folds; the compact bar is small enough.
+  const folded = useFoldToFit(roomRef, barRef, expanded) && expanded;
 
   // Pressing the armed tool again goes back to selecting elements, where there is Select.
   const arm = (tool: MarkupTool) => {
@@ -419,229 +426,221 @@ export function MarkupToolbar(props: MarkupToolbarProps) {
         data-fit={folded ? "folded" : "inline"}
         className="pointer-events-auto relative flex shrink-0 items-center gap-0.5 rounded-popover border border-border bg-popover p-1 shadow-lg motion-safe:animate-[moss-sketch-bar-in_120ms_cubic-bezier(.32,.72,0,1)]"
       >
-        {props.confirmingDiscard ? (
-          <div
-            role="alertdialog"
-            aria-label={t("markup.discardTitle")}
-            className="flex items-center gap-2 py-0.5 ps-2 pe-0.5 text-ui"
-          >
-            <span className="text-foreground">{t("markup.discardTitle")}</span>
-            <Button size="xs" variant="ghost" onClick={props.onCancelDiscard}>
-              {t("markup.keepEditing")}
-            </Button>
-            <Button size="xs" variant="destructive" onClick={props.onDiscard}>
-              {t("markup.discard")}
-            </Button>
-          </div>
-        ) : (
-          <>
-            {hasSelect
-              ? toolButton(
-                  "select",
-                  t("browser.sketch.select"),
-                  SketchSelectIcon,
-                  !props.selectAvailable,
-                )
-              : null}
-            {toolButton("pen", t("markup.pen"), SketchPenIcon)}
-            <div
-              className={cn(
-                "flex items-center rounded-control",
-                shapeArmed &&
-                  "bg-[color-mix(in_srgb,var(--color-text-accent)_13%,transparent)] text-[var(--color-text-accent)]",
-              )}
-            >
-              <IconButton
-                label={shapeLabel}
-                tooltip={shapeLabel}
-                tooltipSide="top"
-                className={cn(
-                  TOOL_BUTTON_CLASS_NAME,
-                  "w-6 rounded-e-none data-pressed:bg-transparent!",
-                )}
-                aria-pressed={props.tool === shape}
-                data-pressed={props.tool === shape ? "" : undefined}
-                data-sketch-tool={shape}
-                onClick={() => arm(shape)}
-              >
-                <ShapeIcon />
-              </IconButton>
-              <Menu modal={false}>
-                <MenuTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      aria-label={t("markup.shapes")}
-                      title={t("markup.shapes")}
-                      data-sketch-menu="shape"
-                      className={cn(
-                        "h-7 w-5 min-w-0 rounded-s-none rounded-e-control px-0 opacity-75 hover:opacity-100 data-[popup-open]:bg-[color-mix(in_srgb,var(--foreground)_9%,transparent)] [&_[data-slot=central-icon]]:size-3",
-                        shapeArmed ? "text-[var(--color-text-accent)]" : "text-foreground/80",
-                      )}
-                    >
-                      <ChevronDownIcon />
-                    </Button>
-                  }
-                />
-                <ComposerPickerMenuPopup align="start" side="top" sideOffset={8} className="w-44">
-                  {MARKUP_SHAPES.map((option) => {
-                    const OptionIcon = SHAPE_META[option].icon;
-                    return (
-                      <MenuItem
-                        key={option}
-                        data-sketch-shape={option}
-                        onClick={() => {
-                          setLastShape(option);
-                          props.onToolChange(option);
-                        }}
-                      >
-                        <OptionIcon className="size-4" />
-                        <span className="flex-1">{t(SHAPE_META[option].labelKey)}</span>
-                      </MenuItem>
-                    );
-                  })}
-                </ComposerPickerMenuPopup>
-              </Menu>
-            </div>
-            {toolButton("text", t("markup.text"), SketchTextIcon)}
-            {folded ? (
-              <>
-                <Divider />
-                <MarkupMoreMenu
-                  style={style}
-                  onStyleChange={props.onStyleChange}
-                  hasHistory={hasHistory}
-                  canUndo={props.canUndo}
-                  canRedo={canRedo}
-                  hasMarks={props.hasMarks}
-                  onUndo={props.onUndo}
-                  onRedo={props.onRedo}
-                  onClear={props.onClear}
-                />
-                <Divider />
-              </>
-            ) : null}
-            {expanded && !folded ? (
-              <>
-                <Divider />
-                <Menu modal={false}>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <MenuTrigger
-                          render={
-                            <button
-                              type="button"
-                              aria-label={t("markup.colorMenu")}
-                              data-sketch-menu="color"
-                              className={DROPDOWN_TRIGGER_CLASS_NAME}
-                            />
-                          }
-                        />
-                      }
-                    >
-                      <ColorSwatch color={style.color} />
-                      <ChevronDownIcon className="size-3 opacity-70" />
-                    </TooltipTrigger>
-                    <TooltipPopup side="top">{t("markup.colorMenu")}</TooltipPopup>
-                  </Tooltip>
-                  <ComposerPickerMenuPopup
-                    align="center"
-                    side="top"
-                    sideOffset={8}
-                    className="w-32"
-                  >
-                    {MARKUP_COLOR_ORDER.map((color) => (
-                      <MenuItem
-                        key={color}
-                        aria-label={t(COLOR_LABEL_KEY[color])}
-                        data-sketch-color={color}
-                        onClick={() => props.onStyleChange?.({ ...style, color })}
-                      >
-                        <ColorSwatch color={color} />
-                        <span className="sr-only">{t(COLOR_LABEL_KEY[color])}</span>
-                        <MenuCheck checked={style.color === color} />
-                      </MenuItem>
-                    ))}
-                  </ComposerPickerMenuPopup>
-                </Menu>
-                <Menu modal={false}>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <MenuTrigger
-                          render={
-                            <button
-                              type="button"
-                              aria-label={t("markup.widthMenu")}
-                              data-sketch-menu="width"
-                              className={cn(DROPDOWN_TRIGGER_CLASS_NAME, "gap-1 px-2")}
-                            />
-                          }
-                        />
-                      }
-                    >
-                      <WidthBar width={style.width} />
-                      <ChevronDownIcon className="size-3 opacity-70" />
-                    </TooltipTrigger>
-                    <TooltipPopup side="top">{t("markup.widthMenu")}</TooltipPopup>
-                  </Tooltip>
-                  <ComposerPickerMenuPopup
-                    align="center"
-                    side="top"
-                    sideOffset={8}
-                    className="w-32"
-                  >
-                    {MARKUP_STROKE_WIDTHS.map((width) => (
-                      <MenuItem
-                        key={width}
-                        aria-label={t(WIDTH_LABEL_KEY[width])}
-                        data-sketch-width={width}
-                        onClick={() => props.onStyleChange?.({ ...style, width })}
-                      >
-                        <WidthBar width={width} />
-                        <span className="sr-only">{t(WIDTH_LABEL_KEY[width])}</span>
-                        <MenuCheck checked={style.width === width} />
-                      </MenuItem>
-                    ))}
-                  </ComposerPickerMenuPopup>
-                </Menu>
-                <Divider />
-                {hasHistory ? (
-                  <>
-                    {historyButton(t("markup.undo"), Undo2Icon, !props.canUndo, props.onUndo)}
-                    {historyButton(t("markup.redo"), Redo2Icon, !canRedo, props.onRedo)}
-                    {historyButton(t("markup.clear"), Trash2, !props.hasMarks, props.onClear)}
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            {expanded ? (
-              <>
-                <Button
-                  size="xs"
-                  className="ms-0.5 h-7 rounded-control px-3 text-ui disabled:bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] disabled:text-muted-foreground disabled:opacity-100"
-                  disabled={props.action.busy || !props.hasMarks}
-                  data-markup-action=""
-                  onClick={props.action.onClick}
-                >
-                  {props.action.busy ? props.action.busyLabel : props.action.label}
-                </Button>
-              </>
-            ) : (
-              <Divider />
+        <AlertDialog
+          open={props.confirmingDiscard}
+          onOpenChange={(open) => {
+            if (!open) props.onCancelDiscard();
+          }}
+        >
+          <AlertDialogPopup className="max-w-sm">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("markup.discardTitle")}</AlertDialogTitle>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <Button variant="outline" onClick={props.onCancelDiscard}>
+                {t("markup.keepEditing")}
+              </Button>
+              <Button variant="destructive" onClick={props.onDiscard}>
+                {t("markup.discard")}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogPopup>
+        </AlertDialog>
+        {hasSelect
+          ? toolButton(
+              "select",
+              t("browser.sketch.select"),
+              SketchSelectIcon,
+              !props.selectAvailable,
+            )
+          : null}
+        {toolButton("pen", t("markup.pen"), SketchPenIcon)}
+        <div
+          className={cn(
+            "flex items-center rounded-control",
+            shapeArmed &&
+              "bg-[color-mix(in_srgb,var(--color-text-accent)_13%,transparent)] text-[var(--color-text-accent)]",
+          )}
+        >
+          <IconButton
+            label={shapeLabel}
+            tooltip={shapeLabel}
+            tooltipSide="top"
+            className={cn(
+              TOOL_BUTTON_CLASS_NAME,
+              "w-6 rounded-e-none data-pressed:bg-transparent!",
             )}
-            <IconButton
-              label={t("markup.close")}
-              tooltip={t("markup.closeTooltip")}
-              tooltipSide="top"
-              className={cn(TOOL_BUTTON_CLASS_NAME, expanded && "ms-0.5")}
-              onClick={props.onRequestClose}
-            >
-              <XIcon />
-            </IconButton>
+            aria-pressed={props.tool === shape}
+            data-pressed={props.tool === shape ? "" : undefined}
+            data-sketch-tool={shape}
+            onClick={() => arm(shape)}
+          >
+            <ShapeIcon />
+          </IconButton>
+          <Menu modal={false}>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  aria-label={t("markup.shapes")}
+                  title={t("markup.shapes")}
+                  data-sketch-menu="shape"
+                  className={cn(
+                    "h-7 w-5 min-w-0 rounded-s-none rounded-e-control px-0 opacity-75 hover:opacity-100 data-[popup-open]:bg-[color-mix(in_srgb,var(--foreground)_9%,transparent)] [&_[data-slot=central-icon]]:size-3",
+                    shapeArmed ? "text-[var(--color-text-accent)]" : "text-foreground/80",
+                  )}
+                >
+                  <ChevronDownIcon />
+                </Button>
+              }
+            />
+            <ComposerPickerMenuPopup align="start" side="top" sideOffset={8} className="w-44">
+              {MARKUP_SHAPES.map((option) => {
+                const OptionIcon = SHAPE_META[option].icon;
+                return (
+                  <MenuItem
+                    key={option}
+                    data-sketch-shape={option}
+                    onClick={() => {
+                      setLastShape(option);
+                      props.onToolChange(option);
+                    }}
+                  >
+                    <OptionIcon className="size-4" />
+                    <span className="flex-1">{t(SHAPE_META[option].labelKey)}</span>
+                  </MenuItem>
+                );
+              })}
+            </ComposerPickerMenuPopup>
+          </Menu>
+        </div>
+        {toolButton("text", t("markup.text"), SketchTextIcon)}
+        {folded ? (
+          <>
+            <Divider />
+            <MarkupMoreMenu
+              style={style}
+              onStyleChange={props.onStyleChange}
+              hasHistory={hasHistory}
+              canUndo={props.canUndo}
+              canRedo={canRedo}
+              hasMarks={props.hasMarks}
+              onUndo={props.onUndo}
+              onRedo={props.onRedo}
+              onClear={props.onClear}
+            />
+            <Divider />
           </>
+        ) : null}
+        {expanded && !folded ? (
+          <>
+            <Divider />
+            <Menu modal={false}>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <MenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label={t("markup.colorMenu")}
+                          data-sketch-menu="color"
+                          className={DROPDOWN_TRIGGER_CLASS_NAME}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <ColorSwatch color={style.color} />
+                  <ChevronDownIcon className="size-3 opacity-70" />
+                </TooltipTrigger>
+                <TooltipPopup side="top">{t("markup.colorMenu")}</TooltipPopup>
+              </Tooltip>
+              <ComposerPickerMenuPopup align="center" side="top" sideOffset={8} className="w-32">
+                {MARKUP_COLOR_ORDER.map((color) => (
+                  <MenuItem
+                    key={color}
+                    aria-label={t(COLOR_LABEL_KEY[color])}
+                    data-sketch-color={color}
+                    onClick={() => props.onStyleChange?.({ ...style, color })}
+                  >
+                    <ColorSwatch color={color} />
+                    <span className="sr-only">{t(COLOR_LABEL_KEY[color])}</span>
+                    <MenuCheck checked={style.color === color} />
+                  </MenuItem>
+                ))}
+              </ComposerPickerMenuPopup>
+            </Menu>
+            <Menu modal={false}>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <MenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label={t("markup.widthMenu")}
+                          data-sketch-menu="width"
+                          className={cn(DROPDOWN_TRIGGER_CLASS_NAME, "gap-1 px-2")}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <WidthBar width={style.width} />
+                  <ChevronDownIcon className="size-3 opacity-70" />
+                </TooltipTrigger>
+                <TooltipPopup side="top">{t("markup.widthMenu")}</TooltipPopup>
+              </Tooltip>
+              <ComposerPickerMenuPopup align="center" side="top" sideOffset={8} className="w-32">
+                {MARKUP_STROKE_WIDTHS.map((width) => (
+                  <MenuItem
+                    key={width}
+                    aria-label={t(WIDTH_LABEL_KEY[width])}
+                    data-sketch-width={width}
+                    onClick={() => props.onStyleChange?.({ ...style, width })}
+                  >
+                    <WidthBar width={width} />
+                    <span className="sr-only">{t(WIDTH_LABEL_KEY[width])}</span>
+                    <MenuCheck checked={style.width === width} />
+                  </MenuItem>
+                ))}
+              </ComposerPickerMenuPopup>
+            </Menu>
+            <Divider />
+            {hasHistory ? (
+              <>
+                {historyButton(t("markup.undo"), Undo2Icon, !props.canUndo, props.onUndo)}
+                {historyButton(t("markup.redo"), Redo2Icon, !canRedo, props.onRedo)}
+                {historyButton(t("markup.clear"), Trash2, !props.hasMarks, props.onClear)}
+              </>
+            ) : null}
+          </>
+        ) : null}
+        {expanded ? (
+          <>
+            <Button
+              size="xs"
+              className="ms-0.5 h-7 rounded-control px-3 text-ui disabled:bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] disabled:text-muted-foreground disabled:opacity-100"
+              disabled={props.action.busy || !props.hasMarks}
+              data-markup-action=""
+              onClick={props.action.onClick}
+            >
+              {props.action.busy ? props.action.busyLabel : props.action.label}
+            </Button>
+          </>
+        ) : (
+          <Divider />
         )}
+        <IconButton
+          label={t("markup.close")}
+          tooltip={t("markup.closeTooltip")}
+          tooltipSide="top"
+          className={cn(TOOL_BUTTON_CLASS_NAME, expanded && "ms-0.5")}
+          onClick={props.onRequestClose}
+        >
+          <XIcon />
+        </IconButton>
       </div>
     </div>
   );

@@ -3,8 +3,8 @@
 // Layer: Desktop-only React component
 // Depends on: browserStateStore, nativeApi browser bridge, DiffPanelShell
 //
-// Note: raw <button>s for autocomplete-suggestion rows and tab-title activate
-// regions are intentional — list-row and tab semantics, not shadcn Buttons.
+// Note: raw <button>s for address-suggestion rows (in a Popover on the field) and tab-title
+// activate regions are intentional — list-row and tab semantics, not shadcn Buttons.
 
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -107,6 +107,7 @@ import {
 } from "./browser/useBrowserAnnotations";
 import { Button } from "./ui/button";
 import { IconButton } from "./ui/icon-button";
+import { Popover, PopoverPopup } from "./ui/popover";
 import { Skeleton } from "./ui/skeleton";
 import { toastManager } from "./ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
@@ -2061,39 +2062,49 @@ function DesktopBrowserPanel({
           />
           {addressOverlay}
         </form>
-        {showBrowserAddressSuggestions ? (
-          <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-popover border border-border bg-popover shadow-xl [-webkit-app-region:no-drag]">
-            <div className="max-h-64 overflow-auto p-1">
-              {browserAddressSuggestions.map((suggestion) => (
-                <button
-                  key={suggestion.id}
-                  type="button"
-                  className="flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-ui leading-snug text-foreground transition-colors hover:bg-[var(--sidebar-accent)] hover:text-foreground"
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    onChooseSuggestion(suggestion);
-                  }}
-                >
-                  <span className="flex size-4 shrink-0 items-center justify-center rounded-control-xs bg-background/80">
-                    {suggestion.kind === "navigate" ? (
-                      <ExternalLinkIcon className="size-3 text-muted-foreground" />
-                    ) : suggestion.faviconUrl ? (
-                      <img alt="" src={suggestion.faviconUrl} className="size-3 rounded-[2px]" />
-                    ) : (
-                      <GlobeIcon className="size-3 text-muted-foreground" />
-                    )}
+        {/* The field keeps focus and its own keys; the list is a popover on it. Focus, typing
+            and Escape on the field decide when it shows, so the popover's own closing is not
+            followed (a press on the field would count as outside it). */}
+        <Popover open={showBrowserAddressSuggestions}>
+          <PopoverPopup
+            anchor={addressInputRef}
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            initialFocus="none"
+            finalFocus="none"
+            className="w-(--anchor-width) [-webkit-app-region:no-drag] [&_[data-slot=popover-viewport]]:max-h-64 [&_[data-slot=popover-viewport]]:p-1"
+          >
+            {browserAddressSuggestions.map((suggestion) => (
+              <button
+                key={suggestion.id}
+                type="button"
+                tabIndex={-1}
+                className="flex min-h-8 w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-ui leading-snug text-foreground transition-colors hover:bg-[var(--sidebar-accent)] hover:text-foreground"
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  onChooseSuggestion(suggestion);
+                }}
+              >
+                <span className="flex size-4 shrink-0 items-center justify-center rounded-control-xs bg-background/80">
+                  {suggestion.kind === "navigate" ? (
+                    <ExternalLinkIcon className="size-3 text-muted-foreground" />
+                  ) : suggestion.faviconUrl ? (
+                    <img alt="" src={suggestion.faviconUrl} className="size-3 rounded-[2px]" />
+                  ) : (
+                    <GlobeIcon className="size-3 text-muted-foreground" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{suggestion.title}</span>
+                  <span className="block truncate text-ui-sm text-muted-foreground">
+                    {suggestion.detail}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{suggestion.title}</span>
-                    <span className="block truncate text-ui-sm text-muted-foreground">
-                      {suggestion.detail}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
+                </span>
+              </button>
+            ))}
+          </PopoverPopup>
+        </Popover>
       </div>
       <div className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
         <BrowserAnnotationButton

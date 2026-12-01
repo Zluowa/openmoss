@@ -125,7 +125,7 @@ function AlertDialogFooter({
 function AlertDialogTitle({ className, ...props }: AlertDialogPrimitive.Title.Props) {
   return (
     <AlertDialogPrimitive.Title
-      className={cn("font-heading font-semibold text-lg leading-tight", className)}
+      className={cn("min-w-0 break-words font-heading font-medium text-ui-lg", className)}
       data-slot="alert-dialog-title"
       {...props}
     />

@@ -211,7 +211,7 @@ function DialogFooter({
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
-      className={cn("min-w-0 break-words font-heading font-semibold text-ui-lg", className)}
+      className={cn("min-w-0 break-words font-heading font-medium text-ui-lg", className)}
       data-slot="dialog-title"
       {...props}
     />
