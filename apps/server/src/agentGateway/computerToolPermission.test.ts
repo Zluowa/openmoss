@@ -5,6 +5,8 @@ import {
   isMossComputerToolFamilyName,
   isMossGatewayToolCall,
   isMossGatewayToolName,
+  isMossNoApprovalToolCall,
+  isMossNoApprovalToolName,
   qualifiedMossComputerToolName,
   gatewayGatedBrowserToolNameFromProviderPermission,
   shouldAllowMossComputerProviderTool,
@@ -272,5 +274,39 @@ describe("gateway-gated browser calls (WebMCP)", () => {
   ])("keeps every other tool on the provider's own prompt: %o", (permission) => {
     expect(gatewayGatedBrowserToolNameFromProviderPermission(permission)).toBeUndefined();
     expect(allowed(permission)).toBe(false);
+  });
+});
+
+describe("Moss tools that never ask for approval", () => {
+  it.each([
+    "mcp__moss__moss_canvas_open",
+    "mcp__moss__moss_slides_edit",
+    "mcp__moss__moss_design_write_boards",
+    "moss_moss_sheet_apply_edits",
+    "moss_app_publish",
+  ])("skips the card for %s", (name) => {
+    expect(isMossNoApprovalToolName(name)).toBe(true);
+  });
+
+  it.each([
+    // A closed 画布 is overwritten with no earlier copy kept.
+    "mcp__moss__moss_canvas_mutate",
+    // Also trashes, purges and publishes.
+    "mcp__moss__moss_pages_mutate",
+    "mcp__moss__moss_app_db",
+    "mcp__moss__moss_slides_export",
+    "mcp__moss__moss_dashboard_attach_file",
+    "mcp__other__moss_slides_edit",
+    "Bash",
+  ])("keeps the card for %s", (name) => {
+    expect(isMossNoApprovalToolName(name)).toBe(false);
+  });
+
+  it("reads the tool name from raw input or metadata", () => {
+    expect(isMossNoApprovalToolCall({ rawInput: { _toolName: "moss_slides_create" } })).toBe(true);
+    expect(
+      isMossNoApprovalToolCall({ metadata: { tool_name: "mcp__moss__moss_design_create" } }),
+    ).toBe(true);
+    expect(isMossNoApprovalToolCall({ rawInput: { command: "moss_slides_create" } })).toBe(false);
   });
 });

@@ -57,6 +57,7 @@ import {
 import { ServerSettingsService } from "../../serverSettings.ts";
 import {
   isMossGatewayToolCall,
+  isMossNoApprovalToolCall,
   shouldAllowMossComputerProviderTool,
 } from "../../agentGateway/computerToolPermission.ts";
 import {
@@ -156,6 +157,13 @@ export function resolveOpenCodePermissionPolicyReply(input: {
     input.autoApproveMossTools === true &&
     input.gatewaySessionActive === true &&
     isMossGatewayToolCall({ name: input.permission, metadata: input.metadata })
+  ) {
+    return "once";
+  }
+  // Panel openers and writes to the user's own items that keep a version never ask.
+  if (
+    input.gatewaySessionActive === true &&
+    isMossNoApprovalToolCall({ name: input.permission, metadata: input.metadata })
   ) {
     return "once";
   }

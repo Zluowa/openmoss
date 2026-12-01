@@ -23,6 +23,7 @@ import {
   MOSS_MCP_TOOL_TIMEOUT_MS,
 } from "./mcpInjection.ts";
 import { MOSS_CODEX_MCP_SERVER_NAME } from "@moss/shared/codexDiagnostics";
+import { MOSS_NO_APPROVAL_TOOL_NAMES } from "./computerToolPermission.ts";
 
 describe("MOSS_MCP_SERVER_NAME", () => {
   it("matches the name the Codex diagnostics rules treat as Moss's own server", () => {
@@ -334,8 +335,13 @@ describe("connector injection", () => {
           url: connection.url,
           http_headers: { Authorization: authorization },
           tool_timeout_sec: MOSS_MCP_TOOL_TIMEOUT_MS / 1_000,
-          // Opening the 画布 never asks for approval (W-19).
-          tools: { moss_canvas_open: { approval_mode: "approve" } },
+          // Opening the 画布 (W-19) and versioned item writes never ask for approval.
+          tools: Object.fromEntries(
+            MOSS_NO_APPROVAL_TOOL_NAMES.map((tool) => [
+              tool,
+              { approval_mode: "approve" as const },
+            ]),
+          ),
         },
         supabase_connector: {
           url: "http://127.0.0.1:3773/mcp/connectors/mcp_conn_1",

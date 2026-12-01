@@ -333,13 +333,63 @@ export function isMossGatewayToolName(value: unknown): boolean {
 /** Moss tools that only open or focus a panel in the window: they never ask for approval. */
 export const MOSS_PANEL_TOOL_NAMES = ["moss_canvas_open"] as const;
 
-export function isMossPanelToolName(value: unknown): boolean {
+/**
+ * Moss tools that create or edit the user's own 资料空间 items, where every write lands as a page
+ * revision the user can step back to (history, or a draft they accept). They never ask for
+ * approval. Left out on purpose, so they still ask: moss_canvas_mutate (a closed 画布 is
+ * overwritten with no earlier copy kept), moss_pages_mutate (one tool also trashes, purges and
+ * publishes), moss_app_db (record writes and deletes keep no history), moss_dashboard_attach_file
+ * and moss_slides_export (files on disk).
+ */
+export const MOSS_VERSIONED_ITEM_WRITE_TOOL_NAMES = [
+  "moss_space_create_item",
+  "moss_pages_draft",
+  "moss_sheet_apply_edits",
+  "moss_sheet_write_range",
+  "moss_dashboard_create",
+  "moss_dashboard_write",
+  "moss_slides_create",
+  "moss_slides_edit",
+  "moss_slides_image",
+  "moss_design_create",
+  "moss_design_update",
+  "moss_design_write_boards",
+  "moss_design_set_system",
+  "moss_app_publish",
+  "moss_app_visualize",
+] as const;
+
+/** Every Moss tool that runs without an approval card in ask-first mode. */
+export const MOSS_NO_APPROVAL_TOOL_NAMES = [
+  ...MOSS_PANEL_TOOL_NAMES,
+  ...MOSS_VERSIONED_ITEM_WRITE_TOOL_NAMES,
+] as const;
+
+const MOSS_NO_APPROVAL_TOOL_NAME_SET: ReadonlySet<string> = new Set(MOSS_NO_APPROVAL_TOOL_NAMES);
+
+/** Accepts `mcp__moss__<tool>`, OpenCode's `moss_<tool>` and the bare catalog name. */
+export function isMossNoApprovalToolName(value: unknown): boolean {
   if (typeof value !== "string") return false;
   const normalized = value.trim().toLowerCase();
-  const name = normalized.startsWith(MOSS_MCP_QUALIFIED_PREFIX)
-    ? normalized.slice(MOSS_MCP_QUALIFIED_PREFIX.length)
-    : normalized;
-  return (MOSS_PANEL_TOOL_NAMES as readonly string[]).includes(name);
+  if (normalized.startsWith(MOSS_MCP_QUALIFIED_PREFIX))
+    return MOSS_NO_APPROVAL_TOOL_NAME_SET.has(normalized.slice(MOSS_MCP_QUALIFIED_PREFIX.length));
+  return (
+    MOSS_NO_APPROVAL_TOOL_NAME_SET.has(normalized) ||
+    (normalized.startsWith(MOSS_MCP_SERVER_PREFIX) &&
+      MOSS_NO_APPROVAL_TOOL_NAME_SET.has(normalized.slice(MOSS_MCP_SERVER_PREFIX.length)))
+  );
+}
+
+/** The same test over the fields a provider permission prompt reports a tool name through. */
+export function isMossNoApprovalToolCall(input: {
+  readonly name?: unknown;
+  readonly rawInput?: unknown;
+  readonly metadata?: unknown;
+}): boolean {
+  if (typeof input.name === "string") return isMossNoApprovalToolName(input.name);
+  const keys = ["_toolName", "toolName", "tool_name"];
+  const name = firstRecordString(input.rawInput, keys) ?? firstRecordString(input.metadata, keys);
+  return name !== undefined && isMossNoApprovalToolName(name);
 }
 
 /**

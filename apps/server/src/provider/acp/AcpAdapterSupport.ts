@@ -17,6 +17,7 @@ import * as AcpErrors from "./AcpErrors.ts";
 import { ProviderAdapterRequestError, type ProviderAdapterError } from "../Errors.ts";
 import {
   isMossGatewayToolCall,
+  isMossNoApprovalToolCall,
   shouldAllowMossComputerProviderTool,
 } from "../../agentGateway/computerToolPermission.ts";
 
@@ -204,6 +205,19 @@ export function resolveAcpPermissionPolicy(input: {
     input.gatewaySessionActive === true &&
     input.toolCall?.kind !== "execute" &&
     isMossGatewayToolCall({
+      rawInput: input.toolCall?.rawInput,
+      metadata: input.toolCall?.metadata,
+    })
+  ) {
+    const optionId = input.options.find((option) => option.kind === "allow_once")?.optionId.trim();
+    if (optionId) return { outcome: "selected", optionId };
+  }
+
+  // Panel openers and writes to the user's own items that keep a version never ask.
+  if (
+    input.gatewaySessionActive === true &&
+    input.toolCall?.kind !== "execute" &&
+    isMossNoApprovalToolCall({
       rawInput: input.toolCall?.rawInput,
       metadata: input.toolCall?.metadata,
     })

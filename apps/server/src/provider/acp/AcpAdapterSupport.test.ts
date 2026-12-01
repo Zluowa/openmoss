@@ -124,6 +124,40 @@ describe("AcpAdapterSupport", () => {
     ).toEqual({ outcome: "cancelled" });
   });
 
+  it("selects allow-once for versioned Moss item writes, never for a shell command", () => {
+    const options = [
+      { kind: "allow_always", optionId: "always" },
+      { kind: "allow_once", optionId: "once" },
+    ] as const;
+    const base = {
+      runtimeMode: "approval-required" as const,
+      interactionMode: "default" as const,
+      gatewaySessionActive: true,
+      options,
+    };
+    expect(
+      resolveAcpPermissionPolicy({
+        ...base,
+        toolCall: { rawInput: { _toolName: "mcp__moss__moss_design_write_boards" } },
+      }),
+    ).toEqual({ outcome: "selected", optionId: "once" });
+    expect(
+      resolveAcpPermissionPolicy({
+        ...base,
+        toolCall: {
+          kind: "execute",
+          rawInput: { _toolName: "mcp__moss__moss_design_write_boards" },
+        },
+      }),
+    ).toBeUndefined();
+    expect(
+      resolveAcpPermissionPolicy({
+        ...base,
+        toolCall: { rawInput: { _toolName: "mcp__moss__moss_canvas_mutate" } },
+      }),
+    ).toBeUndefined();
+  });
+
   it("selects only allow-once for active Moss Computer calls in approval-required mode", () => {
     const options = [
       { kind: "allow_always", optionId: "allow-session" },

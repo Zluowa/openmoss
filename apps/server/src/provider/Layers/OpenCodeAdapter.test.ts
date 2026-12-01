@@ -78,6 +78,37 @@ describe("OpenCode permission policy", () => {
     ).toBeUndefined();
   });
 
+  it("lets versioned Moss item writes through without a card, and only those", () => {
+    const base = {
+      runtimeMode: "approval-required" as const,
+      interactionMode: "default" as const,
+      activeTurn: true,
+      computerControlEnabled: false,
+      gatewaySessionActive: true,
+      metadata: {} as const,
+    };
+    expect(
+      resolveOpenCodePermissionPolicyReply({ ...base, permission: "moss_moss_slides_edit" }),
+    ).toBe("once");
+    expect(
+      resolveOpenCodePermissionPolicyReply({ ...base, permission: "moss_moss_pages_mutate" }),
+    ).toBeUndefined();
+    expect(
+      resolveOpenCodePermissionPolicyReply({
+        ...base,
+        gatewaySessionActive: false,
+        permission: "moss_moss_slides_edit",
+      }),
+    ).toBeUndefined();
+    expect(
+      resolveOpenCodePermissionPolicyReply({
+        ...base,
+        interactionMode: "plan",
+        permission: "moss_moss_slides_edit",
+      }),
+    ).toBe("reject");
+  });
+
   it("approves Moss group tools once when the session opted in behind a live gateway lease", () => {
     const base = {
       runtimeMode: "approval-required" as const,

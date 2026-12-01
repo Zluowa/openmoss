@@ -129,7 +129,7 @@ import {
 import { ServerSettingsService } from "../../serverSettings.ts";
 import {
   isMossGatewayToolName,
-  isMossPanelToolName,
+  isMossNoApprovalToolName,
   shouldAllowMossComputerProviderTool,
 } from "../../agentGateway/computerToolPermission.ts";
 import { AgentGatewayCredentials } from "../../agentGateway/Services/AgentGatewayCredentials.ts";
@@ -7346,7 +7346,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
               if (
                 runtimeMode === "full-access" ||
                 context.approvalsAlwaysAllowedForSession ||
-                (context.gatewaySessionLease !== undefined && isMossPanelToolName(toolName))
+                (context.gatewaySessionLease !== undefined && isMossNoApprovalToolName(toolName))
               ) {
                 return {
                   behavior: "allow",
