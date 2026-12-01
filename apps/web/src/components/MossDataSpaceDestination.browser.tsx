@@ -308,7 +308,10 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       .element(page.getByRole("textbox", { name: "文件夹名称", exact: true }))
       .toBeDisabled();
     await page.getByRole("button", { name: "核对创建结果", exact: true }).click();
-    await expectPageTitle("Weekly research");
+    // A new folder opens as the folder itself.
+    await expect
+      .element(page.getByRole("heading", { name: "Weekly research", level: 1 }))
+      .toBeVisible();
     expect(fixture.mutate).toHaveBeenCalledTimes(2);
     expect(fixture.mutate.mock.calls[1]?.[0]).toEqual(fixture.mutate.mock.calls[0]?.[0]);
     expect(fixture.documents().size).toBe(1);

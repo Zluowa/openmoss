@@ -21,6 +21,7 @@ import {
 
 import { CheckIcon, EllipsisIcon, PinFilledIcon } from "~/lib/icons";
 import { createClientPointMenuAnchor } from "~/lib/clientPointMenuAnchor";
+import { useImageThumbnail } from "~/lib/imageThumbnails";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { cn } from "~/lib/utils";
 import { resolveWsHttpUrl } from "~/lib/wsHttpUrl";
@@ -144,6 +145,12 @@ export function SpaceItemCard(
   const wantsGridImage = props.view === "grid" && galleryKind === "image";
   const nearViewport = useNearViewport(imageCardRef, wantsGridImage);
   const imageSource = useGalleryImageSource(item, { enabled: wantsGridImage && nearViewport });
+  // Grid cards paint a card-sized copy made off the UI thread, never the full picture.
+  const gridImageSrc = wantsGridImage ? imageSource.src : null;
+  const thumbnailSrc = useImageThumbnail(
+    gridImageSrc ? `${item.key}:${item.updatedAt}` : null,
+    gridImageSrc,
+  );
   const [imageFallback, setImageFallback] = useState(false);
 
   // One click opens, as in Claude. Ctrl/⌘/Shift click selects; once something is selected, a
@@ -293,7 +300,6 @@ export function SpaceItemCard(
     );
   }
 
-  const imageSrc = galleryKind === "image" ? imageSource.src : null;
   if (galleryKind === "note" || galleryKind === "image") {
     // Notes show their own text and pictures their own shape: they are what they hold.
     return (
@@ -333,8 +339,8 @@ export function SpaceItemCard(
             <span data-space-card-preview="image" className="block w-full">
               <GalleryPicture
                 item={item}
-                src={imageSrc}
-                loading={imageSource.loading}
+                src={thumbnailSrc}
+                loading={imageSource.loading || (gridImageSrc !== null && thumbnailSrc === null)}
                 error={imageSource.error}
                 className="w-full"
                 onRetrySrc={imageSource.refreshGrant}
@@ -363,6 +369,11 @@ export function SpaceItemCard(
         <span className="absolute top-2 right-2 z-20 rounded-control bg-card/90 backdrop-blur-sm opacity-0 group-hover/space-item:opacity-100 group-focus-within/space-item:opacity-100 has-[[data-popup-open]]:opacity-100">
           {actions}
         </span>
+        {renameField ? (
+          <span className="absolute inset-x-2 top-2 z-30 flex rounded-control bg-card shadow-sm">
+            {renameField}
+          </span>
+        ) : null}
       </div>
     );
   }
@@ -409,7 +420,9 @@ export function SpaceItemCard(
                 />
               ) : null}
             </span>
-            <span className="truncate text-ui-sm text-muted-foreground">{meta.label}</span>
+            <span className="truncate text-ui-sm text-muted-foreground">
+              {meta.label} · {time}
+            </span>
             {itemTags.length > 0 ? <CardTagPills tags={itemTags} limit={2} /> : null}
           </span>
         </button>

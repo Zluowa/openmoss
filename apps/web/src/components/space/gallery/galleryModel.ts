@@ -179,12 +179,12 @@ export function sortForGallery(items: readonly SpaceItem[]): SpaceItem[] {
   );
 }
 
-/** 「2 篇笔记 · 13 张图片 · 1 个其他」: what a folder holds, in the order cards show it. */
+/** 「2 篇文档 · 13 张图片 · 1 个其他」: what a folder holds, in the order cards show it. */
 export function folderSummary(folder: Pick<GalleryFolder, "items">): string {
   const counts = { note: 0, image: 0, other: 0 };
   for (const item of folder.items) counts[galleryClassOf(item)] += 1;
   const parts = [
-    counts.note ? `${counts.note} 篇笔记` : null,
+    counts.note ? `${counts.note} 篇文档` : null,
     counts.image ? `${counts.image} 张图片` : null,
     counts.other ? `${counts.other} 个其他` : null,
   ].filter((part): part is string => part !== null);
@@ -351,8 +351,13 @@ export interface GallerySearchResult {
   readonly counts: Readonly<Record<GalleryFilter, number>>;
 }
 
+/** What search compares: case, spaces and joining marks (· _ - —) do not count. */
+export function searchKey(text: string): string {
+  return text.toLocaleLowerCase().replace(/[\s·・•_\-—–]+/gu, "");
+}
+
 export function searchGallery(input: GallerySearchInput): GallerySearchResult {
-  const query = input.query.trim().toLocaleLowerCase();
+  const query = searchKey(input.query);
   const tagQuery = normalizeTag(input.query);
   const chosen = input.tags.map(normalizeTag).filter((tag) => tag.length > 0);
   const withTags = input.items.filter((item) => {
@@ -366,7 +371,7 @@ export function searchGallery(input: GallerySearchInput): GallerySearchResult {
   const items = scored.map((entry) => entry.item);
   const folders =
     chosen.length === 0
-      ? input.folders.filter((folder) => !query || folder.title.toLocaleLowerCase().includes(query))
+      ? input.folders.filter((folder) => !query || searchKey(folder.title).includes(query))
       : [];
   const allTags = countTags(input.items, input.tagsOf, input.extraTags);
   const matchingTags = tagQuery
@@ -394,12 +399,12 @@ export function searchGallery(input: GallerySearchInput): GallerySearchResult {
 }
 
 function scoreItem(item: SpaceItem, query: string, input: GallerySearchInput): number {
-  const title = item.title.toLocaleLowerCase();
+  const title = searchKey(item.title);
   if (title.startsWith(query)) return 4;
   if (title.includes(query)) return 3;
-  const tagQuery = normalizeTag(query);
+  const tagQuery = normalizeTag(input.query);
   if (tagQuery && input.tagsOf(item).some((tag) => tag.includes(tagQuery))) return 2;
-  if (input.textOf(item).toLocaleLowerCase().includes(query)) return 1;
+  if (searchKey(input.textOf(item)).includes(query)) return 1;
   return 0;
 }
 

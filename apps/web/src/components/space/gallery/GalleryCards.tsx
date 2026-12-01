@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { CheckIcon } from "~/lib/icons";
+import { useImageThumbnail } from "~/lib/imageThumbnails";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import { cn } from "~/lib/utils";
 
@@ -222,7 +223,9 @@ function FolderPeek(props: { item: SpaceItem; index: number; total: number }) {
   };
   const isImage = galleryClassOf(item) === "image";
   const source = useGalleryImageSource(item, { enabled: isImage });
-  const src = isImage ? source.src : null;
+  const fullSrc = isImage ? source.src : null;
+  const thumbnail = useImageThumbnail(fullSrc ? `${item.key}:${item.updatedAt}` : null, fullSrc);
+  const src = thumbnail;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   const retriedSrc = useRef<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -402,19 +405,7 @@ export function useNearViewport(ref: RefObject<Element | null>, active: boolean)
       setVisible(true);
       return;
     }
-    // Synchronously latch already-visible cards so above-the-fold cards never stall waiting
-    // on an async observer callback inside transformed masonry cells.
-    const rect = element.getBoundingClientRect();
-    if (
-      (rect.width > 0 || rect.height > 0) &&
-      rect.bottom >= -NEAR_VIEWPORT_MARGIN_PX &&
-      rect.top <= window.innerHeight + NEAR_VIEWPORT_MARGIN_PX &&
-      rect.right >= -NEAR_VIEWPORT_MARGIN_PX &&
-      rect.left <= window.innerWidth + NEAR_VIEWPORT_MARGIN_PX
-    ) {
-      setVisible(true);
-      return;
-    }
+    // The observer answers on the next frame without forcing a layout per card.
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {

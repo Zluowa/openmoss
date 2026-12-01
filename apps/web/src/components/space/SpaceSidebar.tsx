@@ -453,17 +453,36 @@ export function SpaceSidebar(props: {
                       <div className={cn("flex flex-col", SIDEBAR_NESTED_LIST_GAP_CLASS_NAME)}>
                         {children.length || pictures.length ? (
                           <>
-                            {children.map((page) => renderPage(page, 1, new Set()))}
-                            {pictures.map((item) => (
-                              <TreeRow
-                                key={item.key}
-                                depth={1}
-                                icon={spaceItemMeta(item).icon}
-                                label={spaceItemDisplayTitle(item)}
-                                active={props.openKey === item.key}
-                                onClick={() => props.onOpen(item)}
-                              />
-                            ))}
+                            {children
+                              .slice(0, TREE_CHILD_LIMIT)
+                              .map((page) => renderPage(page, 1, new Set()))}
+                            {pictures
+                              .slice(0, Math.max(0, TREE_CHILD_LIMIT - children.length))
+                              .map((item) => (
+                                <TreeRow
+                                  key={item.key}
+                                  depth={1}
+                                  icon={spaceItemMeta(item).icon}
+                                  label={spaceItemDisplayTitle(item)}
+                                  active={props.openKey === item.key}
+                                  onClick={() => props.onOpen(item)}
+                                />
+                              ))}
+                            {children.length + pictures.length > TREE_CHILD_LIMIT ? (
+                              <button
+                                type="button"
+                                className={cn(
+                                  SIDEBAR_HEADER_ROW_CLASS_NAME,
+                                  "p-0 ps-[50px] text-ui-sm text-muted-foreground hover:text-foreground",
+                                )}
+                                onClick={() => {
+                                  setSyncedSpaceHomeKind("any");
+                                  props.onSection({ type: "space", spaceId: space.id });
+                                }}
+                              >
+                                全部 {children.length + pictures.length} 项
+                              </button>
+                            ) : null}
                           </>
                         ) : (
                           <p className="py-1.5 ps-9 text-ui-sm text-muted-foreground">空文件夹</p>
@@ -970,6 +989,8 @@ function sameSection(a: SpaceSection, b: SpaceSection): boolean {
   return true;
 }
 
+/** Rows a folder shows in the tree; the folder itself lists the rest. */
+const TREE_CHILD_LIMIT = 8;
 /** Tags listed in the sidebar; the rest are a ⌘K away. */
 const SIDEBAR_TAG_LIMIT = 12;
 /** Recent items in the sidebar; the 全部 view lists the rest, newest first. */

@@ -105,7 +105,7 @@ describe("buildGalleryTree", () => {
     expect(tree.folders.map((entry) => entry.title)).toEqual(["品牌", "汽车"]);
     const merged = tree.folders[0]!;
     expect(merged.items.map((item) => item.key)).toEqual(["page:brief", "library:logo"]);
-    expect(folderSummary(merged)).toBe("1 篇笔记 · 1 张图片");
+    expect(folderSummary(merged)).toBe("1 篇文档 · 1 张图片");
     expect(folderSummary(tree.folders[1]!)).toBe("空文件夹");
     // A space's root page is the folder itself, not a card inside it.
     expect(tree.loose.map((item) => item.key)).toEqual(["library:loose"]);
@@ -161,6 +161,12 @@ describe("searchGallery", () => {
     const result = searchGallery({ ...base, query: "lo", tags: [] });
     expect(result.matchingTags.map((entry) => entry.tag)).toEqual(["logo"]);
     expect(result.items.map((item) => item.key)).toEqual(["library:logo-dark", "page:brief"]);
+  });
+
+  it("finds a title whatever spaces and joining marks were typed", () => {
+    const reader = pageItem(page("静读 · 小说阅读器"));
+    const result = searchGallery({ ...base, items: [reader], query: "静读 小说", tags: [] });
+    expect(result.items).toEqual([reader]);
   });
 
   it("narrows by every chosen tag and offers related tags", () => {

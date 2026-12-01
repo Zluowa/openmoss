@@ -13,6 +13,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -106,6 +107,8 @@ const VIEW_STORAGE_KEY = "moss:space:view";
 const YOUNG_SPACE_ITEMS = 6;
 /** Progressive render batch size so large 资料空间 collections stay responsive. */
 const INITIAL_PAGE_SIZE = 48;
+/** Where each view was scrolled to and how much of it was drawn, so coming back lands there. */
+const savedScroll = new Map<string, { readonly top: number; readonly count: number }>();
 const PAGE_STEP = 48;
 
 const OWNER_FILTERS: ReadonlyArray<{ id: SpaceOwnerFilter; label: string }> = [
@@ -119,6 +122,17 @@ const SORT_OPTIONS: ReadonlyArray<{ id: SpaceSortOrder; label: string }> = [
   { id: "created", label: "最近创建" },
   { id: "title", label: "标题排序" },
 ];
+const SORT_STORAGE_KEY = "moss:space:sort:v1";
+
+/** The sort is remembered on this device, as Claude remembers its artifacts sort. */
+function readStoredSort(): SpaceSortOrder {
+  try {
+    const stored = globalThis.localStorage?.getItem(SORT_STORAGE_KEY);
+    return SORT_OPTIONS.find((entry) => entry.id === stored)?.id ?? "updated";
+  } catch {
+    return "updated";
+  }
+}
 
 interface CreationTile {
   readonly action: SpaceCreateAction;
@@ -245,7 +259,15 @@ export function SpaceHome(
   const kind = useSyncExternalStore(subscribeSyncedSpaceHomeKind, getSyncedSpaceHomeKind);
   useSyncExternalStore(subscribeSpaceDashboardRegistry, getSpaceDashboardRegistryVersion);
   const [owner, setOwner] = useState<SpaceOwnerFilter>("any");
-  const [sort, setSort] = useState<SpaceSortOrder>("updated");
+  const [sort, setStoredSort] = useState<SpaceSortOrder>(readStoredSort);
+  const setSort = (next: SpaceSortOrder) => {
+    setStoredSort(next);
+    try {
+      globalThis.localStorage?.setItem(SORT_STORAGE_KEY, next);
+    } catch {
+      // A private window keeps the choice for this visit only.
+    }
+  };
   const gallery = useOptionalGallery();
   const [storedView, setView] = useState<SpaceView>(readStoredView);
   // The canvas needs the shared note reads; without them (a card shown on its own) it is a grid.
@@ -325,7 +347,15 @@ export function SpaceHome(
     tagsOf: gallery?.tagsOf,
   });
   const kindLabel = SPACE_KIND_FILTERS.find((entry) => entry.id === kind)?.label ?? "全部类型";
-  const hasActiveFilter = (isAll && kind !== "any") || owner !== "any" || sort !== "updated";
+  // A filter narrows what shows and is marked; a sort only reorders and just names itself.
+  const filterLabel =
+    isAll && kind !== "any"
+      ? kindLabel
+      : owner !== "any"
+        ? (OWNER_FILTERS.find((entry) => entry.id === owner)?.label ?? null)
+        : null;
+  const sortLabel = sort === "updated" ? null : SORT_OPTIONS.find((e) => e.id === sort)!.label;
+  const headerFilterText = filterLabel ?? sortLabel;
   const showHomeStarters = isAll && kind === "any";
   // 新建 and 快速开始 help a 资料空间 get started; once it holds a few things they step aside
   // (创建 in the sidebar keeps every kind and template). The canvas is the whole wall.
@@ -343,15 +373,35 @@ export function SpaceHome(
   );
   const gridItems = showFolders ? visible.filter((item) => !folderedKeys.has(item.key)) : visible;
   const currentSectionKey = sectionKey(props.section);
+  const scrollMemoKey = `${currentSectionKey}:${effectiveKind}:${owner}:${sort}:${view}`;
   useEffect(() => {
-    setVisibleCount(INITIAL_PAGE_SIZE);
+    setVisibleCount(savedScroll.get(scrollMemoKey)?.count ?? INITIAL_PAGE_SIZE);
     setSelectedKeys(new Set());
     anchorKeyRef.current = null;
-  }, [props.section.type, currentSectionKey, effectiveKind, owner, sort, view]);
+  }, [scrollMemoKey]);
+  const visibleCountRef = useRef(visibleCount);
+  visibleCountRef.current = visibleCount;
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const onScroll = () =>
+      savedScroll.set(scrollMemoKey, { top: el.scrollTop, count: visibleCountRef.current });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollMemoKey]);
+  const restoredKey = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (restoredKey.current === scrollMemoKey) return;
+    const el = scrollContainerRef.current;
+    const saved = savedScroll.get(scrollMemoKey);
+    if (!el || (saved && visibleCount < saved.count)) return;
+    restoredKey.current = scrollMemoKey;
+    if (saved) el.scrollTop = saved.top;
+  });
   const pagedTotalCount = view === "grid" ? gridItems.length : view === "list" ? visible.length : 0;
   const pagedGridItems = view === "grid" ? gridItems.slice(0, visibleCount) : gridItems;
   const pagedListItems = view === "list" ? visible.slice(0, visibleCount) : visible;
-  const orderedInteractiveItems = view === "list" ? pagedListItems : pagedGridItems;
+  const orderedInteractiveItems = view === "list" ? visible : gridItems;
   const remainingCount = Math.max(0, pagedTotalCount - visibleCount);
   const hasMore = remainingCount > 0;
   useEffect(() => {
@@ -726,13 +776,13 @@ export function SpaceHome(
           <MenuTrigger
             render={
               <Button
-                size={hasActiveFilter ? "sm" : "icon-sm"}
+                size={headerFilterText ? "sm" : "icon-sm"}
                 variant="ghost"
-                aria-label={isAll ? `筛选：${kindLabel}` : "排序与筛选"}
-                data-pressed={hasActiveFilter ? "" : undefined}
+                aria-label={filterLabel ? `排序与筛选：${filterLabel}` : "排序与筛选"}
+                data-pressed={filterLabel ? "" : undefined}
               >
                 <FilterIcon aria-hidden className="size-4" />
-                {hasActiveFilter ? (isAll && kind !== "any" ? kindLabel : "已筛选") : null}
+                {headerFilterText}
               </Button>
             }
           />
@@ -770,17 +820,16 @@ export function SpaceHome(
                 </MenuGroup>
               </>
             ) : null}
-            {hasActiveFilter ? (
+            {filterLabel ? (
               <>
                 <MenuSeparator />
                 <MenuItem
                   onClick={() => {
-                    setSort("updated");
                     setOwner("any");
                     if (isAll) setSyncedSpaceHomeKind("any");
                   }}
                 >
-                  重置筛选条件
+                  清除筛选
                 </MenuItem>
               </>
             ) : null}
@@ -1025,22 +1074,18 @@ export function SpaceHome(
                     ))}
                   </div>
                 </section>
-                <section
-                  aria-label="未归入文件夹"
-                  data-space-loose-section
-                  className="border-t border-border/50 pt-5"
-                >
-                  <div className="mb-3 flex items-baseline gap-2">
-                    <h2 className="text-ui font-medium text-foreground">未归入文件夹</h2>
-                    <span className="text-ui-xs tabular-nums text-muted-foreground">
-                      {gridItems.length}
-                    </span>
-                  </div>
-                  {gridItems.length === 0 ? (
-                    <p className="py-8 text-center text-ui-sm text-muted-foreground">
-                      所有散落条目都已归入上方文件夹
-                    </p>
-                  ) : (
+                {gridItems.length > 0 ? (
+                  <section
+                    aria-label="未归入文件夹"
+                    data-space-loose-section
+                    className="border-t border-border/50 pt-5"
+                  >
+                    <div className="mb-3 flex items-baseline gap-2">
+                      <h2 className="text-ui font-medium text-foreground">未归入文件夹</h2>
+                      <span className="text-ui-xs tabular-nums text-muted-foreground">
+                        {gridItems.length}
+                      </span>
+                    </div>
                     <SpaceMasonryGrid data-space-grid targetColumnWidth={targetColumnWidth}>
                       {pagedGridItems.map((item) => ({
                         key: item.key,
@@ -1065,8 +1110,8 @@ export function SpaceHome(
                         ),
                       }))}
                     </SpaceMasonryGrid>
-                  )}
-                </section>
+                  </section>
+                ) : null}
               </>
             ) : (
               <SpaceMasonryGrid data-space-grid targetColumnWidth={targetColumnWidth}>
