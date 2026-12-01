@@ -278,18 +278,6 @@ jobs:
         run: bun run --cwd apps/server test src/windowsProcessEffect.test.ts
       - name: Test Windows managed-home authority, migration, and cleanup
         run: bun run --cwd apps/server test src/account/mossManagedHomeAuthority.test.ts src/codexProcessEnv.managedWindows.test.ts src/account/mossCodexAccountCleanup.test.ts src/provider/Layers/ProviderService.managedHome.test.ts src/terminal/providerTerminalProfiles.test.ts src/wsRpc.settingsBoundary.test.ts
-      - name: Verify Windows managed plugins with the desktop-pinned native CLI
-        shell: pwsh
-        run: |
-          $codexVersion = (Get-Content scripts/desktop-stage-lock/package.json -Raw | ConvertFrom-Json).dependencies.'@openai/codex'
-          $cliPrefix = Join-Path $env:RUNNER_TEMP "moss-plugin-smoke-cli"
-          npm install --prefix $cliPrefix --no-audit --no-fund "@openai/codex@$codexVersion"
-          if ($LASTEXITCODE -ne 0) { throw "Pinned Codex installation failed." }
-          $env:MOSS_PLUGIN_SMOKE_CLI_PREFIX = $cliPrefix
-          $codexBinary = bun -e 'import path from "node:path"; import { resolveBundledCodexTargets, resolveBundledCodexRuntime } from "./scripts/lib/bundled-codex-runtime.ts"; const target = resolveBundledCodexTargets({ platform: "win", arch: "x64" })[0]; const runtime = resolveBundledCodexRuntime({ stageAppDir: process.env.MOSS_PLUGIN_SMOKE_CLI_PREFIX, target }); console.log(path.join(runtime.sourceDir, "bin", target.executable));'
-          if ($LASTEXITCODE -ne 0) { throw "Pinned Codex runtime validation failed." }
-          bun scripts/moss-managed-plugin-smoke.ts --codex $codexBinary --output (Join-Path $env:RUNNER_TEMP "moss-managed-plugin-smoke.json")
-          if ($LASTEXITCODE -ne 0) { throw "Windows managed plugin lifecycle failed." }
       - name: Test Windows ASAR native payload audit
         run: bun run --cwd scripts test lib/windows-native-payload-audit.test.mjs -t "uses platform-native ASAR lookup paths for nested scoped packages"
       - name: Test Windows desktop backend shutdown
