@@ -5,6 +5,7 @@ import {
   CLAUDE_CODE_EFFORT_OPTIONS,
   CODEX_REASONING_EFFORT_OPTIONS,
   DROID_REASONING_EFFORT_OPTIONS,
+  EXTERNAL_MCP_CATALOG_TIMEOUT_MS,
   GEMINI_THINKING_BUDGET_OPTIONS,
   GEMINI_THINKING_LEVEL_OPTIONS,
   GROK_REASONING_EFFORT_OPTIONS,
@@ -433,7 +434,21 @@ function providerDefaultModel(provider: ProviderKind): string | null {
   return getDefaultModel(provider);
 }
 
-const AGENT_GATEWAY_PROVIDER_CATALOG_TIMEOUT_MS = 15_000;
+const cachedProviderModels = (
+  discovery: ProviderDiscoveryServiceShape,
+  instanceId: ProviderInstanceId,
+  cwd: string | undefined,
+): Effect.Effect<ProviderListModelsResult, unknown> =>
+  discovery.getCatalogSnapshot
+    ? discovery.getCatalogSnapshot({ refreshStale: false, ...(cwd ? { cwd } : {}) }).pipe(
+        Effect.map((snapshot) => {
+          const entry = snapshot.modelsByInstance[instanceId];
+          return entry
+            ? { models: entry.models, source: entry.source, cached: true }
+            : { models: [], source: "not-discovered", cached: true };
+        }),
+      )
+    : Effect.succeed({ models: [], source: "not-discovered", cached: true });
 
 export function loadAgentGatewayProviderCatalog(input: {
   readonly instanceId: ProviderInstanceId;
@@ -442,6 +457,8 @@ export function loadAgentGatewayProviderCatalog(input: {
   readonly availability?: AgentGatewayProviderAvailability;
   readonly cwd?: string;
   readonly discoveryTimeoutMs?: number;
+  /** List what discovery already knows instead of starting the provider's CLI. */
+  readonly cachedOnly?: boolean;
 }): Effect.Effect<AgentGatewayProviderCatalog> {
   const availability = input.availability ?? { enabled: true };
   const provider = input.provider;
@@ -500,26 +517,27 @@ export function loadAgentGatewayProviderCatalog(input: {
       error: unavailableReason,
     });
   }
-  const discovery = input.discovery
-    .listModels({
-      provider,
-      instanceId: input.instanceId,
-      ...(input.cwd ? { cwd: input.cwd } : {}),
-    })
-    .pipe(
-      Effect.timeoutOption(input.discoveryTimeoutMs ?? AGENT_GATEWAY_PROVIDER_CATALOG_TIMEOUT_MS),
-      Effect.flatMap(
-        Option.match({
-          onNone: () =>
-            Effect.fail(
-              new Error(
-                `Timed out while discovering models for provider instance "${input.instanceId}".`,
-              ),
+  const listed: Effect.Effect<ProviderListModelsResult, unknown> = input.cachedOnly
+    ? cachedProviderModels(input.discovery, input.instanceId, input.cwd)
+    : input.discovery.listModels({
+        provider,
+        instanceId: input.instanceId,
+        ...(input.cwd ? { cwd: input.cwd } : {}),
+      });
+  const discovery = listed.pipe(
+    Effect.timeoutOption(input.discoveryTimeoutMs ?? EXTERNAL_MCP_CATALOG_TIMEOUT_MS),
+    Effect.flatMap(
+      Option.match({
+        onNone: () =>
+          Effect.fail(
+            new Error(
+              `Timed out while discovering models for provider instance "${input.instanceId}".`,
             ),
-          onSome: Effect.succeed,
-        }),
-      ),
-    );
+          ),
+        onSome: Effect.succeed,
+      }),
+    ),
+  );
   return discovery.pipe(
     Effect.map((result: ProviderListModelsResult): AgentGatewayProviderCatalog => {
       const discoveredBySlug = new Map(result.models.map((model) => [model.slug, model]));

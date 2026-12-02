@@ -138,6 +138,7 @@ import { CursorAdapter, type CursorAdapterShape } from "../Services/CursorAdapte
 import { type EventNdjsonLogger, makeEventNdjsonLogger } from "./EventNdjsonLogger.ts";
 import { discoverCursorSkills } from "../cursorSkillsDiscovery.ts";
 import { buildProviderProcessEnv } from "../providerProcessEnv.ts";
+import { providerNeutralDirectory } from "../neutralDirectory.ts";
 
 const PROVIDER = "cursor" as const;
 export const resolveCursorStartInstanceId = resolveProviderSessionInstanceId;
@@ -1886,7 +1887,7 @@ export function makeCursorAdapter(
         const runtime = yield* makeCursorAcpRuntime({
           cursorSettings: effectiveAcpSettings,
           childProcessSpawner,
-          cwd: process.cwd(),
+          cwd: providerNeutralDirectory(serverConfig.stateDir),
           clientInfo: { name: "Moss", version: "0.0.0" },
         });
         const started = yield* runtime.start();

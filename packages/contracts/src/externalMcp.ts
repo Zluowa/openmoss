@@ -10,6 +10,8 @@ export const EXTERNAL_MCP_MAX_REQUEST_ID_LENGTH = 256;
 export const EXTERNAL_MCP_DEFAULT_WAIT_MS = 30_000;
 export const EXTERNAL_MCP_MAX_WAIT_MS = 60_000;
 export const EXTERNAL_MCP_CREATE_TIMEOUT_MS = 10 * 60_000;
+/** How long Moss waits for one provider's model catalog before answering without it. */
+export const EXTERNAL_MCP_CATALOG_TIMEOUT_MS = 15_000;
 export const EXTERNAL_MCP_MAX_MESSAGE_CHARS = 10_000;
 
 export const ExternalMcpCapability = Schema.Literals([

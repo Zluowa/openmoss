@@ -158,6 +158,20 @@ describe("external MCP stdio bridge", () => {
         }),
       ),
     ).toBe(605_000);
+    // A capabilities call may wait the server's whole catalog bound and still get its answer.
+    expect(
+      requestTimeoutForBody(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 6,
+          method: "tools/call",
+          params: {
+            name: "moss_capabilities",
+            arguments: { projectId: "p", provider: "opencode" },
+          },
+        }),
+      ),
+    ).toBe(20_000);
   });
 
   it("fails clearly for missing and multiple running instances", () => {

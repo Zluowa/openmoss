@@ -97,6 +97,7 @@ import {
   toOpenCodeQuestionAnswers,
   type OpenCodeServerConnection,
 } from "../opencodeRuntime.ts";
+import { providerNeutralDirectory } from "../neutralDirectory.ts";
 import { flushSentry } from "../../observability/sentry.ts";
 import { appendFileAttachmentsPromptBlock } from "../attachmentProjection.ts";
 import { canUseDefaultOpenCodeServerPassword } from "../openCodeServerPassword.ts";
@@ -5170,7 +5171,7 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                   // The client names the folder on every request (`directory` below), so one
                   // server answers for all folders; one per folder started another OpenCode on
                   // every new chat (R-5).
-                  cwd: serverConfig.cwd,
+                  cwd: providerNeutralDirectory(serverConfig.stateDir),
                   homeDir: serverConfig.homeDir,
                   isolationRootDir: serverConfig.stateDir,
                   ...(input.instanceId != null ? { instanceId: input.instanceId } : {}),
@@ -5183,13 +5184,31 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               const clientServerPassword = serverPasswordForOpenCodeClient(server, serverPassword);
               const client = openCodeRuntime.createOpenCodeSdkClient({
                 baseUrl: server.url,
-                directory: input.cwd?.trim() || serverConfig.cwd,
+                directory: input.cwd?.trim() || providerNeutralDirectory(serverConfig.stateDir),
                 cliSpec: adapterConfig.cliSpec,
                 ...(clientServerPassword ? { serverPassword: clientServerPassword } : {}),
               });
               return yield* fn({ client });
             }),
           );
+        });
+
+      const loadDiscoveryInventory = (
+        client: OpencodeClient,
+        activeContext: OpenCodeSessionContext | undefined,
+      ) =>
+        Effect.gen(function* () {
+          const inventory = yield* openCodeRuntime
+            .loadOpenCodeInventory(client)
+            .pipe(Effect.mapError(toAdapterRequestError));
+          if (activeContext) {
+            replaceModelContextLimits(activeContext, buildOpenCodeModelContextLimitMap(inventory));
+          }
+          const credentialProviderIDs = yield* openCodeRuntime.loadOpenCodeCredentialProviderIDs(
+            client,
+            adapterConfig.cliSpec,
+          );
+          return { inventory, credentialProviderIDs };
         });
 
       const withDiscoveryInventory = <A>(
@@ -5215,27 +5234,11 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
             reuseAnyActiveContext: input.poolIsolationKey === undefined,
           },
           ({ activeContext, client }) =>
-            Effect.gen(function* () {
-              const inventory = yield* openCodeRuntime
-                .loadOpenCodeInventory(client)
-                .pipe(Effect.mapError(toAdapterRequestError));
-              if (activeContext) {
-                replaceModelContextLimits(
-                  activeContext,
-                  buildOpenCodeModelContextLimitMap(inventory),
-                );
-              }
-              const credentialProviderIDs =
-                yield* openCodeRuntime.loadOpenCodeCredentialProviderIDs(
-                  client,
-                  adapterConfig.cliSpec,
-                );
-              return yield* fn({
-                client,
-                inventory,
-                credentialProviderIDs,
-              });
-            }),
+            loadDiscoveryInventory(client, activeContext).pipe(
+              Effect.flatMap(({ inventory, credentialProviderIDs }) =>
+                fn({ client, inventory, credentialProviderIDs }),
+              ),
+            ),
         );
 
       const listModels: NonNullable<OpenCodeAdapterShape["listModels"]> = (input) => {
@@ -5261,7 +5264,10 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
                 }).pipe(Effect.as([] as ReadonlyArray<OpenCodeCliModelDescriptor>));
               }),
             );
-          const inventoryEffect = withDiscoveryInventory(
+          let cliModelsAlongside: ReadonlyArray<OpenCodeCliModelDescriptor> | undefined;
+          // `opencode models` starts once the server is up: started together on a fresh profile,
+          // both created OpenCode's database and one failed with "database is locked".
+          const inventoryExit = yield* withDiscoveryClient(
             {
               ...(input.instanceId !== undefined ? { instanceId: input.instanceId } : {}),
               binaryPath,
@@ -5277,16 +5283,20 @@ export function makeOpenCodeAdapterLive(options?: OpenCodeAdapterLiveOptions) {
               ...(input.localConfigRevision !== undefined
                 ? { poolIsolationKey: `model-catalog:${input.localConfigRevision}` }
                 : {}),
+              reuseAnyActiveContext: input.localConfigRevision === undefined,
             },
-            ({ inventory, credentialProviderIDs }) =>
-              Effect.succeed({
-                inventory,
-                credentialProviderIDs,
-              }),
+            ({ activeContext, client }) =>
+              Effect.all(
+                [loadDiscoveryInventory(client, activeContext).pipe(Effect.exit), cliModelsEffect],
+                { concurrency: "unbounded" },
+              ).pipe(
+                Effect.flatMap(([inventory, cliModels]) => {
+                  cliModelsAlongside = cliModels;
+                  return inventory;
+                }),
+              ),
           ).pipe(Effect.exit);
-          const [cliModels, inventoryExit] = yield* Effect.all([cliModelsEffect, inventoryEffect], {
-            concurrency: "unbounded",
-          });
+          const cliModels = cliModelsAlongside ?? (yield* cliModelsEffect);
 
           if (Exit.isSuccess(inventoryExit)) {
             const { inventory, credentialProviderIDs } = inventoryExit.value;

@@ -27,12 +27,15 @@ describe("agent startup priority", () => {
     vi.spyOn(os, "getPriority").mockReturnValue(0);
     const setPriority = vi.spyOn(os, "setPriority").mockImplementation(() => {});
     const owner = {};
-    deferAgentPriorityUntilReady(owner, { pid: 4242, platform: "win32" });
+    deferAgentPriorityUntilReady(owner, { pid: process.pid + 1, platform: "win32" });
     expect(setPriority).not.toHaveBeenCalled();
     settleAgentStartupPriority(owner);
     settleAgentStartupPriority(owner);
     expect(setPriority).toHaveBeenCalledTimes(1);
-    expect(setPriority).toHaveBeenCalledWith(4242, os.constants.priority.PRIORITY_BELOW_NORMAL);
+    expect(setPriority).toHaveBeenCalledWith(
+      process.pid + 1,
+      os.constants.priority.PRIORITY_BELOW_NORMAL,
+    );
     expect(hasPendingAgentStartupPriority(owner)).toBe(false);
   });
 
@@ -41,18 +44,21 @@ describe("agent startup priority", () => {
     vi.spyOn(os, "getPriority").mockReturnValue(0);
     const setPriority = vi.spyOn(os, "setPriority").mockImplementation(() => {});
     const owner = {};
-    deferAgentPriorityUntilReady(owner, { pid: 4243, platform: "win32" });
+    deferAgentPriorityUntilReady(owner, { pid: process.pid + 2, platform: "win32" });
     vi.advanceTimersByTime(AGENT_STARTUP_PRIORITY_GRACE_MS - 1);
     expect(setPriority).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
-    expect(setPriority).toHaveBeenCalledWith(4243, os.constants.priority.PRIORITY_BELOW_NORMAL);
+    expect(setPriority).toHaveBeenCalledWith(
+      process.pid + 2,
+      os.constants.priority.PRIORITY_BELOW_NORMAL,
+    );
   });
 
   it("never touches a PID after its process is gone", () => {
     vi.useFakeTimers();
     const setPriority = vi.spyOn(os, "setPriority").mockImplementation(() => {});
     const owner = {};
-    deferAgentPriorityUntilReady(owner, { pid: 4244, platform: "win32" });
+    deferAgentPriorityUntilReady(owner, { pid: process.pid + 3, platform: "win32" });
     cancelAgentStartupPriority(owner);
     settleAgentStartupPriority(owner);
     vi.advanceTimersByTime(AGENT_STARTUP_PRIORITY_GRACE_MS * 2);

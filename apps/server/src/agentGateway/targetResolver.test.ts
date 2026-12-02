@@ -11,6 +11,7 @@ import type { ProviderDiscoveryServiceShape } from "../provider/Services/Provide
 import {
   AgentGatewayTargetError,
   agentGatewayTargetOptionGuidance,
+  loadAgentGatewayProviderCatalog,
   resolveAgentGatewayTarget,
 } from "./targetResolver.ts";
 
@@ -703,6 +704,49 @@ describe("agent gateway target resolver", () => {
         yield* resolveAgentGatewayTarget({ target: custom, discovery: unrestrictedDiscovery }),
         custom,
       );
+    }),
+  );
+
+  it.effect("lists a provider from what discovery knows without starting its CLI", () =>
+    Effect.gen(function* () {
+      let liveDiscoveries = 0;
+      const snapshotDiscovery = {
+        listModels: () => {
+          liveDiscoveries += 1;
+          return Effect.succeed({ models: [], source: "test" });
+        },
+        getCatalogSnapshot: () =>
+          Effect.succeed({
+            providers: [],
+            modelsByInstance: {
+              opencode: {
+                provider: "opencode",
+                instanceId: "opencode",
+                models: [{ slug: "openai/gpt-5", name: "GPT-5" }],
+                cached: true,
+                stale: true,
+                source: "cache",
+              },
+            },
+          }),
+      } as unknown as ProviderDiscoveryServiceShape;
+      const listed = yield* loadAgentGatewayProviderCatalog({
+        instanceId: "opencode",
+        provider: "opencode",
+        discovery: snapshotDiscovery,
+        cachedOnly: true,
+      });
+      assert.deepEqual(
+        listed.models.map((model) => model.slug),
+        ["openai/gpt-5"],
+      );
+      assert.equal(liveDiscoveries, 0);
+      yield* loadAgentGatewayProviderCatalog({
+        instanceId: "opencode",
+        provider: "opencode",
+        discovery: snapshotDiscovery,
+      });
+      assert.equal(liveDiscoveries, 1);
     }),
   );
 

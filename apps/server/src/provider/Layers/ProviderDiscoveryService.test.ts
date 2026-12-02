@@ -1362,8 +1362,9 @@ describe("ProviderDiscoveryService.listModels", () => {
     // Uninstalled devin is omitted from modelsByInstance and never spawned
     expect(snapshot.snap.modelsByInstance.devin).toBeUndefined();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(spawnedProviders).not.toContain("devin");
-    expect(spawnCount).toBeGreaterThanOrEqual(1);
+    // Only the provider discovered before is refreshed; claudeAgent's CLI is not started for it.
+    expect(spawnedProviders).toEqual(["codex"]);
+    expect(spawnCount).toBe(1);
   });
 
   it("serves .moss/plugins immediately even when Codex is disabled or its native listing stalls", async () => {

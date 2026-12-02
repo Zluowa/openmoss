@@ -917,9 +917,9 @@ describe("OpenCodeRuntime local server pool", () => {
               poolIsolationKey: "moss-thread-a",
             })
             .pipe(Effect.provideService(Scope.Scope, firstScope));
-          // The first thread's start also prepares a spare for the next thread (R-5).
+          // Nothing is started ahead for a chat that does not exist yet.
           for (let i = 0; i < 200; i += 1) yield* Effect.yieldNow;
-          expect(state.spawnUrls).toEqual(["http://127.0.0.1:59000", "http://127.0.0.1:59001"]);
+          expect(state.spawnUrls).toEqual(["http://127.0.0.1:59000"]);
           const second = yield* runtime
             .connectToOpenCodeServer({
               binaryPath: "opencode",

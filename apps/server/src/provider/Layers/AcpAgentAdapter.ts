@@ -138,6 +138,7 @@ import { makeAcpNativeLoggers } from "../acp/AcpNativeLogging.ts";
 import { resolveAcpTurnIdleTimeoutMs } from "../acp/AcpTurnIdleWatchdog.ts";
 import { type EventNdjsonLogger, makeEventNdjsonLogger } from "./EventNdjsonLogger.ts";
 import type { MossPluginApprovalStore } from "../mossPluginRuntime.ts";
+import { providerNeutralDirectory } from "../neutralDirectory.ts";
 
 const ACP_AGENT_RESUME_VERSION = 1 as const;
 // Forking a dead source session must first resume it, so the fork exchange
@@ -1454,7 +1455,7 @@ export function makeAcpAgentAdapter<Kind extends AcpAgentKind>(
           spec,
           settings,
           childProcessSpawner,
-          cwd: serverConfig.cwd || serverConfig.homeDir,
+          cwd: providerNeutralDirectory(serverConfig.stateDir),
           clientInfo: { name: "Moss", version: "0.0.0" },
         });
         const started = yield* runtime.start();

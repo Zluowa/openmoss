@@ -125,6 +125,7 @@ import { getMossManagedModelDefinition } from "@moss/shared/mossRealmCatalog";
 import { HermesAdapter, type HermesAdapterShape } from "../Services/HermesAdapter.ts";
 import { type EventNdjsonLogger, makeEventNdjsonLogger } from "./EventNdjsonLogger.ts";
 import type { MossPluginApprovalStore } from "../mossPluginRuntime.ts";
+import { providerNeutralDirectory } from "../neutralDirectory.ts";
 
 const PROVIDER = "hermes" as const;
 const HERMES_NATIVE_FAILURE_RAW = {
@@ -1622,7 +1623,7 @@ export function makeHermesAdapter(
         const runtime = yield* makeHermesAcpRuntime({
           hermesSettings: settings,
           childProcessSpawner,
-          cwd: serverConfig.cwd || serverConfig.homeDir,
+          cwd: providerNeutralDirectory(serverConfig.stateDir),
           clientInfo: { name: "Moss", version: "0.0.0" },
         });
         const started = yield* runtime.start();

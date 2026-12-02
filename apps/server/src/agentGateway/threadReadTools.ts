@@ -186,6 +186,8 @@ export function makeThreadReadTools(input: ThreadReadToolsInput): ReadonlyArray<
               discovery: providerDiscovery,
               availability: instance,
               cwd: project.workspaceRoot,
+              // Listing every provider must not start every CLI; a named provider is about to be used.
+              cachedOnly: providerFilter === undefined,
             }),
           { concurrency: "unbounded" },
         );

@@ -1044,8 +1044,40 @@ function makeHarnessLayer(
       }),
   } as unknown as (typeof GitManager)["Service"]);
 
+  const listModels = options.listModels ?? listDefaultTestModels;
+  // The test catalogs stand for what Moss discovered earlier; the snapshot only reads them.
   const providerDiscoveryLayer = Layer.succeed(ProviderDiscoveryService, {
-    listModels: options.listModels ?? listDefaultTestModels,
+    listModels,
+    getCatalogSnapshot: (input: { readonly cwd?: string }) =>
+      Effect.forEach(providerStatuses, (status) => {
+        const provider = (status.driver ?? status.provider) as ProviderKind;
+        const instanceId = status.instanceId ?? provider;
+        return listModels({
+          provider,
+          instanceId,
+          ...(input.cwd ? { cwd: input.cwd } : {}),
+        } as Parameters<typeof listModels>[0]).pipe(
+          Effect.map((result) => [
+            [
+              instanceId,
+              {
+                provider,
+                instanceId,
+                models: result.models,
+                cached: true,
+                stale: false,
+                source: result.source ?? "test",
+              },
+            ] as const,
+          ]),
+          Effect.orElseSucceed(() => []),
+        );
+      }).pipe(
+        Effect.map((entries) => ({
+          providers: providerStatuses,
+          modelsByInstance: Object.fromEntries(entries.flat()),
+        })),
+      ),
   } as unknown as (typeof ProviderDiscoveryService)["Service"]);
 
   const providerKinds: ReadonlyArray<ProviderKind> = [

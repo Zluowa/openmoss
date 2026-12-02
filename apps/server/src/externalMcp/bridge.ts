@@ -6,6 +6,7 @@ import path from "node:path";
 import readline from "node:readline";
 
 import {
+  EXTERNAL_MCP_CATALOG_TIMEOUT_MS,
   EXTERNAL_MCP_CREATE_TIMEOUT_MS,
   EXTERNAL_MCP_DEFAULT_WAIT_MS,
   EXTERNAL_MCP_MAX_WAIT_MS,
@@ -662,6 +663,10 @@ export function requestTimeoutForBody(body: string): number {
       if (request.method !== "tools/call") continue;
       if (request.params?.name === "moss_create_task") {
         serverWorkMs += EXTERNAL_MCP_CREATE_TIMEOUT_MS;
+        continue;
+      }
+      if (request.params?.name === "moss_capabilities") {
+        serverWorkMs += EXTERNAL_MCP_CATALOG_TIMEOUT_MS;
         continue;
       }
       if (request.params?.name !== "moss_wait_for_task") continue;

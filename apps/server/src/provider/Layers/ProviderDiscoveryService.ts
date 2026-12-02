@@ -110,6 +110,7 @@ import {
 import { openCodeCompatibleConfigFingerprint } from "../openCodeConfigPaths.ts";
 import { buildProviderProcessEnv } from "../providerProcessEnv.ts";
 import { OPENCODE_CLI_SPEC } from "../opencodeRuntime.ts";
+import { providerNeutralDirectory } from "../neutralDirectory.ts";
 import { resolveOmpCliBinaryPath } from "../acp/OmpAcpSupport.ts";
 import { makeCodexStateBindingSelection } from "../codexStateBinding.ts";
 import { makeClaudeStateBindingSelection } from "../claudeStateBinding.ts";
@@ -1454,7 +1455,12 @@ const make = (options: ProviderDiscoveryServiceLiveOptions = {}) =>
         }
         const discoveryInput =
           resolved.provider === "opencode"
-            ? { ...resolved, cwd: expandHomePath(resolved.cwd ?? serverConfig.cwd) }
+            ? {
+                ...resolved,
+                cwd: resolved.cwd
+                  ? expandHomePath(resolved.cwd)
+                  : providerNeutralDirectory(serverConfig.stateDir),
+              }
             : resolved;
         const cacheKey = providerModelDiscoveryCacheKey(discoveryInput);
         const runtimeVersion =
@@ -1553,7 +1559,8 @@ const make = (options: ProviderDiscoveryServiceLiveOptions = {}) =>
               source: "static-fallback",
             };
           }
-          staleToRefresh.push({ provider: rawProvider, instanceId });
+          // A provider never discovered here is not started for a background listing; it is
+          // discovered when someone uses it.
         }
         if (parsed.refreshStale !== false) {
           for (const target of staleToRefresh) {

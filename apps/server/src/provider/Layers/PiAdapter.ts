@@ -139,6 +139,7 @@ import {
 } from "../Services/ProviderAdapter.ts";
 import { settleConcurrentTeardowns } from "../settleConcurrentTeardowns.ts";
 import type { teardownProviderProcessTree } from "../supervisedProcessTeardown.ts";
+import { providerNeutralDirectory } from "../neutralDirectory.ts";
 import { type EventNdjsonLogger, makeEventNdjsonLogger } from "./EventNdjsonLogger.ts";
 
 export {
@@ -2448,7 +2449,7 @@ const makePiAdapter = (options?: PiAdapterLiveOptions) =>
       agentDir: input.agentDir,
       environment: input.environment,
       instanceId: input.instanceId,
-      cwd: trimToUndefined(input.cwd) ?? serverConfig.cwd,
+      cwd: trimToUndefined(input.cwd) ?? providerNeutralDirectory(serverConfig.stateDir),
     });
 
     const listModels: NonNullable<PiAdapterShape["listModels"]> = (input) =>

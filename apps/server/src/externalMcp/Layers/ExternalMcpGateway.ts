@@ -274,7 +274,15 @@ export const makeExternalMcpGateway = Effect.gen(function* () {
         "Describe this integration's granted scopes, safe runtime defaults, provider/model targets, and limits for an explicitly allowed project.",
       inputSchema: {
         type: "object",
-        properties: { projectId: { type: "string" } },
+        properties: {
+          projectId: { type: "string" },
+          provider: {
+            type: "string",
+            enum: PROVIDER_KINDS,
+            description:
+              "Optional provider filter. Without it, models are listed from what Moss already discovered; with it, that provider's catalog is refreshed.",
+          },
+        },
         required: ["projectId"],
         additionalProperties: false,
       },
@@ -299,17 +307,26 @@ export const makeExternalMcpGateway = Effect.gen(function* () {
               }),
             ),
           );
+        const providerFilter = PROVIDER_KINDS.find((provider) => provider === args.provider);
+        if (args.provider !== undefined && providerFilter === undefined) {
+          throw new ToolInputError(
+            `Argument "provider" must be one of: ${PROVIDER_KINDS.join(", ")}.`,
+          );
+        }
         const availabilities = yield* loadProviderAvailabilities;
-        const providers = yield* Effect.forEach(PROVIDER_KINDS, (provider) =>
-          loadAgentGatewayProviderCatalog({
-            instanceId: provider,
-            provider,
-            discovery: providerDiscovery,
-            ...(availabilities.get(provider)
-              ? { availability: availabilities.get(provider)! }
-              : {}),
-            cwd: project.workspaceRoot,
-          }),
+        const providers = yield* Effect.forEach(
+          providerFilter ? [providerFilter] : PROVIDER_KINDS,
+          (provider) =>
+            loadAgentGatewayProviderCatalog({
+              instanceId: provider,
+              provider,
+              discovery: providerDiscovery,
+              ...(availabilities.get(provider)
+                ? { availability: availabilities.get(provider)! }
+                : {}),
+              cwd: project.workspaceRoot,
+              cachedOnly: providerFilter === undefined,
+            }),
         );
         return mcpToolResultJson({
           integration: {

@@ -76,9 +76,8 @@ const DEFAULT_OPENCODE_SERVER_TIMEOUT_MS = 45_000;
 // 0.25 + 0.5 + 1 + 2 + 2 s of back-off between six probes: ~6 s for a server still loading.
 const OPENCODE_READINESS_PROBE_ATTEMPTS = 6;
 const DEFAULT_HOSTNAME = "127.0.0.1";
-export const OPENCODE_LOCAL_SERVER_IDLE_TTL_MS = 5 * 60_000;
-/** A pre-started server for the next new chat stays this long unused, then stops. */
-export const OPENCODE_SPARE_SERVER_IDLE_TTL_MS = 30 * 60_000;
+// Each idle `opencode serve` holds 0.5-1.5 GB, so an unused one stops quickly.
+export const OPENCODE_LOCAL_SERVER_IDLE_TTL_MS = 30_000;
 const OPENCODE_STARTUP_OUTPUT_MAX_CHARS = 4_000;
 const REDACTED_STARTUP_SECRET = "[redacted]";
 const STARTUP_OUTPUT_AUTHORIZATION_PATTERN =
@@ -1364,10 +1363,9 @@ const makeOpenCodeRuntime = (options?: OpenCodeRuntimeLiveOptions) =>
 
     const schedulePooledServerIdleClose = Effect.fn("schedulePooledServerIdleClose")(function* (
       pooledServer: PooledOpenCodeServer,
-      idleTtlMs: number = OPENCODE_LOCAL_SERVER_IDLE_TTL_MS,
     ) {
       yield* cancelPooledServerIdleClose(pooledServer);
-      const idleCloseFiber = yield* Effect.sleep(idleTtlMs).pipe(
+      const idleCloseFiber = yield* Effect.sleep(OPENCODE_LOCAL_SERVER_IDLE_TTL_MS).pipe(
         Effect.andThen(
           pooledServerMutex.withPermit(
             Effect.gen(function* () {
@@ -1408,60 +1406,6 @@ const makeOpenCodeRuntime = (options?: OpenCodeRuntimeLiveOptions) =>
       );
       pooledServer.exitWatchFiber = exitWatchFiber;
     });
-
-    // A chat's own server (one per thread, for its Moss tool access) took about 2.7 s to start on
-    // every new chat. One spare is started ahead with the same settings and handed to the next
-    // chat; requests name their folder, so the spare's own folder does not matter (R-5).
-    const spareServerKeyOf = (input: Parameters<typeof pooledOpenCodeServerKey>[0]) => {
-      const { cwd: _cwd, poolIsolationKey: _threadKey, ...shared } = input;
-      return `spare:${pooledOpenCodeServerKey(shared)}`;
-    };
-    const spareServersStarting = new Set<string>();
-    const refillSpareServer = (
-      input: Parameters<typeof startOpenCodeServerProcess>[0] & {
-        readonly poolIsolationKey?: string;
-      },
-    ) =>
-      Effect.gen(function* () {
-        const { poolIsolationKey: _threadKey, ...processInput } = input;
-        const spareKey = spareServerKeyOf(input);
-        if (
-          pooledServersClosed ||
-          pooledServers.has(spareKey) ||
-          spareServersStarting.has(spareKey)
-        )
-          return;
-        spareServersStarting.add(spareKey);
-        yield* Effect.gen(function* () {
-          const scope = yield* Scope.make();
-          const started = yield* Effect.exit(
-            startOpenCodeServerProcess({ ...processInput, cwd: process.cwd() }).pipe(
-              Effect.provideService(Scope.Scope, scope),
-            ),
-          );
-          yield* pooledServerMutex.withPermit(
-            Effect.gen(function* () {
-              spareServersStarting.delete(spareKey);
-              if (Exit.isFailure(started) || pooledServersClosed || pooledServers.has(spareKey)) {
-                yield* Scope.close(scope, Exit.void).pipe(Effect.ignore);
-                return;
-              }
-              const spare: PooledOpenCodeServer = {
-                key: spareKey,
-                server: started.value,
-                scope,
-                closeOnRelease: false,
-                refCount: 0,
-                idleCloseFiber: null,
-                exitWatchFiber: null,
-              };
-              pooledServers.set(spareKey, spare);
-              yield* watchPooledServerExit(spare);
-              yield* schedulePooledServerIdleClose(spare, OPENCODE_SPARE_SERVER_IDLE_TTL_MS);
-            }),
-          );
-        }).pipe(Effect.ignore, Effect.forkIn(pooledServerScope));
-      });
 
     const acquirePooledServer = (input: {
       readonly binaryPath: string;
@@ -1511,32 +1455,6 @@ const makeOpenCodeRuntime = (options?: OpenCodeRuntimeLiveOptions) =>
             return existing;
           }
 
-          const usesSpare =
-            pooledInput.poolIsolationKey !== undefined && pooledInput.port === undefined;
-          if (usesSpare) {
-            const spare = pooledServers.get(spareServerKeyOf(pooledInput));
-            if (spare && spare.refCount === 0) {
-              yield* cancelPooledServerIdleClose(spare);
-              if (spare.exitWatchFiber !== null) {
-                yield* Fiber.interrupt(spare.exitWatchFiber).pipe(Effect.ignore);
-              }
-              pooledServers.delete(spare.key);
-              const adopted: PooledOpenCodeServer = {
-                key,
-                server: spare.server,
-                scope: spare.scope,
-                closeOnRelease: true,
-                refCount: 1,
-                idleCloseFiber: null,
-                exitWatchFiber: null,
-              };
-              pooledServers.set(key, adopted);
-              yield* watchPooledServerExit(adopted);
-              yield* refillSpareServer(pooledInput);
-              return adopted;
-            }
-          }
-
           // Start lazily on first real use, then keep warm only while recent sessions need it.
           return yield* Effect.uninterruptibleMask((restore) =>
             Effect.gen(function* () {
@@ -1565,7 +1483,6 @@ const makeOpenCodeRuntime = (options?: OpenCodeRuntimeLiveOptions) =>
               };
               pooledServers.set(key, pooledServer);
               yield* watchPooledServerExit(pooledServer);
-              if (usesSpare) yield* refillSpareServer(pooledInput);
               return pooledServer;
             }),
           );

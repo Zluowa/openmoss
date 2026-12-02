@@ -223,6 +223,7 @@ import {
   type ProviderAdapterError,
 } from "../Errors.ts";
 import { extractProposedPlanMarkdown, withProviderPlanModePrompt } from "../planMode.ts";
+import { providerNeutralDirectory } from "../neutralDirectory.ts";
 import { ClaudeAdapter, type ClaudeAdapterShape } from "../Services/ClaudeAdapter.ts";
 import { type EventNdjsonLogger, makeEventNdjsonLogger } from "./EventNdjsonLogger.ts";
 import {
@@ -9522,7 +9523,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           try: async () => {
             const [result, configuredModel] = await Promise.all([
               discoverModelsViaTemporaryProcess(
-                input.cwd ?? serverConfig.cwd,
+                input.cwd ?? providerNeutralDirectory(serverConfig.stateDir),
                 claudeSdkEnv,
                 binaryPath,
                 claudeDiscoveryKey({ ...input, includeCwd: false }),
