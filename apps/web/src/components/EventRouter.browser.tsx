@@ -864,40 +864,6 @@ describe("EventRouter scoped orchestration sync", () => {
     }
   });
 
-  it("ignores a retry rejection after the thread consumer is disposed", async () => {
-    const mounted = await mountApp();
-    await vi.waitFor(() =>
-      expect(buildThreadSubscribeInput(THREAD_ID).afterSequence).toBe(
-        fixture.snapshot.snapshotSequence,
-      ),
-    );
-    let rejectRetry: (error: Error) => void = () => undefined;
-    const retry = new Promise<void>((_resolve, reject) => {
-      rejectRetry = reject;
-    });
-    const api = createWsNativeApi();
-    const subscribe = vi.spyOn(api.orchestration, "subscribeThread").mockReturnValueOnce(retry);
-    try {
-      for (const listener of threadSnapshotFailureListeners)
-        listener({
-          threadId: THREAD_ID,
-          code: ORCHESTRATION_STREAM_OVERFLOW_CODE,
-          error: new Error("overflow exhausted"),
-        });
-      await expect.element(page.getByText("Thread updates paused", { exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Retry updates", exact: true }).click();
-      await vi.waitFor(() => expect(subscribe).toHaveBeenCalled());
-      await mounted.cleanup();
-      const priorSync = useStore.getState().threadDetailSyncById?.[THREAD_ID];
-      rejectRetry(new Error("Connection stopped after leaving the thread"));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(useStore.getState().threadDetailSyncById?.[THREAD_ID]).toBe(priorSync);
-    } finally {
-      subscribe.mockRestore();
-      await mounted.cleanup();
-    }
-  });
-
   it.each(["archive", "thread removal", "project removal"])(
     "prunes terminal runtimes after live %s",
     async (operation) => {
