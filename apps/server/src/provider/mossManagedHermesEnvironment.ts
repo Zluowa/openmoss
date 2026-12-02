@@ -70,19 +70,15 @@ export function mossManagedHermesModels(realm: MossAccessLane): string[] {
   return [...mossLaneEngineLineup(realm, "opencode")];
 }
 
-/** No credentials or executable config values are included in this catalog. */
-export function buildMossManagedHermesConfig(gatewayBaseUrl: string, realm: MossAccessLane) {
-  const models = mossManagedHermesModels(realm);
-  const modelMetadata = Object.fromEntries(
-    models.map((model) => {
-      const definition = getMossManagedModelDefinition(model);
-      if (!definition)
-        throw new Error("Managed Hermes model metadata is missing from its realm catalog.");
-      return [model, { context_length: definition.contextWindow }];
-    }),
-  );
+function buildHermesCatalog(
+  gatewayBaseUrl: string,
+  realm: MossAccessLane,
+  models: ReadonlyArray<string>,
+  modelMetadata: Record<string, { context_length: number }>,
+) {
+  const normalizedGateway = normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl);
   const provider = {
-    base_url: normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl),
+    base_url: normalizedGateway,
     api_mode: "chat_completions",
     key_env: "MOSS_ACCESS_TOKEN",
     model: models[0]!,
@@ -91,7 +87,7 @@ export function buildMossManagedHermesConfig(gatewayBaseUrl: string, realm: Moss
   };
   return {
     realm,
-    gatewayBaseUrl: normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl),
+    gatewayBaseUrl: normalizedGateway,
     configuration: {
       model: { default: models[0]!, provider: "custom:moss" },
       custom_providers: [
@@ -110,6 +106,20 @@ export function buildMossManagedHermesConfig(gatewayBaseUrl: string, realm: Moss
   };
 }
 
+/** No credentials or executable config values are included in this catalog. */
+export function buildMossManagedHermesConfig(gatewayBaseUrl: string, realm: MossAccessLane) {
+  const models = mossManagedHermesModels(realm);
+  const modelMetadata = Object.fromEntries(
+    models.map((model) => {
+      const definition = getMossManagedModelDefinition(model);
+      if (!definition)
+        throw new Error("Managed Hermes model metadata is missing from its realm catalog.");
+      return [model, { context_length: definition.contextWindow }];
+    }),
+  );
+  return buildHermesCatalog(gatewayBaseUrl, realm, models, modelMetadata);
+}
+
 const MOSS_MANAGED_HERMES_RELAY: MossManagedRelayDefinition<
   "hermes",
   ReturnType<typeof buildMossManagedHermesConfig>
@@ -120,6 +130,44 @@ const MOSS_MANAGED_HERMES_RELAY: MossManagedRelayDefinition<
   configEnvKey: MOSS_MANAGED_HERMES_CONFIG_ENV_KEY,
   credentialEnvKey: MOSS_MANAGED_HERMES_CREDENTIAL_ENV_KEY,
   buildCatalog: ({ gatewayBaseUrl, realm }) => buildMossManagedHermesConfig(gatewayBaseUrl, realm),
+  buildStaleCatalog: ({ gatewayBaseUrl, realm, models, parsed }) => {
+    if (
+      models.length === 0 ||
+      !models.every((model) => model.trim() === model && model.length > 0 && !model.includes("/"))
+    ) {
+      return undefined;
+    }
+    const parsedConfig =
+      parsed && typeof parsed.configuration === "object" && parsed.configuration !== null
+        ? (parsed.configuration as { custom_providers?: unknown })
+        : undefined;
+    const firstProvider = Array.isArray(parsedConfig?.custom_providers)
+      ? (parsedConfig.custom_providers[0] as { models?: unknown } | undefined)
+      : undefined;
+    const parsedModels =
+      firstProvider?.models &&
+      typeof firstProvider.models === "object" &&
+      !Array.isArray(firstProvider.models)
+        ? (firstProvider.models as Record<string, unknown>)
+        : undefined;
+    const modelMetadata: Record<string, { context_length: number }> = {};
+    for (const model of models) {
+      const definition = getMossManagedModelDefinition(model);
+      const parsedEntry = parsedModels?.[model];
+      const parsedLength =
+        parsedEntry && typeof parsedEntry === "object" && !Array.isArray(parsedEntry)
+          ? (parsedEntry as { context_length?: unknown }).context_length
+          : undefined;
+      const contextLength =
+        definition?.contextWindow ??
+        (typeof parsedLength === "number" && Number.isFinite(parsedLength) && parsedLength > 0
+          ? parsedLength
+          : undefined);
+      if (contextLength === undefined) return undefined;
+      modelMetadata[model] = { context_length: contextLength };
+    }
+    return buildHermesCatalog(gatewayBaseUrl, realm, models, modelMetadata);
+  },
   models: (catalog) => mossManagedHermesModels(catalog.realm),
 };
 

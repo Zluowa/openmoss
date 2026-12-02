@@ -94,6 +94,17 @@ const MOSS_MANAGED_GROK_RELAY: MossManagedRelayDefinition<
       throw new Error("Managed Grok requires a trusted Moss gateway and realm.");
     return buildConfig(gatewayBaseUrl, realm, parsed.homePath);
   },
+  buildStaleCatalog: ({ gatewayBaseUrl, realm, homePath, models }) => {
+    if (!isCanonicalIsolatedHome(homePath) || models.length === 0) return undefined;
+    if (!models.every((model) => model.startsWith("moss/") && model.length > "moss/".length))
+      return undefined;
+    return {
+      realm,
+      gatewayBaseUrl: normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl),
+      homePath,
+      models: [...models],
+    };
+  },
   models: (catalog) => catalog.models,
   leadingEnvironment: (catalog) => [{ name: "GROK_HOME", value: catalog.homePath }],
   validateEnvironment: (catalog, environment) =>

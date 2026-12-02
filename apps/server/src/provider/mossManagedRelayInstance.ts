@@ -64,6 +64,7 @@ export interface MossManagedRelayVerifyInput {
   readonly instanceId: string;
   readonly instance: ProviderInstanceConfig | undefined;
   readonly allowDisabled?: boolean;
+  readonly allowStaleCatalog?: boolean;
   readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
@@ -89,6 +90,17 @@ export interface MossManagedRelayDefinition<
     readonly realm: MossAccessLane;
     readonly parsed: Readonly<Record<string, unknown>>;
   }) => Catalog;
+  /**
+   * Reconstructs a canonical catalog for a persisted model list from an older
+   * Moss catalog during ownership inspection (`allowStaleCatalog`).
+   */
+  readonly buildStaleCatalog?: (input: {
+    readonly gatewayBaseUrl: string;
+    readonly realm: MossAccessLane;
+    readonly homePath: string;
+    readonly models: ReadonlyArray<string>;
+    readonly parsed: Readonly<Record<string, unknown>> | undefined;
+  }) => Catalog | undefined;
   readonly models: (catalog: Catalog) => ReadonlyArray<string>;
   /** Non-sensitive variables stored ahead of the catalog entry (e.g. GROK_HOME). */
   readonly leadingEnvironment?: (
@@ -205,17 +217,166 @@ export function buildMossManagedRelayProviderInstance<
   return instance;
 }
 
+const MANAGED_RELAY_CONFIG_KEYS = new Set([
+  "managed",
+  "realm",
+  "homePath",
+  "gatewayBaseUrl",
+  "credentialEnvKey",
+  "runtimeGeneration",
+  "customModels",
+  "modelAllowlist",
+  "defaultModel",
+]);
+
+function isNonEmptyStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((entry) => typeof entry === "string" && entry.trim().length > 0)
+  );
+}
+
+function isDisabledRelayTombstone(
+  instance: ProviderInstanceConfig,
+  allowDisabled: boolean | undefined,
+  managedCleanupState: unknown,
+): boolean {
+  return (
+    allowDisabled === true &&
+    instance.environment?.length === 0 &&
+    (managedCleanupState === undefined ||
+      managedCleanupState === "pending-v1" ||
+      managedCleanupState === "complete-v1")
+  );
+}
+
+function matchesVerifiedRelayEnvironment(
+  actual: ProviderInstanceConfig["environment"],
+  expected: ReadonlyArray<MossManagedRelayEnvironmentEntry>,
+): boolean {
+  if (actual?.length !== expected.length) return false;
+  return expected.every((entry, index) => {
+    const current = actual[index];
+    return (
+      current?.name === entry.name &&
+      current.sensitive === entry.sensitive &&
+      (entry.sensitive
+        ? (typeof current.value === "string" &&
+            current.value.trim().length > 0 &&
+            !current.valueRedacted) ||
+          (current.valueRedacted === true &&
+            current.valueSecretRef?.startsWith("provider-secret-v2-") === true)
+        : current.value === entry.value)
+    );
+  });
+}
+
+function isVerifiedStaleCatalogRelayProviderInstance<
+  Driver extends ProviderKind,
+  Catalog extends MossManagedRelayCatalog,
+>(
+  definition: MossManagedRelayDefinition<Driver, Catalog>,
+  instance: ProviderInstanceConfig,
+  config: Record<string, unknown>,
+  input: MossManagedRelayVerifyInput,
+): boolean {
+  if (!definition.buildStaleCatalog) return false;
+  const { managedCleanupState, ...actualConfig } = config;
+  const configKeys = Object.keys(actualConfig);
+  if (
+    configKeys.length !== MANAGED_RELAY_CONFIG_KEYS.size ||
+    configKeys.some((key) => !MANAGED_RELAY_CONFIG_KEYS.has(key))
+  ) {
+    return false;
+  }
+  const realm = actualConfig.realm;
+  const gatewayBaseUrl = actualConfig.gatewayBaseUrl;
+  const homePath = actualConfig.homePath;
+  const runtimeGeneration = actualConfig.runtimeGeneration;
+  const customModels = actualConfig.customModels;
+  const modelAllowlist = actualConfig.modelAllowlist;
+  if (
+    !isMossAccessLane(realm) ||
+    typeof gatewayBaseUrl !== "string" ||
+    typeof homePath !== "string" ||
+    !isCanonicalIsolatedHome(homePath) ||
+    actualConfig.credentialEnvKey !== definition.credentialEnvKey ||
+    typeof runtimeGeneration !== "string" ||
+    !runtimeGeneration.trim() ||
+    !isNonEmptyStringArray(customModels) ||
+    !isNonEmptyStringArray(modelAllowlist) ||
+    JSON.stringify(customModels) !== JSON.stringify(modelAllowlist) ||
+    actualConfig.defaultModel !== modelAllowlist[0] ||
+    !isTrustedMossManagedGatewayUrlForAuthority(
+      gatewayBaseUrl,
+      MOSS_ACCESS_LANE_SPECS[realm].authority,
+      input.env,
+    )
+  ) {
+    return false;
+  }
+  if (!instance.enabled) {
+    if (!isDisabledRelayTombstone(instance, input.allowDisabled, managedCleanupState)) return false;
+    try {
+      const catalog = definition.buildStaleCatalog({
+        gatewayBaseUrl,
+        realm,
+        homePath,
+        models: modelAllowlist,
+        parsed: undefined,
+      });
+      return catalog !== undefined && catalog.gatewayBaseUrl === gatewayBaseUrl;
+    } catch {
+      return false;
+    }
+  }
+  if (managedCleanupState !== undefined) return false;
+  const configEntry = instance.environment?.find(
+    (entry) => entry.name === definition.configEnvKey && entry.sensitive === false,
+  );
+  if (typeof configEntry?.value !== "string") return false;
+  let parsed: unknown;
+  let catalog: Catalog | undefined;
+  try {
+    parsed = JSON.parse(configEntry.value);
+    if (!isRecord(parsed)) return false;
+    catalog = definition.buildStaleCatalog({
+      gatewayBaseUrl,
+      realm,
+      homePath,
+      models: modelAllowlist,
+      parsed,
+    });
+  } catch {
+    return false;
+  }
+  if (!catalog || catalog.gatewayBaseUrl !== gatewayBaseUrl) return false;
+  const expectedEnvironment: MossManagedRelayEnvironmentEntry[] = [
+    ...(definition.leadingEnvironment?.(catalog) ?? []).map(
+      ({ name, value }): MossManagedRelayEnvironmentEntry => ({ name, value, sensitive: false }),
+    ),
+    { name: definition.configEnvKey, value: JSON.stringify(catalog), sensitive: false },
+    { name: definition.credentialEnvKey, value: "structural-proof", sensitive: true },
+  ];
+  if (!matchesVerifiedRelayEnvironment(instance.environment, expectedEnvironment)) return false;
+  const envMap = Object.fromEntries(
+    (instance.environment ?? []).map((entry) => [entry.name, entry.value ?? ""]),
+  );
+  return definition.validateEnvironment?.(catalog, envMap) === undefined;
+}
+
 /**
  * Structural proof that a stored record is exactly what `build` produces for
  * its own config: same driver, display name, canonical config, and either a
  * present/secret-referenced bearer or (when allowed) a credential-free cleanup
  * tombstone.
  */
-export function isVerifiedMossManagedRelayProviderInstance<Driver extends ProviderKind>(
-  definition: Pick<
-    MossManagedRelayDefinition<Driver, MossManagedRelayCatalog>,
-    "driver" | "instanceId"
-  >,
+export function isVerifiedMossManagedRelayProviderInstance<
+  Driver extends ProviderKind,
+  Catalog extends MossManagedRelayCatalog = MossManagedRelayCatalog,
+>(
+  definition: MossManagedRelayDefinition<Driver, Catalog>,
   build: (input: MossManagedRelayBuildInput) => MossManagedRelayProviderInstance<Driver>,
   input: MossManagedRelayVerifyInput,
 ): boolean {
@@ -243,37 +404,19 @@ export function isVerifiedMossManagedRelayProviderInstance<Driver extends Provid
       ...(input.env ? { env: input.env } : {}),
     });
     const { managedCleanupState, ...actualConfig } = config;
-    if (JSON.stringify(actualConfig) !== JSON.stringify(expected.config)) return false;
-    if (!instance.enabled)
-      return (
-        input.allowDisabled === true &&
-        instance.environment?.length === 0 &&
-        (managedCleanupState === undefined ||
-          managedCleanupState === "pending-v1" ||
-          managedCleanupState === "complete-v1")
-      );
-    if (
-      managedCleanupState !== undefined ||
-      instance.environment?.length !== expected.environment.length
-    )
-      return false;
-    return expected.environment.every((entry, index) => {
-      const current = instance.environment?.[index];
-      return (
-        current?.name === entry.name &&
-        current.sensitive === entry.sensitive &&
-        (entry.sensitive
-          ? (typeof current.value === "string" &&
-              current.value.trim().length > 0 &&
-              !current.valueRedacted) ||
-            (current.valueRedacted === true &&
-              current.valueSecretRef?.startsWith("provider-secret-v2-") === true)
-          : current.value === entry.value)
-      );
-    });
+    if (JSON.stringify(actualConfig) === JSON.stringify(expected.config)) {
+      if (!instance.enabled) {
+        return isDisabledRelayTombstone(instance, input.allowDisabled, managedCleanupState);
+      }
+      if (managedCleanupState !== undefined) return false;
+      return matchesVerifiedRelayEnvironment(instance.environment, expected.environment);
+    }
   } catch {
-    return false;
+    // Fall through to stale-catalog ownership verification when allowed.
   }
+  return input.allowStaleCatalog === true
+    ? isVerifiedStaleCatalogRelayProviderInstance(definition, instance, config, input)
+    : false;
 }
 
 /** Secret references/redaction metadata are storage details, not runtime identity. */

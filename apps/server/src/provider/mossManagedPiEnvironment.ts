@@ -132,10 +132,197 @@ export function buildMossManagedPiProviderInstance(input: {
   } satisfies ProviderInstanceConfig;
 }
 
+const MANAGED_PI_CONFIG_KEYS = new Set([
+  "managed",
+  "realm",
+  "agentDir",
+  "gatewayBaseUrl",
+  "credentialEnvKey",
+  "runtimeGeneration",
+  "customModels",
+  "modelAllowlist",
+  "defaultModel",
+]);
+
+function isNonEmptyPiModelSlugs(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (entry) =>
+        typeof entry === "string" &&
+        entry.startsWith("moss/") &&
+        entry.length > "moss/".length &&
+        entry.trim() === entry,
+    )
+  );
+}
+
+function isValidPiTokenEntry(
+  token: NonNullable<ProviderInstanceConfig["environment"]>[number] | undefined,
+): boolean {
+  return (
+    token?.name === MOSS_MANAGED_PI_CREDENTIAL_ENV_KEY &&
+    token.sensitive === true &&
+    ((typeof token.value === "string" && token.value.trim().length > 0 && !token.valueRedacted) ||
+      (token.valueRedacted === true &&
+        token.valueSecretRef?.startsWith("provider-secret-v2-") === true))
+  );
+}
+
+function buildStalePiCatalog(
+  gatewayBaseUrl: string,
+  realm: MossAccessLane,
+  models: ReadonlyArray<string>,
+  parsed: unknown,
+): Record<string, unknown> | undefined {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+  const parsedProvider = (parsed as { provider?: unknown }).provider;
+  if (!parsedProvider || typeof parsedProvider !== "object" || Array.isArray(parsedProvider))
+    return undefined;
+  const parsedModels = (parsedProvider as { models?: unknown }).models;
+  if (!Array.isArray(parsedModels) || parsedModels.length !== models.length) return undefined;
+  const reconstructedModels: Array<Record<string, unknown>> = [];
+  for (let index = 0; index < models.length; index += 1) {
+    const id = models[index]!.slice("moss/".length);
+    const entry = parsedModels[index];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return undefined;
+    const record = entry as Record<string, unknown>;
+    const definition = getMossManagedModelDefinition(id);
+    const limits = mossOpenCodeModelLimits(id);
+    const name = definition?.displayName ?? (typeof record.name === "string" ? record.name : "");
+    const contextWindow =
+      limits?.context ??
+      (typeof record.contextWindow === "number" &&
+      Number.isFinite(record.contextWindow) &&
+      record.contextWindow > 0
+        ? record.contextWindow
+        : undefined);
+    const maxTokens =
+      limits?.output ??
+      (typeof record.maxTokens === "number" &&
+      Number.isFinite(record.maxTokens) &&
+      record.maxTokens > 0
+        ? record.maxTokens
+        : undefined);
+    if (!name.trim() || contextWindow === undefined || maxTokens === undefined) return undefined;
+    let inputField: Array<"text" | "image"> | undefined;
+    if ("input" in record) {
+      if (
+        !Array.isArray(record.input) ||
+        record.input.length === 0 ||
+        !record.input.every((modality) => modality === "text" || modality === "image")
+      ) {
+        return undefined;
+      }
+      inputField = record.input as Array<"text" | "image">;
+    }
+    reconstructedModels.push({
+      id,
+      name,
+      reasoning: false,
+      ...(inputField ? { input: inputField } : {}),
+      contextWindow,
+      maxTokens,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    });
+  }
+  return {
+    realm,
+    provider: {
+      baseUrl: normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl),
+      api: "openai-completions",
+      authHeader: true,
+      compat: { supportsDeveloperRole: false },
+      models: reconstructedModels,
+    },
+  };
+}
+
+function isVerifiedStaleCatalogPiProviderInstance(
+  instance: ProviderInstanceConfig,
+  config: Record<string, unknown>,
+  input: {
+    readonly allowDisabled?: boolean;
+    readonly env?: Readonly<Record<string, string | undefined>>;
+  },
+): boolean {
+  const { managedCleanupState, ...actualConfig } = config;
+  const configKeys = Object.keys(actualConfig);
+  if (
+    configKeys.length !== MANAGED_PI_CONFIG_KEYS.size ||
+    configKeys.some((key) => !MANAGED_PI_CONFIG_KEYS.has(key))
+  ) {
+    return false;
+  }
+  const realm = actualConfig.realm;
+  const gatewayBaseUrl = actualConfig.gatewayBaseUrl;
+  const agentDir = actualConfig.agentDir;
+  const runtimeGeneration = actualConfig.runtimeGeneration;
+  const customModels = actualConfig.customModels;
+  const modelAllowlist = actualConfig.modelAllowlist;
+  if (
+    !isMossAccessLane(realm) ||
+    typeof gatewayBaseUrl !== "string" ||
+    typeof agentDir !== "string" ||
+    !agentDir.trim() ||
+    actualConfig.credentialEnvKey !== MOSS_MANAGED_PI_CREDENTIAL_ENV_KEY ||
+    typeof runtimeGeneration !== "string" ||
+    !runtimeGeneration.trim() ||
+    !isNonEmptyPiModelSlugs(customModels) ||
+    !isNonEmptyPiModelSlugs(modelAllowlist) ||
+    JSON.stringify(customModels) !== JSON.stringify(modelAllowlist) ||
+    actualConfig.defaultModel !== modelAllowlist[0]
+  ) {
+    return false;
+  }
+  try {
+    if (normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl) !== gatewayBaseUrl) return false;
+  } catch {
+    return false;
+  }
+  if (
+    !isTrustedMossManagedGatewayUrlForAuthority(
+      gatewayBaseUrl,
+      MOSS_ACCESS_LANE_SPECS[realm].authority,
+      input.env,
+    )
+  ) {
+    return false;
+  }
+  if (!instance.enabled) {
+    return (
+      input.allowDisabled === true &&
+      instance.environment?.length === 0 &&
+      (managedCleanupState === undefined ||
+        managedCleanupState === "pending-v1" ||
+        managedCleanupState === "complete-v1")
+    );
+  }
+  if (managedCleanupState !== undefined || instance.environment?.length !== 2) return false;
+  const [catalog, token] = instance.environment;
+  if (
+    catalog?.name !== MOSS_MANAGED_PI_CONFIG_ENV_KEY ||
+    catalog.sensitive !== false ||
+    typeof catalog.value !== "string" ||
+    !isValidPiTokenEntry(token)
+  ) {
+    return false;
+  }
+  try {
+    const parsed: unknown = JSON.parse(catalog.value);
+    const reconstructed = buildStalePiCatalog(gatewayBaseUrl, realm, modelAllowlist, parsed);
+    return reconstructed !== undefined && catalog.value === JSON.stringify(reconstructed);
+  } catch {
+    return false;
+  }
+}
+
 export function isVerifiedMossManagedPiProviderInstance(input: {
   readonly instanceId: string;
   readonly instance: ProviderInstanceConfig | undefined;
   readonly allowDisabled?: boolean;
+  readonly allowStaleCatalog?: boolean;
   readonly env?: Readonly<Record<string, string | undefined>>;
 }): boolean {
   const instance = input.instance;
@@ -166,30 +353,30 @@ export function isVerifiedMossManagedPiProviderInstance(input: {
       ...(input.env ? { env: input.env } : {}),
     });
     const { managedCleanupState, ...actualConfig } = config;
-    if (JSON.stringify(actualConfig) !== JSON.stringify(expected.config)) return false;
-    if (!instance.enabled)
+    if (JSON.stringify(actualConfig) === JSON.stringify(expected.config)) {
+      if (!instance.enabled)
+        return (
+          input.allowDisabled === true &&
+          instance.environment?.length === 0 &&
+          (managedCleanupState === undefined ||
+            managedCleanupState === "pending-v1" ||
+            managedCleanupState === "complete-v1")
+        );
+      if (managedCleanupState !== undefined || instance.environment?.length !== 2) return false;
+      const [catalog, token] = instance.environment;
       return (
-        input.allowDisabled === true &&
-        instance.environment?.length === 0 &&
-        (managedCleanupState === undefined ||
-          managedCleanupState === "pending-v1" ||
-          managedCleanupState === "complete-v1")
+        catalog?.name === MOSS_MANAGED_PI_CONFIG_ENV_KEY &&
+        catalog.sensitive === false &&
+        catalog.value === expected.environment?.[0]?.value &&
+        isValidPiTokenEntry(token)
       );
-    if (managedCleanupState !== undefined || instance.environment?.length !== 2) return false;
-    const [catalog, token] = instance.environment;
-    return (
-      catalog?.name === MOSS_MANAGED_PI_CONFIG_ENV_KEY &&
-      catalog.sensitive === false &&
-      catalog.value === expected.environment?.[0]?.value &&
-      token?.name === MOSS_MANAGED_PI_CREDENTIAL_ENV_KEY &&
-      token.sensitive === true &&
-      ((typeof token.value === "string" && token.value.trim().length > 0 && !token.valueRedacted) ||
-        (token.valueRedacted === true &&
-          token.valueSecretRef?.startsWith("provider-secret-v2-") === true))
-    );
+    }
   } catch {
-    return false;
+    // Fall through to stale-catalog ownership verification when allowed.
   }
+  return input.allowStaleCatalog === true
+    ? isVerifiedStaleCatalogPiProviderInstance(instance, config, input)
+    : false;
 }
 
 /** Secret references/redaction metadata are storage details, not runtime identity. */

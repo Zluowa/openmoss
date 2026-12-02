@@ -238,6 +238,7 @@ export interface MossManagedModelDefinition {
   readonly tier: MossModelTier;
   readonly lanes: ReadonlyArray<MossAccessLane>;
   readonly enabled: boolean;
+  readonly enabledByLane?: Readonly<Partial<Record<MossAccessLane, boolean>>>;
   readonly costCardNanoUsdPerToken: MossModelCostCard;
   readonly contextWindow: number;
   readonly maxOutputTokens: number;
@@ -286,6 +287,7 @@ function claudeModel(
   contextWindow = 1_000_000,
   maxOutputTokens = 128_000,
   enabled = true,
+  apimartId = id,
 ): MossManagedModelDefinition {
   return {
     id,
@@ -309,7 +311,7 @@ function claudeModel(
     origin: "international",
     upstream: {
       openrouter: { modelId: openrouterId, endpoints: MESSAGES_ONLY },
-      apimart: { modelId: id, endpoints: MESSAGES_ONLY },
+      apimart: { modelId: apimartId, endpoints: MESSAGES_ONLY },
     },
   };
 }
@@ -362,6 +364,7 @@ function domesticChatModel(input: {
   readonly reasoning: MossModelReasoning;
   readonly openrouterModelId: string;
   readonly enabled?: boolean;
+  readonly enabledByLane?: Readonly<Partial<Record<MossAccessLane, boolean>>>;
 }): MossManagedModelDefinition {
   return {
     id: input.id,
@@ -370,6 +373,7 @@ function domesticChatModel(input: {
     tier: input.tier,
     lanes: DOMESTIC_LANES,
     enabled: input.enabled ?? true,
+    ...(input.enabledByLane ? { enabledByLane: input.enabledByLane } : {}),
     costCardNanoUsdPerToken: input.costCardNanoUsdPerToken,
     contextWindow: input.contextWindow,
     maxOutputTokens: input.maxOutputTokens,
@@ -456,12 +460,13 @@ export const MOSS_MANAGED_MODEL_DEFINITIONS: ReadonlyArray<MossManagedModelDefin
     displayName: "Kimi K3.1 Pro",
     family: "kimi",
     tier: "flagship",
-    costCardNanoUsdPerToken: { input: 3_000, cachedInput: 300, cacheWrite: 0, output: 20_000 },
+    costCardNanoUsdPerToken: { input: 3_000, cachedInput: 300, cacheWrite: 3_000, output: 20_000 },
     contextWindow: 1_048_576,
     maxOutputTokens: 943_718,
     inputModalities: ["text", "image"],
     reasoning: KIMI_REASONING,
     openrouterModelId: "moonshotai/kimi-k3.1-pro",
+    enabledByLane: { global: false },
   }),
   domesticChatModel({
     id: "minimax-m3",
@@ -486,6 +491,7 @@ export const MOSS_MANAGED_MODEL_DEFINITIONS: ReadonlyArray<MossManagedModelDefin
     inputModalities: ["text", "image"],
     reasoning: MINIMAX_REASONING,
     openrouterModelId: "minimax/minimax-m3.1-flash",
+    enabledByLane: { global: false },
   }),
   domesticChatModel({
     id: "qwen4-max",
@@ -504,7 +510,7 @@ export const MOSS_MANAGED_MODEL_DEFINITIONS: ReadonlyArray<MossManagedModelDefin
     displayName: "Qwen3.8 Flash",
     family: "qwen",
     tier: "light",
-    costCardNanoUsdPerToken: { input: 150, cachedInput: 16, cacheWrite: 188, output: 470 },
+    costCardNanoUsdPerToken: { input: 165, cachedInput: 16, cacheWrite: 188, output: 515 },
     contextWindow: 1_000_000,
     maxOutputTokens: 131_072,
     inputModalities: ["text"],
@@ -523,12 +529,22 @@ export const MOSS_MANAGED_MODEL_DEFINITIONS: ReadonlyArray<MossManagedModelDefin
     cacheWrite: 5_000,
     output: 20_000,
   }),
-  claudeModel("claude-fable-5-2", "Claude Fable 5.2", "anthropic/claude-fable-5.2", "flagship", {
-    input: 8_000,
-    cachedInput: 800,
-    cacheWrite: 10_000,
-    output: 40_000,
-  }),
+  claudeModel(
+    "claude-fable-5-2",
+    "Claude Fable 5.2",
+    "anthropic/claude-fable-5.2",
+    "flagship",
+    {
+      input: 8_000,
+      cachedInput: 800,
+      cacheWrite: 10_000,
+      output: 40_000,
+    },
+    1_000_000,
+    128_000,
+    true,
+    "claude-fable-5.2",
+  ),
 ];
 
 export const MOSS_LANE_ENGINE_DEFAULTS: Readonly<
@@ -632,12 +648,26 @@ function splitModelPrefix(modelId: string): { readonly prefix: string; readonly 
   };
 }
 
-export function resolveMossModelReplacement(modelId: string): string {
+export function resolveMossModelReplacement(
+  modelId: string,
+  lane?: MossAccessLane,
+  engine?: MossEngineId,
+): string {
   const trimmed = modelId.trim();
   if (!trimmed) return modelId;
   const { prefix, bare } = splitModelPrefix(trimmed);
   const replacement = MOSS_DROPPED_MODEL_REPLACEMENTS[bare];
-  return replacement ? `${prefix}${replacement}` : modelId;
+  if (!replacement) return modelId;
+  if (lane !== undefined) {
+    const def = ALL_DEFINITION_BY_ID.get(replacement);
+    if (def && !isMossModelEnabledForLane(def, lane)) {
+      const fallback = engine
+        ? mossLaneEngineDefaultModel(lane, engine)
+        : mossLaneDefaultModel(lane);
+      return fallback ? `${prefix}${fallback}` : modelId;
+    }
+  }
+  return `${prefix}${replacement}`;
 }
 
 const ENABLED_DEFINITIONS: ReadonlyArray<MossManagedModelDefinition> =
@@ -788,11 +818,28 @@ function unpackCatalogOptions(input?: MossDefinitionsOrOptions): {
   };
 }
 
+export function isMossModelEnabledForLane(
+  modelOrDefinition: string | MossManagedModelDefinition,
+  lane: MossAccessLane,
+  definitions: ReadonlyArray<MossManagedModelDefinition> = MOSS_MANAGED_MODEL_DEFINITIONS,
+): boolean {
+  const definition =
+    typeof modelOrDefinition === "string"
+      ? definitions === MOSS_MANAGED_MODEL_DEFINITIONS
+        ? ALL_DEFINITION_BY_ID.get(splitModelPrefix(modelOrDefinition).bare)
+        : definitions.find((entry) => entry.id === splitModelPrefix(modelOrDefinition).bare)
+      : modelOrDefinition;
+  if (!definition) return false;
+  return definition.enabled && (definition.enabledByLane?.[lane] ?? true);
+}
+
 function isDefinitionEnabled(
   definition: MossManagedModelDefinition,
   enabledSet: ReadonlySet<string> | null,
+  lane?: MossAccessLane,
 ): boolean {
-  return enabledSet ? enabledSet.has(definition.id) : definition.enabled;
+  if (enabledSet) return enabledSet.has(definition.id);
+  return lane ? isMossModelEnabledForLane(definition, lane) : definition.enabled;
 }
 
 export function mossVendorLightModel(
@@ -825,13 +872,24 @@ function derivePredictionModels(): {
   ];
   const entries = families.map((family) => {
     const candidates = ENABLED_DEFINITIONS.filter((definition) => definition.family === family);
+    const familyLanes = MOSS_ACCESS_LANES.filter((lane) =>
+      candidates.some(
+        (candidate) => candidate.lanes.includes(lane) && isMossModelEnabledForLane(candidate, lane),
+      ),
+    );
+    const universalCandidates = candidates.filter((candidate) =>
+      familyLanes.every(
+        (lane) => candidate.lanes.includes(lane) && isMossModelEnabledForLane(candidate, lane),
+      ),
+    );
+    const pool = universalCandidates.length > 0 ? universalCandidates : candidates;
     const preferred =
-      candidates
+      pool
         .filter((definition) => definition.tier === "light")
         .toSorted(
           (left, right) => mossModelCardReferenceCost(left) - mossModelCardReferenceCost(right),
         )[0] ??
-      candidates.toSorted(
+      pool.toSorted(
         (left, right) => mossModelCardReferenceCost(left) - mossModelCardReferenceCost(right),
       )[0];
     return [family, preferred!] as const;
@@ -934,7 +992,7 @@ function laneUpstreamBinding(
   lane: MossAccessLane,
   enabledSet: ReadonlySet<string> | null = null,
 ): MossRealmUpstreamBinding | undefined {
-  if (!isDefinitionEnabled(definition, enabledSet)) return undefined;
+  if (!isDefinitionEnabled(definition, enabledSet, lane)) return undefined;
   if (!definition.lanes.includes(lane)) return undefined;
   const spec = MOSS_ACCESS_LANE_SPECS[lane];
   if (!isMossModelOriginInScope(definition.origin, spec.modelScope)) return undefined;
@@ -1068,7 +1126,7 @@ export function resolveMossEffectiveModel(input: ResolveMossEffectiveModelInput)
   if (
     definition &&
     laneModelSet.has(definition.id) &&
-    isDefinitionEnabled(definition, enabledSet)
+    isDefinitionEnabled(definition, enabledSet, lane)
   ) {
     return withPrefix(definition.id);
   }

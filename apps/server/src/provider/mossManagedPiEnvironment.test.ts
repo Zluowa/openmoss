@@ -102,6 +102,90 @@ describe("managed Pi instance", () => {
     expect(matchesMossManagedPiProviderInstance(stored, instance)).toBe(true);
     expect(matchesMossManagedPiProviderInstance(fixture("rotated-token"), instance)).toBe(false);
   });
+
+  it("recognizes a pre-upgrade global Pi catalog only when allowStaleCatalog is set", () => {
+    const cnInstance = fixture("upgrade-token");
+    const cnCatalog = JSON.parse(cnInstance.environment![0]!.value!) as {
+      realm: string;
+      provider: { baseUrl: string; models: Array<Record<string, unknown>> };
+    };
+    const staleGlobalCatalog = {
+      ...cnCatalog,
+      realm: "global",
+      provider: { ...cnCatalog.provider, baseUrl: globalGateway },
+    };
+    const staleGlobalInstance: ProviderInstanceConfig = {
+      ...cnInstance,
+      config: {
+        ...(cnInstance.config as Record<string, unknown>),
+        realm: "global",
+        agentDir: "/state/provider-homes/pi/global",
+        gatewayBaseUrl: globalGateway,
+      },
+      environment: [
+        {
+          name: "MOSS_PI_CONFIG_CONTENT",
+          value: JSON.stringify(staleGlobalCatalog),
+          sensitive: false,
+        },
+        cnInstance.environment![1]!,
+      ],
+    };
+
+    expect(verify(staleGlobalInstance)).toBe(false);
+    expect(
+      isVerifiedMossManagedPiProviderInstance({
+        instanceId: "pi_moss",
+        instance: staleGlobalInstance,
+        env,
+        allowStaleCatalog: true,
+      }),
+    ).toBe(true);
+    const currentGlobal = buildMossManagedPiProviderInstance({
+      accessToken: "upgrade-token",
+      gatewayBaseUrl: globalGateway,
+      runtimeGeneration: "test-generation",
+      realm: "global",
+      agentDir: "/state/provider-homes/pi/global",
+      env,
+    });
+    expect(matchesMossManagedPiProviderInstance(staleGlobalInstance, currentGlobal)).toBe(false);
+    expect(
+      isVerifiedMossManagedPiProviderInstance({
+        instanceId: "pi_moss",
+        instance: {
+          ...staleGlobalInstance,
+          config: {
+            ...(staleGlobalInstance.config as Record<string, unknown>),
+            binaryPath: "/bad",
+          },
+        },
+        env,
+        allowStaleCatalog: true,
+      }),
+    ).toBe(false);
+    expect(
+      isVerifiedMossManagedPiProviderInstance({
+        instanceId: "pi_moss",
+        instance: {
+          ...staleGlobalInstance,
+          environment: [
+            {
+              name: "MOSS_PI_CONFIG_CONTENT",
+              value: JSON.stringify({
+                ...staleGlobalCatalog,
+                provider: { ...staleGlobalCatalog.provider, apiKey: "!untrusted" },
+              }),
+              sensitive: false,
+            },
+            cnInstance.environment![1]!,
+          ],
+        },
+        env,
+        allowStaleCatalog: true,
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("Moss models in Pi see images when the Moss catalog says they can", () => {

@@ -399,6 +399,17 @@ function relayDefinition(
         throw new Error(`${label} requires a trusted Moss gateway and realm.`);
       return buildMossManagedAcpAgentConfig(spec, gatewayBaseUrl, realm, parsed.homePath);
     },
+    buildStaleCatalog: ({ gatewayBaseUrl, realm, homePath, models }) => {
+      if (!isCanonicalIsolatedHome(homePath) || models.length === 0) return undefined;
+      const prefix = MOSS_MANAGED_ACP_AGENT_MODEL_PREFIXES[spec.kind];
+      if (!models.every((model) => model.startsWith(prefix))) return undefined;
+      return {
+        realm,
+        gatewayBaseUrl: normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl),
+        homePath,
+        models: [...models],
+      };
+    },
     models: (catalog) => catalog.models,
   };
 }
@@ -442,6 +453,7 @@ export function mossManagedAcpAgentRelay<Spec extends ManagedAcpAgentSpec>(spec:
   return {
     driver: spec.kind,
     instanceId: spec.managedInstanceId,
+    models: (realm: MossAccessLane) => mossManagedAcpAgentModels(spec.kind, realm),
     build: (input: MossManagedRelayBuildInput) =>
       buildMossManagedAcpAgentProviderInstance(spec, input),
     verify: (input: MossManagedRelayVerifyInput) =>

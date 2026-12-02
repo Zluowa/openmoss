@@ -767,7 +767,9 @@ export function buildMossManagedClaudeInstance(input: {
   }
   const gatewayBaseUrl = normalizeMossClaudeGatewayBaseUrl(input.gatewayBaseUrl);
   const isFreeAccount = input.isFreeAccount ?? input.accountTier === "free";
-  const replacedAccountModels = (input.accountModels ?? []).map(resolveMossModelReplacement);
+  const replacedAccountModels = (input.accountModels ?? []).map((model) =>
+    resolveMossModelReplacement(model, input.realm, "claude-code"),
+  );
   const realmClaudeModels = input.realm
     ? mossManagedClaudeModelsForLane(input.realm, { freeAccount: isFreeAccount })
     : MOSS_MANAGED_CLAUDE_MODELS;
@@ -893,6 +895,7 @@ function isVerifiedMossManagedPiInstance(
       instance,
       env,
       allowDisabled: true,
+      allowStaleCatalog: true,
     })
   );
 }
@@ -1313,16 +1316,22 @@ export function resolveMossManagedModels(input: {
   const isFreeAccount = input.isFreeAccount ?? input.accountTier === "free";
   const rawProcessGatewayModel = input.processGatewayModel?.trim();
   const processGatewayModel = rawProcessGatewayModel
-    ? resolveMossModelReplacement(rawProcessGatewayModel)
+    ? resolveMossModelReplacement(rawProcessGatewayModel, input.realm, "codex")
     : undefined;
+  const requestedAccountModels = (input.accountModels ?? []).map((model) =>
+    resolveMossModelReplacement(model, input.realm, "codex"),
+  );
   const realmModels = input.realm
     ? mossLaneEngineModelIds(input.realm, "codex")
     : [
         MOSS_MANAGED_DEFAULT_MODEL,
         ...MOSS_MANAGED_CODEX_MODELS.filter((model) => model !== MOSS_MANAGED_DEFAULT_MODEL),
       ];
-  const allowed = new Set(realmModels);
-  const requestedAccountModels = (input.accountModels ?? []).map(resolveMossModelReplacement);
+  const allowed = new Set(
+    input.realm && requestedAccountModels.length > 0
+      ? mossLaneEngineModelIds(input.realm, "codex", { enabledModelIds: requestedAccountModels })
+      : realmModels,
+  );
   const accountModels = filterAllowedModels(requestedAccountModels, allowed);
   const entitledModels = accountModels.length > 0 ? accountModels : realmModels;
   const resolvedDefault = input.realm
@@ -1353,7 +1362,7 @@ export function resolveMossManagedClaudeModels(
   realm?: MossAccessLane,
 ): ReadonlyArray<string> {
   const rawModel = processGatewayModel?.trim();
-  const model = rawModel ? resolveMossModelReplacement(rawModel) : undefined;
+  const model = rawModel ? resolveMossModelReplacement(rawModel, realm, "claude-code") : undefined;
   const realmModels = realm ? mossManagedClaudeModelsForLane(realm) : MOSS_MANAGED_CLAUDE_MODELS;
   const realmDefault = realmModels[0] ?? MOSS_MANAGED_CLAUDE_DEFAULT_MODEL;
   const allowed = new Set(realmModels);
@@ -3498,23 +3507,24 @@ export const MossManagedProviderLive = Layer.effect(
           }),
         );
         yield* fs.chmod(managedConfigPath, 0o600).pipe(Effect.orElseSucceed(() => undefined));
+        const expectedRelayInstances = useProcessGatewayApiKey
+          ? {}
+          : buildMossManagedRelayInstances({
+              stateDir: config.stateDir,
+              accessToken,
+              gatewayBaseUrl,
+              runtimeGeneration,
+              realm,
+              env: process.env,
+            });
         yield* updateInstances({
           selectionPolicy: input.selectionPolicy,
           restoreManagedSelectionFromCleanup,
           removeManagedClaudeInstance: useProcessGatewayApiKey,
-          relayInstances: useProcessGatewayApiKey
-            ? {}
-            : buildMossManagedRelayInstances({
-                stateDir: config.stateDir,
-                accessToken,
-                gatewayBaseUrl,
-                runtimeGeneration,
-                realm,
-                env: process.env,
-              }),
-          removeManagedRelayInstanceIds: useProcessGatewayApiKey
-            ? Object.keys(currentRelayInstances)
-            : [],
+          relayInstances: expectedRelayInstances,
+          removeManagedRelayInstanceIds: Object.keys(currentRelayInstances).filter(
+            (id) => expectedRelayInstances[id] === undefined,
+          ),
           ...(useProcessGatewayApiKey
             ? { removeManagedPiInstance: currentPiInstance !== undefined }
             : {

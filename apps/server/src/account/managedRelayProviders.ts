@@ -5,11 +5,13 @@ import {
   buildMossManagedGrokProviderInstance,
   isVerifiedMossManagedGrokProviderInstance,
   matchesMossManagedGrokProviderInstance,
+  mossManagedGrokModels,
 } from "../provider/mossManagedGrokEnvironment";
 import {
   buildMossManagedHermesProviderInstance,
   isVerifiedMossManagedHermesProviderInstance,
   matchesMossManagedHermesProviderInstance,
+  mossManagedHermesModels,
 } from "../provider/mossManagedHermesEnvironment";
 import {
   KIMI_ACP_AGENT_SPEC,
@@ -28,6 +30,7 @@ export const MOSS_MANAGED_RELAY_PROVIDERS = [
   {
     driver: "grok",
     instanceId: "grok_moss",
+    models: mossManagedGrokModels,
     build: buildMossManagedGrokProviderInstance,
     verify: isVerifiedMossManagedGrokProviderInstance,
     matches: matchesMossManagedGrokProviderInstance,
@@ -35,6 +38,7 @@ export const MOSS_MANAGED_RELAY_PROVIDERS = [
   {
     driver: "hermes",
     instanceId: "hermes_moss",
+    models: mossManagedHermesModels,
     build: buildMossManagedHermesProviderInstance,
     verify: isVerifiedMossManagedHermesProviderInstance,
     matches: matchesMossManagedHermesProviderInstance,
@@ -63,13 +67,15 @@ export function buildMossManagedRelayInstances(input: {
   readonly env?: Readonly<Record<string, string | undefined>>;
 }): ProviderInstanceConfigMap {
   return Object.fromEntries(
-    MOSS_MANAGED_RELAY_PROVIDERS.map((entry) => [
-      entry.instanceId,
-      entry.build({
-        ...input,
-        homePath: path.join(input.stateDir, "provider-homes", entry.driver, input.realm),
-      }),
-    ]),
+    MOSS_MANAGED_RELAY_PROVIDERS.filter((entry) => entry.models(input.realm).length > 0).map(
+      (entry) => [
+        entry.instanceId,
+        entry.build({
+          ...input,
+          homePath: path.join(input.stateDir, "provider-homes", entry.driver, input.realm),
+        }),
+      ],
+    ),
   );
 }
 
@@ -90,7 +96,13 @@ export function inspectMossManagedRelayInstances(
       config.homePath === path.join(stateDir, "provider-homes", entry.driver, config.realm);
     if (
       homeMatches &&
-      entry.verify({ instanceId: entry.instanceId, instance, allowDisabled: true, env })
+      entry.verify({
+        instanceId: entry.instanceId,
+        instance,
+        allowDisabled: true,
+        allowStaleCatalog: true,
+        env,
+      })
     ) {
       owned[entry.instanceId] = instance;
     } else hasCollision = true;
