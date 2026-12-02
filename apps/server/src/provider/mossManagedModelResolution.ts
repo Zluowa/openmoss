@@ -9,6 +9,7 @@ import {
   getMossManagedModelDefinition,
   isMossAccessLane,
   isMossManagedInstanceId,
+  MOSS_MANAGED_CLI_INSTANCE_IDS,
   resolveMossEffectiveModel,
   resolveMossModelReplacement,
   type MossAccessLane,
@@ -124,6 +125,12 @@ function isMossManagedProviderConfig(instanceId: string, instanceConfig?: unknow
   return isMossManagedInstanceId(instanceId) || own?.managed === true;
 }
 
+// The other Moss lanes read the tier from codex_moss/claude_moss. Their stored record must stay
+// exactly what provisioning wrote, or Moss stops recognizing it as its own and disables the lanes.
+const MOSS_MANAGED_TIERLESS_INSTANCE_IDS: ReadonlySet<string> = new Set(
+  MOSS_MANAGED_CLI_INSTANCE_IDS.filter((id) => id !== "codex_moss" && id !== "claude_moss"),
+);
+
 function buildSavedMossManagedAccountTierPatch(
   settings: Pick<ServerSettings, "providerInstances">,
   isFreeAccount: boolean,
@@ -139,6 +146,16 @@ function buildSavedMossManagedAccountTierPatch(
       continue;
     }
     const configRecord = asRecord(instance.config);
+    if (MOSS_MANAGED_TIERLESS_INSTANCE_IDS.has(instanceId)) {
+      if (configRecord === undefined || !("isFreeAccount" in configRecord)) {
+        nextInstances[instanceId] = instance;
+        continue;
+      }
+      const { isFreeAccount: _stamped, ...config } = configRecord;
+      changed = true;
+      nextInstances[instanceId] = { ...instance, config };
+      continue;
+    }
     if (configRecord?.isFreeAccount === isFreeAccount) {
       nextInstances[instanceId] = instance;
       continue;
