@@ -5,7 +5,8 @@
 // Layer: Shared (desktop and phone)
 // Exports: ReadableCommandDisplay, deriveReadableCommandDisplay, localizeToolHeading,
 //          localizeMossAppsToolAction, deriveFriendlyCommandTarget, deriveInlineCommandCall,
-//          deriveLiteralCommand, describeSearchToolTarget, commandRowParts
+//          deriveLiteralCommand, describeSearchToolTarget, commandRowParts,
+//          isNotFoundToolFailureText, failedReadRowParts, failedReadRowText
 
 import { basenameOfPath } from "./fileIcons";
 import { MOSS_APPS_DISPLAY_NAME, mossAppsToolAction } from "./mossAppsPresentation";
@@ -639,4 +640,48 @@ export function commandRowParts(
         literal: true,
       }
     : null;
+}
+
+const NOT_FOUND_FAILURE_PATTERN =
+  /no such file|not found|cannot find|could not find|does not exist|ENOENT|PathNotFound|ObjectNotFound|找不到|不存在/iu;
+
+export function isNotFoundToolFailureText(...texts: (string | undefined)[]): boolean {
+  return texts.some((text) => typeof text === "string" && NOT_FOUND_FAILURE_PATTERN.test(text));
+}
+
+export function failedReadRowParts(
+  target: string,
+  notFound: boolean,
+  locale: MossLocaleCode = "en",
+): { heading: string; object: string } {
+  const trimmed = target.trim();
+  const object = trimmed.includes(", ")
+    ? trimmed
+        .split(", ")
+        .map((part) => basenameOfPath(part.trim()))
+        .filter(Boolean)
+        .join(", ")
+    : trimmed
+      ? basenameOfPath(trimmed)
+      : "";
+  const heading =
+    locale === "zh-CN"
+      ? notFound
+        ? "没找到"
+        : "读不到"
+      : notFound
+        ? "Couldn't find"
+        : "Couldn't read";
+  return { heading, object };
+}
+
+export function failedReadRowText(
+  target: string,
+  notFound: boolean,
+  locale: MossLocaleCode = "en",
+): string {
+  const { heading, object } = failedReadRowParts(target, notFound, locale);
+  if (object) return `${heading} ${object}`;
+  if (locale === "zh-CN") return notFound ? "没找到文件" : "读不到文件";
+  return notFound ? "Couldn't find file" : "Couldn't read file";
 }

@@ -134,8 +134,22 @@ async function fixture(options: { shells?: string[] } = {}) {
 interface ServeOptions {
   /** Close the connection after this many body bytes of the package, on the first request only. */
   cutPackageAfter?: number;
+  /** Partial file to wait for before sending TCP FIN so the client persists the cut prefix first. */
+  cutPartialPath?: string;
   /** Bytes served instead of the package's. */
   packageBytes?: Buffer;
+}
+
+async function waitForFileBytes(filePath: string, expectedBytes: number): Promise<void> {
+  const deadline = Date.now() + 2_000;
+  while (Date.now() < deadline) {
+    try {
+      if (FS.statSync(filePath).size >= expectedBytes) return;
+    } catch {
+      // Partial file not created yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
 }
 
 async function serve(feed: string, options: ServeOptions = {}) {
@@ -162,9 +176,18 @@ async function serve(feed: string, options: ServeOptions = {}) {
       ...(match ? { "Content-Range": `bytes ${start}-${body.length - 1}/${body.length}` } : {}),
     });
     if (isPackage && options.cutPackageAfter !== undefined && packageRequests++ === 0) {
-      // End with TCP FIN rather than RST (socket.destroy) so loopback delivers the
-      // flushed prefix reliably before premature EOF instead of discarding unread chunks.
-      response.write(slice.subarray(0, options.cutPackageAfter), () => request.socket.end());
+      // Flush the prefix and wait until the client writes it to disk before closing with TCP FIN;
+      // otherwise undici can see premature EOF and error the stream before reader.read() drains it.
+      const cutBytes = options.cutPackageAfter;
+      response.flushHeaders();
+      response.write(slice.subarray(0, cutBytes), () => {
+        const close = () => request.socket.end();
+        if (options.cutPartialPath) {
+          void waitForFileBytes(options.cutPartialPath, cutBytes).then(close);
+        } else {
+          close();
+        }
+      });
       return;
     }
     response.end(slice);
@@ -369,16 +392,16 @@ describe("runCodeUpdateCheck", () => {
   it("resumes an interrupted download from the bytes it already has", async () => {
     const { installedArchive, feed, manifest } = await fixture();
     const cut = Math.floor(manifest.package.size / 2);
-    const { root, requests } = await serve(feed, { cutPackageAfter: cut });
-    const lines: string[] = [];
-    const first = await runCodeUpdateCheck(deps(root, installedArchive, lines));
-    expect(first.outcome).toBe("download-failed");
     const partial = Path.join(
       work,
       "store",
       "downloads",
       `${manifest.package.sha256}.asar.zst.partial`,
     );
+    const { root, requests } = await serve(feed, { cutPackageAfter: cut, cutPartialPath: partial });
+    const lines: string[] = [];
+    const first = await runCodeUpdateCheck(deps(root, installedArchive, lines));
+    expect(first.outcome).toBe("download-failed");
     expect((await readFile(partial)).length).toBe(cut);
 
     const second = await runCodeUpdateCheck(deps(root, installedArchive, lines));
