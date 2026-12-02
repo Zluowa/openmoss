@@ -67,6 +67,7 @@ export interface SidebarSearchThread {
   projectRemoteName: string;
   spaceName: string;
   provider: ProviderKind;
+  mossLane?: boolean | undefined;
   createdAt: string;
   updatedAt?: string | undefined;
   messages: readonly {
@@ -100,6 +101,7 @@ export function areSidebarSearchThreadListsEqual(
       left.projectRemoteName !== right.projectRemoteName ||
       left.spaceName !== right.spaceName ||
       left.provider !== right.provider ||
+      left.mossLane !== right.mossLane ||
       left.createdAt !== right.createdAt ||
       left.updatedAt !== right.updatedAt ||
       left.messages !== right.messages

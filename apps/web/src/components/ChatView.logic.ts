@@ -1218,12 +1218,12 @@ export interface PullRequestDialogState {
 // the transcript's transient setup row. Single source — the ordered step list
 // is assembled in `worktreeSetupStepDefinitions`.
 const WORKTREE_SETUP_STEP_LABELS: Record<WorktreeSetupStepId, string> = {
-  "create-branch": "Creating branch",
-  "create-worktree": "Creating worktree",
-  "copy-changes": "Copying local changes",
-  "prepare-thread": "Linking thread workspace",
-  "run-setup-action": "Running setup action",
-  "start-session": "Starting session",
+  "create-branch": msg("Creating branch"),
+  "create-worktree": msg("Creating worktree"),
+  "copy-changes": msg("Copying local changes"),
+  "prepare-thread": msg("Linking thread workspace"),
+  "run-setup-action": msg("Running setup action"),
+  "start-session": msg("Starting session"),
 };
 
 // Creation phases mirror the server's real worktree setup progress events, so
@@ -1265,8 +1265,8 @@ function worktreeSetupStepDefinitions(
     id,
     label:
       id === "run-setup-action" && setupScriptName
-        ? `${WORKTREE_SETUP_STEP_LABELS[id]}: ${setupScriptName}`
-        : WORKTREE_SETUP_STEP_LABELS[id],
+        ? `${m(WORKTREE_SETUP_STEP_LABELS[id])}: ${setupScriptName}`
+        : m(WORKTREE_SETUP_STEP_LABELS[id]),
   }));
 }
 

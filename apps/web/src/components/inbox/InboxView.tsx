@@ -87,7 +87,8 @@ import {
 import { InboxTaskList } from "./InboxTaskList";
 import { InboxTasks } from "./InboxTasks";
 import { PAGE_TITLE_CLASS_NAME } from "~/surfaceStyles";
-import { T } from "gt-react";
+import { msg, T } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 // A turn finishing refreshes the recap, at most this often, so busy automations cannot
 // keep the server's recap query running back to back.
@@ -114,9 +115,9 @@ function isRecapUnavailableError(error: unknown): boolean {
 }
 
 const GREETINGS: Record<InboxSlotId, string> = {
-  morning: "Good morning",
-  afternoon: "Good afternoon",
-  evening: "Good evening",
+  morning: msg("Good morning"),
+  afternoon: msg("Good afternoon"),
+  evening: msg("Good evening"),
 };
 
 /**
@@ -125,7 +126,7 @@ const GREETINGS: Record<InboxSlotId, string> = {
  * beside a card saying 「晚上，现在」 (walk 2026-11-24, R-9).
  */
 function inboxGreeting(slotId: InboxSlotId): string {
-  return GREETINGS[slotId];
+  return m(GREETINGS[slotId]);
 }
 
 // The page and the recap column are size containers: cards follow the room they actually

@@ -148,6 +148,66 @@ export interface UsageAnalyticsModelTotal {
   turns: number;
 }
 
+/** Strips provider routing prefixes such as `moss/` so one model never splits into separate rows. */
+export function normalizeUsageModelId(model: string): string {
+  const trimmed = model.trim();
+  const stripped = trimmed.replace(/^moss\//iu, "");
+  return stripped || trimmed;
+}
+
+/** Merges model rows across providers (e.g. `codex` + `claudeAgent` + `opencode` `moss/`). */
+export function aggregateUsageModels(
+  models: ReadonlyArray<UsageAnalyticsModelTotal>,
+): UsageAnalyticsModelTotal[] {
+  const byModel = new Map<
+    string,
+    {
+      total: UsageAnalyticsModelTotal;
+      dominantTokens: number;
+      dominantTurns: number;
+      dominantCostUsd: number;
+    }
+  >();
+  for (const entry of models) {
+    const normalized = normalizeUsageModelId(entry.model);
+    const key = normalized.toLowerCase();
+    const existing = byModel.get(key);
+    if (!existing) {
+      byModel.set(key, {
+        total: {
+          provider: entry.provider,
+          model: normalized,
+          tokens: entry.tokens,
+          cacheReadTokens: entry.cacheReadTokens,
+          costUsd: entry.costUsd,
+          turns: entry.turns,
+        },
+        dominantTokens: entry.tokens,
+        dominantTurns: entry.turns,
+        dominantCostUsd: entry.costUsd,
+      });
+      continue;
+    }
+    existing.total.tokens += entry.tokens;
+    existing.total.cacheReadTokens += entry.cacheReadTokens;
+    existing.total.costUsd += entry.costUsd;
+    existing.total.turns += entry.turns;
+    const replacesDominant =
+      entry.tokens > existing.dominantTokens ||
+      (entry.tokens === existing.dominantTokens && entry.turns > existing.dominantTurns) ||
+      (entry.tokens === existing.dominantTokens &&
+        entry.turns === existing.dominantTurns &&
+        entry.costUsd > existing.dominantCostUsd);
+    if (replacesDominant) {
+      existing.total = { ...existing.total, provider: entry.provider };
+      existing.dominantTokens = entry.tokens;
+      existing.dominantTurns = entry.turns;
+      existing.dominantCostUsd = entry.costUsd;
+    }
+  }
+  return [...byModel.values()].map((entry) => entry.total);
+}
+
 export interface UsageAnalyticsProjectTotal {
   /** Null for chats outside a real project. */
   readonly projectId: string | null;

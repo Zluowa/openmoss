@@ -14,11 +14,21 @@ export type RepoDiffScope = NonNullable<GitReadWorkingTreeDiffInput["scope"]>;
 export const DEFAULT_REPO_DIFF_SCOPE: RepoDiffScope = "workingTree";
 
 export const REPO_DIFF_SCOPE_LABELS: Record<RepoDiffScope, string> = {
-  workingTree: "Working tree",
-  unstaged: "Unstaged",
-  staged: "Staged",
-  branch: "Branch",
-  ref: "Reference",
+  get workingTree() {
+    return m(msg("Working tree"));
+  },
+  get unstaged() {
+    return m(msg("Unstaged"));
+  },
+  get staged() {
+    return m(msg("Staged"));
+  },
+  get branch() {
+    return m(msg("Branch"));
+  },
+  get ref() {
+    return m(msg("Reference"));
+  },
 };
 
 export function resolveRepoDiffScopeLabel(

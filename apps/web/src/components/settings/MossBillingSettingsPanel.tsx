@@ -469,11 +469,7 @@ export function MossBillingSettingsPanel() {
                   <p className="mt-0.5 text-ui-sm text-muted-foreground tabular-nums">
                     {planPrice}
                   </p>
-                ) : isFreePlan ? (
-                  <p className="mt-0.5 text-ui-sm text-muted-foreground">
-                    {t("mossPay.settings.freePlanSummary")}
-                  </p>
-                ) : quota?.planCode ? (
+                ) : !isFreePlan && quota?.planCode ? (
                   <p className="mt-0.5 text-ui-sm text-muted-foreground">
                     {format("mossPay.settings.planCode", { code: quota.planCode })}
                   </p>
@@ -698,13 +694,13 @@ export function MossBillingSettingsPanel() {
             </div>
           )}
         </SettingsCard>
-        <p className="px-2 text-ui-sm leading-relaxed text-muted-foreground">
-          {isFreePlan
-            ? t("mossPay.settings.freeAllowanceDescription")
-            : quota?.billingModel === "legacy_tokens"
+        {!isFreePlan ? (
+          <p className="px-2 text-ui-sm leading-relaxed text-muted-foreground">
+            {quota?.billingModel === "legacy_tokens"
               ? t("mossPay.settings.legacyTransition")
               : t("mossPay.settings.weightedDescription")}
-        </p>
+          </p>
+        ) : null}
       </section>
     </div>
   );

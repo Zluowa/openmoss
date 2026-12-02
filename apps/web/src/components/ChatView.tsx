@@ -1914,9 +1914,19 @@ export default function ChatView({
       sidebarPlanSourceThreadProposedPlans,
     ],
   );
-  const planSidebarLabel = sidebarProposedPlan ? "Plan details" : "Tasks";
-  const planSidebarToggleLabel = planSidebarOpen ? `Hide ${planSidebarLabel}` : planSidebarLabel;
-  const planSidebarToggleTitle = `${planSidebarOpen ? "Hide" : "Show"} ${planSidebarLabel.toLowerCase()} sidebar`;
+  const planSidebarLabel = sidebarProposedPlan ? gt("Plan details") : gt("Tasks");
+  const planSidebarToggleLabel = planSidebarOpen
+    ? sidebarProposedPlan
+      ? gt("Hide Plan details")
+      : gt("Hide Tasks")
+    : planSidebarLabel;
+  const planSidebarToggleTitle = planSidebarOpen
+    ? sidebarProposedPlan
+      ? gt("Hide plan details sidebar")
+      : gt("Hide tasks sidebar")
+    : sidebarProposedPlan
+      ? gt("Show plan details sidebar")
+      : gt("Show tasks sidebar");
   const activeTaskList = useMemo((): ActiveTaskListState | null => {
     if (showDebugTaskBanner) {
       return {
@@ -2700,18 +2710,18 @@ export default function ChatView({
     );
   const claudeCompactDisabledReason = !canRequestNativeClaudeCompaction
     ? isNativeCommandDiscoveryPending
-      ? "Checking Claude's available commands..."
-      : "Compaction is unavailable for this Claude session."
+      ? gt("Checking Claude's available commands...")
+      : gt("Compaction is unavailable for this Claude session.")
     : hasLiveTurn || isConnecting || (activeBackgroundTasks?.activeCount ?? 0) > 0
-      ? "Wait for Claude and its background tasks to finish."
+      ? gt("Wait for Claude and its background tasks to finish.")
       : activePendingApproval || pendingUserInputs.length > 0
-        ? "Resolve the pending request before compacting."
+        ? gt("Resolve the pending request before compacting.")
         : null;
   const standaloneClaudeCompactDisabledReason =
     activeThread?.claudeCacheReview != null
-      ? "Choose how to resume the held message above."
+      ? gt("Choose how to resume the held message above.")
       : isWorking
-        ? "Wait for Claude to finish before compacting."
+        ? gt("Wait for Claude to finish before compacting.")
         : claudeCompactDisabledReason;
   const { compact: onCompactClaudeContext, isSubmitting: isRequestingClaudeCompaction } =
     useClaudeContextCompaction({
@@ -3051,7 +3061,7 @@ export default function ChatView({
     [handoffTargets],
   );
 
-  const handoffActionLabel = activeThread ? "Hand off thread" : "Create handoff thread";
+  const handoffActionLabel = activeThread ? gt("Hand off thread") : gt("Create handoff thread");
   const activeProviderStatus = useMemo(
     () => findProviderStatus(providerStatuses, selectedProvider, selectedProviderInstanceId),
     [selectedProvider, selectedProviderInstanceId, providerStatuses],

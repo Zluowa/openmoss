@@ -68,32 +68,37 @@ const COMPUTER_SCOPES: Record<
   }
 > = {
   "computer-task": {
-    prompt: "Allow Computer for this task?",
+    prompt: m(msg("Allow Computer for this task?")),
     allowLabel: m(msg("Allow Computer for this task")),
-    allowDetail:
-      "Continue routine desktop actions until this response ends. Stop cancels access. Clipboard reads still ask separately.",
+    allowDetail: m(
+      msg(
+        "Continue routine desktop actions until this response ends. Stop cancels access. Clipboard reads still ask separately.",
+      ),
+    ),
     denyLabel: m(msg("Deny")),
-    denyDetail: "Stop desktop for this turn, agent continues without tools",
+    denyDetail: m(msg("Stop desktop for this turn, agent continues without tools")),
     cancelLabel: m(msg("Cancel this request")),
-    cancelDetail: "Deny this request; use Stop to end the agent turn.",
+    cancelDetail: m(msg("Deny this request; use Stop to end the agent turn.")),
   },
   "computer-foreground": {
-    prompt: "Show this on your screen?",
+    prompt: m(msg("Show this on your screen?")),
     allowLabel: m(msg("Show on screen for this task")),
-    allowDetail: "Computer may bring windows to the front until this response ends.",
+    allowDetail: m(msg("Computer may bring windows to the front until this response ends.")),
     denyLabel: m(msg("Keep it in the background")),
-    denyDetail: "No window is raised; the agent continues in the background",
+    denyDetail: m(msg("No window is raised; the agent continues in the background")),
     cancelLabel: m(msg("Cancel this request")),
-    cancelDetail: "Use Stop to end the agent turn.",
+    cancelDetail: m(msg("Use Stop to end the agent turn.")),
   },
   "device-task": {
-    prompt: "Allow Device for this task?",
+    prompt: m(msg("Allow Device for this task?")),
     allowLabel: m(msg("Allow Device for this task")),
-    allowDetail: "Continue routine device actions until this response ends. Stop cancels access.",
+    allowDetail: m(
+      msg("Continue routine device actions until this response ends. Stop cancels access."),
+    ),
     denyLabel: m(msg("Deny")),
-    denyDetail: "Stop device control for this turn, agent continues without tools",
+    denyDetail: m(msg("Stop device control for this turn, agent continues without tools")),
     cancelLabel: m(msg("Cancel this request")),
-    cancelDetail: "Use Stop to end the agent turn.",
+    cancelDetail: m(msg("Use Stop to end the agent turn.")),
   },
 };
 

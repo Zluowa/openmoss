@@ -16,12 +16,12 @@ export interface FastModeNotice {
 const NOT_REQUESTED_REASONS = new Set(["sdk_opt_in_required", "preference", "pending"]);
 
 const BLOCKED_DETAIL_BY_REASON: Record<string, string> = {
-  extra_usage_disabled: "usage credits are turned off for this Claude account",
-  free: "this Claude plan does not include it",
-  not_first_party: "it needs a first-party Anthropic account",
-  disabled_by_env: "it is disabled in this environment",
-  model_not_allowed: "this model does not support it",
-  network_error: "Claude could not check its availability",
+  extra_usage_disabled: msg("usage credits are turned off for this Claude account"),
+  free: msg("this Claude plan does not include it"),
+  not_first_party: msg("it needs a first-party Anthropic account"),
+  disabled_by_env: msg("it is disabled in this environment"),
+  model_not_allowed: msg("this model does not support it"),
+  network_error: msg("Claude could not check its availability"),
 };
 
 export const FAST_MODE_STATE_ACTIVITY_KIND = "fast-mode.state";
@@ -65,7 +65,9 @@ export function fastModeNoticeFromActivity(
   if (reason === null || NOT_REQUESTED_REASONS.has(reason)) {
     return null;
   }
-  const cause = BLOCKED_DETAIL_BY_REASON[reason] ?? m(msg("Claude reported it as unavailable"));
+  const cause = BLOCKED_DETAIL_BY_REASON[reason]
+    ? m(BLOCKED_DETAIL_BY_REASON[reason])
+    : m(msg("Claude reported it as unavailable"));
   return {
     kind: "blocked",
     label: m(msg("Fast unavailable")),

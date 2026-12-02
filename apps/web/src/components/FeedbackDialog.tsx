@@ -30,7 +30,8 @@ import { Spinner } from "./ui/spinner";
 import { Tabs } from "./ui/tabs";
 import { Textarea } from "./ui/textarea";
 import { toastManager } from "./ui/toast";
-import { useGT, T } from "gt-react";
+import { msg, useGT, T } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export interface FeedbackDialogProps {
   open: boolean;
@@ -118,9 +119,9 @@ interface FeedbackImage {
 }
 
 const REJECTION_MESSAGES: Record<FeedbackImageRejection, string> = {
-  type: "Only PNG, JPG and WebP images can be added.",
-  size: "Each image must be 5 MB or smaller.",
-  count: "You can add up to 5 images.",
+  type: msg("Only PNG, JPG and WebP images can be added."),
+  size: msg("Each image must be 5 MB or smaller."),
+  count: msg("You can add up to 5 images."),
 };
 
 const IMAGE_ACCEPT = FEEDBACK_IMAGE_LIMITS.mimeTypes.join(",");
@@ -330,7 +331,7 @@ function FeedbackDialogForm({
         />
         {rejection ? (
           <p role="status" className="text-ui-sm text-destructive">
-            {REJECTION_MESSAGES[rejection]}
+            {m(REJECTION_MESSAGES[rejection])}
           </p>
         ) : null}
       </div>

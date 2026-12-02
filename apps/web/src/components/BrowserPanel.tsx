@@ -193,7 +193,7 @@ async function cropPickedElementShot(input: {
 const BROWSER_PREVIEW_FRAME_HOLD_MS = 250;
 const BROWSER_WEBVIEW_PARTITION = "persist:moss-browser";
 const BROWSER_PERF_SAMPLE_INTERVAL_MS = 5_000;
-const MOSS_BROWSER_LABEL = "Moss browser";
+const MOSS_BROWSER_LABEL = m(msg("Moss browser"));
 const browserPanelHideScheduler = createBrowserPanelHideScheduler();
 const browserPanelRendererHandoff = createBrowserPanelRendererHandoff();
 const EMPTY_BROWSER_ANNOTATIONS: readonly BrowserAnnotationDraft[] = [];

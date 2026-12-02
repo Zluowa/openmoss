@@ -13,7 +13,8 @@ import {
   DialogPopup,
   DialogTitle,
 } from "./ui/dialog";
-import { T } from "gt-react";
+import { msg, T } from "gt-react";
+import { m } from "~/i18n/catalog";
 
 export const SAFARI_ACCESS_STORAGE_KEY = "moss:safari-access-onboarding:v1";
 const OPEN_EVENT = "moss:safari-access-setup";
@@ -22,9 +23,11 @@ const Decision = Schema.Literals(["unseen", "later", "continued"]);
 const SAFARI_ICON_SRC = "/app-icons/safari.png";
 
 const STATUS = {
-  settingsOpened: "System Settings is open. Once Moss is switched on, quit and reopen it.",
-  appRevealed: "Moss is selected in Finder. Drag it into the Full Disk Access list.",
-  openFailed: "Couldn't open it automatically. It lives in System Settings › Privacy & Security.",
+  settingsOpened: m(msg("System Settings is open. Once Moss is switched on, quit and reopen it.")),
+  appRevealed: m(msg("Moss is selected in Finder. Drag it into the Full Disk Access list.")),
+  openFailed: m(
+    msg("Couldn't open it automatically. It lives in System Settings › Privacy & Security."),
+  ),
 } as const;
 
 function useSafariAccessInfo() {

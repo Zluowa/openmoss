@@ -376,7 +376,7 @@ describe("MossPayPanel quota presentation", () => {
     expect(markup).toContain("剩余 87%");
     expect(markup).not.toContain("12,345 / 100,000");
     expect(markup).toContain("重置时间");
-    expect(markup).toContain("Realtime Voice");
+    expect(markup).toContain("实时语音");
     expect(markup).toContain('role="progressbar"');
   });
 
@@ -484,7 +484,7 @@ describe("MossPayPanel quota presentation", () => {
     });
 
     expect(markup).toContain("每周使用限额");
-    expect(markup).toContain("Realtime Voice");
+    expect(markup).toContain("实时语音");
     expect(markup).not.toContain("Catalog must stay hidden");
   });
 

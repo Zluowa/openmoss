@@ -22,6 +22,7 @@ import { Button } from "../ui/button";
 import { SectionLabel } from "../ui/section-label";
 import { ChartLegend, DailyBarChart, ProviderLineChart, RhythmChart } from "./UsageAnalyticsCharts";
 import {
+  aggregateUsageModels,
   buildUsageAnalyticsView,
   DEFAULT_USAGE_PERIOD,
   localDayKey,
@@ -261,7 +262,7 @@ function UsageAnalyticsBody(props: {
   // Ranked by the metric on screen, so "Cost" shows the most expensive first.
   const byMetric = <T extends { tokens: number; costUsd: number }>(left: T, right: T) =>
     valueOf(right) - valueOf(left) || right.tokens - left.tokens;
-  const models = view.models.toSorted(byMetric);
+  const models = aggregateUsageModels(view.models).toSorted(byMetric);
   const projects = view.projects.filter((project) => valueOf(project) > 0).toSorted(byMetric);
   const modelMax = Math.max(1, ...models.map((model) => valueOf(model)));
   const projectTotal = projects.reduce((sum, project) => sum + valueOf(project), 0);

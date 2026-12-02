@@ -337,6 +337,7 @@ import { INBOX_ON, isBetaFeatureOn } from "../betaFeatures";
 import { sortEntriesByVersionDesc, type WhatsNewEntry } from "../whatsNew/logic";
 
 const LazyReleaseHistoryDialog = lazy(() => import("./ReleaseHistoryDialog"));
+import { isMossManagedSourceInstanceId } from "./chat/providerAccountSources";
 import { SidebarSearchPalette, type SidebarSearchPaletteMode } from "./SidebarSearchPalette";
 import { useHandleNewChat } from "../hooks/useHandleNewChat";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
@@ -578,13 +579,13 @@ const preventFocusOnMouseDown = (event: React.MouseEvent) => {
   event.preventDefault();
 };
 const SIDEBAR_SORT_LABELS: Record<SidebarProjectSortOrder, string> = {
-  updated_at: "Last user message",
-  created_at: "Created at",
-  manual: "Manual",
+  updated_at: msg("Last user message"),
+  created_at: msg("Created at"),
+  manual: msg("Manual order"),
 };
 const SIDEBAR_THREAD_SORT_LABELS: Record<SidebarThreadSortOrder, string> = {
-  updated_at: "Last user message",
-  created_at: "Created at",
+  updated_at: msg("Last user message"),
+  created_at: msg("Created at"),
 };
 const SIDEBAR_LIST_ANIMATION_OPTIONS = {
   duration: 180,
@@ -941,7 +942,7 @@ function ProjectSortMenu({
                   value={value}
                   className="min-h-7 py-1 sm:text-ui leading-snug"
                 >
-                  {label}
+                  {m(label)}
                 </MenuRadioItem>
               ),
             )}
@@ -1178,7 +1179,7 @@ function ThreadSortMenuItems({
           Object.entries(SIDEBAR_THREAD_SORT_LABELS) as Array<[SidebarThreadSortOrder, string]>
         ).map(([value, label]) => (
           <MenuRadioItem key={value} value={value} className="min-h-7 py-1 sm:text-ui leading-snug">
-            {label}
+            {m(label)}
           </MenuRadioItem>
         ))}
       </MenuRadioGroup>
@@ -8100,6 +8101,9 @@ function SidebarSearchPaletteController(props: {
             props.projectById.get(thread.projectId)?.remoteName ?? "Unknown project",
           spaceName: "",
           provider: thread.modelSelection.provider,
+          mossLane:
+            thread.modelSelection.instanceId !== undefined &&
+            isMossManagedSourceInstanceId(thread.modelSelection.instanceId),
           createdAt: thread.createdAt,
           updatedAt: thread.updatedAt,
           messages: searchPaletteMessagesFor(thread, continuationVisibleText),

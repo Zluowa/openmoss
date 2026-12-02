@@ -315,9 +315,9 @@ export function SurfaceTabChip({
     // Content tabs carry a title rather than a tool name, so they get a roomier chip.
     trailingClose &&
       cn(
-        "flex-auto gap-2 self-stretch rounded-[inherit] pl-2.5",
+        "flex-auto gap-1.5 self-stretch rounded-[inherit] pl-2",
         // Room for the overlaid X, kept while it is hidden so a tab never changes width.
-        onClose ? "pr-8" : "pr-2.5",
+        onClose ? "pr-7" : "pr-2.5",
       ),
     labelClassName,
   );
@@ -463,12 +463,14 @@ export function SurfaceTabChip({
 export function SurfaceTabStrip({
   activeKey,
   dividers,
+  fadeOverflow = true,
   className,
   children,
   ...props
 }: ComponentProps<"div"> & {
   activeKey?: string | null | undefined;
   dividers?: boolean | undefined;
+  fadeOverflow?: boolean | undefined;
 }) {
   const stripRef = useRef<HTMLDivElement>(null);
 
@@ -508,7 +510,8 @@ export function SurfaceTabStrip({
       ref={stripRef}
       {...props}
       className={cn(
-        "flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-contain [scrollbar-width:none] scroll-fade-x [--scroll-fade-size:1.5rem] [&::-webkit-scrollbar]:hidden",
+        "flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        fadeOverflow && "scroll-fade-x [--scroll-fade-size:1.5rem]",
         dividers && "surface-tab-dividers",
         className,
       )}

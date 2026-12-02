@@ -1,5 +1,5 @@
 export const RIGHT_DOCK_DEFAULT_WIDTH = 600;
-export const RIGHT_DOCK_MIN_WIDTH = 320;
+export const RIGHT_DOCK_MIN_WIDTH = 360;
 export const RIGHT_DOCK_WIDTH_STORAGE_KEY = "app-shell:right-panel-width:v3";
 const RIGHT_DOCK_THREAD_WIDTH_STORAGE_KEY_PREFIX = "app-shell:right-panel-width:v3:thread:";
 

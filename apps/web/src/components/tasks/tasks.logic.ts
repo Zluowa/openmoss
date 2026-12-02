@@ -47,8 +47,8 @@ export interface TaskStatus {
   chatMissing: boolean;
 }
 
-export const NEEDS_APPROVAL_DETAIL = "Waiting for your approval";
-export const NEEDS_ANSWER_DETAIL = "Asked you a question";
+export const NEEDS_APPROVAL_DETAIL = m(msg("Waiting for your approval"));
+export const NEEDS_ANSWER_DETAIL = m(msg("Asked you a question"));
 
 const TODO_STATUS: TaskStatus = {
   kind: "todo",

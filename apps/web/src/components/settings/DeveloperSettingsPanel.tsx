@@ -15,10 +15,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import {
+  serverMossAccountSessionQueryOptions,
+  serverMossCloudAccountStateQueryOptions,
   serverMossDeveloperCreateKeyMutationOptions,
   serverMossDeveloperKeysQueryOptions,
   serverMossDeveloperRevokeKeyMutationOptions,
 } from "~/components/auth/mossServerReactQuery";
+import { resolveMossPayQuotaAccountIdentity } from "~/lib/mossPayQuotaIdentity";
 import {
   SettingsCard,
   SettingsEmptyState,
@@ -260,13 +263,46 @@ const session = await fetch("${endpoint}/realtime/calls", {
   }
 }
 
+export type DeveloperKeysLoadFailureKind =
+  | "unsupported"
+  | "account_unavailable"
+  | "connection"
+  | "unknown";
+
+/** Maps a developer-key load error into a user-facing category without leaking raw server text. */
+export function classifyDeveloperKeysLoadError(error: unknown): DeveloperKeysLoadFailureKind {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && "message" in error
+        ? String((error as { message?: unknown }).message ?? "")
+        : "";
+  if (/MOSS_DEVELOPER_ACCOUNT_UNAVAILABLE/iu.test(message)) {
+    return "account_unavailable";
+  }
+  if (/unsupported_endpoint|not_configured|returned 404|暂未配置|当前不可用/iu.test(message)) {
+    return "unsupported";
+  }
+  if (/unreachable|ECONNREFUSED|ETIMEDOUT|fetch failed|timed out/iu.test(message)) {
+    return "connection";
+  }
+  return "unknown";
+}
+
 // Settings passes its navigator to every panel; signing in leaves Settings for the login page.
 export function DeveloperSettingsPanel(_props: {
   readonly onNavigate?: (next: SettingsLocation) => void;
 }) {
   const { t, format } = useTranslation();
   const queryClient = useQueryClient();
-  const keysQuery = useQuery(serverMossDeveloperKeysQueryOptions());
+  const phoneAccountQuery = useQuery(serverMossAccountSessionQueryOptions());
+  const cloudAccountQuery = useQuery(serverMossCloudAccountStateQueryOptions());
+  const accountIdentity = resolveMossPayQuotaAccountIdentity(
+    phoneAccountQuery.data,
+    cloudAccountQuery.data,
+    false,
+  );
+  const keysQuery = useQuery(serverMossDeveloperKeysQueryOptions({ accountIdentity }));
   const createKeyMutation = useMutation(
     serverMossDeveloperCreateKeyMutationOptions({ queryClient }),
   );
@@ -385,16 +421,57 @@ export function DeveloperSettingsPanel(_props: {
   }
 
   if (keysQuery.isError) {
+    const failureKind = classifyDeveloperKeysLoadError(keysQuery.error);
+    if (failureKind === "unsupported" || failureKind === "account_unavailable") {
+      return (
+        <SettingsSectionShell
+          title={t("settings.developer.keysHeading")}
+          action={
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={keysQuery.isFetching}
+              onClick={() => void keysQuery.refetch()}
+            >
+              <RotateCcwIcon className="size-3.5" />
+              {t("settings.developer.refresh")}
+            </Button>
+          }
+        >
+          <SettingsCard divided={false}>
+            <SettingsEmptyState>
+              {failureKind === "account_unavailable"
+                ? t("settings.developer.accountUnavailable")
+                : t("settings.developer.unavailable")}
+            </SettingsEmptyState>
+          </SettingsCard>
+        </SettingsSectionShell>
+      );
+    }
     return (
       <Alert variant="error">
         <CircleAlertIcon aria-hidden="true" />
-        <AlertTitle>{failureSentence(keysQuery.error, t("failure.keysLoad"))}</AlertTitle>
+        <AlertTitle>
+          {failureKind === "connection"
+            ? t("failure.noConnection")
+            : failureSentence(keysQuery.error, t("failure.keysLoad"))}
+        </AlertTitle>
         <AlertAction>
           <Button size="sm" variant="outline" onClick={() => void keysQuery.refetch()}>
             {t("settings.developer.refresh")}
           </Button>
         </AlertAction>
       </Alert>
+    );
+  }
+
+  if (state && !state.configured) {
+    return (
+      <SettingsSectionShell title={t("settings.developer.keysHeading")}>
+        <SettingsCard divided={false}>
+          <SettingsEmptyState>{t("settings.developer.unavailable")}</SettingsEmptyState>
+        </SettingsCard>
+      </SettingsSectionShell>
     );
   }
 

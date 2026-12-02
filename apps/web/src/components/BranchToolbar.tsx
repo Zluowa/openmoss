@@ -110,10 +110,10 @@ function RuntimeModeMenuItem({
   icon: ReactNode;
   accent?: boolean;
 }) {
-  const { t } = useTranslation();
-  const source = runtimeModePresentation(mode, provider);
+  const { t, locale } = useTranslation();
+  const source = runtimeModePresentation(mode, provider, locale);
   const localized = localizedRuntimeMode(mode, t);
-  const generic = RUNTIME_MODE_PRESENTATION[mode];
+  const generic = runtimeModePresentation(mode, undefined, locale);
   const presentation = {
     label: localized.label,
     description:
@@ -206,13 +206,21 @@ export function RuntimeUsageControls({
   const gt = useGT();
 
   const [fullAccessConfirmOpen, setFullAccessConfirmOpen] = useState(false);
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const autoModeAvailable =
     provider !== undefined &&
     providerModelSupportsAutoRuntimeMode(provider, runtimeModel, providerStatus);
-  const runtimeSource = runtimeModePresentation(runtimeMode ?? "approval-required", provider);
+  const runtimeSource = runtimeModePresentation(
+    runtimeMode ?? "approval-required",
+    provider,
+    locale,
+  );
   const runtimeLocalized = localizedRuntimeMode(runtimeMode ?? "approval-required", t);
-  const runtimeGeneric = RUNTIME_MODE_PRESENTATION[runtimeMode ?? "approval-required"];
+  const runtimeGeneric = runtimeModePresentation(
+    runtimeMode ?? "approval-required",
+    undefined,
+    locale,
+  );
   const runtimePresentation = {
     label: runtimeLocalized.label,
     description:

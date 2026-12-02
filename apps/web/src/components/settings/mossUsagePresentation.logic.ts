@@ -11,6 +11,7 @@ import type { MossPayQuota, MossPayUsageLimit } from "@moss/contracts";
 import { isBuiltInFreeMossPlanCode } from "~/components/auth/MossMembershipPage.logic";
 import type { MossLocaleCode } from "~/uiLocale";
 import {
+  aggregateUsageModels,
   PROVIDER_SERIES_COLOR,
   providerLabel,
   type UsageAnalyticsProvider,
@@ -245,7 +246,7 @@ export function buildUsageBreakdownRows(input: {
   }
 
   const maxModels = input.maxModels ?? 5;
-  const models: UsageModelBreakdownRow[] = view.models
+  const models: UsageModelBreakdownRow[] = aggregateUsageModels(view.models)
     .filter((entry) => entry.tokens > 0 || entry.turns > 0)
     .toSorted((left, right) => right.tokens - left.tokens || right.turns - left.turns)
     .slice(0, maxModels)
@@ -253,7 +254,7 @@ export function buildUsageBreakdownRows(input: {
       const value = totalTokens > 0 ? entry.tokens : entry.turns;
       const percent = denominator > 0 ? Math.round((value / denominator) * 100) : 0;
       return {
-        id: `${entry.provider}:${entry.model}`,
+        id: `model:${entry.model.toLowerCase()}`,
         provider: entry.provider,
         model: entry.model,
         percent,

@@ -36,6 +36,7 @@ import { type ComponentType, useEffect, useMemo, useState, type KeyboardEvent } 
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { ProjectSidebarIcon } from "./ProjectSidebarIcon";
+import { MossLogo } from "./MossLogo";
 import { ProviderIcon as SharedProviderIcon } from "./ProviderIcon";
 import { readNativeApi } from "~/nativeApi";
 import { cn, getNavigatorPlatform, isMacPlatform } from "~/lib/utils";
@@ -1102,7 +1103,9 @@ export function SidebarSearchPalette(props: SidebarSearchPaletteProps) {
                           }}
                         >
                           <span className="flex size-4 shrink-0 items-center justify-center">
-                            {isGenericChatThreadTitle(thread.title) ? null : (
+                            {isGenericChatThreadTitle(thread.title) ? null : thread.mossLane ? (
+                              <MossLogo aria-hidden="true" className={PALETTE_ICON_CLASS} />
+                            ) : (
                               <SharedProviderIcon
                                 provider={thread.provider}
                                 className={PALETTE_ICON_CLASS}

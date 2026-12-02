@@ -813,7 +813,7 @@ export function SidebarThemeSkinSwitcher() {
                   }`}
                   type="button"
                   aria-label={gt("Toggle gradient mode")}
-                  data-tooltip={skin.isGradient ? "Apply solid" : "Apply gradient"}
+                  data-tooltip={skin.isGradient ? gt("Apply solid") : gt("Apply gradient")}
                   onClick={() =>
                     commitSkin((current) => ({ ...current, isGradient: !current.isGradient }))
                   }
@@ -827,7 +827,7 @@ export function SidebarThemeSkinSwitcher() {
                   className="moss-theme-skin-round-control moss-theme-skin-saturation-control moss-theme-skin-shadow-small"
                   type="button"
                   aria-label={gt("Adjust saturation")}
-                  data-tooltip="Adjust saturation"
+                  data-tooltip={gt("Adjust saturation")}
                   onPointerDown={(event) => {
                     if (!isPrimaryDragPointer(event)) {
                       return;
@@ -868,7 +868,7 @@ export function SidebarThemeSkinSwitcher() {
                   className="moss-theme-skin-round-control moss-theme-skin-surprise-control moss-theme-skin-shadow-small"
                   type="button"
                   aria-label={gt("Randomize theme")}
-                  data-tooltip="Surprise me"
+                  data-tooltip={gt("Surprise me")}
                   onBlur={resetRandomizeIcon}
                   onClick={randomizeSkin}
                   onFocus={playRandomizeIcon}

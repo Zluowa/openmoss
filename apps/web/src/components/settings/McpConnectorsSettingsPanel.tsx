@@ -56,14 +56,15 @@ import {
 import { McpConnectorGlyph } from "./McpConnectorGlyph";
 import { Alert, AlertTitle } from "~/components/ui/alert";
 import { SettingsEmptyState } from "./SettingsPanelPrimitives";
-import { useGT, T } from "gt-react";
+import { msg, useGT, T } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { failureSentence } from "~/lib/localizedError";
 
 const CATEGORY_LABELS: Record<McpConnectorCategory, string> = {
-  popular: "Popular",
-  developer: "Developer tools",
-  productivity: "Productivity",
-  life: "Travel & life",
+  popular: msg("Popular"),
+  developer: msg("Developer tools"),
+  productivity: msg("Productivity"),
+  life: msg("Travel & life"),
 };
 
 function connectorPreset(connector: McpConnector): McpConnectorPreset | undefined {
@@ -410,7 +411,7 @@ export function McpConnectorsSettingsPanel(props: { active: boolean }) {
       ) : null}
 
       {shelves.map((shelf) => (
-        <ConnectorShelf key={shelf.category} title={CATEGORY_LABELS[shelf.category]}>
+        <ConnectorShelf key={shelf.category} title={m(CATEGORY_LABELS[shelf.category])}>
           {shelf.presets.map((preset) => (
             <PresetRow
               key={preset.id}

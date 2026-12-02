@@ -169,20 +169,20 @@ const CHAT_WIDTH_OPTIONS = [
 const PROVIDER_SELECT_OPTIONS = VISIBLE_PROVIDER_DESCRIPTORS.map((descriptor) => descriptor.kind);
 
 const TIMESTAMP_FORMAT_LABELS = {
-  locale: "System default",
-  "12-hour": "12-hour",
-  "24-hour": "24-hour",
+  locale: msg("System default"),
+  "12-hour": msg("12-hour"),
+  "24-hour": msg("24-hour"),
 } as const;
 
 const SIDEBAR_PROJECT_SORT_ORDER_LABELS = {
-  updated_at: "Recently active",
-  created_at: "Recently added",
-  manual: "Manual order",
+  updated_at: msg("Recently active"),
+  created_at: msg("Recently added"),
+  manual: msg("Manual order"),
 } as const;
 
 const SIDEBAR_THREAD_SORT_ORDER_LABELS = {
-  updated_at: "Recently active",
-  created_at: "Newest first",
+  updated_at: msg("Recently active"),
+  created_at: msg("Newest first"),
 } as const;
 
 const FOLLOW_UP_BEHAVIOR_OPTIONS = [
@@ -197,9 +197,9 @@ const SIDECHAT_EXPIRY_OPTIONS = [
 ] as const satisfies ReadonlyArray<{ value: SidechatExpiry; label: string }>;
 
 const GITHUB_LINK_OPEN_TARGET_LABELS = {
-  app: "In Moss",
-  browser: "In-app browser",
-  external: "External browser",
+  app: msg("In Moss"),
+  browser: msg("In-app browser"),
+  external: msg("External browser"),
 } as const satisfies Record<GitHubLinkOpenTarget, string>;
 
 const MESSAGE_TRAIL_AUDIO_SOURCE_OPTIONS = [
@@ -763,16 +763,16 @@ export function SettingsContent({
                 updateSettings({ sidebarProjectSortOrder: value });
               }}
               ariaLabel={gt("Project sort order")}
-              valueContent={SIDEBAR_PROJECT_SORT_ORDER_LABELS[settings.sidebarProjectSortOrder]}
+              valueContent={m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[settings.sidebarProjectSortOrder])}
             >
               <SelectItem hideIndicator value="updated_at">
-                {SIDEBAR_PROJECT_SORT_ORDER_LABELS.updated_at}
+                {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS.updated_at)}
               </SelectItem>
               <SelectItem hideIndicator value="created_at">
-                {SIDEBAR_PROJECT_SORT_ORDER_LABELS.created_at}
+                {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS.created_at)}
               </SelectItem>
               <SelectItem hideIndicator value="manual">
-                {SIDEBAR_PROJECT_SORT_ORDER_LABELS.manual}
+                {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS.manual)}
               </SelectItem>
             </SettingsSelectControl>
           }
@@ -790,13 +790,13 @@ export function SettingsContent({
                 updateSettings({ sidebarThreadSortOrder: value });
               }}
               ariaLabel={gt("Thread sort order")}
-              valueContent={SIDEBAR_THREAD_SORT_ORDER_LABELS[settings.sidebarThreadSortOrder]}
+              valueContent={m(SIDEBAR_THREAD_SORT_ORDER_LABELS[settings.sidebarThreadSortOrder])}
             >
               <SelectItem hideIndicator value="updated_at">
-                {SIDEBAR_THREAD_SORT_ORDER_LABELS.updated_at}
+                {m(SIDEBAR_THREAD_SORT_ORDER_LABELS.updated_at)}
               </SelectItem>
               <SelectItem hideIndicator value="created_at">
-                {SIDEBAR_THREAD_SORT_ORDER_LABELS.created_at}
+                {m(SIDEBAR_THREAD_SORT_ORDER_LABELS.created_at)}
               </SelectItem>
             </SettingsSelectControl>
           }
@@ -1114,16 +1114,16 @@ export function SettingsContent({
               }}
               ariaLabel={gt("Timestamp format")}
               triggerClassName="w-full sm:w-40"
-              valueContent={TIMESTAMP_FORMAT_LABELS[settings.timestampFormat]}
+              valueContent={m(TIMESTAMP_FORMAT_LABELS[settings.timestampFormat])}
             >
               <SelectItem hideIndicator value="locale">
-                {TIMESTAMP_FORMAT_LABELS.locale}
+                {m(TIMESTAMP_FORMAT_LABELS.locale)}
               </SelectItem>
               <SelectItem hideIndicator value="12-hour">
-                {TIMESTAMP_FORMAT_LABELS["12-hour"]}
+                {m(TIMESTAMP_FORMAT_LABELS["12-hour"])}
               </SelectItem>
               <SelectItem hideIndicator value="24-hour">
-                {TIMESTAMP_FORMAT_LABELS["24-hour"]}
+                {m(TIMESTAMP_FORMAT_LABELS["24-hour"])}
               </SelectItem>
             </SettingsSelectControl>
           }
@@ -1270,16 +1270,16 @@ export function SettingsContent({
               }}
               ariaLabel={gt("Open GitHub links")}
               triggerClassName="w-full sm:w-40"
-              valueContent={GITHUB_LINK_OPEN_TARGET_LABELS[settings.githubLinkOpenTarget]}
+              valueContent={m(GITHUB_LINK_OPEN_TARGET_LABELS[settings.githubLinkOpenTarget])}
             >
               <SelectItem hideIndicator value="app">
-                {GITHUB_LINK_OPEN_TARGET_LABELS.app}
+                {m(GITHUB_LINK_OPEN_TARGET_LABELS.app)}
               </SelectItem>
               <SelectItem hideIndicator value="browser">
-                {GITHUB_LINK_OPEN_TARGET_LABELS.browser}
+                {m(GITHUB_LINK_OPEN_TARGET_LABELS.browser)}
               </SelectItem>
               <SelectItem hideIndicator value="external">
-                {GITHUB_LINK_OPEN_TARGET_LABELS.external}
+                {m(GITHUB_LINK_OPEN_TARGET_LABELS.external)}
               </SelectItem>
             </SettingsSelectControl>
           }

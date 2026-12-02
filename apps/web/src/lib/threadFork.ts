@@ -19,12 +19,18 @@ import {
   hasImportableThreadMessages,
   type ThreadHandoffAvailability,
 } from "./threadHandoff";
+import { msg } from "gt-react";
+import { m } from "~/i18n/catalog";
 import { newCommandId, newThreadId } from "./utils";
 
 /** Menu wording for the two fork targets, shared by every fork menu. */
 export const FORK_THREAD_TARGET_LABELS: Record<ForkThreadTarget, string> = {
-  local: "Fork Into Local",
-  worktree: "Fork Into New Worktree",
+  get local() {
+    return m(msg("Fork Into Local"));
+  },
+  get worktree() {
+    return m(msg("Fork Into New Worktree"));
+  },
 };
 
 /**

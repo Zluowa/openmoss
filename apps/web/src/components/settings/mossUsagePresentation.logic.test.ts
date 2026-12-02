@@ -235,4 +235,101 @@ describe("buildUsageBreakdownRows", () => {
       ["doubao-seedream-4", 10],
     ]);
   });
+
+  it("merges the same model used across providers and strips moss/ prefix into one row (W4-7)", () => {
+    const now = new Date("2026-11-22T12:00:00");
+    const window = usageAnalyticsWindow("7d", now);
+    const sampleHour = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10).toISOString();
+    const result: StatsGetUsageAnalyticsResult = {
+      generatedAt: "2026-11-22T00:00:00.000Z",
+      scope: "moss",
+      from: window.previousFrom!.toISOString(),
+      to: window.to.toISOString(),
+      projects: [],
+      tokens: [
+        {
+          hour: sampleHour,
+          origin: "user",
+          provider: "codex",
+          model: "deepseek-v4-flash",
+          projectId: null,
+          tokens: 30_000,
+          cacheReadTokens: 0,
+          unpricedTokens: 0,
+          unsplitTokens: 0,
+        },
+        {
+          hour: sampleHour,
+          origin: "user",
+          provider: "claudeAgent",
+          model: "deepseek-v4-flash",
+          projectId: null,
+          tokens: 20_000,
+          cacheReadTokens: 0,
+          unpricedTokens: 0,
+          unsplitTokens: 0,
+        },
+        {
+          hour: sampleHour,
+          origin: "user",
+          provider: "opencode",
+          model: "moss/deepseek-v4-flash",
+          projectId: null,
+          tokens: 10_000,
+          cacheReadTokens: 0,
+          unpricedTokens: 0,
+          unsplitTokens: 0,
+        },
+      ],
+      turns: [
+        {
+          hour: sampleHour,
+          provider: "codex",
+          model: "deepseek-v4-flash",
+          projectId: null,
+          turns: 2,
+          failedTurns: 0,
+        },
+        {
+          hour: sampleHour,
+          provider: "claudeAgent",
+          model: "deepseek-v4-flash",
+          projectId: null,
+          turns: 1,
+          failedTurns: 0,
+        },
+        {
+          hour: sampleHour,
+          provider: "opencode",
+          model: "moss/deepseek-v4-flash",
+          projectId: null,
+          turns: 1,
+          failedTurns: 0,
+        },
+      ],
+      costs: [],
+      unavailableProviders: [],
+      sessionFileProviders: [],
+      pricing: { status: "bundled", fetchedAt: null },
+    };
+
+    const view = buildUsageAnalyticsView(result, window);
+    const breakdown = buildUsageBreakdownRows({
+      view,
+      otherLabel: "其他",
+      mediaLabel: "图片与视频",
+      voiceLabel: "实时语音",
+    });
+
+    expect(breakdown.models).toEqual([
+      expect.objectContaining({
+        model: "deepseek-v4-flash",
+        provider: "codex",
+        tokens: 60_000,
+        turns: 4,
+        percent: 100,
+      }),
+    ]);
+    expect(breakdown.products).toHaveLength(3);
+  });
 });

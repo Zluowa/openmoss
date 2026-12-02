@@ -24,11 +24,39 @@ import {
   mossMediaSkillDescription,
 } from "@moss/shared/mossMediaPlugins";
 
-import { SOURCE_LOCALE } from "~/i18n/catalog";
+import { msg } from "gt-react";
+
+import { m, SOURCE_LOCALE } from "~/i18n/catalog";
 import { sharedCopy } from "~/lib/sharedCopy";
 import type { MossLocaleCode } from "~/uiLocale";
 
 const MOSS_BUNDLED_MARKETPLACE = "moss-bundled";
+const MOSS_PLUGIN_CREATOR_NAME = "moss-plugin-creator";
+const MOSS_WEB_BUILDER_NAME = "moss-web-builder";
+
+const BUNDLED_UTILITY_PLUGINS = {
+  [MOSS_PLUGIN_CREATOR_NAME]: {
+    displayName: msg("Plugin Creator"),
+    shortDescription: msg("Create and validate plugins and skills"),
+    longDescription: msg("Create and validate native plugins and skills in your workspace."),
+    defaultPrompt: [msg("Help me create a plugin.")],
+    skillName: "plugin-creator",
+  },
+  [MOSS_WEB_BUILDER_NAME]: {
+    displayName: msg("Moss Web App Builder"),
+    shortDescription: msg("Build and verify production-quality web interfaces"),
+    longDescription: msg(
+      "A Moss-owned workflow for inspecting an existing web stack, implementing focused UI changes, and verifying the real interaction path in a browser.",
+    ),
+    capabilities: [msg("Build web interfaces"), msg("Run browser QA"), msg("Verify interactions")],
+    defaultPrompt: [
+      msg(
+        "Build or improve this web experience, preserve the existing stack, and verify the real interaction path in a browser.",
+      ),
+    ],
+    skillName: "web-app-builder",
+  },
+} as const;
 
 const OFFICIAL_SKILLS = [...MOSS_GUIDE_SKILLS, ...MOSS_DEVELOPER_SKILLS];
 
@@ -56,6 +84,33 @@ export function localizeMossMediaPlugin(
         defaultPrompt: en.defaultPrompt.map((text, index) =>
           sharedCopy(text, zhCN.defaultPrompt[index] ?? text, locale),
         ),
+      },
+    };
+  }
+  if (plugin.name === MOSS_PLUGIN_CREATOR_NAME) {
+    const copy = BUNDLED_UTILITY_PLUGINS[MOSS_PLUGIN_CREATOR_NAME];
+    return {
+      ...plugin,
+      interface: {
+        ...plugin.interface,
+        displayName: m(copy.displayName, { $locale: locale }),
+        shortDescription: m(copy.shortDescription, { $locale: locale }),
+        longDescription: m(copy.longDescription, { $locale: locale }),
+        defaultPrompt: copy.defaultPrompt.map((text) => m(text, { $locale: locale })),
+      },
+    };
+  }
+  if (plugin.name === MOSS_WEB_BUILDER_NAME) {
+    const copy = BUNDLED_UTILITY_PLUGINS[MOSS_WEB_BUILDER_NAME];
+    return {
+      ...plugin,
+      interface: {
+        ...plugin.interface,
+        displayName: m(copy.displayName, { $locale: locale }),
+        shortDescription: m(copy.shortDescription, { $locale: locale }),
+        longDescription: m(copy.longDescription, { $locale: locale }),
+        capabilities: copy.capabilities.map((text) => m(text, { $locale: locale })),
+        defaultPrompt: copy.defaultPrompt.map((text) => m(text, { $locale: locale })),
       },
     };
   }
@@ -123,6 +178,25 @@ export function localizeMossMediaSkill(
       interface: {
         ...skill.interface,
         displayName: sharedCopy(displayName.en, displayName.zhCN, locale),
+        shortDescription: summary,
+      },
+    };
+  }
+  const utilityEntry = Object.values(BUNDLED_UTILITY_PLUGINS).find(
+    (candidate) => candidate.skillName === skillName,
+  );
+  if (
+    utilityEntry &&
+    (normalizedPath.includes(MOSS_BUNDLED_MARKETPLACE) ||
+      `${normalizedPath}/`.includes(`/.moss/skills/${utilityEntry.skillName}/`))
+  ) {
+    const summary = m(utilityEntry.shortDescription, { $locale: locale });
+    return {
+      ...skill,
+      description: summary,
+      interface: {
+        ...skill.interface,
+        displayName: m(utilityEntry.displayName, { $locale: locale }),
         shortDescription: summary,
       },
     };

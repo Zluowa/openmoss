@@ -109,12 +109,19 @@ export interface RunningWorkQuitItem {
   readonly detail: string;
 }
 
-/** Row label for each kind; zh-CN comes from the presentation phrase table. */
 export const RUNNING_WORK_QUIT_LABELS: Readonly<Record<RunningWorkQuitKind, string>> = {
-  terminal: "Terminal command",
-  devServer: "Dev server",
-  import: "Importing conversations",
-  updateDownload: "Downloading an app update",
+  get terminal() {
+    return m(msg("Terminal command"));
+  },
+  get devServer() {
+    return m(msg("Dev server"));
+  },
+  get import() {
+    return m(msg("Importing conversations"));
+  },
+  get updateDownload() {
+    return m(msg("Downloading an app update"));
+  },
 };
 
 export interface RunningWorkQuitSources {

@@ -327,12 +327,16 @@ export function SurfaceContentTabs<Key extends string>(props: {
       return tab ? [tab.key] : [];
     }),
   );
-  const hiddenTabs = tabs.filter((tab) => !drawnTabs.includes(tab) || scrolledAway.has(tab.key));
+  const hiddenTabs =
+    tabs.length <= 1
+      ? []
+      : tabs.filter((tab) => !drawnTabs.includes(tab) || scrolledAway.has(tab.key));
 
   const strip = (
     <SurfaceTabStrip
       activeKey={activeKey}
       dividers
+      fadeOverflow={tabs.length > 1}
       className="surface-content-tabs w-max max-w-full"
     >
       {drawnTabs.map((tab) => {
