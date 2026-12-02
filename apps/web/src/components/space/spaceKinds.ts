@@ -30,19 +30,74 @@ export interface SpaceKindMeta {
 }
 
 const KINDS: Record<string, SpaceKindMeta> = {
-  page: { label: m(msg("Document")), icon: PageTextIcon },
-  app: { label: m(msg("App page")), icon: WindowAppIcon },
-  slides: { label: m(msg("Slides")), icon: SlidesIcon },
-  sheet: { label: m(msg("Sheet")), icon: TableIcon },
-  board: { label: m(msg("Canvas")), icon: WhiteboardIcon },
-  design: { label: m(msg("Design")), icon: PaletteIcon },
-  dashboard: { label: m(msg("Dashboard")), icon: DataDashboardIcon },
-  site: { label: m(msg("Sites")), icon: GlobeIcon },
-  image: { label: m(msg("Images")), icon: ImagesIcon },
-  file: { label: m(msg("File")), icon: FileIcon },
+  page: {
+    get label() {
+      return m(msg("Document"));
+    },
+    icon: PageTextIcon,
+  },
+  app: {
+    get label() {
+      return m(msg("App page"));
+    },
+    icon: WindowAppIcon,
+  },
+  slides: {
+    get label() {
+      return m(msg("Slides"));
+    },
+    icon: SlidesIcon,
+  },
+  sheet: {
+    get label() {
+      return m(msg("Sheet"));
+    },
+    icon: TableIcon,
+  },
+  board: {
+    get label() {
+      return m(msg("Canvas"));
+    },
+    icon: WhiteboardIcon,
+  },
+  design: {
+    get label() {
+      return m(msg("Design"));
+    },
+    icon: PaletteIcon,
+  },
+  dashboard: {
+    get label() {
+      return m(msg("Dashboard"));
+    },
+    icon: DataDashboardIcon,
+  },
+  site: {
+    get label() {
+      return m(msg("Sites"));
+    },
+    icon: GlobeIcon,
+  },
+  image: {
+    get label() {
+      return m(msg("Images"));
+    },
+    icon: ImagesIcon,
+  },
+  file: {
+    get label() {
+      return m(msg("File"));
+    },
+    icon: FileIcon,
+  },
 };
 
-const GENERIC: SpaceKindMeta = { label: m(msg("Items")), icon: FileIcon };
+const GENERIC: SpaceKindMeta = {
+  get label() {
+    return m(msg("Items"));
+  },
+  icon: FileIcon,
+};
 
 export function spaceKindMeta(kind: string): SpaceKindMeta {
   return KINDS[kind] ?? GENERIC;

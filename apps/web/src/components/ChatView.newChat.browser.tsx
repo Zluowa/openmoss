@@ -4698,7 +4698,7 @@ describe("ChatView transcript geometry (full app)", () => {
       );
       await vi.waitFor(
         () => {
-          expect(heading.textContent).toBe("你想让我们在 Project 中构建什么？");
+          expect(heading.textContent).toBe("要在 Project 里做点什么？");
         },
         { timeout: 8_000, interval: 16 },
       );

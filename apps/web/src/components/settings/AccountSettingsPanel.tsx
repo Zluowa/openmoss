@@ -28,7 +28,7 @@ import {
 } from "~/components/auth/mossServerReactQuery";
 import { getProfileCopy } from "~/components/profile/profileCopy";
 import { ProfileAvatar } from "~/components/profile/ProfileAvatar";
-import { ENTERPRISE_KEY_ACCOUNT_NAME, useAccountAvatar } from "~/components/SidebarAccountMenu";
+import { enterpriseKeyAccountName, useAccountAvatar } from "~/components/SidebarAccountMenu";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
 import { Button, buttonVariants } from "~/components/ui/button";
 import { ArrowLeftIcon } from "~/lib/icons";
@@ -589,7 +589,7 @@ function MossEnterpriseAccountSettingsBody({
     >
       <AccountIdentityBanner
         eyebrow={gt("Moss enterprise account")}
-        title={ENTERPRISE_KEY_ACCOUNT_NAME}
+        title={enterpriseKeyAccountName()}
         subtitle={
           state.modelCount > 0
             ? format("settings.account.enterpriseModelCount", { count: state.modelCount })

@@ -1752,6 +1752,151 @@ describe("MossPayServiceLive authority routing", () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it("never queries moss_account_notifications directly in getQuota regardless of MOSS_SUBSCRIPTIONS", async () => {
+    const savedSwitch = process.env.MOSS_SUBSCRIPTIONS;
+    try {
+      for (const switchValue of [undefined, "", "sandbox"] as const) {
+        const requestedUrls: Array<string> = [];
+        const fetchMock = vi.fn<TestFetch>(async (url) => {
+          const href = String(url);
+          requestedUrls.push(href);
+          return quotaRestResponse(href);
+        });
+        if (switchValue === undefined) {
+          delete process.env.MOSS_SUBSCRIPTIONS;
+        } else {
+          process.env.MOSS_SUBSCRIPTIONS = switchValue;
+        }
+        vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+        vi.stubEnv("MOSS_MEMFIRE_PHONE_URL", "https://moss-test.memfiredb.com");
+        vi.stubEnv("MOSS_MEMFIRE_PHONE_PUBLISHABLE_KEY", "test-publishable-key");
+        vi.stubGlobal("fetch", fetchMock);
+        const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+        try {
+          const quota = await Effect.gen(function* () {
+            const service = yield* MossPayService;
+            return yield* service.getQuota();
+          }).pipe(
+            Effect.provide(
+              makeMossPayLayer({
+                phoneAuthority: () => Effect.succeed(phoneCredential),
+                cloudAuthority: () => Effect.succeed(cloudCredential),
+              }),
+            ),
+            Effect.runPromise,
+          );
+          expect(
+            requestedUrls.some((href) => href.includes("/rest/v1/moss_account_notifications")),
+          ).toBe(false);
+          expect(requestedUrls.map((href) => new URL(href).pathname)).toEqual([
+            "/rest/v1/account_entitlements",
+            "/rest/v1/credit_wallets",
+            "/rest/v1/rpc/moss_get_credit_usage_snapshot",
+            "/rest/v1/account_quotas",
+          ]);
+          expect(timeoutSpy.mock.calls.filter(([ms]) => ms === 8_000)).toHaveLength(4);
+          expect("accountNotifications" in quota).toBe(false);
+        } finally {
+          timeoutSpy.mockRestore();
+          vi.unstubAllGlobals();
+          vi.unstubAllEnvs();
+        }
+      }
+    } finally {
+      if (savedSwitch === undefined) {
+        delete process.env.MOSS_SUBSCRIPTIONS;
+      } else {
+        process.env.MOSS_SUBSCRIPTIONS = savedSwitch;
+      }
+    }
+  });
+
+  it("passes accountNotifications through from moss-pay /catalog whenever moss-pay returns them without any local env var", async () => {
+    const savedSwitch = process.env.MOSS_SUBSCRIPTIONS;
+    delete process.env.MOSS_SUBSCRIPTIONS;
+    const fetchMock = vi.fn<TestFetch>(async (url) => {
+      const href = String(url);
+      if (href.endsWith("/catalog")) {
+        return new Response(
+          JSON.stringify({
+            plans: [],
+            point_packages: [],
+            payment_methods: [{ id: "wechat_pay", display_name: "WeChat Pay", kind: "qr" }],
+            account_notifications: [
+              {
+                id: "notif-5d-1",
+                subscription_id: "sub-123",
+                notice_type: "renewal_reminder_5d",
+                title: "自动续费提醒",
+                body: "您的 Moss 订阅将于 2027-01-01 自动续费 ¥129.00",
+                payload: { subscription_id: "sub-123", period_index: 2, amount_minor: 12900 },
+                read_at: null,
+                created_at: "2026-12-27T02:00:00+00:00",
+              },
+              {
+                id: "ignored-invalid",
+                subscription_id: null,
+                notice_type: "unknown_type",
+                title: "bad",
+                body: "bad",
+                payload: {},
+                read_at: null,
+                created_at: "2026-12-27T02:00:00Z",
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return quotaRestResponse(href);
+    });
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+    vi.stubEnv(
+      "MOSS_MEMFIRE_PHONE_PAY_BASE_URL",
+      "https://wechat.example.test/functions/v1/moss-pay",
+    );
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_URL", "https://moss-test.memfiredb.com");
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_PUBLISHABLE_KEY", "test-publishable-key");
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const catalog = await Effect.gen(function* () {
+        const service = yield* MossPayService;
+        return yield* service.getCatalog();
+      }).pipe(
+        Effect.provide(
+          makeMossPayLayer({
+            phoneAuthority: () => Effect.succeed(phoneCredential),
+            cloudAuthority: () => Effect.succeed(cloudCredential),
+          }),
+        ),
+        Effect.runPromise,
+      );
+      expect(catalog.accountNotifications).toEqual([
+        {
+          id: "notif-5d-1",
+          subscriptionId: "sub-123",
+          noticeType: "renewal_reminder_5d",
+          title: "自动续费提醒",
+          body: "您的 Moss 订阅将于 2027-01-01 自动续费 ¥129.00",
+          payload: { subscription_id: "sub-123", period_index: 2, amount_minor: 12900 },
+          readAt: null,
+          createdAt: "2026-12-27T02:00:00.000Z",
+        },
+      ]);
+      expect(
+        normalizeMossPayCatalogPayload({ plans: [], point_packages: [] }, []).accountNotifications,
+      ).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      if (savedSwitch === undefined) {
+        delete process.env.MOSS_SUBSCRIPTIONS;
+      } else {
+        process.env.MOSS_SUBSCRIPTIONS = savedSwitch;
+      }
+    }
+  });
 });
 
 describe("the realtime relay a pay credential is bound to", () => {

@@ -506,7 +506,7 @@ describe("Non-invasive Page App floating Moss chat & selection comment overlay",
 
     const compactBar = document.querySelector<HTMLElement>('[data-space-dock-launcher="compact"]');
     expect(compactBar).not.toBeNull();
-    await expect.element(page.getByPlaceholder("Type anything")).toBeVisible();
+    await expect.element(page.getByPlaceholder("随心输入")).toBeVisible();
 
     const iframeEl = document.querySelector("iframe") as HTMLIFrameElement;
     await expect
@@ -559,7 +559,7 @@ describe("Non-invasive Page App floating Moss chat & selection comment overlay",
     const sendCheckbox = page.getByTestId("page-app-comment-send-to-moss");
     await expect.element(sendCheckbox).toBeChecked();
 
-    await userEvent.type(page.getByLabelText("Comment text"), "请结合书中上下文提炼两条落地建议");
+    await userEvent.type(page.getByLabelText("评论内容"), "请结合书中上下文提炼两条落地建议");
     await page.screenshot({
       path: `${SHOT_DIR}/non-invasive-03-reader-comment.png`,
     });

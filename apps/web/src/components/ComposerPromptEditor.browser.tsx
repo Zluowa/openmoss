@@ -305,7 +305,7 @@ it("names the empty composer in Chinese to a screen reader, like its visible pla
           cursor={0}
           terminalContexts={[]}
           disabled={false}
-          placeholder="Do anything in Moss"
+          placeholder="在 Moss 里做任何事"
           ariaLabel="Message"
           onRemoveTerminalContext={vi.fn()}
           onChange={vi.fn()}

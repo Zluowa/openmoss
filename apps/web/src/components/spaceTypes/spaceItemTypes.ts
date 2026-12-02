@@ -30,32 +30,52 @@ export interface SpaceTypedKindDefinition {
 export const SPACE_TYPED_KINDS: Record<TypedItemKind, SpaceTypedKindDefinition> = {
   slides: {
     kind: "slides",
-    defaultTitle: m(msg("Untitled slides")),
-    description: m(msg("16:9 presentation, ready to present and export")),
+    get defaultTitle() {
+      return m(msg("Untitled slides"));
+    },
+    get description() {
+      return m(msg("16:9 presentation, ready to present and export"));
+    },
     templates: true,
   },
   sheet: {
     kind: "sheet",
-    defaultTitle: m(msg("Untitled sheet")),
-    description: m(msg("Formulas, formatting and multiple sheets")),
+    get defaultTitle() {
+      return m(msg("Untitled sheet"));
+    },
+    get description() {
+      return m(msg("Formulas, formatting and multiple sheets"));
+    },
     templates: true,
   },
   board: {
     kind: "board",
-    defaultTitle: m(msg("Untitled canvas")),
-    description: m(msg("Draw freely in a Moss canvas")),
+    get defaultTitle() {
+      return m(msg("Untitled canvas"));
+    },
+    get description() {
+      return m(msg("Draw freely in a Moss canvas"));
+    },
     templates: false,
   },
   app: {
     kind: "app",
-    defaultTitle: m(msg("Untitled app page")),
-    description: m(msg("Runnable pages such as trackers and polls")),
+    get defaultTitle() {
+      return m(msg("Untitled app page"));
+    },
+    get description() {
+      return m(msg("Runnable pages such as trackers and polls"));
+    },
     templates: true,
   },
   design: {
     kind: "design",
-    defaultTitle: m(msg("Untitled design")),
-    description: m(msg("Web pages, app screens, posters: arrange artboards on a canvas")),
+    get defaultTitle() {
+      return m(msg("Untitled design"));
+    },
+    get description() {
+      return m(msg("Web pages, app screens, posters: arrange artboards on a canvas"));
+    },
     templates: true,
   },
 };

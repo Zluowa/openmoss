@@ -1146,6 +1146,7 @@ describe("ChatView transcript geometry (full app)", () => {
         expect(request.init).toMatchObject({ method: "GET", credentials: "omit" });
         expect(Object.fromEntries(request.url.searchParams)).toEqual({
           moss_host: "1",
+          moss_locale: "en",
           moss_thread: THREAD_ID,
           projectId: `thread:${THREAD_ID}`,
           projectKey: THREAD_ID,

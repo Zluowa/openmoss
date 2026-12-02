@@ -511,6 +511,7 @@ export default defineConfig({
     ...sentryPlugins,
   ],
   worker: {
+    format: "es",
     plugins: () => [pruneUnusedShikiThemesPlugin()],
   },
   optimizeDeps: {

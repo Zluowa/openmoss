@@ -31,7 +31,7 @@ import { queueDesignGeneration } from "./designAiPrompt";
 
 const fixtureCanvas = parseDesignCanvas({
   version: 1,
-  pages: [{ id: "page-1", name: "Page 1" }],
+  pages: [{ id: "page-1", name: "页面 1" }],
   boards: [
     {
       id: "home",
@@ -150,9 +150,15 @@ describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
 
     // Mounts the ONE unified MossCanvasWebSurface with design kit enabled by default.
     await expect
-      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+      .poll(() =>
+        document.querySelector<HTMLIFrameElement>(
+          'iframe[title="Moss Canvas"], iframe[title="Moss 画布"]',
+        ),
+      )
       .not.toBeNull();
-    const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')!;
+    const frame = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Moss Canvas"], iframe[title="Moss 画布"]',
+    )!;
     const srcUrl = new URL(frame.src);
     expect(srcUrl.searchParams.get("moss_default_kits")).toBe("design");
     expect(srcUrl.searchParams.get("moss_board")).toBe("design-page-1");
@@ -170,7 +176,7 @@ describe("DesignEditor unified MossCanvasWebSurface & dock integration", () => {
     window.nativeApi = fixture.api;
     const blankBoardCanvas = parseDesignCanvas({
       version: 1,
-      pages: [{ id: "page-1", name: "Page 1" }],
+      pages: [{ id: "page-1", name: "页面 1" }],
       boards: [
         {
           id: "board-1",

@@ -93,13 +93,19 @@ export const WINDOW_LOCALE = resolveWindowLocale();
 let activeLocale: MossLocaleCode = WINDOW_LOCALE;
 await loadCatalog(WINDOW_LOCALE);
 
-void initializeGTSPA({
-  defaultLocale: gtConfig.defaultLocale,
-  locales: [gtConfig.defaultLocale, ...gtConfig.locales],
-  locale: WINDOW_LOCALE,
-  loadTranslations: async (locale: string) => loaded[locale] ?? {},
-  cacheExpiryTime: null,
-});
+try {
+  void Promise.resolve(
+    initializeGTSPA({
+      defaultLocale: gtConfig.defaultLocale,
+      locales: [gtConfig.defaultLocale, ...gtConfig.locales],
+      locale: WINDOW_LOCALE,
+      loadTranslations: async (locale: string) => loaded[locale] ?? {},
+      cacheExpiryTime: null,
+    }),
+  ).catch(() => undefined);
+} catch {
+  // Server-only test imports resolve gt-react's server entry, where SPA init throws.
+}
 
 const sourceHashes = new Map<string, string>();
 

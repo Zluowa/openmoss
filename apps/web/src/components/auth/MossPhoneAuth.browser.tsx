@@ -39,9 +39,9 @@ async function enterChallenge(
       />
     </MossLocaleScope>,
   );
-  await page.getByLabelText("Phone number").fill("13800138000");
-  await page.getByRole("button", { name: "Get code" }).click();
-  await expect.element(page.getByLabelText("SMS code")).toBeVisible();
+  await page.getByLabelText("手机号").fill("13800138000");
+  await page.getByRole("button", { name: "获取验证码" }).click();
+  await expect.element(page.getByLabelText("短信验证码")).toBeVisible();
 }
 
 const LIFETIME_PROMISE = /有效期|分钟内有效|valid until|expires/iu;
@@ -50,7 +50,7 @@ describe("Moss phone authentication", () => {
   it("renders one native OTP input behind six visual slots", async () => {
     await enterChallenge(async () => challenge);
 
-    expect(page.getByLabelText("SMS code").length).toBe(1);
+    expect(page.getByLabelText("短信验证码").length).toBe(1);
     expect(page.getByTestId("moss-otp-slot").length).toBe(6);
   });
 
@@ -70,7 +70,7 @@ describe("Moss phone authentication", () => {
     await router.load();
     await render(<RouterProvider router={router} />);
 
-    await expect.element(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "使用 Google 继续" })).toBeVisible();
     expect(page.getByRole("button", { name: "其他登录选项" }).length).toBe(0);
     expect(page.getByRole("link", { name: "邮箱登录" }).length).toBe(0);
     expect(page.getByLabelText("密码").length).toBe(0);
@@ -90,12 +90,12 @@ describe("Moss phone authentication", () => {
         onVerifyCode={onVerifyCode}
       />,
     );
-    await page.getByLabelText("Phone number").fill("13800138000");
-    await page.getByRole("button", { name: "Get code" }).click();
-    const codeInput = page.getByLabelText("SMS code");
+    await page.getByLabelText("手机号").fill("13800138000");
+    await page.getByRole("button", { name: "获取验证码" }).click();
+    const codeInput = page.getByLabelText("短信验证码");
     await codeInput.fill("123456");
 
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "登录" }).click();
 
     await expect.element(codeInput).toHaveValue("");
     expect(onVerifyCode).toHaveBeenCalledOnce();
@@ -107,10 +107,10 @@ describe("Moss phone authentication", () => {
       .mockResolvedValueOnce(challenge)
       .mockRejectedValueOnce(new Error("resend failed"));
     await enterChallenge(onSendCode);
-    const codeInput = page.getByLabelText("SMS code");
+    const codeInput = page.getByLabelText("短信验证码");
     await codeInput.fill("123456");
 
-    await page.getByRole("button", { name: "Resend" }).click();
+    await page.getByRole("button", { name: "重新获取" }).click();
 
     await expect.element(codeInput).toHaveValue("123456");
     expect(onSendCode).toHaveBeenCalledTimes(2);
@@ -125,13 +125,13 @@ describe("Moss phone authentication", () => {
       .element(page.getByRole("status"))
       .toHaveTextContent("验证码已发送。如果重新获取，只有最新一条短信里的验证码有效。");
     expect(document.body.textContent).not.toMatch(LIFETIME_PROMISE);
-    expect(page.getByRole("button", { name: "Resend" }).length).toBe(1);
+    expect(page.getByRole("button", { name: "重新获取" }).length).toBe(1);
   });
 
   it("says plainly that only the newest code works after a resend", async () => {
     await enterChallenge(async () => challenge);
 
-    await page.getByRole("button", { name: "Resend" }).click();
+    await page.getByRole("button", { name: "重新获取" }).click();
 
     await expect
       .element(page.getByRole("status"))
@@ -170,10 +170,10 @@ describe("Moss phone authentication", () => {
   it("clears the previous code after requesting a replacement succeeds", async () => {
     const onSendCode = vi.fn(async () => challenge);
     await enterChallenge(onSendCode);
-    const codeInput = page.getByLabelText("SMS code");
+    const codeInput = page.getByLabelText("短信验证码");
     await codeInput.fill("123456");
 
-    await page.getByRole("button", { name: "Resend" }).click();
+    await page.getByRole("button", { name: "重新获取" }).click();
 
     await expect.element(codeInput).toHaveValue("");
     expect(onSendCode).toHaveBeenCalledTimes(2);

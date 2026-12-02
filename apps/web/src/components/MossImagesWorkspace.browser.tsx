@@ -253,9 +253,7 @@ async function mountWorkspace(
   });
   await router.load();
   await render(<RouterProvider router={router} />);
-  await expect
-    .element(page.getByRole("button", { name: "Change model and reasoning" }))
-    .toBeEnabled();
+  await expect.element(page.getByRole("button", { name: "更改模型和推理强度" })).toBeEnabled();
 }
 
 async function expectDecodedImage(source: string) {
@@ -305,7 +303,7 @@ describe("Moss Images browser workflow", () => {
         },
       });
       const label = PROVIDER_OPTIONS.find((option) => option.value === provider)!.label;
-      await page.getByRole("button", { name: "Change model and reasoning" }).click();
+      await page.getByRole("button", { name: "更改模型和推理强度" }).click();
       await selectPickerAgent(label);
       const modelName =
         provider === "codex"
@@ -326,7 +324,7 @@ describe("Moss Images browser workflow", () => {
       await page
         .getByRole("textbox", { name: "描述要创建的图像" })
         .fill(`用 ${provider} 创作山间日出`);
-      await page.getByRole("button", { name: "Generate image", exact: true }).click();
+      await page.getByRole("button", { name: "生成图像", exact: true }).click();
       await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
       expect(startConversation.mock.calls[0]![0]).toMatchObject({
         prompt: `用 ${provider} 创作山间日出`,
@@ -352,7 +350,7 @@ describe("Moss Images browser workflow", () => {
           [instanceId]: { driver: provider, displayName: `Custom ${provider}` },
         },
       });
-      await page.getByRole("button", { name: "Change model and reasoning" }).click();
+      await page.getByRole("button", { name: "更改模型和推理强度" }).click();
       await selectPickerAgent(PROVIDER_OPTIONS.find((option) => option.value === provider)!.label);
       await selectPickerProvider(new RegExp(`Custom ${provider}$`));
       const modelName =
@@ -366,7 +364,7 @@ describe("Moss Images browser workflow", () => {
       expect(frame.getAttribute("data-moss-composer-provider")).toBe(provider);
       expect(frame.getAttribute("data-moss-composer-provider-instance")).toBe(instanceId);
       await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("保留所选 CLI 账号创作");
-      await page.getByRole("button", { name: "Generate image", exact: true }).click();
+      await page.getByRole("button", { name: "生成图像", exact: true }).click();
       await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
       expect(startConversation.mock.calls[0]![0]).toMatchObject({
         modelSelection: {
@@ -387,7 +385,7 @@ describe("Moss Images browser workflow", () => {
         opencode_custom: { driver: "opencode", displayName: "Custom ACP" },
       },
     });
-    await page.getByRole("button", { name: "Change model and reasoning" }).click();
+    await page.getByRole("button", { name: "更改模型和推理强度" }).click();
     await selectPickerAgent("OpenCode");
     await selectPickerProvider("Custom ACP");
     await page
@@ -397,9 +395,9 @@ describe("Moss Images browser workflow", () => {
     await userEvent.keyboard("{Escape}");
     await page.getByRole("button", { name: "预览海报" }).click();
     const dialog = page.getByRole("dialog", { name: "海报" });
-    await dialog.getByRole("combobox", { name: "Template image ratio" }).click();
+    await dialog.getByRole("combobox", { name: "模板图像比例" }).click();
     await page.getByRole("option", { name: "16:9", exact: true }).click();
-    await dialog.getByRole("button", { name: "Try it", exact: true }).click();
+    await dialog.getByRole("button", { name: "试一试", exact: true }).click();
     await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
     expect(startConversation.mock.calls[0]![0]).toMatchObject({
       prompt: `${MOSS_IMAGE_TEMPLATES[0]!.prompt}\n\n图像宽高比：16:9。`,
@@ -419,7 +417,7 @@ describe("Moss Images browser workflow", () => {
     await mountWorkspace(startConversation);
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("保留这次创作需求");
     await expect
-      .element(page.getByRole("button", { name: "Generate image", exact: true }))
+      .element(page.getByRole("button", { name: "生成图像", exact: true }))
       .toBeDisabled();
     // Signed-out copy is in the UI language and says where to sign in.
     expect(document.body.textContent).toContain(
@@ -427,7 +425,7 @@ describe("Moss Images browser workflow", () => {
     );
     expect(document.body.textContent).not.toContain("not authenticated");
     await page.getByRole("button", { name: "预览海报" }).click();
-    await expect.element(page.getByRole("button", { name: "Try it", exact: true })).toBeDisabled();
+    await expect.element(page.getByRole("button", { name: "试一试", exact: true })).toBeDisabled();
     expect(startConversation).not.toHaveBeenCalled();
     expect(calls.generate).not.toHaveBeenCalled();
     expect(document.querySelector("[data-moss-images-result]")).toBeNull();
@@ -438,8 +436,8 @@ describe("Moss Images browser workflow", () => {
   it("WALK-8 N8-4: 我的图像 shows its heading and 打开资料库, no explaining lines", async () => {
     // No images yet: the heading and 打开资料库, nothing under them.
     await mountWorkspace(vi.fn(async (_input: MossImagesConversationInput) => undefined));
-    await expect.element(page.getByRole("heading", { name: "My images" })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Open library" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "我的图像" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "打开资料库" })).toBeVisible();
     await vi.waitFor(() => expect(document.body.textContent).not.toContain("正在读取生成记录"));
     for (const line of [
       "可在资料库中找到你的所有图像及更多内容",
@@ -452,7 +450,7 @@ describe("Moss Images browser workflow", () => {
   it("WALK-1 S-19: one upload control; a photo put in opens on click and is kept in 资料空间", async () => {
     await mountWorkspace();
     // 添加照片 has one way to put a photo in: the 上传照片 card.
-    await expect.element(page.getByRole("button", { name: "Upload photo" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "上传照片" })).toBeVisible();
     expect(page.getByRole("button", { name: "选择参考照片" }).elements()).toHaveLength(0);
     const blob = await (await fetch(originalImage)).blob();
     const drop = new DataTransfer();
@@ -482,12 +480,10 @@ describe("Moss Images browser workflow", () => {
     catalog = { ...catalog, account: null };
     const startConversation = vi.fn(async (_input: MossImagesConversationInput) => undefined);
     await mountWorkspace(startConversation);
-    await expect
-      .element(page.getByText("Sign in to Moss to generate images with your plan quota."))
-      .toBeVisible();
+    await expect.element(page.getByText("登录 Moss 账号后使用套餐额度生成图像。")).toBeVisible();
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("一只猫");
     await expect
-      .element(page.getByRole("button", { name: "Generate image", exact: true }))
+      .element(page.getByRole("button", { name: "生成图像", exact: true }))
       .toBeDisabled();
     expect(document.body.textContent).not.toContain("Codex 尚未登录");
     expect(
@@ -499,22 +495,22 @@ describe("Moss Images browser workflow", () => {
   it("applies and clears a gallery style through the existing conversation composer", async () => {
     const startConversation = vi.fn(async (_input: MossImagesConversationInput) => undefined);
     await mountWorkspace(startConversation);
-    await page.getByRole("button", { name: "Change model and reasoning" }).click();
+    await page.getByRole("button", { name: "更改模型和推理强度" }).click();
     await selectPickerAgent("Codex");
     await page
       .getByRole("menuitem", { name: /GPT-5\.4/ })
       .first()
       .click();
     await userEvent.keyboard("{Escape}");
-    await page.getByRole("tab", { name: "Popular", exact: true }).click();
+    await page.getByRole("tab", { name: "热门", exact: true }).click();
     await page.getByRole("button", { name: "选择手绘水粉样式", exact: true }).click();
-    await page.getByRole("button", { name: "Clear style", exact: true }).click();
+    await page.getByRole("button", { name: "清除样式", exact: true }).click();
     await expect
       .element(page.getByRole("button", { name: "选择手绘水粉样式", exact: true }))
       .toHaveAttribute("aria-pressed", "false");
     await page.getByRole("button", { name: "选择立体空间样式", exact: true }).click();
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("山间小屋");
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
     expect(startConversation.mock.calls[0]![0]).toMatchObject({
       prompt: `山间小屋\n\n${MOSS_IMAGE_STYLES[1]!.promptSuffix}`,
@@ -527,10 +523,8 @@ describe("Moss Images browser workflow", () => {
     providerFixture.codexUnauthenticated = true;
     await mountWorkspace();
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("沿用已连接的图像模型");
-    await expect
-      .element(page.getByRole("button", { name: "Generate image", exact: true }))
-      .toBeEnabled();
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await expect.element(page.getByRole("button", { name: "生成图像", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledTimes(1));
     expect(calls.generate.mock.calls[0]![0]).toMatchObject({
       prompt: "沿用已连接的图像模型",
@@ -550,7 +544,7 @@ describe("Moss Images browser workflow", () => {
     await mountWorkspace(startConversation);
     const frame = () => document.querySelector("[data-moss-images-composer-frame]")!;
     expect(frame().getAttribute("data-moss-composer-provider")).toBe("codex");
-    await page.getByRole("button", { name: "Change model and reasoning" }).click();
+    await page.getByRole("button", { name: "更改模型和推理强度" }).click();
     await selectPickerAgent("Claude");
     await page
       .getByRole("menuitem", { name: /Claude Sonnet 4.6/ })
@@ -561,10 +555,10 @@ describe("Moss Images browser workflow", () => {
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("生成横向 16:9 的山间日出");
     const reference = await (await fetch(originalImage)).blob();
     await page
-      .getByLabelText("Reference image files")
+      .getByLabelText("参考图文件")
       .upload(new File([reference], "source.png", { type: "image/png" }));
     await expect.element(page.getByRole("img", { name: "source.png", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
     expect(startConversation.mock.calls[0]?.[0]).toMatchObject({
       prompt: "生成横向 16:9 的山间日出",
@@ -602,7 +596,7 @@ describe("Moss Images browser workflow", () => {
     await expect.element(page.getByRole("button", { name: "听写", exact: true })).toBeDisabled();
     expect(document.body.textContent).not.toContain("按实际成本计入套餐用量");
     await capture("reference-frame-visual-parity-v1");
-    await page.getByRole("button", { name: "Change model and reasoning" }).click();
+    await page.getByRole("button", { name: "更改模型和推理强度" }).click();
     await expect.element(pickerAgentRow("Codex")).toHaveAttribute("aria-current", "true");
     expect(page.getByRole("combobox", { name: "图像模型" }).elements()).toHaveLength(0);
     expect(page.getByRole("combobox", { name: "图像比例" }).elements()).toHaveLength(0);
@@ -618,10 +612,10 @@ describe("Moss Images browser workflow", () => {
     expect(composer.getBoundingClientRect().bottom).toBeLessThan(
       photos.getBoundingClientRect().top,
     );
-    await expect.element(page.getByRole("button", { name: "Upload photo" })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Open library" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "上传照片" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "打开资料库" })).toBeVisible();
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("无人机视角");
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
     expect(startConversation.mock.calls[0]?.[0]).toMatchObject({
       prompt: "无人机视角",
@@ -657,12 +651,10 @@ describe("Moss Images browser workflow", () => {
     await page.getByTestId("generated-image-preview-view-playground").click();
     await page.getByTestId("generated-image-playground-image-moss_landscape:1").click();
     await page.getByRole("textbox", { name: "描述要如何修改当前图像" }).fill("把选中的图改成夜景");
-    await page.getByLabelText("Reference image files").upload(localReference);
+    await page.getByLabelText("参考图文件").upload(localReference);
     await expect.element(page.getByRole("button", { name: "移除 extra.png" })).toBeVisible();
-    await expect
-      .element(page.getByRole("button", { name: "Edit image", exact: true }))
-      .toBeEnabled();
-    await page.getByRole("button", { name: "Edit image", exact: true }).click();
+    await expect.element(page.getByRole("button", { name: "编辑图像", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "编辑图像", exact: true }).click();
     document.querySelector<HTMLFormElement>("[data-moss-images-composer-frame]")!.requestSubmit();
     await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
     const input = startConversation.mock.calls[0]![0];
@@ -715,7 +707,7 @@ describe("Moss Images browser workflow", () => {
     catalog = { ...catalog, jobs: [job({ imageUrls: [originalImage, editedImage] })] };
     await mountWorkspace(async () => undefined, false, edit);
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
-    await page.getByRole("button", { name: "Edit image", exact: true }).first().click();
+    await page.getByRole("button", { name: "编辑图像", exact: true }).first().click();
     expect(edit).toHaveBeenCalledTimes(1);
     const isCurrent = edit.mock.calls[0]![1]!;
     expect(isCurrent()).toBe(true);
@@ -754,7 +746,7 @@ describe("Moss Images browser workflow", () => {
     await mountWorkspace(startConversation);
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
     await page.getByRole("textbox", { name: "描述要如何修改当前图像" }).fill("编辑本机保存的原图");
-    await page.getByRole("button", { name: "Edit image", exact: true }).click();
+    await page.getByRole("button", { name: "编辑图像", exact: true }).click();
     await vi.waitFor(() => expect(startConversation).toHaveBeenCalledTimes(1));
     const input = startConversation.mock.calls[0]![0];
     expect(imageFetch).toHaveBeenCalledExactlyOnceWith(downloadUrl, { credentials: "include" });
@@ -783,11 +775,11 @@ describe("Moss Images browser workflow", () => {
       await page.getByTestId("generated-image-preview-view-playground").click();
       await page.getByRole("textbox", { name: "描述要如何修改当前图像" }).fill("账号 A 的修改");
       await expect
-        .element(page.getByRole("button", { name: "Edit image", exact: true }))
+        .element(page.getByRole("button", { name: "编辑图像", exact: true }))
         .toBeEnabled();
-      await page.getByRole("button", { name: "Edit image", exact: true }).click();
+      await page.getByRole("button", { name: "编辑图像", exact: true }).click();
       await vi.waitFor(() => expect(finishRead).toBeTypeOf("function"));
-      if (change === "close") await page.getByRole("button", { name: "Close 山间日出" }).click();
+      if (change === "close") await page.getByRole("button", { name: "关闭 山间日出" }).click();
       else if (change === "selected-image") {
         await page.getByTestId("generated-image-playground-image-moss_landscape:1").click();
         // Returning to the original image must not revive an obsolete read.
@@ -811,7 +803,7 @@ describe("Moss Images browser workflow", () => {
       expect(calls.load).not.toHaveBeenCalled();
       if (change === "selected-image")
         await expect
-          .element(page.getByRole("button", { name: "Edit image", exact: true }))
+          .element(page.getByRole("button", { name: "编辑图像", exact: true }))
           .toBeEnabled();
       else expect(document.body.textContent).not.toContain("账号 A 的修改");
     },
@@ -826,14 +818,12 @@ describe("Moss Images browser workflow", () => {
     await mountWorkspace(startConversation);
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
     await page.getByRole("textbox", { name: "描述要如何修改当前图像" }).fill("读取失败时保留描述");
-    await page.getByRole("button", { name: "Edit image", exact: true }).click();
+    await page.getByRole("button", { name: "编辑图像", exact: true }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent("这次没能发出");
     await expect
       .element(page.getByRole("textbox", { name: "描述要如何修改当前图像" }))
       .toHaveTextContent("读取失败时保留描述");
-    await expect
-      .element(page.getByRole("button", { name: "Edit image", exact: true }))
-      .toBeEnabled();
+    await expect.element(page.getByRole("button", { name: "编辑图像", exact: true })).toBeEnabled();
     expect(startConversation).not.toHaveBeenCalled();
     expect(calls.generate).not.toHaveBeenCalled();
   });
@@ -913,8 +903,8 @@ describe("Moss Images browser workflow", () => {
     );
     await mountWorkspace();
     await page.getByRole("button", { name: "打开图像：第三轮" }).click();
-    await expect.element(page.getByRole("button", { name: "Load older images" })).toBeEnabled();
-    await page.getByRole("button", { name: "Load older images" }).click();
+    await expect.element(page.getByRole("button", { name: "加载更早的图像" })).toBeEnabled();
+    await page.getByRole("button", { name: "加载更早的图像" }).click();
     await page.getByTestId("generated-image-preview-view-playground").click();
     for (const entry of [first, second, third])
       await expect
@@ -937,7 +927,7 @@ describe("Moss Images browser workflow", () => {
         }),
       ),
     );
-    await page.getByRole("button", { name: "Edit image", exact: true }).click();
+    await page.getByRole("button", { name: "编辑图像", exact: true }).click();
     await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledTimes(1));
     expect(calls.generate.mock.calls[0]?.[0]).toMatchObject({
       conversationId,
@@ -949,10 +939,10 @@ describe("Moss Images browser workflow", () => {
         ([input]) => input.cursor === "earlier" && input.conversationId === conversationId,
       ),
     ).toBe(true);
-    await expect.element(page.getByRole("button", { name: "Images", exact: true })).toBeEnabled();
-    await page.getByRole("button", { name: "Images", exact: true }).click();
+    await expect.element(page.getByRole("button", { name: "图像", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "图像", exact: true }).click();
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("新一轮独立图像");
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledTimes(2));
     expect(calls.generate.mock.calls[1]?.[0]).not.toHaveProperty("conversationId");
     expect(calls.generate.mock.calls[1]?.[0]).not.toHaveProperty("parentJobId");
@@ -977,8 +967,8 @@ describe("Moss Images browser workflow", () => {
       .mockRejectedValueOnce(new Error("temporarily unavailable"))
       .mockResolvedValueOnce({ account: catalog.account, jobs: [newer, older], nextCursor: null });
     await mountWorkspace();
-    await page.getByRole("button", { name: "Load more images" }).click();
-    await page.getByRole("button", { name: "Retry loading history" }).click();
+    await page.getByRole("button", { name: "加载更多图像" }).click();
+    await page.getByRole("button", { name: "重试读取记录" }).click();
     await expect.element(page.getByRole("button", { name: "打开图像：较早图像" })).toBeVisible();
     expect(page.getByRole("button", { name: "打开图像：山间日出" }).elements()).toHaveLength(1);
     expect(calls.history.mock.calls.slice(1).map(([input]) => input.cursor)).toEqual([
@@ -1002,7 +992,7 @@ describe("Moss Images browser workflow", () => {
       .element(page.getByRole("button", { name: "打开图像：山间日出" }))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("button", { name: "Generate image", exact: true }))
+      .element(page.getByRole("button", { name: "生成图像", exact: true }))
       .toBeDisabled();
     expect(calls.generate).not.toHaveBeenCalled();
   });
@@ -1022,7 +1012,7 @@ describe("Moss Images browser workflow", () => {
     await mountWorkspace();
     await vi.waitFor(() => expect(finish).toBeDefined());
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("山间日出");
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await expectDecodedImage(originalImage);
     finish({
       account: catalog.account,
@@ -1032,10 +1022,10 @@ describe("Moss Images browser workflow", () => {
       nextCursor: null,
     });
     await vi.waitFor(() => expect(calls.load).toHaveBeenCalledTimes(2));
-    await page.getByRole("button", { name: "Images", exact: true }).click();
+    await page.getByRole("button", { name: "图像", exact: true }).click();
     await expect
       .element(page.getByRole("button", { name: "打开图像：山间日出" }))
-      .toHaveTextContent("Generated");
+      .toHaveTextContent("已生成");
     expect(calls.generate).toHaveBeenCalledTimes(1);
     expect(calls.loadJob).not.toHaveBeenCalled();
   });
@@ -1095,10 +1085,10 @@ describe("Moss Images browser workflow", () => {
         .fill("保留这段未提交的文字");
       const reference = await (await fetch(editedImage)).blob();
       await page
-        .getByLabelText("Reference image files")
+        .getByLabelText("参考图文件")
         .upload(new File([reference], "next-edit.png", { type: "image/png" }));
       await expect.element(page.getByRole("button", { name: "移除 next-edit.png" })).toBeVisible();
-      await page.getByRole("button", { name: "Adjust aspect ratio", exact: true }).click();
+      await page.getByRole("button", { name: "调整比例", exact: true }).click();
       expect(calls.generate).not.toHaveBeenCalled();
       await page.getByRole("menuitem", { name: `${label} ${ratio}` }).click();
       await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledTimes(1));
@@ -1121,7 +1111,7 @@ describe("Moss Images browser workflow", () => {
     catalog = { ...catalog, jobs: [job()] };
     await mountWorkspace();
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
-    await page.getByRole("button", { name: "Adjust aspect ratio", exact: true }).click();
+    await page.getByRole("button", { name: "调整比例", exact: true }).click();
     await page.getByRole("menuitem", { name: "宽屏 16:9" }).elements()[0]!.focus();
     document.activeElement?.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
@@ -1132,9 +1122,9 @@ describe("Moss Images browser workflow", () => {
       ...catalog,
       models: catalog.models.map((entry) => ({ ...entry, supportsReferences: false })),
     };
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await page.getByRole("button", { name: "刷新", exact: true }).click();
     await expect
-      .element(page.getByRole("button", { name: "Adjust aspect ratio", exact: true }))
+      .element(page.getByRole("button", { name: "调整比例", exact: true }))
       .toBeDisabled();
     expect(calls.generate).not.toHaveBeenCalled();
   });
@@ -1174,7 +1164,7 @@ describe("Moss Images browser workflow", () => {
       }
       return actualFetch(input, init);
     });
-    await page.getByRole("button", { name: "Adjust aspect ratio", exact: true }).click();
+    await page.getByRole("button", { name: "调整比例", exact: true }).click();
     await page.getByRole("menuitem", { name: "宽屏 16:9" }).click();
     await vi.waitFor(() => expect(assetSignal).toBeDefined());
     expect(calls.generate).not.toHaveBeenCalled();
@@ -1201,26 +1191,22 @@ describe("Moss Images browser workflow", () => {
     catalog = { ...catalog, jobs: [job()] };
     await mountWorkspace();
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
-    await page.getByRole("button", { name: "Annotate", exact: true }).click();
-    await expect.element(page.getByRole("dialog", { name: "Annotate image" })).toBeVisible();
-    await page.getByRole("button", { name: "Comments", exact: true }).click();
-    await page.getByRole("textbox", { name: "Comment text" }).fill("把山峰改成蓝色");
-    await page.getByRole("img", { name: "Image annotation canvas" }).click();
-    await page.getByRole("button", { name: "Finish annotation" }).click();
-    await expect
-      .element(page.getByRole("img", { name: "Annotation preview", exact: true }))
-      .toBeVisible();
+    await page.getByRole("button", { name: "标注", exact: true }).click();
+    await expect.element(page.getByRole("dialog", { name: "标注图像" })).toBeVisible();
+    await page.getByRole("button", { name: "评论", exact: true }).click();
+    await page.getByRole("textbox", { name: "评论内容" }).fill("把山峰改成蓝色");
+    await page.getByRole("img", { name: "图像标注画布" }).click();
+    await page.getByRole("button", { name: "完成标注" }).click();
+    await expect.element(page.getByRole("img", { name: "标注预览", exact: true })).toBeVisible();
     expect(calls.generate).not.toHaveBeenCalled();
     const previewSource = (
-      page
-        .getByRole("img", { name: "Annotation preview", exact: true })
-        .elements()[0] as HTMLImageElement
+      page.getByRole("img", { name: "标注预览", exact: true }).elements()[0] as HTMLImageElement
     ).src;
     expect(previewSource).not.toBe(originalImage);
     const bitmap = await createImageBitmap(await (await fetch(previewSource)).blob());
     expect([bitmap.width, bitmap.height]).toEqual([640, 480]);
     bitmap.close();
-    await page.getByRole("button", { name: "Edit image", exact: true }).click();
+    await page.getByRole("button", { name: "编辑图像", exact: true }).click();
     await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledOnce());
     expect(calls.generate.mock.calls[0]?.[0]).toMatchObject({
       prompt: "1. (x: 50.0%, y: 50.0%) 把山峰改成蓝色",
@@ -1229,7 +1215,7 @@ describe("Moss Images browser workflow", () => {
     });
     expect(catalog.jobs[0]?.imageUrls).toEqual([originalImage]);
     await expect
-      .element(page.getByRole("img", { name: "Annotation preview", exact: true }))
+      .element(page.getByRole("img", { name: "标注预览", exact: true }))
       .not.toBeInTheDocument();
   });
 
@@ -1237,14 +1223,12 @@ describe("Moss Images browser workflow", () => {
     catalog = { ...catalog, jobs: [job()] };
     await mountWorkspace();
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
-    await page.getByRole("button", { name: "Annotate", exact: true }).click();
-    await page.getByRole("img", { name: "Image annotation canvas" }).click();
-    await page.getByRole("button", { name: "Finish annotation" }).click();
-    await expect
-      .element(page.getByRole("img", { name: "Annotation preview", exact: true }))
-      .toBeVisible();
-    await page.getByRole("button", { name: "Edit annotations", exact: true }).click();
-    await expect.element(page.getByRole("dialog", { name: "Annotate image" })).toBeVisible();
+    await page.getByRole("button", { name: "标注", exact: true }).click();
+    await page.getByRole("img", { name: "图像标注画布" }).click();
+    await page.getByRole("button", { name: "完成标注" }).click();
+    await expect.element(page.getByRole("img", { name: "标注预览", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "修改标注", exact: true }).click();
+    await expect.element(page.getByRole("dialog", { name: "标注图像" })).toBeVisible();
     catalog = {
       ...catalog,
       account: { id: "account-b", realm: "memfire-phone", creditBalance: 10 },
@@ -1258,10 +1242,8 @@ describe("Moss Images browser workflow", () => {
     await expect
       .element(page.getByRole("textbox", { name: "描述要创建的图像" }))
       .toHaveTextContent(/^$/);
-    expect(page.getByRole("dialog", { name: "Annotate image" }).elements()).toHaveLength(0);
-    expect(
-      page.getByRole("img", { name: "Annotation preview", exact: true }).elements(),
-    ).toHaveLength(0);
+    expect(page.getByRole("dialog", { name: "标注图像" }).elements()).toHaveLength(0);
+    expect(page.getByRole("img", { name: "标注预览", exact: true }).elements()).toHaveLength(0);
     expect(calls.generate).not.toHaveBeenCalled();
   });
 
@@ -1274,10 +1256,10 @@ describe("Moss Images browser workflow", () => {
     await mountWorkspace();
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
     await page.getByRole("textbox", { name: "描述要如何修改当前图像" }).fill("保留的文字草稿");
-    await page.getByRole("button", { name: "Erase", exact: true }).click();
-    await page.getByRole("img", { name: "Erase selection canvas" }).click();
+    await page.getByRole("button", { name: "擦除", exact: true }).click();
+    await page.getByRole("img", { name: "擦除选区画布" }).click();
     expect(calls.generate).not.toHaveBeenCalled();
-    await page.getByRole("button", { name: "Remove selection" }).click();
+    await page.getByRole("button", { name: "移除选区" }).click();
     // Native PNG encoding and file reads are asynchronous on slower CI workers.
     await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledOnce(), { timeout: 5000 });
     const request = calls.generate.mock.calls[0]![0];
@@ -1307,7 +1289,7 @@ describe("Moss Images browser workflow", () => {
     source.close();
     expect(catalog.jobs[0]!.imageUrls).toEqual([originalImage]);
     await expect
-      .element(page.getByRole("dialog", { name: "Erase image content" }))
+      .element(page.getByRole("dialog", { name: "擦除图像内容" }))
       .not.toBeInTheDocument();
     await expect
       .element(page.getByRole("textbox", { name: "描述要如何修改当前图像" }))
@@ -1318,14 +1300,14 @@ describe("Moss Images browser workflow", () => {
     catalog = { ...catalog, jobs: [job()] };
     await mountWorkspace();
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
-    await expect.element(page.getByRole("button", { name: "Erase", exact: true })).toBeDisabled();
+    await expect.element(page.getByRole("button", { name: "擦除", exact: true })).toBeDisabled();
     await expect
-      .element(page.getByRole("button", { name: "Remove background", exact: true }))
+      .element(page.getByRole("button", { name: "移除背景", exact: true }))
       .toBeDisabled();
     // Why it is unavailable is the Moss tooltip on the disabled control's wrapper, not a native title.
     expect(document.querySelector('[title="此模型未提供选区擦除能力"]')).toBeNull();
     const eraseWrapper = page
-      .getByRole("button", { name: "Erase", exact: true })
+      .getByRole("button", { name: "擦除", exact: true })
       .element().parentElement!;
     await userEvent.hover(page.elementLocator(eraseWrapper));
     await expect
@@ -1337,12 +1319,10 @@ describe("Moss Images browser workflow", () => {
       ...catalog,
       models: catalog.models.map((entry) => ({ ...entry, supportsTransparentBackground: true })),
     };
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
-    await expect
-      .element(page.getByRole("button", { name: "Remove background", exact: true }))
-      .toBeEnabled();
-    await expect.element(page.getByRole("button", { name: "Erase", exact: true })).toBeDisabled();
-    await page.getByRole("button", { name: "Remove background", exact: true }).click();
+    await page.getByRole("button", { name: "刷新", exact: true }).click();
+    await expect.element(page.getByRole("button", { name: "移除背景", exact: true })).toBeEnabled();
+    await expect.element(page.getByRole("button", { name: "擦除", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "移除背景", exact: true }).click();
     await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledOnce());
     expect(calls.generate.mock.calls[0]![0]).toMatchObject({
       referenceImages: [originalImage],
@@ -1364,13 +1344,13 @@ describe("Moss Images browser workflow", () => {
     };
     await mountWorkspace();
     await page.getByRole("button", { name: "打开图像：山间日出" }).click();
-    await page.getByRole("button", { name: "Erase", exact: true }).click();
-    await page.getByRole("img", { name: "Erase selection canvas" }).click();
+    await page.getByRole("button", { name: "擦除", exact: true }).click();
+    await page.getByRole("img", { name: "擦除选区画布" }).click();
     const pending: BlobCallback[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => {
       pending.push(callback);
     });
-    await page.getByRole("button", { name: "Remove selection" }).click();
+    await page.getByRole("button", { name: "移除选区" }).click();
     await vi.waitFor(() => expect(pending).toHaveLength(2));
     catalog = {
       ...catalog,
@@ -1383,7 +1363,7 @@ describe("Moss Images browser workflow", () => {
       activeRealm: "cn",
     });
     await expect
-      .element(page.getByRole("dialog", { name: "Erase image content" }))
+      .element(page.getByRole("dialog", { name: "擦除图像内容" }))
       .not.toBeInTheDocument();
     const image = await (await fetch(originalImage)).blob();
     pending.forEach((callback) => callback(image));
@@ -1396,15 +1376,11 @@ describe("Moss Images browser workflow", () => {
     await page.viewport(1280, 800);
     catalog = { ...catalog, account: null };
     await mountWorkspace();
-    await expect
-      .element(page.getByText("Sign in to Moss to generate images with your plan quota."))
-      .toBeVisible();
+    await expect.element(page.getByText("登录 Moss 账号后使用套餐额度生成图像。")).toBeVisible();
     const notice = [
       ...document.querySelectorAll<HTMLElement>("[data-moss-images-workspace] div"),
     ].find(
-      (element) =>
-        element.firstChild?.textContent ===
-        "Sign in to Moss to generate images with your plan quota.",
+      (element) => element.firstChild?.textContent === "登录 Moss 账号后使用套餐额度生成图像。",
     );
     // The tester saw the notice flush against the top edge of the page.
     const workspaceTop = document
@@ -1416,15 +1392,15 @@ describe("Moss Images browser workflow", () => {
     // One upload control (S-19): the 上传照片 card, no second picker button.
     expect(page.getByRole("button", { name: "选择参考照片" }).elements()).toHaveLength(0);
     // One upload card fits the row: no previous / next buttons beside 添加照片.
-    expect(page.getByRole("button", { name: "Previous photos" }).elements()).toHaveLength(0);
-    expect(page.getByRole("button", { name: "Next photos" }).elements()).toHaveLength(0);
+    expect(page.getByRole("button", { name: "上一组照片" }).elements()).toHaveLength(0);
+    expect(page.getByRole("button", { name: "下一组照片" }).elements()).toHaveLength(0);
   });
 
   it("shows the photo row's previous / next buttons once the row holds more than it shows", async () => {
     // Four photos (the most allowed) and the upload card overflow a narrow window's row.
     await page.viewport(600, 800);
     await mountWorkspace();
-    expect(page.getByRole("button", { name: "Next photos" }).elements()).toHaveLength(0);
+    expect(page.getByRole("button", { name: "下一组照片" }).elements()).toHaveLength(0);
     const blob = await (await fetch(originalImage)).blob();
     const drop = new DataTransfer();
     for (let index = 0; index < 4; index += 1) {
@@ -1438,8 +1414,8 @@ describe("Moss Images browser workflow", () => {
     await expect
       .element(page.getByRole("button", { name: "移除 photo-3.png" }))
       .toBeInTheDocument();
-    await expect.element(page.getByRole("button", { name: "Next photos" })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Previous photos" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "下一组照片" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "上一组照片" })).toBeVisible();
   });
 
   it("keeps the entry composer above the photo row while browsing, accepts drop/paste and reuses a generated reference", async () => {
@@ -1466,7 +1442,7 @@ describe("Moss Images browser workflow", () => {
     expect(composer.getBoundingClientRect().top).toBeLessThan(before);
     gallery.scrollTop = 0;
     await expect.element(page.getByText(/媒体积分/)).not.toBeInTheDocument();
-    await expect.element(page.getByRole("button", { name: "Open library" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "打开资料库" })).toBeVisible();
     const blob = await (await fetch(originalImage)).blob();
     const drop = new DataTransfer();
     drop.items.add(new File([blob], "dropped.png", { type: "image/png" }));
@@ -1490,9 +1466,7 @@ describe("Moss Images browser workflow", () => {
     gallery.scrollTop = 0;
     expect(calls.generate).not.toHaveBeenCalled();
     await page.viewport(390, 844);
-    await expect
-      .element(page.getByRole("button", { name: "Generate image", exact: true }))
-      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: "生成图像", exact: true })).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(391);
     await capture("mobile-fixed-composer");
   });
@@ -1584,7 +1558,7 @@ describe("Moss Images browser workflow", () => {
       expect(png.type).toBe("image/png");
       expect(png.size).toBeGreaterThan(100);
       openMenu();
-      await page.getByRole("button", { name: "Open in new image tab", exact: true }).click();
+      await page.getByRole("button", { name: "在新图像标签打开", exact: true }).click();
       await vi.waitFor(() =>
         expect(
           document
@@ -1612,13 +1586,13 @@ describe("Moss Images browser workflow", () => {
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("山间日出");
     const reference = await (await fetch(originalImage)).blob();
     await page
-      .getByLabelText("Reference image files")
+      .getByLabelText("参考图文件")
       .upload(new File([reference], "landscape.png", { type: "image/png" }));
     await expect
       .element(page.getByRole("img", { name: "landscape.png", exact: true }))
       .toBeVisible();
     await capture("prompt-tabs-reference");
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await expectDecodedImage(originalImage);
     expect(calls.generate).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
@@ -1642,7 +1616,7 @@ describe("Moss Images browser workflow", () => {
       ),
     );
     await page.getByRole("textbox", { name: "描述要如何修改当前图像" }).fill("把天空改成紫色");
-    await page.getByRole("button", { name: "Edit image", exact: true }).click();
+    await page.getByRole("button", { name: "编辑图像", exact: true }).click();
     await expectDecodedImage(editedImage);
     expect(calls.generate.mock.calls[1]?.[0]).toMatchObject({
       prompt: "把天空改成紫色",
@@ -1722,12 +1696,10 @@ describe("Moss Images browser workflow", () => {
       };
       await mountWorkspace();
       await page.getByRole("button", { name: "打开图像：山间日出" }).click();
-      await expect
-        .element(page.getByRole("button", { name: "Check task and charge" }))
-        .toBeVisible();
+      await expect.element(page.getByRole("button", { name: "检查任务与费用" })).toBeVisible();
       if (status === "succeeded") await expectDecodedImage(originalImage);
       await capture(`reconciliation-${status}-${billingStatus}`);
-      await page.getByRole("button", { name: "Check task and charge" }).click();
+      await page.getByRole("button", { name: "检查任务与费用" }).click();
       await expectDecodedImage(originalImage);
       await expect.element(page.getByText("已计入用量", { exact: true })).toBeVisible();
       expect(calls.loadJob).toHaveBeenCalledExactlyOnceWith(
@@ -1751,12 +1723,12 @@ describe("Moss Images browser workflow", () => {
     await page.getByRole("textbox", { name: "描述要创建的图像" }).fill("账号 A 的私有图像");
     const reference = await (await fetch(originalImage)).blob();
     await page
-      .getByLabelText("Reference image files")
+      .getByLabelText("参考图文件")
       .upload(new File([reference], "private-reference.png", { type: "image/png" }));
     await expect
       .element(page.getByRole("img", { name: "private-reference.png", exact: true }))
       .toBeVisible();
-    await page.getByRole("button", { name: "Generate image", exact: true }).click();
+    await page.getByRole("button", { name: "生成图像", exact: true }).click();
     await vi.waitFor(() => expect(calls.generate).toHaveBeenCalledOnce());
     const signal = calls.generate.mock.calls[0]?.[1] as AbortSignal;
     let finishSwitch!: () => void;

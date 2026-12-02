@@ -1,4 +1,6 @@
 import type {
+  MossAccountNotification,
+  MossAccountNotificationType,
   MossPayCatalog,
   MossPayCreateOrderInput,
   MossPayGetOrderInput,
@@ -395,6 +397,12 @@ export function normalizeMossPayCatalogPayload(
     // while one regional catalog is waiting for the database migration.
     pointPackages: [],
     ...normalizeMediaCatalog(json, mediaRail),
+    ...(() => {
+      const accountNotifications = normalizeAccountNotifications(
+        firstDefined(json.account_notifications, json.accountNotifications),
+      );
+      return accountNotifications !== undefined ? { accountNotifications } : {};
+    })(),
   };
 }
 
@@ -1204,6 +1212,52 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
   };
 }
 
+const VALID_ACCOUNT_NOTIFICATION_TYPES = new Set<MossAccountNotificationType>([
+  "annual_heads_up_15d",
+  "renewal_reminder_5d",
+  "wechat_pre_debit",
+]);
+
+function normalizeAccountNotifications(
+  raw: unknown,
+): ReadonlyArray<MossAccountNotification> | undefined {
+  if (raw === undefined) return undefined;
+  return asArray(raw).flatMap((row) => {
+    const id = asSafeString(row.id, 128);
+    const noticeType = firstDefined(row.notice_type, row.noticeType);
+    const title = asSafeString(row.title, 200);
+    const body = asSafeString(row.body, 1000);
+    const createdAt = asIsoDateTime(firstDefined(row.created_at, row.createdAt));
+    if (
+      !id ||
+      typeof noticeType !== "string" ||
+      !VALID_ACCOUNT_NOTIFICATION_TYPES.has(noticeType as MossAccountNotificationType) ||
+      !title ||
+      !body ||
+      !createdAt
+    ) {
+      return [];
+    }
+    const rawSubId = firstDefined(row.subscription_id, row.subscriptionId);
+    const subscriptionId =
+      rawSubId === null || rawSubId === undefined ? null : asSafeString(rawSubId, 128);
+    const rawReadAt = firstDefined(row.read_at, row.readAt);
+    const readAt = rawReadAt === null || rawReadAt === undefined ? null : asIsoDateTime(rawReadAt);
+    return [
+      {
+        id,
+        subscriptionId,
+        noticeType: noticeType as MossAccountNotificationType,
+        title,
+        body,
+        payload: asRecord(row.payload),
+        readAt,
+        createdAt,
+      },
+    ];
+  });
+}
+
 function normalizeCreditUsageLimits(
   snapshot: Record<string, unknown>,
 ): MossPayQuota["usageLimits"] {
@@ -1441,6 +1495,12 @@ export function normalizeMossPayQuota(
         realtimePayload.estimated_minutes_remaining,
       ),
     ),
+    ...(() => {
+      const accountNotifications = normalizeAccountNotifications(
+        firstDefined(json.account_notifications, json.accountNotifications),
+      );
+      return accountNotifications !== undefined ? { accountNotifications } : {};
+    })(),
   };
 }
 

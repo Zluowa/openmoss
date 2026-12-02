@@ -240,13 +240,13 @@ describe("PageAppList Hub, Live HTML Preview, and AI Cover Generation", () => {
 
     await expect
       .element(page.getByTestId(`page-app-starter-badge-${READER_APP_ID}`))
-      .toHaveTextContent("Examples");
+      .toHaveTextContent("示例");
     await expect
       .element(page.getByTestId(`page-app-installed-badge-${TRACKER_APP_ID}`))
-      .toHaveTextContent("Installed");
+      .toHaveTextContent("已安装");
     await expect
       .element(page.getByTestId(`page-app-published-badge-${TRACKER_APP_ID}`))
-      .toHaveTextContent("Shared");
+      .toHaveTextContent("已分享");
 
     // Cards without thumbnails render live scaled static HTML previews; saved cover renders its image
     await expect
@@ -308,13 +308,13 @@ describe("PageAppList Hub, Live HTML Preview, and AI Cover Generation", () => {
 
     // List View renders canonical 应用页 label for plain apps
     await page.getByTestId("page-app-view-list").click();
-    await expect.element(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
-    await expect.element(page.getByText("App page", { exact: true }).first()).toBeVisible();
+    await expect.element(page.getByRole("columnheader", { name: "名称" })).toBeVisible();
+    await expect.element(page.getByText("应用页", { exact: true }).first()).toBeVisible();
     await page.getByTestId("page-app-view-grid").click();
 
     // Filter menu uses canonical 应用页状态 / 全部应用页 labels
     await page.getByTestId("page-app-filter-trigger").click();
-    await expect.element(page.getByText("App page status", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("应用页状态", { exact: true })).toBeVisible();
     await expect.element(page.getByTestId("page-app-filter-all")).toHaveTextContent("全部应用页");
     await page.getByTestId("page-app-filter-installed").click();
     await expect.element(page.getByTestId(`page-app-card-${TRACKER_APP_ID}`)).toBeVisible();

@@ -11,6 +11,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -18,6 +19,7 @@ import {
 import { useAppSettings } from "./appSettings";
 import { sharedCopy } from "./lib/sharedCopy";
 import {
+  activeMossLocale,
   getCatalogs,
   loadCatalog,
   setActiveLocale,
@@ -559,7 +561,7 @@ const EN_TRANSLATIONS = {
   "sidebar.nav.images": msg("Images", { $context: "sidebar.nav.images" }),
   "sidebar.nav.library": msg("Library"),
   "sidebar.nav.pullRequests": msg("Pull requests"),
-  "sidebar.nav.scheduled": msg("Scheduled"),
+  "sidebar.nav.scheduled": { en: "Scheduled", zh: "定时任务" },
   "sidebar.nav.plugins": msg("Plugins"),
   "sidebar.nav.explore": msg("Explore"),
   "sidebar.gettingStarted": msg("Getting started"),
@@ -5113,7 +5115,8 @@ export function translateMoss(
   key: TranslationKey,
   catalogs?: Translations,
 ): string {
-  const entry: TranslationEntry = EN_TRANSLATIONS[key];
+  const entry: TranslationEntry | undefined = EN_TRANSLATIONS[key];
+  if (entry === undefined) return key;
   if (typeof entry === "string") return translateMessage(locale, entry, catalogs);
   return sharedCopy(entry.en, entry.zh, locale, catalogs);
 }
@@ -5225,8 +5228,17 @@ export function MossLocaleScope({
   children: ReactNode;
 }) {
   const catalogs = useSyncExternalStore(subscribeCatalogs, getCatalogs, getCatalogs);
+  const previousLocaleRef = useRef(activeMossLocale());
+  if (activeMossLocale() !== locale) {
+    setActiveLocale(locale);
+  }
   useEffect(() => {
+    const previousLocale = previousLocaleRef.current;
+    setActiveLocale(locale);
     void loadCatalog(locale);
+    return () => {
+      setActiveLocale(previousLocale);
+    };
   }, [locale]);
   const value = useMemo<MossLocalizationContextValue>(
     () => ({

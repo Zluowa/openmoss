@@ -773,6 +773,7 @@ describe("SingleChatSurface right-dock host contract", () => {
       expect(canvasRequests[0]!.init).toMatchObject({ method: "GET", credentials: "omit" });
       expect(Object.fromEntries(canvasRequests[0]!.url.searchParams)).toEqual({
         moss_host: "1",
+        moss_locale: "en",
         moss_thread: THREAD_ID,
         projectId: `thread:${THREAD_ID}`,
         projectKey: THREAD_ID,

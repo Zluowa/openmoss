@@ -151,8 +151,14 @@ export function resolveSidebarAccountLane(states: MossAccessLaneStates) {
   );
 }
 
+const ENTERPRISE_KEY_ACCOUNT_NAME_MSG = msg("Enterprise key");
+
 /** What an enterprise key is called wherever a person reads it; the key itself has no name. */
-export const ENTERPRISE_KEY_ACCOUNT_NAME = m(msg("Enterprise key"));
+export function enterpriseKeyAccountName(): string {
+  return m(ENTERPRISE_KEY_ACCOUNT_NAME_MSG);
+}
+
+export const ENTERPRISE_KEY_ACCOUNT_NAME = enterpriseKeyAccountName();
 
 /** A name the person gave themselves on the profile page, or "" when they never did. */
 export function customProfileName(profileState: MossProfileState | null | undefined): string {
@@ -223,13 +229,14 @@ export function resolveSidebarAccountIdentity(input: {
   }
 
   if (input.enterpriseState?.authenticated && lane === "enterprise") {
+    const accountName = enterpriseKeyAccountName();
     return {
       kind: "authenticated",
-      label: ENTERPRISE_KEY_ACCOUNT_NAME,
-      initials: ENTERPRISE_KEY_ACCOUNT_NAME.charAt(0).toLocaleUpperCase(),
-      title: ENTERPRISE_KEY_ACCOUNT_NAME,
-      menuLabel: ENTERPRISE_KEY_ACCOUNT_NAME,
-      menuTitle: ENTERPRISE_KEY_ACCOUNT_NAME,
+      label: accountName,
+      initials: accountName.charAt(0).toLocaleUpperCase(),
+      title: accountName,
+      menuLabel: accountName,
+      menuTitle: accountName,
       canUpgrade: false,
     };
   }

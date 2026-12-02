@@ -138,11 +138,8 @@ describe("问 Moss panel conversation sync", () => {
         </MossLocalizationProvider>
       </QueryClientProvider>,
     );
-    await userEvent.click(page.getByRole("button", { name: "Ask Moss", exact: true }));
-    const panel = page.getByRole("complementary", {
-      name: "Moss canvas assistant window",
-      exact: true,
-    });
+    await userEvent.click(page.getByRole("button", { name: "问 Moss", exact: true }));
+    const panel = page.getByRole("complementary", { name: "Moss 画布助手浮窗", exact: true });
     await expect.element(panel).toBeVisible();
     await expect.element(panel.getByTestId("panel-conversation")).toBeVisible();
     await expect.element(panel.getByText("正在加载对话")).not.toBeInTheDocument();

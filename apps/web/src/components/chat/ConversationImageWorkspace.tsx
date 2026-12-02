@@ -539,7 +539,10 @@ export function ConversationImageWorkspace(props: {
     props.onViewChange("playground");
   };
   return (
-    <div className="relative flex h-full min-h-0 flex-1 flex-col" data-conversation-image-workspace>
+    <div
+      className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
+      data-conversation-image-workspace
+    >
       <GeneratedImagePreviewPane
         pane={{ ...props.pane, ...(displayedPreview ? { imagePreview: displayedPreview } : {}) }}
         threadId={props.threadId}
@@ -589,7 +592,7 @@ export function ConversationImageWorkspace(props: {
                 "pointer-events-none absolute inset-x-0 bottom-0 z-40 flex flex-col items-end gap-2 px-4 pb-3"
               : "pointer-events-none absolute inset-x-0 bottom-3 z-40 flex flex-col items-center px-4"
             : !canvas || error
-              ? "z-40 flex shrink-0 flex-col items-center gap-2 p-2"
+              ? "z-40 flex w-full min-w-0 shrink-0 flex-col items-center gap-2 p-2"
               : "hidden"
         }
       >

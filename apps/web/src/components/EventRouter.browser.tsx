@@ -627,6 +627,7 @@ describe("EventRouter scoped orchestration sync", () => {
   });
 
   beforeEach(async () => {
+    await page.viewport(1280, 800);
     await resetWsNativeApiForTest();
     threadSnapshotFailureListeners.clear();
     shellStreamFailureListeners.clear();
@@ -865,6 +866,11 @@ describe("EventRouter scoped orchestration sync", () => {
 
   it("ignores a retry rejection after the thread consumer is disposed", async () => {
     const mounted = await mountApp();
+    await vi.waitFor(() =>
+      expect(buildThreadSubscribeInput(THREAD_ID).afterSequence).toBe(
+        fixture.snapshot.snapshotSequence,
+      ),
+    );
     let rejectRetry: (error: Error) => void = () => undefined;
     const retry = new Promise<void>((_resolve, reject) => {
       rejectRetry = reject;
@@ -878,6 +884,7 @@ describe("EventRouter scoped orchestration sync", () => {
           code: ORCHESTRATION_STREAM_OVERFLOW_CODE,
           error: new Error("overflow exhausted"),
         });
+      await expect.element(page.getByText("Thread updates paused", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Retry updates", exact: true }).click();
       await vi.waitFor(() => expect(subscribe).toHaveBeenCalled());
       await mounted.cleanup();

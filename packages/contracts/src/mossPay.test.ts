@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
+  MossPayCatalog,
   MossPayCreateOrderInput,
   MossPayMediaWallet,
   MossPayQuota,
@@ -193,5 +194,78 @@ describe("MossPayQuota", () => {
       tokenLimit: null,
       requestLimit: null,
     });
+  });
+
+  it("retains optional accountNotifications (5-day renewal reminders) on MossPayQuota", () => {
+    const quota = decodeQuota({
+      planCode: "go",
+      billingModel: "cost_budget_v1",
+      usageLimits: [],
+      quotaPolicyMode: "metered",
+      periodStart: "2026-12-01T00:00:00.000Z",
+      periodEnd: "2027-01-01T00:00:00.000Z",
+      windowId: "cost-window-go",
+      windowSource: "monthly",
+      windowDurationSeconds: 2_678_400,
+      tokenLimit: null,
+      tokensUsed: 0,
+      requestLimit: null,
+      requestsUsed: 0,
+      creditBalance: 0,
+      realtimeConfigured: false,
+      realtimeModelAllowlist: [],
+      realtimeCostLimitNanoUsd: null,
+      realtimeCostUsedNanoUsd: 0,
+      realtimeCostReservedNanoUsd: 0,
+      realtimeSessionLimit: null,
+      realtimeSessionsUsed: 0,
+      realtimeEstimatedMinutesRemaining: null,
+      accountNotifications: [
+        {
+          id: "notif-1",
+          subscriptionId: "sub-1",
+          noticeType: "renewal_reminder_5d",
+          title: "自动续费提醒",
+          body: "您的 Moss 订阅将于 2027-01-01 自动续费 ¥49.00",
+          payload: { period_index: 2, amount_minor: 4900 },
+          readAt: null,
+          createdAt: "2026-12-27T02:00:00.000Z",
+        },
+      ],
+    });
+    expect(quota.accountNotifications).toEqual([
+      {
+        id: "notif-1",
+        subscriptionId: "sub-1",
+        noticeType: "renewal_reminder_5d",
+        title: "自动续费提醒",
+        body: "您的 Moss 订阅将于 2027-01-01 自动续费 ¥49.00",
+        payload: { period_index: 2, amount_minor: 4900 },
+        readAt: null,
+        createdAt: "2026-12-27T02:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("retains optional accountNotifications on MossPayCatalog", () => {
+    const catalog = Schema.decodeUnknownSync(MossPayCatalog)({
+      plans: [],
+      pointPackages: [],
+      paymentMethods: [],
+      accountNotifications: [
+        {
+          id: "notif-cat-1",
+          subscriptionId: "sub-2",
+          noticeType: "renewal_reminder_5d",
+          title: "自动续费提醒",
+          body: "您的 Moss 订阅将于 2027-01-01 自动续费 ¥129.00",
+          payload: { period_index: 2, amount_minor: 12900 },
+          readAt: null,
+          createdAt: "2026-12-27T02:00:00.000Z",
+        },
+      ],
+    });
+    expect(catalog.accountNotifications).toHaveLength(1);
+    expect(catalog.accountNotifications?.[0]?.id).toBe("notif-cat-1");
   });
 });

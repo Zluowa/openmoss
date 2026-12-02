@@ -2298,7 +2298,10 @@ export async function waitForComposerEditor(): Promise<HTMLElement> {
 
 export async function waitForSendButton(): Promise<HTMLButtonElement> {
   return waitForElement(
-    () => document.querySelector<HTMLButtonElement>('button[aria-label="Send message"]'),
+    () =>
+      document.querySelector<HTMLButtonElement>(
+        'button[aria-label="Send message"], button[aria-label="发送消息"]',
+      ),
     "Unable to find send button.",
   );
 }

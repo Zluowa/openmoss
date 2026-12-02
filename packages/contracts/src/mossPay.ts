@@ -84,6 +84,25 @@ export const MossPayMediaTopupPackage = Schema.Struct({
 });
 export type MossPayMediaTopupPackage = typeof MossPayMediaTopupPackage.Type;
 
+export const MossAccountNotificationType = Schema.Literals([
+  "annual_heads_up_15d",
+  "renewal_reminder_5d",
+  "wechat_pre_debit",
+]);
+export type MossAccountNotificationType = typeof MossAccountNotificationType.Type;
+
+export const MossAccountNotification = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  subscriptionId: Schema.NullOr(TrimmedNonEmptyString),
+  noticeType: MossAccountNotificationType,
+  title: Schema.String,
+  body: Schema.String,
+  payload: Schema.Record(Schema.String, Schema.Unknown),
+  readAt: Schema.NullOr(IsoDateTime),
+  createdAt: IsoDateTime,
+});
+export type MossAccountNotification = typeof MossAccountNotification.Type;
+
 export const MossPayCatalog = Schema.Struct({
   plans: Schema.Array(MossPayPlan),
   pointPackages: Schema.Array(MossPayPointPackage),
@@ -94,6 +113,8 @@ export const MossPayCatalog = Schema.Struct({
   /** Independent media cost wallet; absent while a regional deployment rolls out. */
   mediaTopupPackages: Schema.optional(Schema.Array(MossPayMediaTopupPackage)),
   mediaWallet: Schema.optional(Schema.NullOr(MossPayMediaWallet)),
+  /** Account notifications returned by moss-pay (e.g., 5-day renewal reminders). */
+  accountNotifications: Schema.optional(Schema.Array(MossAccountNotification)),
 });
 export type MossPayCatalog = typeof MossPayCatalog.Type;
 
@@ -201,5 +222,7 @@ export const MossPayQuota = Schema.Struct({
   realtimeSessionLimit: Schema.NullOr(Schema.Number),
   realtimeSessionsUsed: Schema.Number,
   realtimeEstimatedMinutesRemaining: Schema.NullOr(Schema.Number),
+  /** Account notifications (e.g., 5-day renewal reminders); absent on older deployments. */
+  accountNotifications: Schema.optional(Schema.Array(MossAccountNotification)),
 });
 export type MossPayQuota = typeof MossPayQuota.Type;

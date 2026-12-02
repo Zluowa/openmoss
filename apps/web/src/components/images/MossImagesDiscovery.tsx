@@ -31,8 +31,18 @@ export interface MossImagesDiscoveryProps {
 }
 
 const DISCOVERY_TABS = [
-  { id: "templates", label: m(msg("Templates")) },
-  { id: "popular", label: m(msg("Popular")) },
+  {
+    id: "templates",
+    get label() {
+      return m(msg("Templates"));
+    },
+  },
+  {
+    id: "popular",
+    get label() {
+      return m(msg("Popular"));
+    },
+  },
 ] as const;
 /** A picture tile: the picture at the card radius, its name under it on the paper (one
  *  paper, no gradient scrim or white text over the image). */

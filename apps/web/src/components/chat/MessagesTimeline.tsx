@@ -357,9 +357,24 @@ const USER_TURN_MARKER_PRESENTATION: Record<
   UserTurnMarkerKind,
   { readonly Icon: LucideIcon; readonly label: string }
 > = {
-  automation: { Icon: ClockIcon, label: m(msg("Sent via Automation")) },
-  agent: { Icon: BotIcon, label: m(msg("Sent by agent")) },
-  steer: { Icon: SteerIcon, label: m(msg("Steering conversation")) },
+  automation: {
+    Icon: ClockIcon,
+    get label() {
+      return m(msg("Sent via Automation"));
+    },
+  },
+  agent: {
+    Icon: BotIcon,
+    get label() {
+      return m(msg("Sent by agent"));
+    },
+  },
+  steer: {
+    Icon: SteerIcon,
+    get label() {
+      return m(msg("Steering conversation"));
+    },
+  },
 };
 
 function UserDispatchModeChip({

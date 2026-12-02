@@ -64,17 +64,52 @@ export type MossDestinationCatalogItem = {
  * for entries that Moss keeps behind More through an explicit unpin override below.
  */
 export const MOSS_DESTINATION_CATALOG: readonly MossDestinationCatalogItem[] = [
-  { id: "mossbot", label: m(msg("Mossbot")), path: "/mossbot", visibleByDefault: true },
-  { id: "images", label: m(msg("Images")), visibleByDefault: true },
+  {
+    id: "mossbot",
+    get label() {
+      return m(msg("Mossbot"));
+    },
+    path: "/mossbot",
+    visibleByDefault: true,
+  },
+  {
+    id: "images",
+    get label() {
+      return m(msg("Images"));
+    },
+    visibleByDefault: true,
+  },
   {
     id: "pullRequests",
-    label: m(msg("Pull requests")),
+    get label() {
+      return m(msg("Pull requests"));
+    },
     path: "/pull-requests",
     visibleByDefault: true,
   },
-  { id: "library", label: m(msg("Library")), visibleByDefault: true },
-  { id: "automations", label: m(msg("Scheduled")), path: "/automations", visibleByDefault: true },
-  { id: "skills", label: m(msg("Plugins")), path: "/skills", visibleByDefault: true },
+  {
+    id: "library",
+    get label() {
+      return m(msg("Library"));
+    },
+    visibleByDefault: true,
+  },
+  {
+    id: "automations",
+    get label() {
+      return m(msg("Scheduled"));
+    },
+    path: "/automations",
+    visibleByDefault: true,
+  },
+  {
+    id: "skills",
+    get label() {
+      return m(msg("Plugins"));
+    },
+    path: "/skills",
+    visibleByDefault: true,
+  },
 ] as const;
 
 export const DEFAULT_MOSS_DESTINATION_ORDER: readonly MossDestinationId[] =

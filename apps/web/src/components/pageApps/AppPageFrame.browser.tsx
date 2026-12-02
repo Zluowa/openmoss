@@ -113,9 +113,9 @@ describe("AppPageFrame header", () => {
       const header = page.getByTestId("page-app-more-menu-trigger").element().closest("header")!;
       expect(header.textContent).not.toContain("AI 生成的内容");
       await userEvent.click(page.getByTestId("page-app-more-menu-trigger"));
-      await expect.element(page.getByRole("menuitem", { name: "Favorites" })).toBeVisible();
+      await expect.element(page.getByRole("menuitem", { name: "收藏" })).toBeVisible();
       await expect.element(page.getByRole("menuitem", { name: "能力权限" })).toBeVisible();
-      await expect.element(page.getByRole("menuitem", { name: "Retry" })).toBeVisible();
+      await expect.element(page.getByRole("menuitem", { name: "重新加载" })).toBeVisible();
     } finally {
       await chinese.unmount();
     }
