@@ -206,6 +206,8 @@ export type MossAccountTier = "free" | "paid" | "enterprise";
 
 export const MOSS_FREE_PLAN_CODES = ["free", "starter", "starter-trial"] as const;
 export const MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE = "flagship_model_requires_paid_plan" as const;
+export const MOSS_MODEL_TIERS_HEADER = "x-moss-model-tiers" as const;
+export const MOSS_MODEL_TIERS_HEADER_VALUE = "1" as const;
 
 export const MOSS_OPENCODE_MAX_OUTPUT_TOKENS = 32_768;
 

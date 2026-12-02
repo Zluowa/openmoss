@@ -15,6 +15,8 @@ import { type ProviderInstanceConfig } from "@moss/contracts";
 import {
   getMossManagedModelDefinition,
   MOSS_ACCESS_LANES,
+  MOSS_MODEL_TIERS_HEADER,
+  MOSS_MODEL_TIERS_HEADER_VALUE,
   mossLaneEngineLineup,
 } from "@moss/shared/mossRealmCatalog";
 import { MOSS_CLAUDE_MANAGED_ROLE_ENV_KEYS } from "./mossManagedModelResolution.ts";
@@ -302,6 +304,7 @@ function applyMossManagedClaudeLaunchSettings(
 const MOSS_MANAGED_CLAUDE_SINGLE_REQUEST_ENVIRONMENT: Readonly<Record<string, string>> = {
   [MOSS_MANAGED_CLAUDE_MAX_RETRIES_ENV_KEY]: "2",
   [MOSS_MANAGED_CLAUDE_DISABLE_NONSTREAMING_FALLBACK_ENV_KEY]: "1",
+  ANTHROPIC_CUSTOM_HEADERS: `${MOSS_MODEL_TIERS_HEADER}: ${MOSS_MODEL_TIERS_HEADER_VALUE}`,
 };
 
 /**

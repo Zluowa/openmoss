@@ -5,6 +5,8 @@ import {
 } from "@moss/shared/mossManagedModelCatalog";
 import {
   getMossManagedModelDefinition,
+  MOSS_MODEL_TIERS_HEADER,
+  MOSS_MODEL_TIERS_HEADER_VALUE,
   mossOpenCodeModelLimits,
 } from "@moss/shared/mossRealmCatalog";
 
@@ -117,12 +119,27 @@ function isCompatibleManagedOpenCodeConfig(actual: string, expected: string): bo
       }
       currentDefinition.limit.output = targetDefinition.limit.output;
     }
-    // A prior build persisted no provider lock; reconciliation replaces it too.
-    const { provider, ...rest } = current;
+    // A prior build persisted no provider lock or model-tier capability header; reconciliation replaces both.
+    const targetHeaders = target.provider?.moss?.options?.headers;
+    const currentOptions = current.provider?.moss?.options;
+    const normalizedProvider =
+      currentOptions && currentOptions.headers === undefined && targetHeaders !== undefined
+        ? {
+            ...current.provider,
+            moss: {
+              ...current.provider.moss,
+              options: {
+                ...currentOptions,
+                headers: targetHeaders,
+              },
+            },
+          }
+        : current.provider;
+    const { provider: _provider, ...rest } = current;
     const normalized =
       current.enabled_providers === undefined
-        ? { ...rest, enabled_providers: target.enabled_providers, provider }
-        : current;
+        ? { ...rest, enabled_providers: target.enabled_providers, provider: normalizedProvider }
+        : { ...rest, provider: normalizedProvider };
     return JSON.stringify(normalized) === expected;
   } catch {
     return false;
@@ -197,6 +214,9 @@ export function buildMossManagedOpenCodeConfig(input: {
         options: {
           baseURL,
           apiKey: `{env:${credentialEnvKey}}`,
+          headers: {
+            [MOSS_MODEL_TIERS_HEADER]: MOSS_MODEL_TIERS_HEADER_VALUE,
+          },
         },
         models: configuredModels,
       },

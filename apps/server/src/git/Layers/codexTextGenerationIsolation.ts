@@ -6,6 +6,10 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import {
+  MOSS_MODEL_TIERS_HEADER,
+  MOSS_MODEL_TIERS_HEADER_VALUE,
+} from "@moss/shared/mossRealmCatalog";
 import { Effect, FileSystem } from "effect";
 
 import { retryWhileWindowsReleasesFolder } from "../../platform/windowsKillOnCloseJob.ts";
@@ -242,6 +246,7 @@ export type CodexTextGenerationConfig = {
   readonly directHttpProvider?: {
     readonly baseUrl: string;
     readonly wireApi: "responses" | "chat";
+    readonly headers?: Readonly<Record<string, string>>;
   };
 };
 
@@ -436,13 +441,24 @@ function readDirectHttpProvider(
 ): CodexTextGenerationConfig["directHttpProvider"] {
   const baseUrl = typeof provider.base_url === "string" ? provider.base_url.trim() : "";
   const wireApi = provider.wire_api ?? "chat";
+  let headers: Readonly<Record<string, string>> | undefined;
+  if (hasOwn(provider, "http_headers")) {
+    const rawHeaders = provider.http_headers;
+    if (
+      !isRecord(rawHeaders) ||
+      Object.keys(rawHeaders).length !== 1 ||
+      rawHeaders[MOSS_MODEL_TIERS_HEADER] !== MOSS_MODEL_TIERS_HEADER_VALUE
+    ) {
+      return undefined;
+    }
+    headers = { [MOSS_MODEL_TIERS_HEADER]: MOSS_MODEL_TIERS_HEADER_VALUE };
+  }
   if (
     !baseUrl ||
     !providerEnvKey ||
     provider.requires_openai_auth === true ||
     hasOwn(provider, "experimental_bearer_token") ||
     hasOwn(provider, "query_params") ||
-    hasOwn(provider, "http_headers") ||
     hasOwn(provider, "env_http_headers") ||
     (wireApi !== "responses" && wireApi !== "chat")
   ) {
@@ -456,7 +472,11 @@ function readDirectHttpProvider(
   }
   const loopback = url.hostname === "127.0.0.1" || url.hostname === "localhost";
   if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) return undefined;
-  return { baseUrl: baseUrl.replace(/\/+$/u, ""), wireApi };
+  return {
+    baseUrl: baseUrl.replace(/\/+$/u, ""),
+    wireApi,
+    ...(headers ? { headers } : {}),
+  };
 }
 
 const TOOL_FEATURES_DISABLED = [

@@ -773,6 +773,7 @@ describe("Moss-managed Claude launches", () => {
       const env = launch(environment, MOSS_MANAGED_CLAUDE_PROVIDER_INSTANCE_ID);
       assert.equal(env.CLAUDE_CODE_MAX_RETRIES, "2");
       assert.equal(env.CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK, "1");
+      assert.equal(env.ANTHROPIC_CUSTOM_HEADERS, "x-moss-model-tiers: 1");
       assert.equal(env.ANTHROPIC_BASE_URL, gateway);
     }
     const probe = buildManagedClaudeProcessEnv({
@@ -785,6 +786,7 @@ describe("Moss-managed Claude launches", () => {
     });
     assert.equal(probe.CLAUDE_CODE_MAX_RETRIES, "2");
     assert.equal(probe.CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK, "1");
+    assert.equal(probe.ANTHROPIC_CUSTOM_HEADERS, "x-moss-model-tiers: 1");
   });
 
   it("starts a Moss-managed session with every tool loaded, no tool search", () => {

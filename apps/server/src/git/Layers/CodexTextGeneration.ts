@@ -941,6 +941,7 @@ const makeCodexTextGeneration = Effect.gen(function* () {
               requestCodexProviderJson({
                 baseUrl: provider.baseUrl,
                 wireApi: provider.wireApi,
+                ...(provider.headers ? { headers: provider.headers } : {}),
                 credential,
                 model: directModel,
                 prompt,

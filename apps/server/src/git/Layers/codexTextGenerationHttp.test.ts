@@ -26,6 +26,15 @@ describe("direct provider routing", () => {
       baseUrl: "https://moss-models.example/functions/v1/moss-model-gateway/v1",
       wireApi: "responses",
     });
+    expect(
+      buildCodexTextGenerationConfig(
+        `${MOSS_CONFIG}\nhttp_headers = { "x-moss-model-tiers" = "1" }\n`,
+      ).directHttpProvider,
+    ).toEqual({
+      baseUrl: "https://moss-models.example/functions/v1/moss-model-gateway/v1",
+      wireApi: "responses",
+      headers: { "x-moss-model-tiers": "1" },
+    });
   });
 
   it("is not offered for ChatGPT sign-in, extra headers, or plain-http remote endpoints", () => {
@@ -73,12 +82,14 @@ describe("requestCodexProviderJson", () => {
       jsonSchema: schema,
       reasoningEffort: "low",
       timeoutMs: 5_000,
+      headers: { "x-moss-model-tiers": "1" },
       fetch: fetchMock as unknown as typeof fetch,
     });
     expect(JSON.parse(json)).toEqual({ title: "展示 T3 Code 的能力" });
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("https://moss-models.example/v1/responses");
     expect((init?.headers as Record<string, string>).authorization).toBe("Bearer moss_sk_test");
+    expect((init?.headers as Record<string, string>)["x-moss-model-tiers"]).toBe("1");
     const body = JSON.parse(String(init?.body));
     expect(body).toMatchObject({
       model: "deepseek-v4-flash",

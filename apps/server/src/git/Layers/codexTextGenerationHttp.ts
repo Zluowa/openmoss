@@ -22,6 +22,7 @@ export interface CodexProviderJsonRequest {
   readonly jsonSchema: unknown;
   readonly reasoningEffort: string;
   readonly timeoutMs: number;
+  readonly headers?: Readonly<Record<string, string>>;
   readonly fetch?: typeof fetch;
 }
 
@@ -132,6 +133,7 @@ export async function requestCodexProviderJson(input: CodexProviderJsonRequest):
     response = await doFetch(url, {
       method: "POST",
       headers: {
+        ...input.headers,
         authorization: `Bearer ${input.credential}`,
         "content-type": "application/json",
         accept: "application/json",

@@ -157,6 +157,7 @@ export async function forwardMossDeveloperGatewayRequest(input: {
     "anthropic-beta",
     "openai-beta",
     "x-moss-operation-id",
+    "x-moss-model-tiers",
   ]) {
     const value = input.headers.get(headerName);
     if (value) forwardHeaders.set(headerName, value);

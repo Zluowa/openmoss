@@ -47,6 +47,8 @@ import {
 import {
   buildMossCodexModelCatalogEntry,
   getMossManagedModelDefinition,
+  MOSS_MODEL_TIERS_HEADER,
+  MOSS_MODEL_TIERS_HEADER_VALUE,
   type MossAccessLane,
   type MossAccountTier,
   mossAccessLaneForAuthority,
@@ -1257,6 +1259,7 @@ export function buildMossManagedCodexConfig(input: {
     `base_url = ${quoteTomlString(baseUrl)}`,
     `env_key = ${quoteTomlString(credentialEnvKey)}`,
     'wire_api = "responses"',
+    `http_headers = { ${quoteTomlString(MOSS_MODEL_TIERS_HEADER)} = ${quoteTomlString(MOSS_MODEL_TIERS_HEADER_VALUE)} }`,
     // The gateway no longer replays paid POSTs (it emits retryable response.failed
     // server_error events and the DB lets retries of finished/dropped streams
     // through). Bound client retries to 2 so transient disconnects over the
