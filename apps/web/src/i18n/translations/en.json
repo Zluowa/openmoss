@@ -12933,5 +12933,10 @@
   "74a70575448e22cd": "Answer",
   "62038648e53d96e0": "Switching to local...",
   "0a330d00948a6f79": "Work locally",
-  "db51be5e8b3f4e2b": "Cancelling..."
+  "db51be5e8b3f4e2b": "Cancelling...",
+  "0c1640a8cc50b69b": "The model library now has the newest models, and every model choice is on one Settings page",
+  "637022a3d07ed1e5": "On the phone, switching tabs and opening a conversation are smoother",
+  "9bf1e13f59d786dd": "A smaller Windows installer: Codex and Claude download in the background the first time Moss starts",
+  "18e51186fc9527aa": "Agents start faster and restart by themselves when their process stops",
+  "1138108cb827e5e5": "Canvas and design cards in Data Space show their real content, with many fixes in chat and sheets"
 }

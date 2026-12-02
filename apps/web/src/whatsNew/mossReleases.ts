@@ -29,6 +29,23 @@ export interface MossRelease {
 
 export const MOSS_RELEASES: readonly MossRelease[] = [
   {
+    version: "1.0.20",
+    date: "2026-12-02",
+    notes: [
+      msg(
+        "The model library now has the newest models, and every model choice is on one Settings page",
+      ),
+      msg("On the phone, switching tabs and opening a conversation are smoother"),
+      msg(
+        "A smaller Windows installer: Codex and Claude download in the background the first time Moss starts",
+      ),
+      msg("Agents start faster and restart by themselves when their process stops"),
+      msg(
+        "Canvas and design cards in Data Space show their real content, with many fixes in chat and sheets",
+      ),
+    ],
+  },
+  {
     version: "1.0.19",
     date: "2026-11-27",
     notes: [
