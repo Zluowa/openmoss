@@ -10,9 +10,11 @@ import {
 } from "@moss/contracts";
 import type { SpaceArtifactKind } from "../components/space/spaceCanvasDockContract";
 import { getDefaultModel } from "@moss/shared/model";
+import { isMossAccessLane } from "@moss/shared/mossRealmCatalog";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { startTransition, useCallback, useMemo, useRef } from "react";
+import { readCachedMossAccountTierState } from "../components/auth/useMossPayQuotaQuery";
 import {
   getProviderInstanceOptions,
   newChatProviderInstanceIdFrom,
@@ -168,6 +170,29 @@ export function useHandleNewThread() {
   const defaultInstanceIdForProvider = (provider: ProviderKind) =>
     newChatProviderInstanceIdFrom(providerInstances, provider);
   const queryClient = useQueryClient();
+  const mossTierContextFor = (instanceId?: ProviderInstanceId | null) => {
+    const { isFreeAccount, lane } = readCachedMossAccountTierState(queryClient);
+    const config = instanceId
+      ? settingsRef.current.providerInstances[instanceId]?.config
+      : undefined;
+    const configRecord =
+      config && typeof config === "object" && !Array.isArray(config)
+        ? (config as Record<string, unknown>)
+        : null;
+    const configLane =
+      configRecord && isMossAccessLane(configRecord.realm) ? configRecord.realm : null;
+    const enabledModelIds =
+      configRecord && Array.isArray(configRecord.modelAllowlist)
+        ? configRecord.modelAllowlist.filter(
+            (entry): entry is string => typeof entry === "string" && entry.trim().length > 0,
+          )
+        : undefined;
+    return {
+      mossAccountFree: isFreeAccount,
+      mossAccessLane: lane ?? configLane,
+      ...(enabledModelIds && enabledModelIds.length > 0 ? { enabledModelIds } : {}),
+    };
+  };
   const serverConfigQuery = useQuery(serverConfigQueryOptions());
   const serverCwd = serverConfigQuery.data?.cwd ?? null;
   const providerStatuses = useProviderStatusesForLocalConfig();
@@ -198,15 +223,16 @@ export function useHandleNewThread() {
     const project = useStore.getState().projects.find((entry) => entry.id === projectId);
     if (!api || !project || !useStore.getState().threadsHydrated)
       throw new LocalizedError("newThread.error.chooseFolder");
+    const sourceDraftComposerState =
+      !origin && focusedThreadId
+        ? (useComposerDraftStore.getState().draftsByThreadId[focusedThreadId] ?? null)
+        : null;
     const creation = resolveTerminalThreadCreationState({
       newChatRuntimeMode: useComposerDraftStore.getState().stickyRuntimeMode,
       activeDraftThread: sourceDraft,
       activeThread: sourceThread,
       draftThread: sourceDraft,
-      draftComposerState:
-        !origin && focusedThreadId
-          ? (useComposerDraftStore.getState().draftsByThreadId[focusedThreadId] ?? null)
-          : null,
+      draftComposerState: sourceDraftComposerState,
       defaultProvider: settings.defaultProvider,
       projectId: project.id,
       options: resolveInheritedThreadContext({
@@ -215,6 +241,11 @@ export function useHandleNewThread() {
       }),
       resolveProviderForInstanceId,
       defaultInstanceIdForProvider,
+      ...mossTierContextFor(
+        sourceDraftComposerState?.activeProvider ??
+          sourceThread?.modelSelection.instanceId ??
+          defaultInstanceIdForProvider(settings.defaultProvider),
+      ),
     });
     if (creation.envMode === "worktree" && !creation.worktreePath)
       throw new LocalizedError("newThread.error.folderNotReadySend");
@@ -447,6 +478,7 @@ export function useHandleNewThread() {
         selection.instanceId ?? selection.provider,
       ),
       providerInstances,
+      ...mossTierContextFor(selection.instanceId ?? selection.provider),
       ...(title ? { title } : {}),
       spaceItem: spaceItemOfPage(document),
     });
@@ -525,6 +557,7 @@ export function useHandleNewThread() {
         title,
         defaultProvider: selection.provider,
         providerInstances,
+        ...mossTierContextFor(selection.instanceId ?? selection.provider),
         spaceItem: spaceItemOfPage(document),
       });
       if (!created) return null;
@@ -573,6 +606,7 @@ export function useHandleNewThread() {
             selection.instanceId ?? selection.provider,
           ),
           providerInstances,
+          ...mossTierContextFor(selection.instanceId ?? selection.provider),
         });
       },
       discardUnsent: (threadId) => useComposerDraftStore.getState().clearComposerContent(threadId),
@@ -720,6 +754,7 @@ export function useHandleNewThread() {
           title: options?.title ?? target.title,
           defaultProvider: selection.provider,
           providerInstances,
+          ...mossTierContextFor(selection.instanceId ?? selection.provider),
           spaceItem: spaceItemOfTarget(target),
         });
         if (!created) return threadId;
@@ -772,6 +807,7 @@ export function useHandleNewThread() {
         title: options?.title ?? gt("{title} · Temporary chat", { title: target.title }),
         defaultProvider: selection.provider,
         providerInstances,
+        ...mossTierContextFor(selection.instanceId ?? selection.provider),
         spaceItem: spaceItemOfTarget(target),
       });
       return threadId;
@@ -837,6 +873,7 @@ export function useHandleNewThread() {
           selection.instanceId ?? selection.provider,
         ),
         providerInstances,
+        ...mossTierContextFor(selection.instanceId ?? selection.provider),
         title: options?.title ?? target.title,
         spaceItem: spaceItemOfTarget(target),
       });
@@ -879,6 +916,7 @@ export function useHandleNewThread() {
           selection.instanceId ?? selection.provider,
         ),
         providerInstances,
+        ...mossTierContextFor(selection.instanceId ?? selection.provider),
         title: options?.title ?? target.title,
       });
       if (dispatch.kind === "dispatched") {
@@ -916,6 +954,7 @@ export function useHandleNewThread() {
             selection.instanceId ?? selection.provider,
           ),
           providerInstances,
+          ...mossTierContextFor(selection.instanceId ?? selection.provider),
         });
       },
       discardUnsent: (threadId) => useComposerDraftStore.getState().clearComposerContent(threadId),
@@ -1012,6 +1051,7 @@ export function useHandleNewThread() {
           selection.instanceId ?? selection.provider,
         ),
         providerInstances,
+        ...mossTierContextFor(selection.instanceId ?? selection.provider),
       });
       if (dispatch.kind === "error" || dispatch.kind === "unavailable")
         toastManager.add({
@@ -1265,6 +1305,7 @@ export function useHandleNewThread() {
         return;
       }
 
+      const mossTierContext = mossTierContextFor(defaultInstanceIdForProvider(fallbackProvider));
       setModelSelection(
         threadId,
         resolvePreferredComposerModelSelection({
@@ -1279,6 +1320,7 @@ export function useHandleNewThread() {
           defaultProvider: fallbackProvider,
           resolveProviderForInstanceId,
           defaultInstanceIdForProvider,
+          ...mossTierContext,
         }),
       );
     };
@@ -1288,20 +1330,26 @@ export function useHandleNewThread() {
       targetThreadId: ThreadId,
       draftThread: DraftThreadState | null,
       creationOptions: NewThreadOptions | undefined,
-    ) =>
-      resolveTerminalThreadCreationState({
+    ) => {
+      const targetDraft = useComposerDraftStore.getState().draftsByThreadId[targetThreadId] ?? null;
+      const targetProvider =
+        creationOptions?.provider ?? options?.provider ?? settings.defaultProvider;
+      const targetInstanceId =
+        targetDraft?.activeProvider ?? defaultInstanceIdForProvider(targetProvider);
+      return resolveTerminalThreadCreationState({
         newChatRuntimeMode: useComposerDraftStore.getState().stickyRuntimeMode,
         activeDraftThread: activeDraftThreadSnapshot,
         activeThread: activeThreadSnapshot,
         defaultProvider: options?.provider ?? settings.defaultProvider,
-        draftComposerState:
-          useComposerDraftStore.getState().draftsByThreadId[targetThreadId] ?? null,
+        draftComposerState: targetDraft,
         draftThread,
         options: creationOptions,
         projectId,
         resolveProviderForInstanceId,
         defaultInstanceIdForProvider,
+        ...mossTierContextFor(targetInstanceId),
       });
+    };
     // Terminal-first threads need a real orchestration thread immediately so
     // the sidebar can render them as durable rows instead of draft-only routes.
     const createTerminalThread = async (

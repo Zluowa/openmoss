@@ -1404,4 +1404,248 @@ describe("composerDraftStore provider-scoped option updates", () => {
       }),
     );
   });
+
+  it("continues a Moss conversation on a dropped model using the vendor's same-class replacement", () => {
+    const codexOptions = [
+      { slug: "qwen3.8-flash", name: "Qwen3.8 Flash" },
+      { slug: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+      { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+    ];
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "kimi-k3",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: { codex: codexOptions },
+      }).selectedModel,
+    ).toBe("kimi-k3.1-pro");
+
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "deepseek-v4-flash",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: { codex: codexOptions },
+      }).selectedModel,
+    ).toBe("deepseek-v4.1-flash");
+
+    // Personal (non-Moss) accounts are not rewritten by Moss replacements.
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "claudeAgent",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("claudeAgent"),
+        threadModelSelection: {
+          provider: "claudeAgent",
+          instanceId: ProviderInstanceId.makeUnsafe("claudeAgent"),
+          model: "claude-sonnet-4-6",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: {
+          claudeAgent: [
+            { slug: "claude-sonnet-4-6", name: "Claude Sonnet 4.6" },
+            { slug: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
+          ],
+        },
+      }).selectedModel,
+    ).toBe("claude-sonnet-4-6");
+  });
+
+  it("silently resolves old flagship conversations for free users to vendor light or lane default", () => {
+    const cnOptions = [
+      { slug: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
+      { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+      { slug: "glm-5.3", name: "GLM-5.3" },
+      { slug: "glm-5.3-flash", name: "GLM-5.3 Flash" },
+      { slug: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+      { slug: "minimax-m3", name: "MiniMax M3" },
+      { slug: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash" },
+      { slug: "qwen4-max", name: "Qwen4 Max" },
+      { slug: "qwen3.8-flash", name: "Qwen3.8 Flash" },
+    ];
+    const cnOpenCodeOptions = cnOptions.map((option) => ({
+      ...option,
+      slug: `moss/${option.slug}`,
+    }));
+
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "deepseek-v4-pro",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: { codex: cnOptions },
+        mossAccountFree: true,
+        mossAccessLane: "cn",
+      }).selectedModel,
+    ).toBe("deepseek-v4.1-flash");
+
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "claudeAgent",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("claude_moss"),
+        threadModelSelection: {
+          provider: "claudeAgent",
+          instanceId: ProviderInstanceId.makeUnsafe("claude_moss"),
+          model: "deepseek-v4-pro",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: { claudeAgent: cnOptions },
+        mossAccountFree: true,
+        mossAccessLane: "cn",
+      }).selectedModel,
+    ).toBe("deepseek-v4.1-flash");
+
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "opencode",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("opencode_moss"),
+        threadModelSelection: {
+          provider: "opencode",
+          instanceId: ProviderInstanceId.makeUnsafe("opencode_moss"),
+          model: "moss/kimi-k3",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: { opencode: cnOpenCodeOptions },
+        mossAccountFree: true,
+        mossAccessLane: "cn",
+      }).selectedModel,
+    ).toBe("moss/deepseek-v4.1-flash");
+
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "gpt-5.6-terra",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: {
+          codex: [
+            { slug: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
+            { slug: "gpt-6-luna", name: "GPT-6 Luna" },
+            ...cnOptions,
+          ],
+        },
+        mossAccountFree: false,
+        mossAccessLane: "global",
+      }).selectedModel,
+    ).toBe("gpt-6-luna");
+
+    // Disabled default (gpt-6-luna omitted by gateway) falls back to the next enabled light model.
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "gpt-6.2-astra",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: {
+          codex: [
+            { slug: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
+            { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+            { slug: "glm-5.3-flash", name: "GLM-5.3 Flash" },
+          ],
+        },
+        mossAccountFree: true,
+        mossAccessLane: "global",
+      }).selectedModel,
+    ).toBe("deepseek-v4.1-flash");
+
+    expect(
+      resolvePreferredComposerModelSelection({
+        draft: null,
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "deepseek-v4-pro",
+        },
+        projectModelSelection: null,
+        mossAccountFree: true,
+        mossAccessLane: "cn",
+      }).model,
+    ).toBe("deepseek-v4.1-flash");
+
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_byok"),
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_byok"),
+          model: "gpt-6.2-astra",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        availableModelOptionsByProvider: {
+          codex: [{ slug: "gpt-6.2-astra", name: "GPT-6.2 Astra" }],
+        },
+        mossAccountFree: true,
+        mossAccessLane: "global",
+      }).selectedModel,
+    ).toBe("gpt-6.2-astra");
+
+    // Unknown lane never picks an overseas-only model like GPT-6 Luna; it uses DeepSeek V4.1 Flash.
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        threadModelSelection: null,
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        mossAccountFree: true,
+      }).selectedModel,
+    ).toBe("deepseek-v4.1-flash");
+    expect(
+      deriveEffectiveComposerModelState({
+        draft: null,
+        selectedProvider: "codex",
+        selectedProviderInstanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        threadModelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "gpt-6-luna",
+        },
+        projectModelSelection: null,
+        customModelsByProvider: {},
+        mossAccountFree: false,
+      }).selectedModel,
+    ).toBe("deepseek-v4.1-flash");
+  });
 });

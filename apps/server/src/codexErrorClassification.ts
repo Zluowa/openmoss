@@ -2,6 +2,8 @@
 // Purpose: Centralizes Codex runtime error classification shared across manager and adapter layers.
 // Exports: startup failure evidence and helpers for non-fatal Codex error messages
 
+import { isMossFlagshipModelRequiredError } from "@moss/shared/mossRealmCatalog";
+
 /** Startup failed before a turn could be sent, and process cleanup completed. */
 export class CodexSessionStartError extends Error {
   override readonly name = "CodexSessionStartError";
@@ -72,6 +74,7 @@ export function isNonRetryableCodexGatewayErrorMessage(message: string): boolean
   const normalized = message.trim().toLowerCase();
   if (!normalized) return false;
   return (
+    isMossFlagshipModelRequiredError(normalized) ||
     /\b(?:524|502)\b/u.test(normalized) ||
     normalized.includes("gateway timeout") ||
     normalized.includes("bad gateway")

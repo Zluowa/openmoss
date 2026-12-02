@@ -17,6 +17,7 @@ import {
   getProviderStartOptions,
   useAppSettings,
 } from "~/appSettings";
+import { readCachedMossAccountTierState } from "~/components/auth/useMossPayQuotaQuery";
 import { createGitHubItemContextDraft } from "~/components/chat/environment/environmentPullRequest.logic";
 import { useSidechatShortcut } from "~/components/chat/useSidechatShortcut";
 import {
@@ -190,6 +191,7 @@ export function useGitHubInboxSidechat(selection: GitHubInboxSelection | null) {
   const defaultModelSelectionFor = (projectId: ProjectId): ModelSelection => {
     const project = useStore.getState().projects.find((entry) => entry.id === projectId);
     const draftStore = useComposerDraftStore.getState();
+    const cachedTier = readCachedMossAccountTierState(queryClient);
     return resolvePreferredComposerModelSelection({
       draft: {
         modelSelectionByProvider: draftStore.stickyModelSelectionByProvider,
@@ -207,6 +209,8 @@ export function useGitHubInboxSidechat(selection: GitHubInboxSelection | null) {
           ?.provider,
       defaultInstanceIdForProvider: (provider) =>
         newChatProviderInstanceIdFrom(getProviderInstanceOptions(settings), provider),
+      mossAccountFree: cachedTier.isFreeAccount,
+      mossAccessLane: cachedTier.lane,
     });
   };
 

@@ -16,6 +16,7 @@ import {
   resolveAssistantDeliveryMode,
   useAppSettings,
 } from "~/appSettings";
+import { useIsMossFreeAccount, useMossAccountLane } from "~/components/auth/useMossPayQuotaQuery";
 import { toastManager } from "~/components/ui/toast";
 import { useRefreshProviderStatusesNow } from "~/hooks/useProviderStatusRefresh";
 import type { ScratchModelDraft } from "~/hooks/useScratchComposerDraft";
@@ -80,6 +81,8 @@ export function useTaskDelegation(options: {
   const { modelOptionsByProvider, runtimeMode, runtimeModelForCapabilities } = catalog;
   const navigate = useNavigate();
   const { settings } = useAppSettings();
+  const mossAccountFree = useIsMossFreeAccount();
+  const mossAccessLane = useMossAccountLane();
   const refreshProviderStatuses = useRefreshProviderStatusesNow();
   const [isStarting, setIsStarting] = useState(false);
   // Synchronous re-entry guard: a repeated ⌘↵ can land before React flushes isStarting.
@@ -238,6 +241,8 @@ export function useTaskDelegation(options: {
       thread,
       defaultProvider: settings.defaultProvider,
       providerInstances,
+      mossAccountFree,
+      mossAccessLane,
     });
     composerStore.setPrompt(chatId, prompt);
     const result = await dispatchDraftThread({
@@ -248,6 +253,8 @@ export function useTaskDelegation(options: {
       assistantDeliveryMode: resolveAssistantDeliveryMode(settings),
       providerOptions: getProviderStartOptions(settings, dispatchTarget.instanceId),
       providerInstances,
+      mossAccountFree,
+      mossAccessLane,
     });
     const started = reportResult(result, chatId, thread.title);
     if (!started) {

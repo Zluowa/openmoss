@@ -214,7 +214,7 @@ describe("ChatView transcript geometry (full app)", () => {
           }),
         ],
         sentence: { en: "Devin is not signed in.", "zh-CN": "Devin 尚未登录。" },
-        action: { en: "Sign in", "zh-CN": "Sign in" },
+        action: { en: "Sign in", "zh-CN": "登录" },
       },
       {
         name: "agent signed out",
@@ -228,7 +228,7 @@ describe("ChatView transcript geometry (full app)", () => {
           }),
         ],
         sentence: { en: "Devin is not signed in.", "zh-CN": "Devin 尚未登录。" },
-        action: { en: "Sign in", "zh-CN": "Sign in" },
+        action: { en: "Sign in", "zh-CN": "登录" },
       },
       {
         name: "agent could not be started",
@@ -245,7 +245,7 @@ describe("ChatView transcript geometry (full app)", () => {
           en: "Devin could not be started, so this message was not sent.",
           "zh-CN": "Devin 没能启动，消息未发出。",
         },
-        action: { en: "Retry", "zh-CN": "Retry" },
+        action: { en: "Retry", "zh-CN": "重试" },
       },
       {
         name: "start not confirmed",
@@ -264,10 +264,9 @@ describe("ChatView transcript geometry (full app)", () => {
         ],
         sentence: {
           en: "Moss couldn't confirm what the provider did with this message, so it stopped waiting and didn't send it again. You can try again.",
-          "zh-CN":
-            "Moss couldn't confirm whether the provider handled this message, so it stopped waiting and didn't resend. You can retry.",
+          "zh-CN": "Moss 没能确认服务商是否处理了这条消息，已停止等待，也没有重复发送。可以重试。",
         },
-        action: { en: "Retry", "zh-CN": "Retry" },
+        action: { en: "Retry", "zh-CN": "重试" },
       },
     ] as const;
     const LOOKS = [
@@ -440,7 +439,7 @@ describe("ChatView transcript geometry (full app)", () => {
           expect(page.getByText(sentence[locale]).elements()).toHaveLength(1);
           // 重试 only where sending again can work.
           if (action.en === "Sign in") {
-            const retryLabel = locale === "zh-CN" ? "Retry" : "Retry";
+            const retryLabel = locale === "zh-CN" ? "重试" : "Retry";
             expect(
               page.getByRole("button", { name: retryLabel, exact: true }).elements(),
             ).toHaveLength(0);
@@ -4766,7 +4765,10 @@ describe("ChatView transcript geometry (full app)", () => {
           () => document.querySelector<HTMLElement>('[data-codex-approval-surface="true"]'),
           "Command approval card missing",
         );
-        const rail = page.getByRole("navigation", { name: "Primary", exact: true });
+        const rail = page.getByRole("navigation", {
+          name: locale === "zh-CN" ? "主导航" : "Primary",
+          exact: true,
+        });
         await page.screenshot({ path: "node_modules/.cache/sidebar-approval-717.png" });
         await expect.element(rail).toBeVisible();
         expect(rail.element().getBoundingClientRect().x).toBeGreaterThanOrEqual(0);

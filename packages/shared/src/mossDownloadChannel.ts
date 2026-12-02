@@ -4,23 +4,15 @@
 //          they use domestic mirrors; the Google lane keeps the official sources.
 // Layer: Shared runtime policy (no I/O).
 
-import { isMossAccessLane, type MossAccessLane } from "./mossRealmCatalog";
+import {
+  isMossAccessLane,
+  MOSS_MANAGED_PROVIDER_INSTANCE_IDS,
+  type MossAccessLane,
+} from "./mossRealmCatalog";
+
+export { MOSS_MANAGED_PROVIDER_INSTANCE_IDS };
 
 export type MossDownloadChannel = "official" | "cn-mirror";
-
-/** Provider instances Moss manages for the signed-in account; they carry the account's lane. */
-export const MOSS_MANAGED_PROVIDER_INSTANCE_IDS = [
-  "codex_moss",
-  "codex_byok",
-  "claude_moss",
-  "opencode_moss",
-  "pi_moss",
-  "grok_moss",
-  "hermes_moss",
-  "kimi_moss",
-  "minimax_moss",
-  "zcode_moss",
-] as const;
 
 const LANE_DOWNLOAD_CHANNELS: Readonly<Record<MossAccessLane, MossDownloadChannel>> = {
   cn: "cn-mirror",

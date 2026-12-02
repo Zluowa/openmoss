@@ -35,8 +35,10 @@ describe("managed CLI relay ownership", () => {
         homePath: join(stateDir, "provider-homes", driver, "cn"),
       });
     }
-    expect(instances.kimi_moss?.config).toMatchObject({ modelAllowlist: ["kimi-k3"] });
-    expect(instances.minimax_moss?.config).toMatchObject({ modelAllowlist: ["minimax-m3"] });
+    expect(instances.kimi_moss?.config).toMatchObject({ modelAllowlist: ["kimi-k3.1-pro"] });
+    expect(instances.minimax_moss?.config).toMatchObject({
+      modelAllowlist: ["minimax-m3", "minimax-m3.1-flash"],
+    });
     expect(instances.zcode_moss?.config).toMatchObject({
       modelAllowlist: ["glm-5.3", "glm-5.3-flash"],
     });

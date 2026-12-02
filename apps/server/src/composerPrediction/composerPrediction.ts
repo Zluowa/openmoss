@@ -23,7 +23,11 @@ import {
 import { MOSS_MANAGED_PROVIDER_INSTANCE_IDS } from "@moss/shared/mossDownloadChannel";
 import {
   getMossManagedModelDefinition,
+  MOSS_LANE_ENGINE_DEFAULTS,
+  MOSS_PREDICTION_MODEL_BY_FAMILY,
+  MOSS_PREDICTION_MODELS_BY_COST,
   MOSS_REASONING_EFFORTS,
+  resolveMossModelReplacement,
   type MossModelFamily,
 } from "@moss/shared/mossRealmCatalog";
 import {
@@ -385,24 +389,6 @@ function withLowestEffort(selection: ModelSelection, provider: GitTextGeneration
   return withEffort(selection, provider, lowest);
 }
 
-/**
- * The cheapest model of each vendor family on the Moss gateway, by the reviewed text cost
- * cards (input / output nano-USD per token, 2026-11-01): GPT-5.6 Luna 200/1,200, Claude
- * Haiku 4.5 1,000/5,000, DeepSeek V4 Flash 172/515, GLM-5.3 Flash 150/500. Kimi, Qwen and
- * MiniMax have one model each. A prediction stays with the vendor the chat already uses, so
- * the conversation never goes to a vendor the person did not pick, and every lane that
- * serves the chat's model serves this one on the same engine.
- */
-const MOSS_PREDICTION_MODEL_BY_FAMILY: Readonly<Record<MossModelFamily, string>> = {
-  openai: "gpt-5.6-luna",
-  claude: "claude-haiku-4-5-20251001",
-  deepseek: "deepseek-v4-flash",
-  glm: "glm-5.3-flash",
-  kimi: "kimi-k3",
-  qwen: "qwen3.8-max",
-  minimax: "minimax-m3",
-};
-
 const MOSS_MANAGED_INSTANCE_IDS: ReadonlySet<string> = new Set(MOSS_MANAGED_PROVIDER_INSTANCE_IDS);
 
 /**
@@ -419,7 +405,8 @@ export function resolveMossManagedPredictionModel(input: {
   const prefix = input.chatModel.startsWith(MOSS_OPENCODE_MODEL_PREFIX)
     ? MOSS_OPENCODE_MODEL_PREFIX
     : "";
-  const family = getMossManagedModelDefinition(input.chatModel.slice(prefix.length))?.family;
+  const replaced = resolveMossModelReplacement(input.chatModel.slice(prefix.length));
+  const family = getMossManagedModelDefinition(replaced)?.family;
   return family ? `${prefix}${MOSS_PREDICTION_MODEL_BY_FAMILY[family]}` : null;
 }
 
@@ -463,21 +450,6 @@ export type ComposerPredictionRouting = TextGenerationProviderInput & {
 
 /** The signed-in Moss account's Codex instance: a direct HTTP endpoint, served on Windows. */
 const MOSS_CODEX_INSTANCE_ID = "codex_moss";
-
-/**
- * Moss gateway models from cheapest up, by the reviewed text cost cards (input / output
- * nano-USD per token, 2026-11-01). Used when the chat's own vendor has no model on the
- * signed-in lane.
- */
-const MOSS_PREDICTION_MODELS_BY_COST: ReadonlyArray<string> = [
-  "glm-5.3-flash",
-  "deepseek-v4-flash",
-  "gpt-5.6-luna",
-  "claude-haiku-4-5-20251001",
-  "minimax-m3",
-  "qwen3.8-max",
-  "kimi-k3",
-];
 
 const MODEL_FAMILY_PATTERNS: ReadonlyArray<readonly [RegExp, MossModelFamily]> = [
   [/^(?:gpt-|o\d|codex-|chatgpt-)/u, "openai"],
@@ -586,10 +558,10 @@ export function resolveMossModelPredictionRouting(input: {
 const COMPOSER_PREDICTION_MODEL: Partial<
   Record<GitTextGenerationProvider, { readonly model: string; readonly replaces: RegExp }>
 > = {
-  // Opus and Fable cost more than Sonnet; Sonnet and Haiku chats keep their own model.
-  claudeAgent: { model: "claude-sonnet-5-5", replaces: /^claude-(?:opus|fable)-/u },
-  // GPT-6 Luna is the small tier of its family; the larger GPT-6 tiers and the Pro models
-  // cost more. Older GPT-5 tiers are not compared and keep their own model.
+  claudeAgent: {
+    model: MOSS_LANE_ENGINE_DEFAULTS.global["claude-code"],
+    replaces: /^claude-(?:opus|fable)-/u,
+  },
   codex: {
     model: DEFAULT_GIT_TEXT_GENERATION_MODEL,
     replaces: /^gpt-6(?:\.\d+)?-(?:astra|sol|terra)$|^gpt-[\d.]+-pro$/u,

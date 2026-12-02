@@ -88,7 +88,7 @@ export function resolveUsageLimitStop(error: string | null | undefined): UsageLi
 export interface ThreadErrorPresentation {
   readonly title: string;
   readonly copyText: string;
-  /** The one place that fixes it: provider sign-in, or balance and usage (R-14). */
+  /** The one place that fixes it: provider sign-in, balance and usage (R-14), or membership plans. */
   readonly recoveryAction?: "manage-providers" | "open-usage";
   /** Historical provider-start failures already have an inline transcript row. */
   readonly surface?: "toast" | "history";

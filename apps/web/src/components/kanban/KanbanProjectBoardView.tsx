@@ -26,6 +26,7 @@ import {
   resolveAssistantDeliveryMode,
   useAppSettings,
 } from "~/appSettings";
+import { useIsMossFreeAccount, useMossAccountLane } from "~/components/auth/useMossPayQuotaQuery";
 import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
 import { useProviderStatusesForLocalConfig } from "~/hooks/useProviderStatusesForLocalConfig";
@@ -98,6 +99,8 @@ export function KanbanProjectBoardView({
 
   const { locale, t } = useTranslation();
   const { settings } = useAppSettings();
+  const mossAccountFree = useIsMossFreeAccount();
+  const mossAccessLane = useMossAccountLane();
   const assistantDeliveryMode = resolveAssistantDeliveryMode(settings);
   const providerInstances = useMemo(() => getProviderInstanceOptions(settings), [settings]);
   const providerStatuses = useProviderStatusesForLocalConfig();
@@ -161,6 +164,8 @@ export function KanbanProjectBoardView({
         thread: card.thread,
         defaultProvider: settings.defaultProvider,
         providerInstances,
+        mossAccountFree,
+        mossAccessLane,
       });
       const sendAvailability = await resolveProviderSendAvailabilityWithRefresh({
         provider: dispatchTarget.provider,
@@ -187,6 +192,8 @@ export function KanbanProjectBoardView({
         assistantDeliveryMode,
         providerOptions: getProviderStartOptions(settings, dispatchTarget.instanceId),
         providerInstances,
+        mossAccountFree,
+        mossAccessLane,
       });
       if (result.kind === "dispatched" && result.deferred) {
         toastManager.add({

@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { MOSS_MANAGED_MODEL_DEFINITIONS } from "../../shared/src/mossRealmCatalog";
 import { TrimmedNonEmptyString } from "./baseSchemas";
 import type { ProviderKind, SupportedProviderKind } from "./orchestration";
 
@@ -658,57 +659,15 @@ function mossVendorClaudeCapabilities(
   };
 }
 
-const MOSS_VENDOR_MODELS = [
-  {
-    slug: "deepseek-v4-pro",
-    name: "DeepSeek V4 Pro",
-    levels: ["low", "high", "max"],
-    defaultLevel: "high",
-    contextWindowTokens: 1_048_576,
-  },
-  {
-    slug: "deepseek-v4-flash",
-    name: "DeepSeek V4 Flash",
-    levels: ["low", "high", "max"],
-    defaultLevel: "high",
-    contextWindowTokens: 1_048_576,
-  },
-  {
-    slug: "glm-5.3",
-    name: "GLM-5.3",
-    levels: ["low", "high", "max"],
-    defaultLevel: "high",
-    contextWindowTokens: 1_048_576,
-  },
-  {
-    slug: "glm-5.3-flash",
-    name: "GLM-5.3 Flash",
-    levels: ["low", "high"],
-    defaultLevel: "high",
-    contextWindowTokens: 1_048_576,
-  },
-  {
-    slug: "kimi-k3",
-    name: "Kimi K3",
-    levels: ["low", "high", "max"],
-    defaultLevel: "high",
-    contextWindowTokens: 1_048_576,
-  },
-  {
-    slug: "minimax-m3",
-    name: "MiniMax M3",
-    levels: ["none", "high"],
-    defaultLevel: "high",
-    contextWindowTokens: 524_288,
-  },
-  {
-    slug: "qwen3.8-max",
-    name: "Qwen3.8 Max",
-    levels: ["low", "medium", "high"],
-    defaultLevel: "medium",
-    contextWindowTokens: 1_000_000,
-  },
-] as const;
+const MOSS_VENDOR_MODELS = MOSS_MANAGED_MODEL_DEFINITIONS.filter(
+  (definition) => definition.family !== "openai" && definition.family !== "claude",
+).map((definition) => ({
+  slug: definition.id,
+  name: definition.displayName,
+  levels: definition.reasoning?.levels ?? [],
+  defaultLevel: definition.reasoning?.default ?? "high",
+  contextWindowTokens: definition.contextWindow,
+}));
 
 const MOSS_VENDOR_CODEX_MODEL_OPTIONS = MOSS_VENDOR_MODELS.map((model) => ({
   slug: model.slug,
@@ -836,6 +795,11 @@ export const MODEL_OPTIONS_BY_PROVIDER = {
     {
       slug: "gpt-6.1-sol",
       name: "GPT-6.1 Sol",
+      capabilities: CODEX_GPT_6_CAPABILITIES,
+    },
+    {
+      slug: "gpt-6.2-astra",
+      name: "GPT-6.2 Astra",
       capabilities: CODEX_GPT_6_CAPABILITIES,
     },
     {

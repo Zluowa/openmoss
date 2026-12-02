@@ -48,7 +48,7 @@ describe("managed Grok isolation", () => {
     const text = buildMossManagedGrokConfigToml(gateway, "cn");
     const config = parse(text) as any;
     expect(text).not.toContain("test-token");
-    expect(config.models.allowed_models).toHaveLength(7);
+    expect(config.models.allowed_models).toHaveLength(9);
     expect(config.models.session_summary).toBe(config.models.default);
     for (const id of config.models.allowed_models) {
       expect(config.model[id]).toMatchObject({

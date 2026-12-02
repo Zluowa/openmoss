@@ -6,6 +6,7 @@ import { hashSource } from "generaltranslation/id";
 import {
   decodeOptions,
   gtFallback,
+  initializeGT,
   initializeGTSPA,
   type GTProvider,
   type useMessages,
@@ -93,12 +94,25 @@ export const WINDOW_LOCALE = resolveWindowLocale();
 let activeLocale: MossLocaleCode = WINDOW_LOCALE;
 await loadCatalog(WINDOW_LOCALE);
 
-void initializeGTSPA({
+const gtConfigParams = {
   defaultLocale: gtConfig.defaultLocale,
   locales: [gtConfig.defaultLocale, ...gtConfig.locales],
+};
+
+void initializeGTSPA({
+  ...gtConfigParams,
   locale: WINDOW_LOCALE,
   loadTranslations: async (locale: string) => loaded[locale] ?? {},
   cacheExpiryTime: null,
+}).catch((error: unknown) => {
+  if (
+    error instanceof Error &&
+    error.message.includes("initializeGTSPA() cannot be called from the server runtime entry point")
+  ) {
+    initializeGT(gtConfigParams);
+    return;
+  }
+  throw error;
 });
 
 const sourceHashes = new Map<string, string>();

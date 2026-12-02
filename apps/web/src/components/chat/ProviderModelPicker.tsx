@@ -12,7 +12,7 @@ import {
   ProviderKind,
   type ServerProviderStatus,
 } from "@moss/contracts";
-import { getDefaultModel, resolveSelectableModel } from "@moss/shared/model";
+import { resolveSelectableModel } from "@moss/shared/model";
 import { inferLegacyProviderKindFromInstanceId } from "@moss/shared/providerInstances";
 import * as Schema from "effect/Schema";
 import {
@@ -55,6 +55,8 @@ import {
   UserIcon,
 } from "~/lib/icons";
 import { Button } from "../ui/button";
+import { useIsMossFreeAccount, useMossAccountLane } from "../auth/useMossPayQuotaQuery";
+import { isMossRowLocked, resolveDefaultRowModel } from "./ComposerModelPicker.logic";
 import { PickerPanelShell } from "./PickerPanelShell";
 import { PickerTriggerButton } from "./PickerTriggerButton";
 import { ProviderModelOptionGroupList } from "./ProviderModelOptionGroupList";
@@ -949,6 +951,8 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
     [props.disabled, props.onSignIn, props.providers],
   );
 
+  const isMossFreeAccount = useIsMossFreeAccount();
+  const mossAccessLane = useMossAccountLane();
   const handleModelChange = (
     provider: ProviderKind,
     value: string,
@@ -956,6 +960,11 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
   ) => {
     if (props.disabled) return;
     if (!value) return;
+    if (isMossRowLocked({ instanceId, model: value, mossAccountFree: isMossFreeAccount })) {
+      onAfterSelection?.();
+      appHistory.push("/membership?focus=plans");
+      return;
+    }
     const providerOptions = getModelOptionsForProviderInstance(provider, instanceId);
     if (provider === "omp" && getOmpModelSelectionIssue(value, providerOptions)) return;
     const resolvedModel = resolveSelectableModel(provider, value, providerOptions);
@@ -1147,7 +1156,17 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
     // explicit model rows below it. Only materialize the row when the active
     // account actually advertises that model, so a stale catalog can never
     // dispatch an unselectable slug.
-    const defaultModel = provider === "codex" ? getDefaultModel("codex") : null;
+    const selectedInstanceId = instanceId ?? getSelectedInstanceIdForProvider(provider);
+    const defaultModel =
+      provider === "codex"
+        ? resolveDefaultRowModel({
+            provider,
+            instanceId: selectedInstanceId,
+            options: fullProviderOptions,
+            mossAccountFree: isMossFreeAccount,
+            mossAccessLane,
+          })
+        : null;
     const defaultModelOption = defaultModel
       ? fullProviderOptions.find(
           (option) =>
@@ -1160,7 +1179,6 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
         : false;
     const favoriteProvider =
       props.onFavoriteModelsChange || supportsLegacyModelFavorites(provider) ? provider : null;
-    const selectedInstanceId = instanceId ?? getSelectedInstanceIdForProvider(provider);
     const favoriteModelKeySet =
       favoriteProvider !== null ? favoriteModelSlugSets[favoriteProvider] : undefined;
     const favoriteModelSlugSet =
@@ -1238,7 +1256,12 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
       groupedOptions.length > 0 ? (
         <MenuRadioGroup
           value={
-            activeProvider === provider
+            activeProvider === provider &&
+            !isMossRowLocked({
+              instanceId: selectedInstanceId,
+              model: props.model,
+              mossAccountFree: isMossFreeAccount,
+            })
               ? defaultModelSelected
                 ? CODEX_DEFAULT_MODEL_MENU_VALUE
                 : props.model
@@ -1274,6 +1297,7 @@ export const ProviderModelMenuItems = function ProviderModelMenuItems(
             activeModel={activeModelSlug}
             isSearching={normalizedModelSearchQuery.length > 0}
             instanceId={selectedInstanceId}
+            mossAccountFree={isMossFreeAccount}
             favoriteProvider={favoriteProvider}
             favoriteModelSlugSet={favoriteModelSlugSet}
             onToggleFavorite={toggleFavoriteModel}

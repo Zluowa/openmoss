@@ -1467,7 +1467,7 @@ describe("ChatView transcript geometry (full app)", () => {
                 modelSelection: {
                   provider: "claudeAgent" as const,
                   instanceId: ProviderInstanceId.makeUnsafe("claude_moss"),
-                  model: "claude-sonnet-4-6",
+                  model: "claude-sonnet-5-5",
                 },
                 session: thread.session
                   ? {
@@ -1488,7 +1488,7 @@ describe("ChatView transcript geometry (full app)", () => {
       expect(composerForm).not.toBeNull();
       // The walker's state: the composer's model control names Sonnet 4.6 at its default effort.
       await vi.waitFor(() =>
-        expect(composerForm!.textContent).toMatch(/Claude Sonnet 4\.6\s*(?:高|High)/u),
+        expect(composerForm!.textContent).toMatch(/Claude Sonnet 5\.5\s*(?:高|High)/u),
       );
       useComputerStateStore.getState().upsertThreadState({
         controlGeneration: 0,

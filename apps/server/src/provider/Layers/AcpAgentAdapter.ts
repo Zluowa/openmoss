@@ -34,6 +34,7 @@ import {
   Scope,
   Stream,
 } from "effect";
+import { resolveMossModelReplacement } from "@moss/shared/mossRealmCatalog";
 import { ChildProcessSpawner } from "effect/unstable/process";
 import type * as Acp from "@agentclientprotocol/sdk";
 
@@ -561,7 +562,7 @@ export function makeAcpAgentAdapter<Kind extends AcpAgentKind>(
             });
           }
 
-          const modelSelection = acpAgentModelSelection(input.modelSelection);
+          let modelSelection = acpAgentModelSelection(input.modelSelection);
           const existing = sessions.get(input.threadId);
           if (existing && !existing.stopped) {
             yield* stopSessionInternal(existing);
@@ -602,6 +603,12 @@ export function makeAcpAgentAdapter<Kind extends AcpAgentKind>(
             "startSession",
           );
           const managed = settings.managed;
+          if (managed && modelSelection) {
+            modelSelection = {
+              ...modelSelection,
+              model: resolveMossModelReplacement(modelSelection.model),
+            };
+          }
           if (managed && modelSelection && !managed.models.includes(modelSelection.model)) {
             return yield* new ProviderAdapterValidationError({
               provider: PROVIDER,
@@ -1059,10 +1066,17 @@ export function makeAcpAgentAdapter<Kind extends AcpAgentKind>(
         }
         const turnId = TurnId.makeUnsafe(crypto.randomUUID());
         const turnSelection = acpAgentModelSelection(input.modelSelection);
-        const modelSelection =
+        const rawModelSelection =
           turnSelection ??
           ctx.configuredModel ??
           (ctx.session.model !== undefined ? { model: ctx.session.model } : undefined);
+        const modelSelection =
+          ctx.managed && rawModelSelection
+            ? {
+                ...rawModelSelection,
+                model: resolveMossModelReplacement(rawModelSelection.model),
+              }
+            : rawModelSelection;
         const model = modelSelection?.model;
         if (model !== undefined && ctx.managed && !ctx.managed.models.includes(model)) {
           return yield* new ProviderAdapterValidationError({

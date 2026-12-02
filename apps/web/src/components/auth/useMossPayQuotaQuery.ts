@@ -6,6 +6,7 @@
 // Exports: findSameAccountCachedMossQuota, useMossPayQuotaQuery
 
 import type { MossPayQuota } from "@moss/contracts";
+import { isMossAccessLane, type MossAccessLane } from "@moss/shared/mossRealmCatalog";
 import { useIsMutating, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import {
@@ -17,6 +18,7 @@ import {
   mossServerMutationKeys,
   serverMossAccountSessionQueryOptions,
   serverMossCloudAccountStateQueryOptions,
+  serverMossEnterpriseKeyStateQueryOptions,
   serverMossPayQuotaQueryOptions,
 } from "./mossServerReactQuery";
 
@@ -108,4 +110,61 @@ export function useMossPayQuotaQuery() {
     accountLoading,
     quotaLoading,
   };
+}
+
+export function readCachedMossAccountTierState(queryClient: QueryClient): {
+  readonly isFreeAccount: boolean;
+  readonly lane: MossAccessLane | null;
+} {
+  const enterprise = queryClient.getQueryData(serverMossEnterpriseKeyStateQueryOptions().queryKey);
+  if (enterprise?.authenticated === true && enterprise.active) {
+    return { isFreeAccount: false, lane: "enterprise" };
+  }
+  const phoneState = queryClient.getQueryData(serverMossAccountSessionQueryOptions().queryKey);
+  const cloudState = queryClient.getQueryData(serverMossCloudAccountStateQueryOptions().queryKey);
+  const normalizedPhoneState =
+    phoneState?.authenticated && phoneState.session && !phoneState.session.user
+      ? { ...phoneState, session: null }
+      : phoneState;
+  const accountIdentity = resolveMossPayQuotaAccountIdentity(
+    normalizedPhoneState,
+    cloudState,
+    false,
+  );
+  const quota =
+    accountIdentity !== null
+      ? (queryClient.getQueryData(
+          serverMossPayQuotaQueryOptions({ enabled: true, accountIdentity }).queryKey,
+        ) ?? findSameAccountCachedMossQuota(queryClient, accountIdentity))
+      : undefined;
+  const realm =
+    (cloudState?.authenticated ? cloudState.activeRealm : undefined) ??
+    phoneState?.activeRealm ??
+    cloudState?.activeRealm;
+  const lane = quota?.accountLane ?? (isMossAccessLane(realm) ? realm : null);
+  return {
+    isFreeAccount: quota?.isFreeAccount === true,
+    lane,
+  };
+}
+
+export function useIsMossFreeAccount(): boolean {
+  const { quota } = useMossPayQuotaQuery();
+  return quota?.isFreeAccount === true;
+}
+
+export function useMossAccountLane(): MossAccessLane | null {
+  const { quota, phoneAccountQuery, cloudAccountQuery } = useMossPayQuotaQuery();
+  const enterpriseQuery = useQuery(serverMossEnterpriseKeyStateQueryOptions());
+  if (quota?.accountLane) {
+    return quota.accountLane;
+  }
+  if (enterpriseQuery.data?.authenticated === true && enterpriseQuery.data.active) {
+    return "enterprise";
+  }
+  const realm =
+    (cloudAccountQuery.data?.authenticated ? cloudAccountQuery.data.activeRealm : undefined) ??
+    phoneAccountQuery.data?.activeRealm ??
+    cloudAccountQuery.data?.activeRealm;
+  return isMossAccessLane(realm) ? realm : null;
 }

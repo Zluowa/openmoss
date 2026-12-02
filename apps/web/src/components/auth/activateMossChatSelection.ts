@@ -3,25 +3,28 @@ import type { ThreadId } from "@moss/contracts";
 import { ProviderInstanceId, type ModelSelection, type ServerSettings } from "@moss/contracts";
 import type { JsonObject } from "effect/Schema";
 import {
-  MANAGED_GATEWAY_CODEX_DEFAULT_MODEL,
-  MANAGED_GATEWAY_CODEX_ENABLED_MODELS,
-} from "@moss/shared/mossManagedModelCatalog";
-import { mossLaneEngineDefaultModel } from "@moss/shared/mossRealmCatalog";
+  isMossAccessLane,
+  mossLaneEngineDefaultModel,
+  resolveMossEffectiveModel,
+  type MossAccessLane,
+} from "@moss/shared/mossRealmCatalog";
 
+import { inferMossAccessLane } from "~/composerDraftModels";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { serverQueryKeys } from "~/lib/serverReactQuery";
+import { readCachedMossAccountTierState } from "./useMossPayQuotaQuery";
 
-const immediateManagedCodexModel = MANAGED_GATEWAY_CODEX_DEFAULT_MODEL;
+const immediateManagedCodexModel = mossLaneEngineDefaultModel("global", "codex");
 const immediateCnManagedCodexModel = mossLaneEngineDefaultModel("cn", "codex");
 if (!immediateManagedCodexModel) {
   throw new Error("The managed Codex default model is required for login-to-chat.");
 }
+if (!immediateCnManagedCodexModel) {
+  throw new Error("The CN managed Codex default model is required for phone login-to-chat.");
+}
 
 function isJsonObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-if (!immediateCnManagedCodexModel) {
-  throw new Error("The CN managed Codex default model is required for phone login-to-chat.");
 }
 
 const MOSS_MANAGED_CODEX_INSTANCE_ID = ProviderInstanceId.makeUnsafe("codex_moss");
@@ -41,51 +44,70 @@ export const MOSS_CN_IMMEDIATE_MODEL_SELECTION: ModelSelection = {
 function resolveManagedLoginSelection(
   selection: ModelSelection,
   settings: ServerSettings | undefined,
+  isFreeAccount: boolean,
+  cachedLane: MossAccessLane | null,
 ): ModelSelection | null {
   if (selection.instanceId !== "codex_moss") return selection;
   const config = settings?.providerInstances?.codex_moss?.config;
-  if (isJsonObject(config) && Array.isArray(config.modelAllowlist)) {
-    const allowlist = config.modelAllowlist.filter(
-      (entry): entry is string => typeof entry === "string" && entry.trim().length > 0,
-    );
-    if (allowlist.includes(selection.model)) return selection;
-    const configuredDefault = config.defaultModel;
-    const defaultModel =
-      typeof configuredDefault === "string" && allowlist.includes(configuredDefault)
-        ? configuredDefault
-        : allowlist[0];
-    return defaultModel
-      ? { provider: "codex", instanceId: MOSS_MANAGED_CODEX_INSTANCE_ID, model: defaultModel }
+  const allowlist =
+    isJsonObject(config) && Array.isArray(config.modelAllowlist)
+      ? config.modelAllowlist.filter(
+          (entry): entry is string => typeof entry === "string" && entry.trim().length > 0,
+        )
+      : undefined;
+  const configRealm = isJsonObject(config) && isMossAccessLane(config.realm) ? config.realm : null;
+  const lane = inferMossAccessLane({
+    lane: configRealm ?? cachedLane,
+    enabledModelIds: allowlist,
+  });
+  const effectiveModel = resolveMossEffectiveModel({
+    requestedModel: selection.model,
+    lane,
+    engine: "codex",
+    isFreeAccount,
+    ...(allowlist && allowlist.length > 0 ? { enabledModelIds: allowlist } : {}),
+  });
+  if (effectiveModel) {
+    return effectiveModel === selection.model
+      ? selection
+      : { provider: "codex", instanceId: MOSS_MANAGED_CODEX_INSTANCE_ID, model: effectiveModel };
+  }
+  if (allowlist && allowlist.length > 0) {
+    const configuredDefault =
+      isJsonObject(config) && typeof config.defaultModel === "string"
+        ? config.defaultModel
+        : undefined;
+    const fallbackModel =
+      configuredDefault && allowlist.includes(configuredDefault) ? configuredDefault : allowlist[0];
+    return fallbackModel
+      ? { provider: "codex", instanceId: MOSS_MANAGED_CODEX_INSTANCE_ID, model: fallbackModel }
       : null;
   }
-  if (MANAGED_GATEWAY_CODEX_ENABLED_MODELS.includes(selection.model)) return selection;
   return MOSS_IMMEDIATE_MODEL_SELECTION;
 }
 
-/**
- * Applies the exact managed-model selection synchronized by the login mutation.
- * A fallback is only used for an already-selected login method whose settings
- * cache has not been mounted yet. The server allowlist and default take priority
- * over the static managed catalog once authoritative settings are available.
- */
 export function activateMossChatSelection(
   queryClient: QueryClient,
   fallback?: ModelSelection,
+  options?: { readonly isFreeAccount?: boolean; readonly lane?: MossAccessLane | null },
 ): boolean {
   const settings = queryClient.getQueryData<ServerSettings>(serverQueryKeys.settings());
   const selection = settings?.textGenerationModelSelection ?? fallback;
   if (!selection) return false;
-  const resolvedSelection = resolveManagedLoginSelection(selection, settings);
+  const cachedTier = readCachedMossAccountTierState(queryClient);
+  const isFreeAccount = options?.isFreeAccount ?? cachedTier.isFreeAccount;
+  const cachedLane = options?.lane !== undefined ? options.lane : cachedTier.lane;
+  const resolvedSelection = resolveManagedLoginSelection(
+    selection,
+    settings,
+    isFreeAccount,
+    cachedLane,
+  );
   if (!resolvedSelection) return false;
   activateModelSelectionForLocalDrafts(resolvedSelection);
   return true;
 }
 
-/**
- * Mirrors the pre-merge composer draft store action using the public store
- * API: make the selection sticky, then apply it to every local (not yet
- * promoted) draft thread so login-to-chat lands on the managed model.
- */
 function activateModelSelectionForLocalDrafts(selection: ModelSelection): void {
   const store = useComposerDraftStore.getState();
   store.setStickyModelSelection(selection);

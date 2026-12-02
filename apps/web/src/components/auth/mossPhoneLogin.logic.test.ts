@@ -87,11 +87,15 @@ describe("Moss phone login completion", () => {
     expect(useComposerDraftStore.getState().stickyModelSelectionByProvider.codex_moss).toEqual({
       provider: "codex",
       instanceId: "codex_moss",
-      model: "deepseek-v4-pro",
+      model: "deepseek-v4.1-flash",
     });
 
     resolveSynchronization({
-      textGenerationModelSelection: { instanceId: "codex_moss", model: "deepseek-v4-pro" },
+      textGenerationModelSelection: {
+        provider: "codex",
+        instanceId: "codex_moss",
+        model: "deepseek-v4.1-flash",
+      },
     } as never);
 
     await vi.waitFor(() => {
@@ -101,7 +105,7 @@ describe("Moss phone login completion", () => {
       expect(useComposerDraftStore.getState().stickyModelSelectionByProvider.codex_moss).toEqual({
         provider: "codex",
         instanceId: "codex_moss",
-        model: "deepseek-v4-pro",
+        model: "deepseek-v4.1-flash",
       });
     });
   });

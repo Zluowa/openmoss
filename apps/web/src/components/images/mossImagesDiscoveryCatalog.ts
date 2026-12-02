@@ -122,8 +122,12 @@ const templates: readonly [string, string, string, string, boolean?][] = [
 export const MOSS_IMAGE_TEMPLATES: readonly MossImageTemplate[] = templates.map(
   ([id, title, description, prompt, requiresReference]) => ({
     id,
-    title: m(title),
-    description: m(description),
+    get title() {
+      return m(title);
+    },
+    get description() {
+      return m(description);
+    },
     prompt,
     requiresReference: requiresReference === true,
     previewUrl: preview(id),
@@ -132,24 +136,36 @@ export const MOSS_IMAGE_TEMPLATES: readonly MossImageTemplate[] = templates.map(
 export const MOSS_IMAGE_STYLES: readonly MossImageStyle[] = [
   {
     id: "soft-watercolor",
-    title: m(msg("Hand-painted gouache")),
-    description: m(msg("Warm gouache color blocks with fine colored pencil and paper texture.")),
+    get title() {
+      return m(msg("Hand-painted gouache"));
+    },
+    get description() {
+      return m(msg("Warm gouache color blocks with fine colored pencil and paper texture."));
+    },
     promptSuffix: "使用温暖的手绘水粉与彩铅风格，柔和色块、细腻线条和自然纸张纹理。",
     requiresReference: false,
     previewUrl: preview("illustration"),
   },
   {
     id: "geometric-paper",
-    title: m(msg("3D space")),
-    description: m(msg("Soft clay material, 3D space and natural daylight.")),
+    get title() {
+      return m(msg("3D space"));
+    },
+    get description() {
+      return m(msg("Soft clay material, 3D space and natural daylight."));
+    },
     promptSuffix: "使用精致的黏土质感三维插画风格，柔和日光、清晰空间结构与细腻自然阴影。",
     requiresReference: false,
     previewUrl: preview("interior"),
   },
   {
     id: "subject-studio",
-    title: m(msg("Studio subject")),
-    description: m(msg("Keeps the reference subject with soft studio lighting.")),
+    get title() {
+      return m(msg("Studio subject"));
+    },
+    get description() {
+      return m(msg("Keeps the reference subject with soft studio lighting."));
+    },
     promptSuffix: "保留参考图中主体的形状和主要颜色，使用简洁背景与柔和棚拍光线。",
     requiresReference: true,
     previewUrl: preview("headshot"),

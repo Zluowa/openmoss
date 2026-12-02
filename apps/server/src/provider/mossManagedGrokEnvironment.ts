@@ -3,6 +3,7 @@ import type { ProviderInstanceConfig } from "@moss/contracts";
 import {
   getMossManagedModelDefinition,
   mossLaneEngineLineup,
+  mossOpenCodeModelLimits,
   type MossAccessLane,
 } from "@moss/shared/mossRealmCatalog";
 import {
@@ -51,6 +52,7 @@ export function buildMossManagedGrokConfigToml(
     ...models.flatMap((slug) => {
       const id = slug.slice("moss/".length);
       const definition = getMossManagedModelDefinition(id)!;
+      const limits = mossOpenCodeModelLimits(id)!;
       return [
         "",
         `[model.${quote(slug)}]`,
@@ -59,8 +61,8 @@ export function buildMossManagedGrokConfigToml(
         `base_url = ${quote(normalizeMossManagedOpenCodeGatewayBaseUrl(gatewayBaseUrl))}`,
         `env_key = ${quote(MOSS_MANAGED_GROK_CREDENTIAL_ENV_KEY)}`,
         'api_backend = "chat_completions"',
-        `context_window = ${definition.contextWindow}`,
-        `max_completion_tokens = ${Math.min(definition.maxOutputTokens, 32768)}`,
+        `context_window = ${limits.context}`,
+        `max_completion_tokens = ${limits.output}`,
       ];
     }),
     "",

@@ -6,7 +6,10 @@
 import nodePath from "node:path";
 
 import type { ProviderListModelsResult } from "@moss/contracts";
-import type { MossAccessLane } from "@moss/shared/mossRealmCatalog";
+import {
+  isMossFlagshipModelRequiredError,
+  type MossAccessLane,
+} from "@moss/shared/mossRealmCatalog";
 import type * as Acp from "@agentclientprotocol/sdk";
 
 import { withMossManagedAcpAgentHooks } from "../mossManagedAcpAgentEnvironment.ts";
@@ -261,6 +264,7 @@ export function classifyZcodeFailure(
     };
   }
   if (error.code === -32603 && ZCODE_TURN_FAILED_PREFIX.test(error.errorMessage)) {
+    if (isMossFlagshipModelRequiredError(text)) return undefined;
     const statusCode = zcodeTurnFailureStatusCode(error);
     if (statusCode === 401 || statusCode === 403 || ZCODE_AUTH_FAILURE_PATTERN.test(text)) {
       return {

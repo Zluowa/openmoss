@@ -11,6 +11,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -18,6 +19,7 @@ import {
 import { useAppSettings } from "./appSettings";
 import { sharedCopy } from "./lib/sharedCopy";
 import {
+  activeMossLocale,
   getCatalogs,
   loadCatalog,
   setActiveLocale,
@@ -5113,7 +5115,8 @@ export function translateMoss(
   key: TranslationKey,
   catalogs?: Translations,
 ): string {
-  const entry: TranslationEntry = EN_TRANSLATIONS[key];
+  const entry: TranslationEntry | undefined = EN_TRANSLATIONS[key];
+  if (entry === undefined) return translateMessage(locale, key, catalogs);
   if (typeof entry === "string") return translateMessage(locale, entry, catalogs);
   return sharedCopy(entry.en, entry.zh, locale, catalogs);
 }
@@ -5225,9 +5228,29 @@ export function MossLocaleScope({
   children: ReactNode;
 }) {
   const catalogs = useSyncExternalStore(subscribeCatalogs, getCatalogs, getCatalogs);
+  const prevLocaleRef = useRef<MossLocaleCode | null>(null);
+  if (typeof window !== "undefined") {
+    if (prevLocaleRef.current === null) {
+      prevLocaleRef.current = activeMossLocale();
+    }
+    setActiveLocale(locale);
+  }
   useEffect(() => {
+    if (prevLocaleRef.current === null) {
+      prevLocaleRef.current = activeMossLocale();
+    }
+    setActiveLocale(locale);
     void loadCatalog(locale);
   }, [locale]);
+  useEffect(
+    () => () => {
+      if (prevLocaleRef.current !== null) {
+        setActiveLocale(prevLocaleRef.current);
+        prevLocaleRef.current = null;
+      }
+    },
+    [],
+  );
   const value = useMemo<MossLocalizationContextValue>(
     () => ({
       locale,

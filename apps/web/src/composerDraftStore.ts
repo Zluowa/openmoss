@@ -9,6 +9,7 @@ import {
   type ThreadId,
 } from "@moss/contracts";
 import { useMemo } from "react";
+import type { MossAccessLane } from "@moss/shared/mossRealmCatalog";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
@@ -169,6 +170,8 @@ export function useEffectiveComposerModelState(input: {
   availableModelOptionsByProvider?: Partial<
     Record<ProviderKind, ReadonlyArray<{ slug: string; name: string }>>
   >;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
 }): EffectiveComposerModelState {
   const draft = useComposerThreadDraft(input.threadId);
   return deriveEffectiveComposerModelState({
@@ -182,6 +185,8 @@ export function useEffectiveComposerModelState(input: {
     ...(input.availableModelOptionsByProvider !== undefined
       ? { availableModelOptionsByProvider: input.availableModelOptionsByProvider }
       : {}),
+    ...(input.mossAccountFree !== undefined ? { mossAccountFree: input.mossAccountFree } : {}),
+    ...(input.mossAccessLane !== undefined ? { mossAccessLane: input.mossAccessLane } : {}),
   });
 }
 

@@ -1,4 +1,8 @@
 import path from "node:path";
+import {
+  isMossFlagshipModelRequiredError,
+  MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE,
+} from "@moss/shared/mossRealmCatalog";
 /**
  * CodexAdapterLive - Scoped live implementation for the Codex provider adapter.
  *
@@ -349,6 +353,9 @@ function asTrimmedString(value: unknown): string | undefined {
 }
 
 function codexErrorCode(value: unknown): string | undefined {
+  if (isMossFlagshipModelRequiredError(value)) {
+    return MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE;
+  }
   const error = asObject(value);
   const info = error?.codexErrorInfo ?? error?.codex_error_info;
   const code = asTrimmedString(info);

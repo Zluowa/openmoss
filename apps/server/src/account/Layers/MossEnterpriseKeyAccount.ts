@@ -227,8 +227,9 @@ export const makeMossEnterpriseKeyAccount = Effect.fn(function* (
         authority: AUTHORITY,
         accessToken: input.apiKey,
         gatewayBaseUrl: input.url,
-        // The gateway's entitlement-narrowed list is the enterprise contract.
         models: [...input.models],
+        accountTier: "enterprise",
+        isFreeAccount: false,
         selectionPolicy: input.selectionPolicy,
       })
       .pipe(

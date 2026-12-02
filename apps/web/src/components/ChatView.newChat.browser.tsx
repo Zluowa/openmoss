@@ -4203,7 +4203,7 @@ describe("ChatView transcript geometry (full app)", () => {
             return command?.type === "thread.create" && command.threadId === newThreadId;
           });
           expect(createRequest?.command).toMatchObject({
-            modelSelection: { instanceId: "codex_moss", model: "gpt-5.6-sol" },
+            modelSelection: { instanceId: "codex_moss", model: "gpt-6.2-astra" },
           });
         },
         { timeout: 8_000, interval: 16 },
@@ -4698,7 +4698,7 @@ describe("ChatView transcript geometry (full app)", () => {
       );
       await vi.waitFor(
         () => {
-          expect(heading.textContent).toBe("你想让我们在 Project 中构建什么？");
+          expect(heading.textContent).toBe("要在 Project 里做点什么？");
         },
         { timeout: 8_000, interval: 16 },
       );
@@ -4784,7 +4784,7 @@ describe("ChatView transcript geometry (full app)", () => {
           [...chip.querySelectorAll<HTMLElement>("span")].find(
             (span) =>
               span.children.length === 0 &&
-              span.textContent === "GPT-5.6 Sol" &&
+              span.textContent === "GPT-6 Luna" &&
               getComputedStyle(span).position !== "absolute",
           );
         await vi.waitFor(() => {
@@ -4814,7 +4814,7 @@ describe("ChatView transcript geometry (full app)", () => {
   const N13_5_THREAD_MODEL = {
     provider: "codex",
     instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
-    model: "gpt-5.6-terra",
+    model: "gpt-6.2-astra",
   } as const;
   const withN13_5Model = (snapshot: OrchestrationReadModel): OrchestrationReadModel => ({
     ...snapshot,
@@ -4871,7 +4871,7 @@ describe("ChatView transcript geometry (full app)", () => {
       ).toBe(true);
     }
     const name = pick("[data-composer-model-label]");
-    expect(name?.textContent, `${label}: the model name`).toBe("GPT-5.6 Terra");
+    expect(name?.textContent, `${label}: the model name`).toBe("GPT-6.2 Astra");
     const fontSize = Number.parseFloat(getComputedStyle(name!).fontSize);
     // At least four characters of the name, or the whole of it (WALK-8 N8-2).
     expect(name!.getBoundingClientRect().width, `${label}: the model name`).toBeGreaterThanOrEqual(

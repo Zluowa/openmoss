@@ -2011,7 +2011,7 @@ describe("ChatView transcript geometry (full app)", () => {
       const rail = document.querySelector<HTMLElement>('nav[aria-label="Primary"]')!;
       rail.querySelector<HTMLButtonElement>('button[aria-label="Images"]')!.click();
       const card = () =>
-        document.querySelector<HTMLButtonElement>('button[aria-label="打开图像：山间日出"]');
+        document.querySelector<HTMLButtonElement>('button[aria-label="Open image: 山间日出"]');
       await expect
         .poll(() => !!card() && !card()!.disabled, { message: "the past image is listed" })
         .toBe(true);
@@ -3823,7 +3823,7 @@ describe("ChatView transcript geometry (full app)", () => {
     try {
       const rail = page.getByRole("navigation", { name: "主导航", exact: true });
       await expect.element(rail).toBeVisible();
-      for (const name of ["首页", "Space", "定时任务", "Images", "收信箱"]) {
+      for (const name of ["首页", "资料空间", "定时任务", "图像", "收信箱"]) {
         await expect.element(rail.getByRole("button", { name, exact: true })).toBeVisible();
       }
       await expect
@@ -3898,8 +3898,8 @@ describe("ChatView transcript geometry (full app)", () => {
           .not.toBeInTheDocument();
       }
 
-      await rail.getByRole("button", { name: "More", exact: true }).click();
-      for (const name of ["项目", "Images", "插件", "代码审查"]) {
+      await rail.getByRole("button", { name: "更多", exact: true }).click();
+      for (const name of ["项目", "图像", "插件", "代码审查"]) {
         await expect.element(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
       }
       await expect.element(page.getByText("常用插件", { exact: true })).toBeVisible();
@@ -3912,9 +3912,7 @@ describe("ChatView transcript geometry (full app)", () => {
         await expect.element(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
       }
       // Docs wait for Moss's help site (MOSS_HELP_SITE_URL), so Help leaves the entry out.
-      expect(page.getByRole("menuitem", { name: "Document", exact: true }).elements()).toHaveLength(
-        0,
-      );
+      expect(page.getByRole("menuitem", { name: "文档", exact: true }).elements()).toHaveLength(0);
       await page.getByRole("menuitem", { name: "按键绑定", exact: true }).click();
       await expect.poll(() => settingsDialogStore.getState().isOpen).toBe(true);
       expect(settingsDialogStore.getState().request).toMatchObject({ section: "shortcuts" });

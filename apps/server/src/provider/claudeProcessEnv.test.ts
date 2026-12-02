@@ -802,6 +802,48 @@ describe("Moss-managed Claude launches", () => {
     assert.equal(probe.ENABLE_TOOL_SEARCH, "false");
   });
 
+  it("keeps server-resolved Moss role aliases on claude_moss while scrubbing external routing hints", () => {
+    const env = buildClaudeInstanceProcessEnv(
+      undefined,
+      {
+        ...managedEnvironment,
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "claude-sonnet-5-5",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "claude-sonnet-5-5",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "claude-sonnet-5-5",
+        CLAUDE_CODE_SUBAGENT_MODEL: "claude-sonnet-5-5",
+        ANTHROPIC_MODEL: "stealth/ox-alpha",
+      },
+      {
+        homeDir: "/home/server",
+        isolationRootDir: "/moss/state",
+        platform: "linux",
+        providerInstanceId: MOSS_MANAGED_CLAUDE_PROVIDER_INSTANCE_ID,
+        baseEnvironment: {
+          ...baseEnvironment,
+          ANTHROPIC_DEFAULT_OPUS_MODEL: "external-opus-leak",
+          CLAUDE_CODE_SUBAGENT_MODEL: "external-subagent-leak",
+        },
+      },
+    );
+    assert.equal(env.ANTHROPIC_DEFAULT_OPUS_MODEL, "claude-sonnet-5-5");
+    assert.equal(env.ANTHROPIC_DEFAULT_SONNET_MODEL, "claude-sonnet-5-5");
+    assert.equal(env.ANTHROPIC_DEFAULT_HAIKU_MODEL, "claude-sonnet-5-5");
+    assert.equal(env.CLAUDE_CODE_SUBAGENT_MODEL, "claude-sonnet-5-5");
+    assert.equal(env.ANTHROPIC_MODEL, undefined);
+
+    // Non-Moss values in selectedEnvironment are still scrubbed.
+    const scrubbed = launch(
+      {
+        ...managedEnvironment,
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "stealth/ox-alpha",
+        CLAUDE_CODE_SUBAGENT_MODEL: "claude-opus-4-6",
+      },
+      MOSS_MANAGED_CLAUDE_PROVIDER_INSTANCE_ID,
+    );
+    assert.equal(scrubbed.ANTHROPIC_DEFAULT_OPUS_MODEL, undefined);
+    assert.equal(scrubbed.CLAUDE_CODE_SUBAGENT_MODEL, undefined);
+  });
+
   it("leaves a person's own Claude account on Claude Code's default tool search", () => {
     // 本机账号: no tool-search setting at all, so Claude Code decides.
     assert.equal(launch(undefined, undefined).ENABLE_TOOL_SEARCH, undefined);

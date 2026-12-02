@@ -30,6 +30,14 @@ import {
   resolveModelSlugForProvider,
   resolveSelectableModel,
 } from "@moss/shared/model";
+import {
+  getMossManagedModelDefinition,
+  isMossManagedInstanceId,
+  resolveMossEffectiveModel,
+  resolveMossModelReplacement,
+  type MossAccessLane,
+  type MossAgentEngine,
+} from "@moss/shared/mossRealmCatalog";
 import { resolveAppModelSelection } from "./appSettings";
 import type {
   ComposerThreadDraftState,
@@ -886,6 +894,62 @@ export function legacyToModelSelectionByProvider(
   return result;
 }
 
+export function mossAgentEngineForProvider(provider: ProviderKind): MossAgentEngine {
+  if (provider === "codex") return "codex";
+  if (provider === "claudeAgent") return "claude-code";
+  if (provider === "opencode") return "opencode";
+  return "other";
+}
+
+export function inferMossAccessLane(input: {
+  readonly lane?: MossAccessLane | null | undefined;
+  readonly enabledModelIds?: ReadonlyArray<string> | undefined;
+}): MossAccessLane | null {
+  if (input.lane) return input.lane;
+  const ids = input.enabledModelIds;
+  if (!ids || ids.length === 0) return null;
+  let hasDomestic = false;
+  for (const raw of ids) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const slash = trimmed.lastIndexOf("/");
+    const bare = (slash >= 0 ? trimmed.slice(slash + 1) : trimmed).toLowerCase();
+    const def = getMossManagedModelDefinition(resolveMossModelReplacement(bare));
+    if (!def) continue;
+    if (!def.lanes.includes("cn")) return "global";
+    hasDomestic = true;
+  }
+  return hasDomestic ? "cn" : null;
+}
+
+export function resolveMossManagedModelForComposer(input: {
+  readonly requestedModel: string | null | undefined;
+  readonly provider: ProviderKind;
+  readonly instanceId?: ProviderInstanceId | string | null | undefined;
+  readonly mossAccountFree?: boolean | undefined;
+  readonly mossAccessLane?: MossAccessLane | null | undefined;
+  readonly enabledModelIds?: ReadonlyArray<string> | undefined;
+}): string | null {
+  if (!isMossManagedInstanceId(input.instanceId)) {
+    return input.requestedModel ?? null;
+  }
+  const hasEnabledList = input.enabledModelIds !== undefined && input.enabledModelIds.length > 0;
+  const resolved = resolveMossEffectiveModel({
+    requestedModel: input.requestedModel,
+    lane: inferMossAccessLane({
+      lane: input.mossAccessLane,
+      enabledModelIds: input.enabledModelIds,
+    }),
+    engine: mossAgentEngineForProvider(input.provider),
+    isFreeAccount: input.mossAccountFree === true,
+    ...(hasEnabledList ? { enabledModelIds: input.enabledModelIds } : {}),
+  });
+  if (resolved !== null) {
+    return resolved;
+  }
+  return input.requestedModel ? resolveMossModelReplacement(input.requestedModel) : null;
+}
+
 export function deriveEffectiveComposerModelState(input: {
   draft:
     | Pick<ComposerThreadDraftState, "modelSelectionByProvider" | "activeProvider">
@@ -900,6 +964,8 @@ export function deriveEffectiveComposerModelState(input: {
   availableModelOptionsByProvider?: Partial<
     Record<ProviderKind, ReadonlyArray<{ slug: string; name: string }>>
   >;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
 }): EffectiveComposerModelState {
   const selectionMatchesSelectedInstance = (
     selection: ModelSelection | null | undefined,
@@ -909,30 +975,70 @@ export function deriveEffectiveComposerModelState(input: {
       input.selectedProvider,
       input.selectedProviderInstanceId,
     );
+  const isMossManagedInstance = isMossManagedInstanceId(input.selectedProviderInstanceId);
+  const availableOptions = input.availableModelOptionsByProvider?.[input.selectedProvider];
+  const enabledModelIds =
+    isMossManagedInstance && availableOptions && availableOptions.length > 0
+      ? availableOptions.map((option) => option.slug)
+      : undefined;
+  const normalizeManagedModel = (candidate: string | null | undefined): string | null => {
+    if (!candidate) return null;
+    if (!isMossManagedInstance) return candidate;
+    return resolveMossManagedModelForComposer({
+      requestedModel: candidate,
+      provider: input.selectedProvider,
+      instanceId: input.selectedProviderInstanceId,
+      mossAccountFree: input.mossAccountFree,
+      mossAccessLane: input.mossAccessLane,
+      enabledModelIds,
+    });
+  };
   const resolveAvailableModel = (candidate: string | null | undefined): ModelSlug | null => {
-    const availableOptions = input.availableModelOptionsByProvider?.[input.selectedProvider];
     if (!availableOptions || availableOptions.length === 0) {
       return null;
     }
-    return resolveSelectableModel(input.selectedProvider, candidate, availableOptions);
+    return resolveSelectableModel(
+      input.selectedProvider,
+      normalizeManagedModel(candidate),
+      availableOptions,
+    );
   };
+  const managedLaneDefault = isMossManagedInstance
+    ? resolveMossManagedModelForComposer({
+        requestedModel: null,
+        provider: input.selectedProvider,
+        instanceId: input.selectedProviderInstanceId,
+        mossAccountFree: input.mossAccountFree,
+        mossAccessLane: input.mossAccessLane,
+        enabledModelIds,
+      })
+    : null;
   const baseModel = resolveModelSlugForProvider(
     input.selectedProvider,
-    (selectionMatchesSelectedInstance(input.threadModelSelection)
-      ? input.threadModelSelection.model
-      : null) ??
-      (selectionMatchesSelectedInstance(input.projectModelSelection)
-        ? input.projectModelSelection.model
-        : null) ??
+    normalizeManagedModel(
+      selectionMatchesSelectedInstance(input.threadModelSelection)
+        ? input.threadModelSelection.model
+        : null,
+    ) ??
+      normalizeManagedModel(
+        selectionMatchesSelectedInstance(input.projectModelSelection)
+          ? input.projectModelSelection.model
+          : null,
+      ) ??
+      managedLaneDefault ??
       getDefaultModel(input.selectedProvider),
   );
   const persistedThreadModel = selectionMatchesSelectedInstance(input.threadModelSelection)
-    ? (normalizeModelSlug(input.threadModelSelection.model, input.selectedProvider) ??
-      input.threadModelSelection.model)
+    ? (() => {
+        const replaced = normalizeManagedModel(input.threadModelSelection.model)!;
+        return normalizeModelSlug(replaced, input.selectedProvider) ?? replaced;
+      })()
     : null;
   const persistedProjectModel = selectionMatchesSelectedInstance(input.projectModelSelection)
-    ? (normalizeModelSlug(input.projectModelSelection.model, input.selectedProvider) ??
-      input.projectModelSelection.model)
+    ? (() => {
+        const replaced = normalizeManagedModel(input.projectModelSelection.model)!;
+        return normalizeModelSlug(replaced, input.selectedProvider) ?? replaced;
+      })()
     : null;
   const activeSelection = readModelSelectionForProviderInstance(
     input.draft?.modelSelectionByProvider,
@@ -960,11 +1066,12 @@ export function deriveEffectiveComposerModelState(input: {
       };
     }
   }
-  const selectedDraftModel = activeSelection?.model
+  const normalizedDraftModel = normalizeManagedModel(activeSelection?.model);
+  const selectedDraftModel = normalizedDraftModel
     ? resolveAppModelSelection(
         input.selectedProvider,
         input.customModelsByProvider,
-        activeSelection.model,
+        normalizedDraftModel,
       )
     : null;
   // pi, omp, hermes and the ACP agents serve fully dynamic catalogs, so a draft
@@ -984,7 +1091,11 @@ export function deriveEffectiveComposerModelState(input: {
       : null;
   const discoveredDefaultModel = resolveAvailableModel(discoveredDefault?.model);
   const availableFallback =
-    input.availableModelOptionsByProvider?.[input.selectedProvider]?.[0]?.slug ?? null;
+    (managedLaneDefault && availableOptions
+      ? resolveSelectableModel(input.selectedProvider, managedLaneDefault, availableOptions)
+      : null) ??
+    availableOptions?.[0]?.slug ??
+    null;
   const isManagedMossCodex =
     input.selectedProvider === "codex" && input.selectedProviderInstanceId === "codex_moss";
   const selectedModel =
@@ -1039,6 +1150,9 @@ export function resolvePreferredComposerModelSelection(input: {
   /** The instance an agent uses when nothing picked one (`newChatProviderInstanceIdFrom`).
    *  Without it an unpicked agent keeps its bare provider id, its own local login. */
   defaultInstanceIdForProvider?: (provider: ProviderKind) => ProviderInstanceId | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
+  enabledModelIds?: ReadonlyArray<string> | undefined;
 }): ModelSelection {
   // The draft's selection is the user's most recently used target: a fresh draft
   // is seeded from the sticky (last-used) state, so this precedence is what
@@ -1117,7 +1231,7 @@ export function resolvePreferredComposerModelSelection(input: {
           input.defaultInstanceIdForProvider?.(fallbackProvider),
         );
 
-  return (
+  const chosen =
     (input.fresh
       ? (persistedSelection ?? draftSelection)
       : (draftSelection ?? persistedSelection)) ??
@@ -1127,8 +1241,22 @@ export function resolvePreferredComposerModelSelection(input: {
       undefined,
       undefined,
       fallbackInstanceId,
-    )
-  );
+    );
+  const chosenInstanceId = chosen.instanceId ?? chosen.provider;
+  if (!isMossManagedInstanceId(chosenInstanceId)) {
+    return chosen;
+  }
+  const effectiveModel = resolveMossManagedModelForComposer({
+    requestedModel: chosen.model,
+    provider: chosen.provider,
+    instanceId: chosenInstanceId,
+    mossAccountFree: input.mossAccountFree,
+    mossAccessLane: input.mossAccessLane,
+    enabledModelIds: input.enabledModelIds,
+  });
+  return effectiveModel && effectiveModel !== chosen.model
+    ? { ...chosen, model: effectiveModel }
+    : chosen;
 }
 
 /**

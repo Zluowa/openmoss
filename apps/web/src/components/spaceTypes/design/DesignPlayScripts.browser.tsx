@@ -104,7 +104,9 @@ describe("L-023: a played 设计 artboard under the app's content security polic
     await expect.element(page.getByText("第二页", { exact: true })).toBeVisible();
 
     // That artboard's script throws, and the player says so.
-    await expect.element(page.getByRole("alert")).toHaveTextContent("这个画板的脚本出错了");
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("This artboard’s script hit an error");
     await expect.element(page.getByRole("alert")).toHaveTextContent("第二页的脚本");
   });
 });

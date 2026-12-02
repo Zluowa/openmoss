@@ -22,7 +22,11 @@ export function isChineseLocale(locale: string): boolean {
 }
 
 /** One duration unit in the language on screen: "59s", "3m", "1h", "2d". */
-export function formatDurationUnit(value: number, unit: DurationUnit, locale: string): string {
+export function formatDurationUnit(
+  value: number | string,
+  unit: DurationUnit,
+  locale: string,
+): string {
   switch (unit) {
     case "day":
       return m(msg("{days}d", { $locale: locale, days: value }));
@@ -46,11 +50,10 @@ const CODEX_CLOCK_UNIT: Record<string, DurationUnit> = {
 // language on screen so `1m 23s` reads like every other duration.
 export function localizeCodexDurationUnits(label: string, locale: string): string {
   return label.replace(/(\d+(?:\.\d+)?)(ms|d|h|m|s)\b/g, (_match, amount: string, unit: string) => {
-    const value = Number(amount);
     const durationUnit = CODEX_CLOCK_UNIT[unit];
     return durationUnit
-      ? formatDurationUnit(value, durationUnit, locale)
-      : m(msg("{milliseconds}ms", { $locale: locale, milliseconds: value }));
+      ? formatDurationUnit(amount, durationUnit, locale)
+      : m(msg("{milliseconds}ms", { $locale: locale, milliseconds: amount }));
   });
 }
 

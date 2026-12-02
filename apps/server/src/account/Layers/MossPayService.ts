@@ -7,8 +7,9 @@ import type {
 } from "@moss/contracts";
 import { MossPayMediaTopupPackage, MossPayMediaWallet, MossMediaNanoCny } from "@moss/contracts";
 import { MOSS_CLOUD_REGION_HEADER } from "@moss/shared/mossProductionPublicConfig";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 
+import { MossEnterpriseKeyAccount } from "../Services/MossEnterpriseKeyAccount";
 import { MossPhoneAccountService } from "../Services/MossPhoneAccountService";
 import type {
   MossMemFirePhoneAuthorityCredential,
@@ -1009,6 +1010,42 @@ async function fetchAuthorityCreditUsageSnapshot(input: {
   }
 }
 
+async function fetchAuthorityAccountTier(input: {
+  readonly baseUrl: string;
+  readonly publishableKey: string;
+  readonly accessToken: string;
+}): Promise<{ readonly isFreeAccount: boolean } | null> {
+  const url = new URL("/rest/v1/rpc/moss_resolve_account_tier", input.baseUrl);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        apikey: input.publishableKey,
+        authorization: `Bearer ${input.accessToken}`,
+      },
+      body: "{}",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    return null;
+  }
+  const text = await readBoundedResponseText(response).catch(() => "");
+  if (!response.ok) return null;
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    const isFree = (parsed as { is_free_account?: unknown }).is_free_account;
+    return typeof isFree === "boolean" ? { isFreeAccount: isFree } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential): Promise<{
   readonly account: Record<string, unknown>;
   readonly realtime: Record<string, unknown>;
@@ -1038,7 +1075,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
       });
     }
   };
-  const [entitlements, wallets, creditUsageSnapshot] = await Promise.all([
+  const [entitlements, wallets, creditUsageSnapshot, accountTier] = await Promise.all([
     fetchAuthorityRows({
       ...shared,
       resource: "account_entitlements",
@@ -1054,6 +1091,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
     }),
     fetchWalletRows(),
     fetchAuthorityCreditUsageSnapshot(shared),
+    fetchAuthorityAccountTier(shared),
   ]);
   const entitlement = entitlements[0];
   if (!entitlement) throw invalidAuthorityResponse();
@@ -1137,6 +1175,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
         credit_balance: walletBalance,
         wallet_prepaid_micros: walletPrepaidMicros,
         credit_usage_snapshot: creditUsageSnapshot,
+        ...(accountTier ? { is_free_account: accountTier.isFreeAccount } : {}),
       },
       realtime: {
         configured: false,
@@ -1190,6 +1229,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
       credit_balance: walletBalance,
       wallet_prepaid_micros: walletPrepaidMicros,
       credit_usage_snapshot: creditUsageSnapshot,
+      ...(accountTier ? { is_free_account: accountTier.isFreeAccount } : {}),
     },
     realtime: {
       configured: realtimeModelAllowlist.length > 0,
@@ -1362,8 +1402,18 @@ export function normalizeMossPayQuota(
           },
         ];
 
+  const rawIsFreeAccount = firstDefined(json.is_free_account, json.isFreeAccount);
+  const isFreeAccount = typeof rawIsFreeAccount === "boolean" ? rawIsFreeAccount : undefined;
+  const rawAccountLane = firstDefined(json.account_lane, json.accountLane);
+  const accountLane =
+    rawAccountLane === "cn" || rawAccountLane === "global" || rawAccountLane === "enterprise"
+      ? rawAccountLane
+      : undefined;
+
   return {
     planCode: asSafeString(firstDefined(json.plan_code, json.planCode), 80),
+    ...(isFreeAccount !== undefined ? { isFreeAccount } : {}),
+    ...(accountLane !== undefined ? { accountLane } : {}),
     billingModel:
       weightedUsageLimits.length > 0
         ? isCostBudgetV1
@@ -1499,6 +1549,7 @@ export const MossPayServiceLive = Layer.effect(
   Effect.gen(function* () {
     const cloudAccount = yield* MossCloudAccountService;
     const phoneAccount = yield* MossPhoneAccountService;
+    const enterpriseKeyAccount = yield* Effect.serviceOption(MossEnterpriseKeyAccount);
 
     const withGateway = <A>(
       fn: (input: {
@@ -1567,12 +1618,33 @@ export const MossPayServiceLive = Layer.effect(
     };
 
     const getQuota = (): Effect.Effect<MossPayQuota, MossPayError> =>
-      withGateway(async ({ credential }) => {
-        const [authorityQuota, relayQuota] = await Promise.all([
-          fetchAuthorityAccountQuota(credential),
-          fetchRealtimeQuota(credential),
-        ]);
-        return normalizeMossPayQuota(authorityQuota.account, relayQuota ?? authorityQuota.realtime);
+      Effect.gen(function* () {
+        const enterpriseActive = Option.isSome(enterpriseKeyAccount)
+          ? yield* enterpriseKeyAccount.value.getState().pipe(
+              Effect.map((state) => state.active === true),
+              Effect.orElseSucceed(() => false),
+            )
+          : false;
+        return yield* withGateway(async ({ credential }) => {
+          const [authorityQuota, relayQuota] = await Promise.all([
+            fetchAuthorityAccountQuota(credential),
+            fetchRealtimeQuota(credential),
+          ]);
+          const normalized = normalizeMossPayQuota(
+            authorityQuota.account,
+            relayQuota ?? authorityQuota.realtime,
+          );
+          const accountLane: "cn" | "global" | "enterprise" = enterpriseActive
+            ? "enterprise"
+            : credential.realm === "memfire-phone"
+              ? "cn"
+              : "global";
+          return {
+            ...normalized,
+            accountLane,
+            ...(enterpriseActive ? { isFreeAccount: false } : {}),
+          };
+        });
       });
 
     const createOrder = (

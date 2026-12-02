@@ -155,7 +155,7 @@ async function mount(theme: "light" | "dark" = "light") {
   await router.load();
   await render(<RouterProvider router={router} />);
   await expect
-    .element(page.getByRole("navigation").getByRole("button", { name: "All", exact: true }))
+    .element(page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }))
     .toBeVisible();
   window.dispatchEvent(new StorageEvent("storage", { key: "moss:theme" }));
   await expect
@@ -213,7 +213,7 @@ describe("设计 in the 资料空间 (unified canvas host)", () => {
     it(`offers 设计 in the 创建 menu and opens on ONE unified MossCanvasWebSurface with Design kit enabled (${theme})`, async () => {
       await mount(theme);
       createTrigger().click();
-      const entry = page.getByRole("menuitem", { name: "Design", exact: true });
+      const entry = page.getByRole("menuitem", { name: "设计", exact: true });
       await expect.element(entry).toBeVisible();
       const kinds = [...document.querySelectorAll("[data-space-create]")].map((element) =>
         element.getAttribute("data-space-create"),
@@ -223,10 +223,10 @@ describe("设计 in the 资料空间 (unified canvas host)", () => {
       await entry.click();
       await expect.poll(() => document.querySelector('[data-typed-item="design"]')).not.toBeNull();
       await expect
-        .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+        .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]'))
         .not.toBeNull();
 
-      const canvasFrame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')!;
+      const canvasFrame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]')!;
       const frameUrl = new URL(canvasFrame.src);
       expect(frameUrl.searchParams.get("moss_default_kits")).toBe("design");
       expect(frameUrl.searchParams.get("moss_board_key")).toMatch(/^space-design-typed-/u);
@@ -260,19 +260,19 @@ describe("设计 in the 资料空间 (unified canvas host)", () => {
       templateId: "builtin:design-phone-app",
     });
 
-    await page.getByRole("navigation").getByRole("button", { name: "All", exact: true }).click();
+    await page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }).click();
     await page.getByRole("button", { name: "点餐应用", exact: true }).first().click();
 
     await expect
-      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]'))
       .not.toBeNull();
 
     // Verify zero duplicate bottom toolbar and Export menu is intact.
     expect(document.querySelector("[data-design-bottom-pill]")).toBeNull();
-    await page.getByRole("button", { name: "Export", exact: true }).click();
+    await page.getByRole("button", { name: "导出", exact: true }).click();
     await expect.element(page.getByRole("menuitem", { name: "SVG", exact: true })).toBeVisible();
     await expect
-      .element(page.getByRole("menuitem", { name: "HTML web page (.zip)", exact: true }))
+      .element(page.getByRole("menuitem", { name: "HTML 网页（.zip）", exact: true }))
       .toBeVisible();
     await userEvent.keyboard("{Escape}");
     await expect
@@ -287,7 +287,7 @@ describe("设计 in the 资料空间 (unified canvas host)", () => {
     const mossSystem = BUILT_IN_DESIGN_SYSTEMS[0]!;
     const initialCanvas = parseDesignCanvas({
       version: 1,
-      pages: [{ id: "page-1", name: "Page 1" }],
+      pages: [{ id: "page-1", name: "页面 1" }],
       boards: [
         {
           id: "hero",
@@ -362,13 +362,13 @@ describe("设计 in the 资料空间 (unified canvas host)", () => {
       data: JSON.stringify(initialCanvas),
     });
 
-    await page.getByRole("navigation").getByRole("button", { name: "All", exact: true }).click();
+    await page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }).click();
     await page.getByRole("button", { name: "桥接验证设计", exact: true }).first().click();
 
     await expect
-      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]'))
+      .poll(() => document.querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]'))
       .not.toBeNull();
-    const canvasFrame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')!;
+    const canvasFrame = document.querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]')!;
     const frameOrigin = new URL(canvasFrame.src).origin;
     const expectedKey = designCanvasProjectKey(created.page.id);
     // Strict per-page canvasProjectKey even when item.data carried a copied source key.

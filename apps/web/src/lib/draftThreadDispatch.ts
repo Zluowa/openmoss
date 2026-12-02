@@ -34,7 +34,13 @@ import {
 import { withoutMossCanvasReferenceImages } from "./mossCanvasReferenceImages";
 import { isMossCanvasSelectionChipId } from "./mossCanvasSelection";
 import { buildPromptThreadTitleFallback } from "@moss/shared/chatThreads";
+import {
+  isMossFlagshipModelRequiredError,
+  type MossAccessLane,
+} from "@moss/shared/mossRealmCatalog";
 import { isPendingThreadWorktree } from "@moss/shared/threadEnvironment";
+import { appHistory } from "../appNavigation";
+import { MOSS_PLANS_ROUTE } from "../components/chat/mossFlagshipPlanRedirect";
 import { newChatProviderInstanceIdFrom, type ProviderInstanceOption } from "../appSettings";
 import { composerDraftHasAttachments, composerDraftsMatchForCleanup } from "../composerDraftDomain";
 import {
@@ -118,6 +124,9 @@ interface DraftThreadDispatchInput {
   assistantDeliveryMode: AssistantDeliveryMode;
   providerOptions?: ProviderStartOptions | undefined;
   providerInstances?: ReadonlyArray<DraftDispatchProviderInstance> | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
+  enabledModelIds?: ReadonlyArray<string> | undefined;
   hooks?: DraftThreadDispatchHooks | undefined;
   sendAsGoal?: boolean;
   promptAsFile?: boolean;
@@ -153,6 +162,9 @@ export function resolveDraftThreadDispatchTarget(input: {
   thread: SidebarThreadSummary | null;
   defaultProvider: ProviderKind;
   providerInstances?: ReadonlyArray<DraftDispatchProviderInstance> | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
+  enabledModelIds?: ReadonlyArray<string> | undefined;
 }): DraftThreadDispatchTarget {
   const composerStore = useComposerDraftStore.getState();
   const draftComposerState = composerStore.draftsByThreadId[input.threadId] ?? null;
@@ -169,6 +181,9 @@ export function resolveDraftThreadDispatchTarget(input: {
     resolveProviderForInstanceId: resolveConfiguredProvider,
     defaultInstanceIdForProvider: (provider) =>
       newChatProviderInstanceIdFrom(input.providerInstances, provider),
+    ...(input.mossAccountFree !== undefined ? { mossAccountFree: input.mossAccountFree } : {}),
+    ...(input.mossAccessLane !== undefined ? { mossAccessLane: input.mossAccessLane } : {}),
+    ...(input.enabledModelIds !== undefined ? { enabledModelIds: input.enabledModelIds } : {}),
   });
   return {
     modelSelection,
@@ -320,6 +335,9 @@ export async function createDraftThreadWithoutTurn(input: {
   title: string;
   defaultProvider: ProviderKind;
   providerInstances?: ReadonlyArray<DraftDispatchProviderInstance> | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
+  enabledModelIds?: ReadonlyArray<string> | undefined;
   spaceItem?: ThreadSpaceItem | undefined;
 }): Promise<boolean> {
   const api = readNativeApi();
@@ -618,6 +636,9 @@ async function dispatchDraftThreadOnce(
     );
     hooks?.onDispatchAbandoned?.();
     if (!isRequestOutcomeUnknown(error)) clearPendingTurnDispatch(threadId);
+    if (isMossFlagshipModelRequiredError(error)) {
+      appHistory.push(MOSS_PLANS_ROUTE);
+    }
     return {
       kind: "error",
       message:

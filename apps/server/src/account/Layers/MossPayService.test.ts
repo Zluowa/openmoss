@@ -6,6 +6,10 @@ import {
   type MossCloudAccountServiceShape,
 } from "../Services/MossCloudAccountService";
 import {
+  MossEnterpriseKeyAccount,
+  type MossEnterpriseKeyAccountShape,
+} from "../Services/MossEnterpriseKeyAccount";
+import {
   MossPhoneAccountService,
   type MossPhoneAccountServiceShape,
 } from "../Services/MossPhoneAccountService";
@@ -456,14 +460,30 @@ describe("resolveMossPayAuthorityCredential", () => {
 function makeMossPayLayer(input: {
   readonly phoneAuthority: MossPhoneAccountServiceShape["getAuthorityCredential"];
   readonly cloudAuthority: MossCloudAccountServiceShape["getAuthorityCredential"];
+  readonly enterpriseActive?: boolean;
 }) {
-  const dependencies = Layer.merge(
+  const dependencies = Layer.mergeAll(
     Layer.succeed(MossPhoneAccountService, {
       getAuthorityCredential: input.phoneAuthority,
     } as MossPhoneAccountServiceShape),
     Layer.succeed(MossCloudAccountService, {
       getAuthorityCredential: input.cloudAuthority,
     } as MossCloudAccountServiceShape),
+    ...(input.enterpriseActive !== undefined
+      ? [
+          Layer.succeed(MossEnterpriseKeyAccount, {
+            getState: () =>
+              Effect.succeed({
+                configured: true,
+                authenticated: input.enterpriseActive === true,
+                keyPrefix: input.enterpriseActive ? "moss_sk_test" : null,
+                verifiedAt: null,
+                modelCount: 0,
+                active: input.enterpriseActive === true,
+              }),
+          } as unknown as MossEnterpriseKeyAccountShape),
+        ]
+      : []),
   );
   return MossPayServiceLive.pipe(Layer.provide(dependencies));
 }
@@ -1151,6 +1171,7 @@ describe("MossPayServiceLive authority routing", () => {
         requestsUsed: 42,
         creditBalance: 8,
         realtimeConfigured: true,
+        accountLane: "cn",
       });
       const realtimeCall = fetchMock.mock.calls.find(
         ([url]) => String(url) === "https://cn-realtime.example.test/v1/realtime/quota",
@@ -1801,5 +1822,53 @@ describe("the realtime relay a pay credential is bound to", () => {
         env,
       ),
     ).toBeNull();
+  });
+
+  it("forwards server-returned isFreeAccount from moss_resolve_account_tier and overrides to false when enterprise key is active", async () => {
+    let rpcAnswer = { tier: "free", is_free_account: true };
+    const fetchMock = vi.fn<TestFetch>(async (input) => {
+      const href = String(input);
+      if (href === "https://moss-test.memfiredb.com/rest/v1/rpc/moss_resolve_account_tier") {
+        return new Response(JSON.stringify(rpcAnswer), { status: 200 });
+      }
+      return quotaRestResponse(href);
+    });
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_URL", "https://moss-test.memfiredb.com");
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_PUBLISHABLE_KEY", "test-publishable-key");
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const runQuota = (enterpriseActive?: boolean) =>
+        Effect.gen(function* () {
+          const service = yield* MossPayService;
+          return yield* service.getQuota();
+        }).pipe(
+          Effect.provide(
+            makeMossPayLayer({
+              phoneAuthority: () => Effect.succeed(phoneCredential),
+              cloudAuthority: () => Effect.succeed(cloudCredential),
+              ...(enterpriseActive !== undefined ? { enterpriseActive } : {}),
+            }),
+          ),
+          Effect.runPromise,
+        );
+
+      const freeQuota = await runQuota(false);
+      expect(freeQuota.isFreeAccount).toBe(true);
+      expect(freeQuota.accountLane).toBe("cn");
+
+      const enterpriseQuota = await runQuota(true);
+      expect(enterpriseQuota.isFreeAccount).toBe(false);
+      expect(enterpriseQuota.accountLane).toBe("enterprise");
+
+      rpcAnswer = { tier: "paid", is_free_account: false };
+      const paidQuota = await runQuota(false);
+      expect(paidQuota.isFreeAccount).toBe(false);
+      expect(paidQuota.accountLane).toBe("cn");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

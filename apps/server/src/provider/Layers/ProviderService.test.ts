@@ -12285,5 +12285,115 @@ mossCliAuthEnforcement.layer(
           assert.equal(localCodexSession.providerInstanceId, "codex");
         }),
     );
+
+    it.effect(
+      "resolves server-started flagship and alias requests for free Moss accounts on startSession and sendTurn",
+      () =>
+        Effect.gen(function* () {
+          const provider = yield* ProviderService;
+          const settingsService = yield* ServerSettingsService;
+
+          yield* settingsService.updateSettings({
+            providerInstances: {
+              codex_moss: {
+                driver: "codex",
+                displayName: "Moss",
+                enabled: true,
+                config: {
+                  managed: true,
+                  realm: "cn",
+                  isFreeAccount: true,
+                  modelAllowlist: ["deepseek-v4.1-flash", "deepseek-v4-pro"],
+                  accountId: "moss",
+                  ...(defaultCodexFixtureRoot ? { homePath: defaultCodexFixtureRoot } : {}),
+                },
+              },
+              claude_moss: {
+                driver: "claudeAgent",
+                displayName: "Moss Claude",
+                enabled: true,
+                config: {
+                  managed: true,
+                  realm: "global",
+                  isFreeAccount: true,
+                  modelAllowlist: ["claude-sonnet-5-5", "claude-opus-5-5"],
+                  accountId: "moss",
+                },
+              },
+            },
+            mossCliModelAuthEnabled: true,
+            mossCliModelAuthDisabledProviders: [],
+          });
+
+          const codexThread = asThreadId("thread-server-resolver-codex-free");
+          yield* provider.startSession(codexThread, {
+            provider: "codex",
+            providerInstanceId: asProviderInstanceId("codex_moss"),
+            threadId: codexThread,
+            runtimeMode: "full-access",
+            modelSelection: {
+              provider: "codex",
+              instanceId: asProviderInstanceId("codex_moss"),
+              model: "deepseek-v4-pro",
+            },
+          });
+          assert.equal(
+            mossCliAuthEnforcement.codex.startSession.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "deepseek-v4.1-flash",
+          );
+          yield* provider.sendTurn({
+            threadId: codexThread,
+            input: "automation turn",
+            attachments: [],
+            modelSelection: {
+              provider: "codex",
+              instanceId: asProviderInstanceId("codex_moss"),
+              model: "deepseek-v4-pro",
+            },
+          });
+          assert.equal(
+            mossCliAuthEnforcement.codex.sendTurn.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "deepseek-v4.1-flash",
+          );
+
+          const claudeThread = asThreadId("thread-server-resolver-claude-free");
+          yield* provider.startSession(claudeThread, {
+            provider: "claudeAgent",
+            providerInstanceId: asProviderInstanceId("claude_moss"),
+            threadId: claudeThread,
+            runtimeMode: "full-access",
+            modelSelection: {
+              provider: "claudeAgent",
+              instanceId: asProviderInstanceId("claude_moss"),
+              model: "opus",
+            },
+          });
+          const claudeStartCall = mossCliAuthEnforcement.claude.startSession.mock.calls.at(-1)?.[0];
+          assert.equal(claudeStartCall?.modelSelection?.model, "claude-sonnet-5-5");
+          assert.equal(
+            claudeStartCall?.providerOptions?.claudeAgent?.environment
+              ?.ANTHROPIC_DEFAULT_OPUS_MODEL,
+            "claude-sonnet-5-5",
+          );
+          assert.equal(
+            claudeStartCall?.providerOptions?.claudeAgent?.environment?.CLAUDE_CODE_SUBAGENT_MODEL,
+            "claude-sonnet-5-5",
+          );
+          yield* provider.sendTurn({
+            threadId: claudeThread,
+            input: "subagent turn",
+            attachments: [],
+            modelSelection: {
+              provider: "claudeAgent",
+              instanceId: asProviderInstanceId("claude_moss"),
+              model: "opus[1m]",
+            },
+          });
+          assert.equal(
+            mossCliAuthEnforcement.claude.sendTurn.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "claude-sonnet-5-5",
+          );
+        }),
+    );
   },
 );

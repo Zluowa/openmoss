@@ -5,7 +5,13 @@
 
 import type { ModelSlug, ProviderInstanceId, ProviderKind } from "@moss/contracts";
 import { getDefaultModel, resolveSelectableModel } from "@moss/shared/model";
-import { sortByMossCatalogOrder } from "@moss/shared/mossRealmCatalog";
+import {
+  isMossModelAllowedForFreeAccount,
+  sortByMossCatalogOrder,
+  type MossAccessLane,
+} from "@moss/shared/mossRealmCatalog";
+
+import { resolveMossManagedModelForComposer } from "../../composerDraftModels";
 
 import { type StarredModel, starredModelInstanceId, starredModelKey } from "~/lib/starredModels";
 import {
@@ -129,6 +135,7 @@ export function starredTraitsMatch(
 // One row of the picker list, already resolved to what selecting it commits.
 export type ComposerModelPickerRow = {
   isDefaultRow?: boolean;
+  locked?: boolean;
   key: string;
   provider: ProviderKind;
   /** Non-default account the row runs in; undefined means the default account. */
@@ -144,17 +151,48 @@ export type ComposerModelPickerRow = {
   preset: StarredModel | null;
 };
 
+export function isMossRowLocked(input: {
+  readonly instanceId?: string | undefined;
+  readonly model: string;
+  readonly mossAccountFree?: boolean | undefined;
+}): boolean {
+  return (
+    input.mossAccountFree === true &&
+    Boolean(
+      input.instanceId && isMossManagedSourceInstanceId(input.instanceId as ProviderInstanceId),
+    ) &&
+    !isMossModelAllowedForFreeAccount(input.model)
+  );
+}
+
 // Codex Desktop keeps a first-class Default row above the model list. It represents the
 // recommended model while retaining explicit model rows below it. Only materialize the
 // slug when the account's catalog actually advertises it, so a stale catalog can never
 // dispatch an unselectable model.
 export function resolveDefaultRowModel(input: {
   provider: ProviderKind;
+  instanceId?: string;
   options: ReadonlyArray<ProviderModelOption>;
   /** The model the account's own config sets (config.toml `model`), which Default means. */
   configuredDefault?: string | null | undefined;
+  mossAccountFree?: boolean;
+  mossAccessLane?: MossAccessLane | null | undefined;
 }): ModelSlug | null {
   if (input.provider !== "codex") return null;
+  const isMossInstance = Boolean(
+    input.instanceId && isMossManagedSourceInstanceId(input.instanceId as ProviderInstanceId),
+  );
+  if (isMossInstance) {
+    const resolved = resolveMossManagedModelForComposer({
+      requestedModel: input.configuredDefault ?? null,
+      provider: input.provider,
+      instanceId: input.instanceId,
+      mossAccountFree: input.mossAccountFree,
+      mossAccessLane: input.mossAccessLane,
+      enabledModelIds: input.options.map((option) => option.slug),
+    });
+    return resolved ? resolveSelectableModel(input.provider, resolved, input.options) : null;
+  }
   const configured = input.configuredDefault
     ? resolveSelectableModel(input.provider, input.configuredDefault, input.options)
     : null;
@@ -170,6 +208,7 @@ export function buildProviderTabRows(input: {
   options: ReadonlyArray<ProviderModelOption>;
   query: string;
   selectedModel: string | null;
+  mossAccountFree?: boolean;
 }): ComposerModelPickerRow[] {
   const { provider, query } = input;
   const filteredOptions =
@@ -189,23 +228,31 @@ export function buildProviderTabRows(input: {
       ? sortByMossCatalogOrder(filteredOptions)
       : filteredOptions;
   return groupProviderModelOptions(orderedOptions).flatMap((group) =>
-    group.options.map((option) => ({
-      key: `${input.instanceId ?? provider}:${option.slug}`,
-      provider,
-      ...(input.instanceId && input.instanceId !== provider
-        ? { instanceId: input.instanceId }
-        : {}),
-      model: option.slug,
-      selectableModel:
-        provider === "omp" && getOmpModelSelectionIssue(option.slug, input.options)
-          ? null
-          : option.slug,
-      name: option.name,
-      detail: null,
-      selected: option.slug === input.selectedModel,
-      groupLabel: group.label,
-      preset: null,
-    })),
+    group.options.map((option) => {
+      const locked = isMossRowLocked({
+        instanceId: input.instanceId,
+        model: option.slug,
+        mossAccountFree: input.mossAccountFree,
+      });
+      return {
+        key: `${input.instanceId ?? provider}:${option.slug}`,
+        provider,
+        ...(input.instanceId && input.instanceId !== provider
+          ? { instanceId: input.instanceId }
+          : {}),
+        model: option.slug,
+        selectableModel:
+          provider === "omp" && getOmpModelSelectionIssue(option.slug, input.options)
+            ? null
+            : option.slug,
+        ...(locked ? { locked: true } : {}),
+        name: option.name,
+        detail: null,
+        selected: !locked && option.slug === input.selectedModel,
+        groupLabel: group.label,
+        preset: null,
+      };
+    }),
   );
 }
 
@@ -227,6 +274,7 @@ export function buildStarredTabRows(input: {
     provider: ProviderKind,
     model: string,
   ) => ComposerTraitSelection["effortLevels"];
+  mossAccountFree?: boolean;
 }): ComposerModelPickerRow[] {
   return input.starredModels.flatMap((entry) => {
     const instanceId = starredModelInstanceId(entry);
@@ -236,6 +284,13 @@ export function buildStarredTabRows(input: {
       entry.provider === "omp" && getOmpModelSelectionIssue(entry.model, options)
         ? null
         : resolveSelectableModel(entry.provider, entry.model, options);
+    const locked =
+      selectableModel !== null &&
+      isMossRowLocked({
+        instanceId,
+        model: selectableModel,
+        mossAccountFree: input.mossAccountFree,
+      });
     const name =
       options.find((option) => option.slug === selectableModel)?.name ??
       formatProviderModelOptionName({ provider: entry.provider, slug: entry.model });
@@ -258,12 +313,14 @@ export function buildStarredTabRows(input: {
         ...(instanceId !== entry.provider ? { instanceId } : {}),
         model: entry.model,
         selectableModel,
+        ...(locked ? { locked: true } : {}),
         name,
         detail:
           selectableModel === null
             ? m(msg("Unavailable"))
             : [accountLabel, traitsLabel].filter(Boolean).join(" · ") || null,
         selected:
+          !locked &&
           selectableModel !== null &&
           entry.provider === input.current.provider &&
           instanceId === input.current.instanceId &&

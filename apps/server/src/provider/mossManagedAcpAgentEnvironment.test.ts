@@ -363,17 +363,17 @@ describe("managed Kimi Code recipe", () => {
     await prepareMossManagedAcpAgentHome(KIMI_ACP_AGENT_SPEC, config, settings);
     const text = await readFile(path.join(homePath, "config.toml"), "utf8");
     const toml = parseToml(text) as any;
-    expect(toml.default_model).toBe("moss/kimi-k3");
+    expect(toml.default_model).toBe("moss/kimi-k3.1-pro");
     expect(toml.telemetry).toBe(false);
     expect(toml.providers.moss).toEqual({
       type: "openai",
       base_url: gateway,
       api_key_env: "MOSS_ACCESS_TOKEN",
     });
-    expect(toml.models["moss/kimi-k3"]).toMatchObject({
+    expect(toml.models["moss/kimi-k3.1-pro"]).toMatchObject({
       provider: "moss",
-      model: "kimi-k3",
-      display_name: "Kimi K3",
+      model: "kimi-k3.1-pro",
+      display_name: "Kimi K3.1 Pro",
       max_context_size: 1_048_576,
       max_output_size: 32_768,
       capabilities: ["thinking", "image_in", "tool_use"],
@@ -392,7 +392,7 @@ describe("managed Kimi Code recipe", () => {
       KIMI_CODE_NO_AUTO_UPDATE: "1",
       KIMI_MODEL_MAX_COMPLETION_TOKENS: "32768",
     });
-    expect(mossManagedKimiModelId("kimi-k3")).toBe("moss/kimi-k3");
+    expect(mossManagedKimiModelId("kimi-k3.1-pro")).toBe("moss/kimi-k3.1-pro");
   });
 });
 
@@ -420,7 +420,7 @@ describe("managed MiniMax Code recipe", () => {
     });
     expect(yaml.custom_provider.moss.models["minimax-m3"]).toEqual({
       name: "MiniMax M3",
-      limit: { context: 524_288, output: 32_768 },
+      limit: { context: 1_048_576, output: 32_768 },
       tool_call: true,
       reasoning: true,
     });

@@ -368,7 +368,7 @@ it("runs managed Kimi from its isolated realm home with gateway model ids and no
         currentValue: "kimi-code/k3",
         options: [
           { value: "kimi-code/k3", name: "K3" },
-          { value: "moss/kimi-k3", name: "Kimi K3" },
+          { value: "moss/kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
         ],
       },
     ],
@@ -389,7 +389,7 @@ it("runs managed Kimi from its isolated realm home with gateway model ids and no
       );
       const instanceId = ProviderInstanceId.makeUnsafe("kimi_moss");
       const threadId = ThreadId.makeUnsafe("managed-kimi-thread");
-      const modelSelection = { provider: "kimi" as const, instanceId, model: "kimi-k3" };
+      const modelSelection = { provider: "kimi" as const, instanceId, model: "kimi-k3.1-pro" };
       const adapter = yield* KimiAdapter;
       const foreignModel = yield* adapter
         .startSession({
@@ -398,7 +398,7 @@ it("runs managed Kimi from its isolated realm home with gateway model ids and no
           providerInstanceId: instanceId,
           cwd,
           runtimeMode: "approval-required",
-          modelSelection: { ...modelSelection, model: "gpt-5.6-sol" },
+          modelSelection: { ...modelSelection, model: "gpt-6.2-astra" },
           providerOptions: { kimi: { homePath, environment } },
         })
         .pipe(Effect.flip);
@@ -428,7 +428,11 @@ it("runs managed Kimi from its isolated realm home with gateway model ids and no
       });
       expect(session.providerInstanceId).toBe(instanceId);
       const settings = agent.inputs[0]!.settings;
-      expect(settings.managed).toMatchObject({ realm: "cn", homePath, models: ["kimi-k3"] });
+      expect(settings.managed).toMatchObject({
+        realm: "cn",
+        homePath,
+        models: ["kimi-k3.1-pro"],
+      });
       const spawn = buildAcpAgentSpawnInput(KIMI_ACP_AGENT_SPEC, settings, cwd);
       expect(spawn.env).toMatchObject({
         KIMI_CODE_HOME: homePath,
@@ -445,7 +449,9 @@ it("runs managed Kimi from its isolated realm home with gateway model ids and no
           (yield* Effect.promise(() => stat(path.join(homePath, "config.toml")))).mode & 0o777,
         ).toBe(0o600);
       }
-      expect(agent.calls).toEqual([{ method: "setConfigOption", args: ["model", "moss/kimi-k3"] }]);
+      expect(agent.calls).toEqual([
+        { method: "setConfigOption", args: ["model", "moss/kimi-k3.1-pro"] },
+      ]);
       const rejectedTurn = yield* adapter
         .sendTurn({
           threadId,
@@ -463,7 +469,7 @@ it("runs managed Kimi from its isolated realm home with gateway model ids and no
       });
       expect(models).toMatchObject({
         source: "moss-managed-kimi",
-        models: [{ slug: "kimi-k3", name: "Kimi K3" }],
+        models: [{ slug: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" }],
       });
       expect(agent.inputs).toHaveLength(1);
       yield* adapter.stopSession(threadId);

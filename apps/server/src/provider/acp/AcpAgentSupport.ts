@@ -4,6 +4,7 @@
 // Layer: Provider ACP support
 
 import { MOSS_MANAGED_SESSION_RENEWED_MESSAGE } from "@moss/shared/mossManagedSession";
+import { isMossFlagshipModelRequiredError } from "@moss/shared/mossRealmCatalog";
 import type {
   ProviderInteractionMode,
   ProviderListModelsResult,
@@ -210,8 +211,9 @@ export function acpAgentFailureDetail(
 ): string {
   const classified = classifyAcpAgentFailure(spec, error);
   const text = acpAgentErrorText(error).trim();
-  // Moss owns a Moss lane's credential, so "not signed in, run <cli> login" is never the fix
-  // there: the gateway rejected a bearer Moss has since renewed.
+  if (isMossFlagshipModelRequiredError(text)) {
+    return text;
+  }
   if (options.mossManaged && classified?.reason === "credentials_missing") {
     return MOSS_MANAGED_SESSION_RENEWED_MESSAGE;
   }

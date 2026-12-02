@@ -50,18 +50,80 @@ interface SpaceCreateMenuEntry {
 
 const GROUPS: ReadonlyArray<ReadonlyArray<SpaceCreateMenuEntry>> = [
   [
-    { id: "page", label: m(msg("Document")), icon: PageTextIcon },
-    { id: "slides", label: m(msg("Slides")), icon: SlidesIcon },
-    { id: "sheet", label: m(msg("Sheet")), icon: TableIcon, badge: "Beta" },
-    { id: "board", label: m(msg("Canvas")), icon: spaceKindMeta("board").icon, badge: "Beta" },
-    { id: "design", label: m(msg("Design")), icon: PaletteIcon },
-    { id: "dashboard", label: m(msg("Dashboard")), icon: DataDashboardIcon },
-    { id: "app", label: m(msg("App page")), icon: WindowAppIcon },
-    { id: "image", label: m(msg("Images")), icon: ImagesIcon },
+    {
+      id: "page",
+      get label() {
+        return m(msg("Document"));
+      },
+      icon: PageTextIcon,
+    },
+    {
+      id: "slides",
+      get label() {
+        return m(msg("Slides"));
+      },
+      icon: SlidesIcon,
+    },
+    {
+      id: "sheet",
+      get label() {
+        return m(msg("Sheet"));
+      },
+      icon: TableIcon,
+      badge: "Beta",
+    },
+    {
+      id: "board",
+      get label() {
+        return m(msg("Canvas"));
+      },
+      icon: spaceKindMeta("board").icon,
+      badge: "Beta",
+    },
+    {
+      id: "design",
+      get label() {
+        return m(msg("Design"));
+      },
+      icon: PaletteIcon,
+    },
+    {
+      id: "dashboard",
+      get label() {
+        return m(msg("Dashboard"));
+      },
+      icon: DataDashboardIcon,
+    },
+    {
+      id: "app",
+      get label() {
+        return m(msg("App page"));
+      },
+      icon: WindowAppIcon,
+    },
+    {
+      id: "image",
+      get label() {
+        return m(msg("Images"));
+      },
+      icon: ImagesIcon,
+    },
   ],
   [
-    { id: "template", label: m(msg("Start from template")), icon: TemplateIcon },
-    { id: "upload", label: m(msg("Upload file")), icon: CloudUploadIcon },
+    {
+      id: "template",
+      get label() {
+        return m(msg("Start from template"));
+      },
+      icon: TemplateIcon,
+    },
+    {
+      id: "upload",
+      get label() {
+        return m(msg("Upload file"));
+      },
+      icon: CloudUploadIcon,
+    },
   ],
 ];
 

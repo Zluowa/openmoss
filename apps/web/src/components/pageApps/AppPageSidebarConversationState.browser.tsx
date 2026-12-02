@@ -2,7 +2,7 @@
 // Purpose: Real headless Chromium verification & side-by-side screenshots proving Moss's
 //          sidebar conversation states differ accurately between:
 //          (1) Current conversation page (`/$threadId` + app open in RightDock) -> `selected`
-//          (2) Standalone App Page (`/apps/$appId` + ThreadSidebar) -> hidden pre-send, then `app-companion` ("In app") -> `selected` on click -> `app-origin` on leaving
+//          (2) Standalone App Page (`/apps/$appId` + ThreadSidebar) -> hidden pre-send, then `app-companion` ("应用中") -> `selected` on click -> `app-origin` on leaving
 //          (3) Standalone Space App (`资料空间` + SpaceSidebar) -> stays in 资料空间 with live indicator on `最近`
 // Layer: Web browser tests
 
@@ -625,7 +625,7 @@ describe("Sidebar conversation states across entry points", () => {
         select: (params) => params.threadId ?? MAIN_THREAD_ID,
       });
       const activeTitle =
-        useStore((s) => s.sidebarThreadSummaryById[threadId as ThreadId]?.title) ?? "Chat";
+        useStore((s) => s.sidebarThreadSummaryById[threadId as ThreadId]?.title) ?? "对话";
       return (
         <div className="flex h-full min-w-0 flex-1 overflow-hidden">
           <section
@@ -850,7 +850,7 @@ describe("Sidebar conversation states across entry points", () => {
     expect(companionRow.getAttribute("data-active")).toBe("false");
     expect(companionRow.querySelector('[data-sidebar-app-origin-icon="companion"]')).not.toBeNull();
     expect(companionRow.querySelector("[data-sidebar-app-companion-badge]")?.textContent).toBe(
-      "In app",
+      "应用中",
     );
 
     // Verify zero rows in the sidebar are in full `selected` state while on /apps/$appId

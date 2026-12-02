@@ -4,6 +4,7 @@ import {
   isMossAccessLane,
   MOSS_ACCESS_LANE_SPECS,
   mossLaneEngineLineup,
+  mossOpenCodeModelLimits,
   type MossAccessLane,
 } from "@moss/shared/mossRealmCatalog";
 import { isTrustedMossManagedGatewayUrlForAuthority } from "./mossManagedGatewayTrust";
@@ -29,15 +30,14 @@ export function buildMossManagedPiConfig(gatewayBaseUrl: string, realm: MossAcce
       models: mossManagedPiModels(realm).map((slug) => {
         const id = slug.slice("moss/".length);
         const definition = getMossManagedModelDefinition(id)!;
+        const limits = mossOpenCodeModelLimits(id)!;
         return {
           id,
           name: definition.displayName,
           reasoning: false,
-          // The Moss catalog is the one answer to "can this model see images": a model
-          // marked text-only here made Pi drop every attached image, even for GLM-5.3 Flash.
           input: [...definition.inputModalities] as Array<"text" | "image">,
-          contextWindow: definition.contextWindow,
-          maxTokens: Math.min(definition.maxOutputTokens, 32_768),
+          contextWindow: limits.context,
+          maxTokens: limits.output,
           cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
         };
       }),

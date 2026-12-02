@@ -1169,8 +1169,8 @@ describe("ComposerPredictionServiceLive after a turn that closed with a question
             displayName: "Moss",
             config: {
               managed: true,
-              modelAllowlist: ["gpt-5.6-terra", "gpt-5.6-luna", "deepseek-v4-pro"],
-              defaultModel: "gpt-5.6-terra",
+              modelAllowlist: ["gpt-6.2-astra", "gpt-6-luna", "deepseek-v4-pro"],
+              defaultModel: "gpt-6.2-astra",
             },
           },
         },
@@ -1191,7 +1191,7 @@ describe("ComposerPredictionServiceLive after a turn that closed with a question
         modelSelection: expect.objectContaining({
           provider: "codex",
           instanceId: "codex_moss",
-          model: "gpt-5.6-luna",
+          model: "gpt-6-luna",
         }),
       }),
     );
@@ -1203,7 +1203,7 @@ describe("ComposerPredictionServiceLive after a turn that closed with a question
         route: "isolated",
         outcome: "suggested",
         source: "moss-model-for-own-account",
-        model: "gpt-5.6-luna",
+        model: "gpt-6-luna",
         effort: expect.any(String),
         closingQuestion: true,
       }),
@@ -1229,8 +1229,8 @@ describe("ComposerPredictionServiceLive after a turn that closed with a question
               displayName: "Moss",
               config: {
                 managed: true,
-                modelAllowlist: ["gpt-5.6-terra", "gpt-5.6-luna"],
-                defaultModel: "gpt-5.6-terra",
+                modelAllowlist: ["gpt-6.2-astra", "gpt-6-luna"],
+                defaultModel: "gpt-6.2-astra",
               },
             },
           },
@@ -1253,7 +1253,7 @@ describe("ComposerPredictionServiceLive after a turn that closed with a question
             route: "isolated",
             outcome: "suggested",
             source: "moss-model-for-own-account",
-            model: "gpt-5.6-luna",
+            model: "gpt-6-luna",
             effort: expect.any(String),
           }),
         ]);

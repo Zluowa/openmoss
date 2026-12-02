@@ -1,6 +1,7 @@
 import "../index.css";
 
 import { createRef, useRef, useState, type ComponentProps } from "react";
+import { useGT } from "gt-react";
 import { flushSync } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -297,20 +298,26 @@ function expectChipAttachedToText() {
 it("names the empty composer in Chinese to a screen reader, like its visible placeholder (walk N7-7)", async () => {
   document.documentElement.lang = "zh-CN";
   document.documentElement.dataset.mossLocale = "zh-CN";
+  function LocalizedComposer() {
+    const gt = useGT();
+    return (
+      <ComposerPromptEditor
+        value=""
+        cursor={0}
+        terminalContexts={[]}
+        disabled={false}
+        placeholder={gt("Do anything in Moss")}
+        ariaLabel="Message"
+        onRemoveTerminalContext={vi.fn()}
+        onChange={vi.fn()}
+        onPaste={vi.fn()}
+      />
+    );
+  }
   const screen = await render(
     <MossLocaleScope locale="zh-CN">
       <div style={{ width: 640 }}>
-        <ComposerPromptEditor
-          value=""
-          cursor={0}
-          terminalContexts={[]}
-          disabled={false}
-          placeholder="Do anything in Moss"
-          ariaLabel="Message"
-          onRemoveTerminalContext={vi.fn()}
-          onChange={vi.fn()}
-          onPaste={vi.fn()}
-        />
+        <LocalizedComposer />
       </div>
     </MossLocaleScope>,
   );

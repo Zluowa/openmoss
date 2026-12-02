@@ -18,6 +18,7 @@ import {
   getProviderInstanceOptions,
   resolveAssistantDeliveryMode,
 } from "~/appSettings";
+import { readCachedMossAccountTierState } from "~/components/auth/useMossPayQuotaQuery";
 import { RenameThreadDialog } from "~/components/RenameThreadDialog";
 import { useCopyPathToClipboard, useCopyThreadIdToClipboard } from "~/hooks/useCopyToClipboard";
 import { deleteActiveThreadFromClient } from "~/lib/activeThreadDelete";
@@ -310,12 +311,15 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
       if (clicked === "send-as-goal") {
         if (!isDispatchableDraft) return;
         const providerInstances = getProviderInstanceOptions(settings);
+        const cachedTier = readCachedMossAccountTierState(queryClient);
         const target = resolveKanbanDraftDispatchTarget({
           threadId: card.threadId,
           projectId: card.projectId,
           thread: card.thread,
           defaultProvider: settings.defaultProvider,
           providerInstances,
+          mossAccountFree: cachedTier.isFreeAccount,
+          mossAccessLane: cachedTier.lane,
         });
         const result = await dispatchKanbanDraftCardAsGoal({
           card,
@@ -323,6 +327,8 @@ export function useKanbanCardContextMenu(): KanbanCardContextMenuController {
           assistantDeliveryMode: resolveAssistantDeliveryMode(settings),
           providerOptions: getProviderStartOptions(settings, target.instanceId),
           providerInstances,
+          mossAccountFree: cachedTier.isFreeAccount,
+          mossAccessLane: cachedTier.lane,
         });
         if (result.kind === "dispatched") {
           if (result.deferred) {

@@ -2298,7 +2298,10 @@ export async function waitForComposerEditor(): Promise<HTMLElement> {
 
 export async function waitForSendButton(): Promise<HTMLButtonElement> {
   return waitForElement(
-    () => document.querySelector<HTMLButtonElement>('button[aria-label="Send message"]'),
+    () =>
+      document.querySelector<HTMLButtonElement>(
+        'button[aria-label="Send message"], button[aria-label="发送消息"]',
+      ),
     "Unable to find send button.",
   );
 }
@@ -2850,7 +2853,7 @@ export function configureMossManagedDefaults(nextFixture: TestFixture): void {
           accountId: "moss",
           customModels: [...MOSS_MANAGED_CODEX_TEST_MODELS],
           modelAllowlist: [...MOSS_MANAGED_CODEX_TEST_MODELS],
-          defaultModel: "gpt-5.6-sol",
+          defaultModel: "gpt-6.2-astra",
           managed: true,
         },
       },
@@ -2859,9 +2862,9 @@ export function configureMossManagedDefaults(nextFixture: TestFixture): void {
         displayName: "Moss",
         enabled: true,
         config: {
-          customModels: ["claude-sonnet-4-6"],
-          modelAllowlist: ["claude-sonnet-4-6"],
-          defaultModel: "claude-sonnet-4-6",
+          customModels: ["claude-sonnet-5-5"],
+          modelAllowlist: ["claude-sonnet-5-5"],
+          defaultModel: "claude-sonnet-5-5",
           managed: true,
         },
       },

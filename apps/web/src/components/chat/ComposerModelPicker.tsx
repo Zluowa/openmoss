@@ -18,6 +18,7 @@ import {
   type ThreadId,
 } from "@moss/contracts";
 import { isMossManagedCliAuthorized } from "@moss/shared/providerInstances";
+import type { MossAccessLane } from "@moss/shared/mossRealmCatalog";
 import { isImeComposingKeyEvent } from "~/lib/imeKeyEvent";
 import {
   useDeferredValue,
@@ -159,6 +160,8 @@ type ComposerModelPickerProps = {
   contextWindowLabel?: string | null;
   /** Signed in, but Moss's gateway can't be reached: Moss rows say so instead of 登录. */
   mossGatewayUnreachable?: boolean | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
   mossCliModelAuthEnabled?: boolean | undefined;
   mossCliModelAuthDisabledProviders?: ReadonlyArray<ProviderKind> | undefined;
   // Set when the thread's provider reported that the requested fast mode is not serving.
@@ -472,6 +475,10 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
     setMenuOpen(false);
     appHistory.push("/login");
   };
+  const openPlans = () => {
+    setMenuOpen(false);
+    appHistory.push("/membership?focus=plans");
+  };
   const openAgentSettings = (provider: ProviderKind) => {
     setMenuOpen(false);
     appHistory.push(agentSettingsHref(provider));
@@ -517,8 +524,11 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
   }): PickerRow[] => {
     const defaultModel = resolveDefaultRowModel({
       provider: input.provider,
+      instanceId: input.instanceId,
       options: input.options,
       configuredDefault: props.defaultModelByProviderInstance?.[input.instanceId],
+      ...(props.mossAccountFree ? { mossAccountFree: true } : {}),
+      ...(props.mossAccessLane !== undefined ? { mossAccessLane: props.mossAccessLane } : {}),
     });
     const defaultName = t("chat.modelPicker.default.label");
     const defaultMatchesQuery =
@@ -532,6 +542,7 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
       options: input.options,
       query: input.query,
       selectedModel: defaultSelected ? null : input.selectedModel,
+      ...(props.mossAccountFree ? { mossAccountFree: true } : {}),
     });
     if (defaultModel === null || !defaultMatchesQuery) return providerRows;
     return [
@@ -568,6 +579,7 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
               ...resolveStarredTraits(currentTraitSelection),
             },
             effortLevelsFor: (provider, model) => traitSelectionFor(provider, model).effortLevels,
+            ...(props.mossAccountFree ? { mossAccountFree: true } : {}),
           })
         : buildProviderTabRowsWithDefault({
             provider: tabAccount.provider,
@@ -618,6 +630,10 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
 
   const selectRow = (row: PickerRow) => {
     if (props.disabled) return;
+    if (row.locked) {
+      openPlans();
+      return;
+    }
     const model = row.selectableModel;
     if (model === null) return;
 
@@ -638,8 +654,13 @@ export function ComposerModelPicker(props: ComposerModelPickerProps) {
 
   // Pick a model and its effort in one gesture from the row's side block.
   const selectRowWithEffort = (row: PickerRow, value: string) => {
+    if (props.disabled) return;
+    if (row.locked) {
+      openPlans();
+      return;
+    }
     const model = row.selectableModel;
-    if (props.disabled || model === null) return;
+    if (model === null) return;
     const plan = planComposerEffortChange({
       provider: row.provider,
       selection: traitSelectionFor(row.provider, model),

@@ -12,7 +12,12 @@ import * as FS from "node:fs";
 import { createRequire } from "node:module";
 
 import { type ProviderInstanceConfig } from "@moss/contracts";
-import { MOSS_ACCESS_LANES, mossLaneEngineLineup } from "@moss/shared/mossRealmCatalog";
+import {
+  getMossManagedModelDefinition,
+  MOSS_ACCESS_LANES,
+  mossLaneEngineLineup,
+} from "@moss/shared/mossRealmCatalog";
+import { MOSS_CLAUDE_MANAGED_ROLE_ENV_KEYS } from "./mossManagedModelResolution.ts";
 import {
   resolveLocalAgentExecutable,
   type LocalAgentExecutableResolution,
@@ -225,7 +230,7 @@ export function buildClaudeInstanceProcessEnv(
       options?.baseEnvironment,
     )
   ) {
-    applyMossManagedClaudeLaunchSettings(processEnv);
+    applyMossManagedClaudeLaunchSettings(processEnv, selectedEnvironment);
   }
   return processEnv;
 }
@@ -264,7 +269,24 @@ export const MOSS_MANAGED_CLAUDE_TOOL_SEARCH_ENV_VALUE = "true";
  */
 export const MOSS_MANAGED_CLAUDE_LAUNCH_TOOL_SEARCH_ENV_VALUE = "false";
 
-function applyMossManagedClaudeLaunchSettings(env: NodeJS.ProcessEnv): void {
+function applyMossManagedClaudeLaunchSettings(
+  env: NodeJS.ProcessEnv,
+  selectedEnvironment?: Readonly<Record<string, string | undefined>>,
+): void {
+  for (const key of CLAUDE_MODEL_ROUTING_ENV_KEYS) {
+    delete env[key];
+  }
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("ANTHROPIC_DEFAULT_")) delete env[key];
+  }
+  if (selectedEnvironment) {
+    for (const key of MOSS_CLAUDE_MANAGED_ROLE_ENV_KEYS) {
+      const value = selectedEnvironment[key]?.trim();
+      if (value && getMossManagedModelDefinition(value)?.enabled === true) {
+        env[key] = value;
+      }
+    }
+  }
   Object.assign(env, MOSS_MANAGED_CLAUDE_SINGLE_REQUEST_ENVIRONMENT);
   env[MOSS_MANAGED_CLAUDE_TOOL_SEARCH_ENV_KEY] = MOSS_MANAGED_CLAUDE_LAUNCH_TOOL_SEARCH_ENV_VALUE;
 }
@@ -475,18 +497,13 @@ function exactStringArray(value: unknown, expected: ReadonlyArray<string>): bool
   );
 }
 
-/**
- * A provisioned lineup is the realm lineup narrowed to the account's database
- * entitlement: a non-empty, duplicate-free, order-preserving subsequence.
- */
-function entitledSubsequence(value: unknown, lineup: ReadonlyArray<string>): value is string[] {
+function entitledSubset(value: unknown, lineup: ReadonlyArray<string>): value is string[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > lineup.length) return false;
-  let cursor = 0;
+  const allowed = new Set(lineup);
+  const seen = new Set<string>();
   for (const entry of value) {
-    if (typeof entry !== "string") return false;
-    const index = lineup.indexOf(entry, cursor);
-    if (index === -1) return false;
-    cursor = index + 1;
+    if (typeof entry !== "string" || !allowed.has(entry) || seen.has(entry)) return false;
+    seen.add(entry);
   }
   return true;
 }
@@ -503,7 +520,7 @@ export function isVerifiedMossManagedClaudeProviderInstance(input: {
   const models =
     managedClaudeModelLineups().some(
       (lineup) =>
-        entitledSubsequence(allowlist, lineup) &&
+        entitledSubset(allowlist, lineup) &&
         config.defaultModel === allowlist[0] &&
         exactStringArray(config.customModels, allowlist),
     ) && Array.isArray(allowlist)
@@ -699,7 +716,7 @@ export function buildClaudeProcessEnv(input?: {
       // explicitly empty API key prevents an inherited account key from
       // winning that precedence check while retaining the managed token.
       env.ANTHROPIC_API_KEY = "";
-      applyMossManagedClaudeLaunchSettings(env);
+      applyMossManagedClaudeLaunchSettings(env, selectedEnvironment);
     }
   }
 

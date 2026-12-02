@@ -195,6 +195,7 @@ export function makeServerRuntimeServicesLayer(
   const mossPayLayer = MossPayServiceLive.pipe(
     Layer.provide(mossCloudAccountLayer),
     Layer.provide(mossPhoneAccountLayer),
+    Layer.provide(mossEnterpriseKeyLayer),
   );
   const mossDeveloperKeyLayer = MossDeveloperKeyServiceLive.pipe(
     Layer.provide(mossCloudAccountLayer),

@@ -19,6 +19,7 @@ import {
 } from "../components/kanban/kanban.logic";
 import { useKanbanUiStore } from "../kanbanUiStore";
 import type { SidebarThreadSummary } from "../types";
+import type { MossAccessLane } from "@moss/shared/mossRealmCatalog";
 import { dispatchDraftThread, type DraftDispatchProviderInstance } from "./draftThreadDispatch";
 import { msg } from "gt-react";
 import { m } from "~/i18n/catalog";
@@ -65,6 +66,9 @@ export async function dispatchKanbanDraftCard(input: {
   assistantDeliveryMode: AssistantDeliveryMode;
   providerOptions?: ProviderStartOptions | undefined;
   providerInstances?: ReadonlyArray<DraftDispatchProviderInstance> | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
+  enabledModelIds?: ReadonlyArray<string> | undefined;
 }): Promise<KanbanDraftDispatchResult> {
   return dispatchKanbanDraftCardInternal(input, false);
 }
@@ -95,6 +99,9 @@ async function dispatchKanbanDraftCardInternal(
       assistantDeliveryMode: input.assistantDeliveryMode,
       providerOptions: input.providerOptions,
       providerInstances: input.providerInstances,
+      mossAccountFree: input.mossAccountFree,
+      mossAccessLane: input.mossAccessLane,
+      enabledModelIds: input.enabledModelIds,
     },
     sendAsGoal,
   );
@@ -109,6 +116,9 @@ interface KanbanDraftDispatchInput {
   assistantDeliveryMode: AssistantDeliveryMode;
   providerOptions?: ProviderStartOptions | undefined;
   providerInstances?: ReadonlyArray<DraftDispatchProviderInstance> | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
+  enabledModelIds?: ReadonlyArray<string> | undefined;
 }
 
 /**

@@ -21,6 +21,7 @@ import { makeClaudeStateBindingSelection } from "../../provider/claudeStateBindi
 import { TextGenerationError } from "../Errors.ts";
 import * as TextGen from "../Services/TextGeneration.ts";
 import * as Selection from "../textGenerationSelection.ts";
+import { resolveServerMossManagedModelSelection } from "../../provider/mossManagedModelResolution.ts";
 import { GitCore } from "../Services/GitCore.ts";
 import { GitHubCli } from "../Services/GitHubCli.ts";
 
@@ -178,13 +179,20 @@ const makeProviderTextGeneration = Effect.gen(function* () {
       }
 
       const implementation = yield* implementationForDriver(operation, instance.driver);
-      const routedSelection = selectedModelSelection
+      const rawRoutedSelection = selectedModelSelection
         ? ({
             ...selectedModelSelection,
             provider: instance.driver,
             instanceId: instance.instanceId,
           } as ModelSelection)
         : undefined;
+      const routedSelection = resolveServerMossManagedModelSelection({
+        modelSelection: rawRoutedSelection,
+        provider: instance.driver,
+        instanceId: instance.instanceId,
+        instanceConfig: instance.config,
+        settings,
+      });
       const providerOptions = yield* Effect.tryPromise({
         try: async () =>
           selectClaudeState(

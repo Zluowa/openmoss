@@ -637,5 +637,15 @@ describe("acpAgentFailureDetail", () => {
         { mossManaged: true },
       ),
     ).toBe("Internal error boom (JSON-RPC -32603)");
+    expect(
+      acpAgentFailureDetail(
+        KIMI_ACP_AGENT_SPEC,
+        new AcpRequestError({
+          code: -32000,
+          errorMessage: 'HTTP 403 {"error":{"code":"flagship_model_requires_paid_plan"}}',
+        }),
+        { mossManaged: true },
+      ),
+    ).toContain("flagship_model_requires_paid_plan");
   });
 });

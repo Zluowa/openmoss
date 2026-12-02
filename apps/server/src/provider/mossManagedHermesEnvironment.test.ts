@@ -82,10 +82,10 @@ describe("managed Hermes", () => {
     });
     expect(config.configuration.custom_providers[0]?.key_env).toBe("MOSS_ACCESS_TOKEN");
     expect(
-      config.configuration.custom_providers[0]?.models["kimi-k3"]?.context_length,
+      config.configuration.custom_providers[0]?.models["kimi-k3.1-pro"]?.context_length,
     ).toBeGreaterThan(64_000);
     expect(JSON.stringify(config)).not.toContain("test-token");
-    expect(instance.config.modelAllowlist).toHaveLength(7);
+    expect(instance.config.modelAllowlist).toHaveLength(9);
   });
   it("rejects lookalike ids, executable overrides, cross realm, and malformed home", () => {
     const instance = fixture();

@@ -201,5 +201,7 @@ export const MossPayQuota = Schema.Struct({
   realtimeSessionLimit: Schema.NullOr(Schema.Number),
   realtimeSessionsUsed: Schema.Number,
   realtimeEstimatedMinutesRemaining: Schema.NullOr(Schema.Number),
+  isFreeAccount: Schema.optional(Schema.Boolean),
+  accountLane: Schema.optional(Schema.Literals(["cn", "global", "enterprise"])),
 });
 export type MossPayQuota = typeof MossPayQuota.Type;

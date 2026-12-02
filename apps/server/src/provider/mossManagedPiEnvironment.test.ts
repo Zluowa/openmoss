@@ -33,7 +33,7 @@ describe("managed Pi instance", () => {
     const instance = fixture();
     expect(verify(instance)).toBe(true);
     const config = readMossManagedPiConfig(environment(instance), env)!;
-    expect(config.provider.models).toHaveLength(7);
+    expect(config.provider.models).toHaveLength(9);
     expect(JSON.stringify(config)).not.toContain("test-token");
     expect(config.provider.models.some((model) => model.id.startsWith("gpt-"))).toBe(false);
     expect(instance.environment?.[1]?.sensitive).toBe(true);
@@ -109,7 +109,7 @@ describe("Moss models in Pi see images when the Moss catalog says they can", () 
     const catalog = buildMossManagedPiConfig(gatewayBaseUrl, "cn");
     const inputOf = (id: string) => catalog.provider.models.find((model) => model.id === id)?.input;
     expect(inputOf("glm-5.3-flash")).toEqual(["text", "image"]);
-    expect(inputOf("deepseek-v4-flash")).toEqual(["text"]);
+    expect(inputOf("deepseek-v4.1-flash")).toEqual(["text"]);
   });
 
   it("still reads a catalog stored before image input came from the catalog", () => {

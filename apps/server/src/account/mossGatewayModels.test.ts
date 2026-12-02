@@ -27,22 +27,54 @@ describe("mossGatewayModels", () => {
     }
   });
 
-  it("keeps only well-formed unique model ids in gateway order", () => {
+  it("keeps only well-formed unique enabled model ids in gateway order", () => {
     expect(
       parseMossGatewayModelIds({
         object: "list",
         data: [
-          { id: "deepseek-v4-pro" },
-          { id: " glm-5.3 " },
-          { id: "deepseek-v4-pro" },
+          { id: "deepseek-v4.1-flash", enabled: true },
+          { id: "glm-5.3", enabled: false },
+          { id: " glm-5.3-flash " },
+          { id: "deepseek-v4.1-flash" },
           { id: 7 },
           "kimi-k3",
           { id: "" },
         ],
       }),
-    ).toEqual(["deepseek-v4-pro", "glm-5.3"]);
+    ).toEqual(["deepseek-v4.1-flash", "glm-5.3-flash"]);
     expect(parseMossGatewayModelIds({ data: "nope" })).toBeNull();
     expect(parseMossGatewayModelIds(null)).toBeNull();
+  });
+
+  it("parses server-returned is_free_account and account_tier from /v1/models", async () => {
+    const fetchImplementation = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            account_tier: "free",
+            is_free_account: true,
+            data: [
+              { id: "gpt-6-luna", enabled: false },
+              { id: "deepseek-v4.1-flash", enabled: true },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    ) as unknown as typeof fetch;
+
+    const catalog = await Effect.runPromise(
+      fetchMossGatewayModelIds({
+        gatewayBaseUrl: "https://moss.example.cn/functions/v1/moss-model-gateway",
+        accessToken: "moss-access-token",
+        fetch: fetchImplementation,
+      }),
+    );
+    expect(catalog).toEqual({
+      status: "ready",
+      models: ["deepseek-v4.1-flash"],
+      accountTier: "free",
+      isFreeAccount: true,
+    });
   });
 
   it("sends the account token and returns an entitled tagged catalog", async () => {

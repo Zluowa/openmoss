@@ -122,7 +122,9 @@ describe("Page recovery when the Canvas bundle cannot connect", () => {
       .getByRole("region", { name: "Recent", exact: true })
       .getByRole("button", { name: "Research page", exact: true })
       .click();
-    await expect.element(page.getByRole("alert")).toHaveTextContent(/页面编辑器尚未连接/);
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(/The page editor isn’t connected yet/);
     await page.screenshot({ path: "__screenshots__/qa-editor-unavailable.png" });
     await titleMenu("Edit Markdown source");
     await page.getByRole("button", { name: "Page menu", exact: true }).click();

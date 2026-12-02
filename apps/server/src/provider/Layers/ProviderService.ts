@@ -196,6 +196,11 @@ import {
   isMossManagedProviderInstance,
   resolveUnifiedProviderEnvOverlayEffect,
 } from "../unifiedProviderRouting.ts";
+import {
+  readMossManagedAccountContext,
+  resolveClaudeManagedRoleModels,
+  resolveServerMossManagedModelSelection,
+} from "../mossManagedModelResolution.ts";
 
 // Devin and Grok report a cursor they cannot reload faithfully (missing native
 // state, or created for other process-start model flags) as resume-state-unavailable.
@@ -2098,9 +2103,42 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
             };
           }
         }
+        if (
+          instance.instanceId === MOSS_MANAGED_CLAUDE_PROVIDER_INSTANCE_ID &&
+          instance.driver === "claudeAgent"
+        ) {
+          const context = readMossManagedAccountContext({
+            instanceConfig: instance.config,
+            settings,
+          });
+          const roleModels = resolveClaudeManagedRoleModels({
+            realm: context.realm,
+            isFreeAccount: context.isFreeAccount,
+            enabledModelIds: context.enabledModelIds,
+          });
+          if (roleModels) {
+            const currentClaudeOptions = providerOptions?.claudeAgent ?? {};
+            providerOptions = {
+              ...providerOptions,
+              claudeAgent: {
+                ...currentClaudeOptions,
+                environment: {
+                  ...currentClaudeOptions.environment,
+                  ...roleModels,
+                },
+              },
+            };
+          }
+        }
         return {
           instance,
-          modelSelection: modelSelectionForInstance(input.modelSelection, instance),
+          modelSelection: resolveServerMossManagedModelSelection({
+            modelSelection: modelSelectionForInstance(input.modelSelection, instance),
+            provider: instance.driver,
+            instanceId: instance.instanceId,
+            instanceConfig: instance.config,
+            settings,
+          }),
           providerOptions,
         } as const;
       });
@@ -6034,11 +6072,33 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
             if (routeValidationError) {
               return yield* routeValidationError;
             }
-            const routedModelSelection = modelSelectionForRoute(
+            const rawRoutedModelSelection = modelSelectionForRoute(
               input.modelSelection,
               routed.adapter.provider,
               routed.providerInstanceId,
             );
+            const routedModelSelection = rawRoutedModelSelection
+              ? yield* serverSettings.getSettings.pipe(
+                  Effect.map((settings) => {
+                    const instanceConfig =
+                      settings.providerInstances?.[routed.providerInstanceId]?.config;
+                    return resolveServerMossManagedModelSelection({
+                      modelSelection: rawRoutedModelSelection,
+                      provider: routed.adapter.provider,
+                      instanceId: routed.providerInstanceId,
+                      instanceConfig,
+                      settings,
+                    });
+                  }),
+                  Effect.orElseSucceed(() =>
+                    resolveServerMossManagedModelSelection({
+                      modelSelection: rawRoutedModelSelection,
+                      provider: routed.adapter.provider,
+                      instanceId: routed.providerInstanceId,
+                    }),
+                  ),
+                )
+              : undefined;
             // Interactive connectors: a person's message freezes what widgets shared and tells
             // the model how to read it (SPEC §10). Never shown in the transcript.
             const widgetInput = mcpApps
@@ -6156,11 +6216,33 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
             if (routeValidationError) {
               return yield* routeValidationError;
             }
-            const routedModelSelection = modelSelectionForRoute(
+            const rawRoutedModelSelection = modelSelectionForRoute(
               input.modelSelection,
               routed.adapter.provider,
               routed.providerInstanceId,
             );
+            const routedModelSelection = rawRoutedModelSelection
+              ? yield* serverSettings.getSettings.pipe(
+                  Effect.map((settings) => {
+                    const instanceConfig =
+                      settings.providerInstances?.[routed.providerInstanceId]?.config;
+                    return resolveServerMossManagedModelSelection({
+                      modelSelection: rawRoutedModelSelection,
+                      provider: routed.adapter.provider,
+                      instanceId: routed.providerInstanceId,
+                      instanceConfig,
+                      settings,
+                    });
+                  }),
+                  Effect.orElseSucceed(() =>
+                    resolveServerMossManagedModelSelection({
+                      modelSelection: rawRoutedModelSelection,
+                      provider: routed.adapter.provider,
+                      instanceId: routed.providerInstanceId,
+                    }),
+                  ),
+                )
+              : undefined;
             const routedInput = {
               ...input,
               ...(routedModelSelection !== undefined

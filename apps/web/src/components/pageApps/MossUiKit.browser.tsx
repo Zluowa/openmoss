@@ -177,7 +177,7 @@ describe("Moss UI Kit non-invasive Shadow DOM library", () => {
 
       await frame.getByRole("button", { name: "打开 MossDialog" }).click();
       await expect.element(frame.getByText("Moss 原生弹窗")).toBeVisible();
-      await frame.getByRole("button", { name: "Got it" }).click();
+      await frame.getByRole("button", { name: "知道了" }).click();
       await expect.element(frame.getByText("Moss 原生弹窗")).not.toBeVisible();
 
       expect(await commands.endAppThumbnailRequestProbe()).toEqual([]);
@@ -289,7 +289,7 @@ describe("Moss UI Kit non-invasive Shadow DOM library", () => {
       const promptInput = frame.getByPlaceholder("对选中内容向 Moss 提问…");
       await expect.element(promptInput).toBeVisible();
       await promptInput.fill("请解读这段架构隔离原理");
-      await frame.getByRole("button", { name: "Ask Moss" }).click();
+      await frame.getByRole("button", { name: "问 Moss" }).click();
 
       await expect
         .element(frame.getByText("这段话说明界面应当保持克制，Shadow DOM 隔离确保了零样式污染。"))
@@ -503,7 +503,7 @@ describe("Moss UI Kit non-invasive Shadow DOM library", () => {
       const innerBtn = btn.shadowRoot!.querySelector("button")!;
       expect(getComputedStyle(innerBtn).backgroundColor).toBe("rgb(20, 20, 19)");
       expect(getComputedStyle(innerBtn).borderTopColor).toBe("rgba(0, 0, 0, 0)");
-      expect(md.shadowRoot!.querySelector("strong")?.textContent).toBe("Bold");
+      expect(md.shadowRoot!.querySelector("strong")?.textContent).toBe("加粗");
       expect(md.shadowRoot!.querySelector("code")?.textContent).toBe("code");
     } finally {
       ask.remove();
