@@ -122,3 +122,96 @@ export function mossUsageStatusKey(state: MossUsageState): MossUsageMessageKey {
         ? "settings.usage.moss.checking"
         : "settings.usage.status.unavailable";
 }
+
+export type MossUsageTone = "healthy" | "warning" | "danger";
+
+const CURRENCY_AMOUNT_PATTERN =
+  /[$¥￥€£]|\b(?:USD|CNY|RMB|EUR|GBP|JPY|HKD|TWD)\b|(?:\d\s*(?:元|美元|人民币|美金|块))/i;
+
+export function clampUsagePercent(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+export function usedPercentFromRemaining(remainingPercent: number): number {
+  if (!Number.isFinite(remainingPercent)) return 0;
+  return clampUsagePercent(100 - remainingPercent);
+}
+
+export function usedPercentFromRatio(used: number, total: number): number {
+  if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0) return 0;
+  return clampUsagePercent((used / total) * 100);
+}
+
+export function usedFraction(usedPercent: number): number {
+  return clampUsagePercent(usedPercent) / 100;
+}
+
+export function usageToneFromUsed(usedPercent: number): MossUsageTone {
+  const pct = clampUsagePercent(usedPercent);
+  if (pct >= 90) return "danger";
+  if (pct >= 75) return "warning";
+  return "healthy";
+}
+
+export function formatUsedPercent(
+  usedPercent: number,
+  locale: keyof typeof MOSS_USAGE_MESSAGES,
+): string {
+  const pct = clampUsagePercent(usedPercent);
+  return locale === "zh" ? `已使用 ${pct}%` : `${pct}% used`;
+}
+
+export function formatAvailableModelCount(
+  count: number,
+  locale: keyof typeof MOSS_USAGE_MESSAGES,
+): string {
+  const safe = Math.max(0, Math.floor(count));
+  return locale === "zh"
+    ? `${safe} 个可用模型`
+    : `${safe} available ${safe === 1 ? "model" : "models"}`;
+}
+
+export function formatCompactUsageReset(
+  resetText: string | null | undefined,
+  locale: keyof typeof MOSS_USAGE_MESSAGES,
+): string {
+  const trimmed = resetText?.trim() ?? "";
+  if (!trimmed) return "";
+  const lower = trimmed.toLowerCase();
+  if (lower === "reset due" || lower === "resets soon" || trimmed === "即将重置") {
+    return locale === "zh" ? "即将重置" : "Resets soon";
+  }
+  const inPrefix = /^resets?\s+in\s+(.+)$/i.exec(trimmed);
+  if (inPrefix?.[1]) {
+    const duration = inPrefix[1].trim();
+    if (locale === "zh") {
+      const zhDuration = duration
+        .replace(/(\d+)\s*d\b/gi, "$1天")
+        .replace(/(\d+)\s*h\b/gi, "$1小时")
+        .replace(/(\d+)\s*m\b/gi, "$1分钟");
+      return `${zhDuration}后重置`;
+    }
+    return duration;
+  }
+  const zhAfter = /^(.+?)\s*后重置$/.exec(trimmed);
+  if (zhAfter?.[1]) {
+    return locale === "zh" ? `${zhAfter[1].trim()}后重置` : `Resets in ${zhAfter[1].trim()}`;
+  }
+  return trimmed;
+}
+
+export function hasCurrencyAmount(text: string): boolean {
+  return CURRENCY_AMOUNT_PATTERN.test(text);
+}
+
+export function filterNonMonetaryUsageLines<
+  T extends { readonly label: string; readonly value: string; readonly subtitle?: string },
+>(lines: readonly T[]): T[] {
+  return lines.filter(
+    (line) =>
+      !hasCurrencyAmount(line.label) &&
+      !hasCurrencyAmount(line.value) &&
+      !(line.subtitle && hasCurrencyAmount(line.subtitle)),
+  );
+}

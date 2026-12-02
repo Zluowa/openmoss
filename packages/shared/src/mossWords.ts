@@ -15,6 +15,7 @@ export interface MossWord {
 
 /** Reasoning effort levels, by the provider's value. */
 export const EFFORT_WORDS = {
+  auto: { en: "Auto", zh: "自动" },
   none: { en: "None", zh: "无" },
   minimal: { en: "Minimal", zh: "最少" },
   low: { en: "Low", zh: "低" },
@@ -27,6 +28,8 @@ export const EFFORT_WORDS = {
   xhigh: { en: "Extra high", zh: "极高" },
   max: { en: "Max", zh: "最大" },
   ultra: { en: "Ultra", zh: "超高" },
+  ultracode: { en: "Ultracode", zh: "超深度思考" },
+  ultrathink: { en: "Ultrathink", zh: "超深度思考" },
 } as const satisfies Record<string, MossWord>;
 
 /** The composer's placeholders. */
