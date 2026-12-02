@@ -45,8 +45,12 @@ import {
   type SupabaseMossAuthUser,
   type SupabaseMossPkceChallenge,
 } from "../supabaseMossAuth";
+import type { MossAccountTier } from "@moss/shared/mossRealmCatalog";
 import { mossManagedCodexModelsForLane } from "./MossManagedProvider";
 import {
+  fetchMossGatewayModelIds,
+  mossGatewayCatalogAllowsProvisioning,
+  normalizeMossGatewayModelCatalog,
   type FetchMossGatewayModelIds,
   type MossGatewayModelCatalogStatus,
 } from "../mossGatewayModels";
@@ -494,7 +498,7 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
     const semaphore = yield* Semaphore.make(1);
     const auth = options.auth ?? createSupabaseGoogleAuth();
     const now = options.now ?? Date.now;
-    void options.fetchGatewayModels;
+    const fetchGatewayModels = options.fetchGatewayModels ?? fetchMossGatewayModelIds;
     const providerReconcileTimeoutMs =
       options.providerReconcileTimeoutMs ?? DEFAULT_PROVIDER_RECONCILE_TIMEOUT_MS;
     let managedBinding: MossManagedBinding | null = null;
@@ -545,6 +549,8 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
       readonly accessToken: string;
       readonly gatewayBaseUrl: string;
       readonly models: ReadonlyArray<string>;
+      readonly accountTier?: MossAccountTier;
+      readonly isFreeAccount?: boolean;
       readonly selectionPolicy: "select" | "preserve";
     }) =>
       managedProviderCoordinator
@@ -553,6 +559,8 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
           accessToken: input.accessToken,
           gatewayBaseUrl: input.gatewayBaseUrl,
           models: [...input.models],
+          ...(input.accountTier ? { accountTier: input.accountTier } : {}),
+          ...(input.isFreeAccount !== undefined ? { isFreeAccount: input.isFreeAccount } : {}),
           selectionPolicy: input.selectionPolicy,
         })
         .pipe(
@@ -946,21 +954,32 @@ export const makeMossCloudAccountService = (options: MakeMossCloudAccountService
         }).pipe(Effect.as("deferred" as const));
       }
 
-      // Authenticated sessions are immediately usable with the canonical realm
-      // lineup, matching Claude Desktop's post-login readiness behavior: never
-      // block login or surface an outage banner on a synchronous `/v1/models` probe.
-      const provision = provisionManagedProvider({
-        accessToken: session.accessToken,
+      const provision = fetchGatewayModels({
         gatewayBaseUrl,
-        models: [...mossManagedCodexModelsForLane("global")],
-        selectionPolicy,
+        accessToken: session.accessToken,
       }).pipe(
-        Effect.andThen(
-          Effect.sync(() => {
-            modelGatewayStatus = "ready";
-          }),
-        ),
-        Effect.as("ready" as const),
+        Effect.map(normalizeMossGatewayModelCatalog),
+        Effect.flatMap((catalog) => {
+          modelGatewayStatus = catalog.status;
+          if (!mossGatewayCatalogAllowsProvisioning(catalog)) {
+            activeRealm = null;
+            return Effect.succeed("ready" as const);
+          }
+          const isFreeAccount = catalog.isFreeAccount ?? catalog.accountTier === "free";
+          return provisionManagedProvider({
+            accessToken: session.accessToken,
+            gatewayBaseUrl,
+            models:
+              catalog.status === "ready" && catalog.models.length > 0
+                ? [...catalog.models]
+                : [...mossManagedCodexModelsForLane("global", { freeAccount: isFreeAccount })],
+            ...(catalog.accountTier ? { accountTier: catalog.accountTier } : {}),
+            ...(catalog.isFreeAccount !== undefined
+              ? { isFreeAccount: catalog.isFreeAccount }
+              : {}),
+            selectionPolicy,
+          }).pipe(Effect.as("ready" as const));
+        }),
       );
       if (selectionPolicy === "select") return provision;
 

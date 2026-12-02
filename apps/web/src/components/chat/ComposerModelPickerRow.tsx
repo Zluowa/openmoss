@@ -6,6 +6,7 @@
 
 import { type ProviderModelDescriptor } from "@moss/contracts";
 
+import { LockIcon } from "~/lib/icons";
 import { type StarredModel, starredModelSlotKey } from "~/lib/starredModels";
 import { cn } from "~/lib/utils";
 import { type ProviderOptions } from "../../providerModelOptions";
@@ -76,15 +77,23 @@ export function ComposerModelPickerRow(props: {
   // Provider rows ignore the pinned traits: the provider's current traits are shared by
   // all of its models, so matching them would hide the star of every other preset.
   const starred = row.preset !== null || props.starredModelSlots.has(starredModelSlotKey(row));
+  const locked = row.locked === true;
   // Starred rows already pin their effort; Ultrathink locks the ladder to the prompt.
   const onSelectEffort = props.onSelectEffort;
   const effortLevels =
-    onSelectEffort !== null && row.preset === null && !selection.ultrathinkPromptControlled
+    !locked &&
+    onSelectEffort !== null &&
+    row.preset === null &&
+    !selection.ultrathinkPromptControlled
       ? selection.effortLevels
       : [];
   const RowProviderIcon = PROVIDER_ICON_COMPONENT_BY_PROVIDER[row.provider];
   const isMossLane = Boolean(row.instanceId && isMossManagedSourceInstanceId(row.instanceId));
-  const rowClassName = cn("pe-1", row.selected && PICKER_PANEL_ROW_SELECTED_CLASS_NAME);
+  const rowClassName = cn(
+    "pe-1",
+    locked && "text-muted-foreground",
+    row.selected && PICKER_PANEL_ROW_SELECTED_CLASS_NAME,
+  );
   const starButton = (
     <ModelStarButton
       starred={starred}
@@ -122,10 +131,17 @@ export function ComposerModelPickerRow(props: {
       <span className={cn("min-w-0 flex-1 truncate", COMPOSER_MUTED_ACCENT_TEXT_CLASS_NAME)}>
         {row.detail}
       </span>
-      {props.shortcutHint ? (
+      {!locked && props.shortcutHint ? (
         <ShortcutKbd
           shortcutLabel={props.shortcutHint}
           className="h-4 min-w-4 shrink-0 text-ui-2xs"
+        />
+      ) : null}
+      {locked ? (
+        <LockIcon
+          aria-hidden="true"
+          data-model-locked=""
+          className="me-1 size-3.5 shrink-0 text-muted-foreground"
         />
       ) : null}
       {row.selectableModel !== null && !row.isDefaultRow ? starButton : null}

@@ -135,6 +135,11 @@ import {
   serverMossCloudAccountStateQueryOptions,
   serverMossPayQuotaQueryOptions,
 } from "./auth/mossServerReactQuery";
+import {
+  disarmMossFlagshipPlanRedirect,
+  handleMossFlagshipPlanError,
+  syncHandledMossFlagshipPlanError,
+} from "./chat/mossFlagshipPlanRedirect";
 import { resolveProviderInstanceLabel } from "~/lib/providerInstancePresentation";
 import { holdQueuedComposerTurnsForStop } from "~/lib/queuedComposerDrain";
 import { resolveAuxiliaryTextGenerationSelection } from "~/lib/textGenerationCapabilities";
@@ -1647,6 +1652,8 @@ export default function ChatView({
     selectedModelForPickerWithCustomFallback,
     showComposerModelBootstrapSkeleton,
     searchableModelOptions,
+    isMossFreeAccount,
+    mossAccessLane,
   } = useChatProviderModels({
     threadId,
     activeThread,
@@ -3318,9 +3325,22 @@ export default function ChatView({
   const shouldRenderChatPaneContent = !(
     terminalWorkspaceTerminalTabActive && terminalState.workspaceLayout === "terminal-only"
   );
+  const openMembershipPlans = useCallback(() => {
+    void navigate({ to: "/membership", search: { focus: "plans" } });
+  }, [navigate]);
   const setThreadError = useCallback(
     (targetThreadId: ThreadId | null, error: string | null) => {
       if (!targetThreadId) return;
+      if (
+        error &&
+        handleMossFlagshipPlanError({
+          threadId: targetThreadId,
+          error,
+          openPlans: openMembershipPlans,
+        })
+      ) {
+        return;
+      }
       const setLocalError = (nextError: string | null) =>
         setLocalThreadErrorsByThreadId((existing) => {
           if ((existing[targetThreadId] ?? null) === nextError) {
@@ -3339,17 +3359,36 @@ export default function ChatView({
       }
       setLocalError(error);
     },
-    [setLocalThreadErrorsByThreadId, setStoreThreadError],
+    [openMembershipPlans, setLocalThreadErrorsByThreadId, setStoreThreadError],
   );
+  const activeThreadFlagshipError = activeThread?.error ?? localThreadError;
+  useEffect(() => {
+    syncHandledMossFlagshipPlanError({
+      threadId,
+      error: activeThreadFlagshipError,
+      isLiveTurn: isWorking,
+      openPlans: openMembershipPlans,
+    });
+  }, [activeThreadFlagshipError, isWorking, openMembershipPlans, threadId]);
+  useEffect(() => () => disarmMossFlagshipPlanRedirect(threadId), [threadId]);
   // A send that fails around a reconnect lands just before the re-sync, which replaces the
   // thread and its error. Keep the explanation until the next send or a dismiss, or the
   // message pops back into the composer with no word about why.
   const setThreadSendFailure = useCallback(
     (targetThreadId: ThreadId, error: string) => {
+      if (
+        handleMossFlagshipPlanError({
+          threadId: targetThreadId,
+          error,
+          openPlans: openMembershipPlans,
+        })
+      ) {
+        return;
+      }
       setThreadError(targetThreadId, error);
       setLocalThreadErrorsByThreadId((existing) => ({ ...existing, [targetThreadId]: error }));
     },
-    [setLocalThreadErrorsByThreadId, setThreadError],
+    [openMembershipPlans, setLocalThreadErrorsByThreadId, setThreadError],
   );
   const composerImageAttachmentCount = useCallback(
     () =>
@@ -6131,6 +6170,8 @@ export default function ChatView({
       loadingModelProviders={loadingModelProviders}
       onRefreshModels={refreshModels}
       discoveryErrorsByProvider={discoveryErrorsByProvider}
+      mossAccountFree={isMossFreeAccount}
+      mossAccessLane={mossAccessLane}
       mossCliModelAuthEnabled={settings.mossCliModelAuthEnabled}
       mossCliModelAuthDisabledProviders={settings.mossCliModelAuthDisabledProviders}
       defaultModelByProviderInstance={defaultModelByProviderInstance}

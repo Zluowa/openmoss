@@ -9,8 +9,9 @@ import type {
 } from "@moss/contracts";
 import { MossPayMediaTopupPackage, MossPayMediaWallet, MossMediaNanoCny } from "@moss/contracts";
 import { MOSS_CLOUD_REGION_HEADER } from "@moss/shared/mossProductionPublicConfig";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 
+import { MossEnterpriseKeyAccount } from "../Services/MossEnterpriseKeyAccount";
 import { MossPhoneAccountService } from "../Services/MossPhoneAccountService";
 import type {
   MossMemFirePhoneAuthorityCredential,
@@ -30,8 +31,14 @@ import {
   mossRealtimeRelayEntries,
   parseMossRealtimeRelayEntry,
 } from "../mossServiceEntries";
-import { MossPayService } from "../Services/MossPayService";
+import {
+  MossPayService,
+  type MossPayAccountTier,
+  type MossPayServiceShape,
+} from "../Services/MossPayService";
 import { isTrustedMossManagedGatewayUrlForAuthority } from "../../provider/mossManagedGatewayTrust";
+import { syncSavedMossManagedAccountTier } from "../../provider/mossManagedModelResolution";
+import { ServerSettingsService } from "../../serverSettings";
 
 const SAFE_MOSS_PAY_ERROR_MESSAGES = {
   not_configured: "The Moss payment service is not configured on this server.",
@@ -1017,6 +1024,42 @@ async function fetchAuthorityCreditUsageSnapshot(input: {
   }
 }
 
+async function fetchAuthorityAccountTier(input: {
+  readonly baseUrl: string;
+  readonly publishableKey: string;
+  readonly accessToken: string;
+}): Promise<{ readonly isFreeAccount: boolean } | null> {
+  const url = new URL("/rest/v1/rpc/moss_resolve_account_tier", input.baseUrl);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        apikey: input.publishableKey,
+        authorization: `Bearer ${input.accessToken}`,
+      },
+      body: "{}",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    return null;
+  }
+  const text = await readBoundedResponseText(response).catch(() => "");
+  if (!response.ok) return null;
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    const isFree = (parsed as { is_free_account?: unknown }).is_free_account;
+    return typeof isFree === "boolean" ? { isFreeAccount: isFree } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential): Promise<{
   readonly account: Record<string, unknown>;
   readonly realtime: Record<string, unknown>;
@@ -1046,7 +1089,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
       });
     }
   };
-  const [entitlements, wallets, creditUsageSnapshot] = await Promise.all([
+  const [entitlements, wallets, creditUsageSnapshot, accountTier] = await Promise.all([
     fetchAuthorityRows({
       ...shared,
       resource: "account_entitlements",
@@ -1062,6 +1105,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
     }),
     fetchWalletRows(),
     fetchAuthorityCreditUsageSnapshot(shared),
+    fetchAuthorityAccountTier(shared),
   ]);
   const entitlement = entitlements[0];
   if (!entitlement) throw invalidAuthorityResponse();
@@ -1145,6 +1189,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
         credit_balance: walletBalance,
         wallet_prepaid_micros: walletPrepaidMicros,
         credit_usage_snapshot: creditUsageSnapshot,
+        ...(accountTier ? { is_free_account: accountTier.isFreeAccount } : {}),
       },
       realtime: {
         configured: false,
@@ -1198,6 +1243,7 @@ async function fetchAuthorityAccountQuota(credential: MossPayAuthorityCredential
       credit_balance: walletBalance,
       wallet_prepaid_micros: walletPrepaidMicros,
       credit_usage_snapshot: creditUsageSnapshot,
+      ...(accountTier ? { is_free_account: accountTier.isFreeAccount } : {}),
     },
     realtime: {
       configured: realtimeModelAllowlist.length > 0,
@@ -1416,8 +1462,18 @@ export function normalizeMossPayQuota(
           },
         ];
 
+  const rawIsFreeAccount = firstDefined(json.is_free_account, json.isFreeAccount);
+  const isFreeAccount = typeof rawIsFreeAccount === "boolean" ? rawIsFreeAccount : undefined;
+  const rawAccountLane = firstDefined(json.account_lane, json.accountLane);
+  const accountLane =
+    rawAccountLane === "cn" || rawAccountLane === "global" || rawAccountLane === "enterprise"
+      ? rawAccountLane
+      : undefined;
+
   return {
     planCode: asSafeString(firstDefined(json.plan_code, json.planCode), 80),
+    ...(isFreeAccount !== undefined ? { isFreeAccount } : {}),
+    ...(accountLane !== undefined ? { accountLane } : {}),
     billingModel:
       weightedUsageLimits.length > 0
         ? isCostBudgetV1
@@ -1554,124 +1610,243 @@ async function fetchRealtimeQuota(
   }
 }
 
-export const MossPayServiceLive = Layer.effect(
-  MossPayService,
-  Effect.gen(function* () {
-    const cloudAccount = yield* MossCloudAccountService;
-    const phoneAccount = yield* MossPhoneAccountService;
+export const MOSS_ACCOUNT_TIER_CACHE_TTL_MS = 30_000;
 
-    const withGateway = <A>(
-      fn: (input: {
-        modelGatewayUrl: string;
-        accessToken: string;
-        credential: MossPayAuthorityCredential;
-      }) => Promise<A>,
-    ): Effect.Effect<A, MossPayError> =>
-      Effect.gen(function* () {
-        const credential = yield* resolveMossPayAuthorityCredential({
-          phoneAccount,
-          cloudAccount,
-        }).pipe(Effect.mapError(toMossPayError));
-        if (
-          !isTrustedMossManagedGatewayUrlForAuthority(credential.gatewayBaseUrl, credential.realm)
-        ) {
-          return yield* Effect.fail(
-            new MossPayError({
-              code: "not_configured",
-              message: SAFE_MOSS_PAY_ERROR_MESSAGES.not_configured,
-            }),
-          );
-        }
-        return yield* Effect.tryPromise({
-          try: () =>
-            fn({
-              modelGatewayUrl: credential.gatewayBaseUrl,
-              accessToken: credential.accessToken,
-              credential,
-            }),
-          catch: toMossPayError,
-        });
-      });
+export function makeMossPayServiceLive(options?: {
+  readonly now?: () => number;
+  readonly tierCacheTtlMs?: number;
+  readonly onReady?: (service: MossPayServiceShape) => void;
+}) {
+  const now = options?.now ?? Date.now;
+  const tierCacheTtlMs = options?.tierCacheTtlMs ?? MOSS_ACCOUNT_TIER_CACHE_TTL_MS;
+  return Layer.effect(
+    MossPayService,
+    Effect.gen(function* () {
+      const cloudAccount = yield* MossCloudAccountService;
+      const phoneAccount = yield* MossPhoneAccountService;
+      const enterpriseKeyAccount = yield* Effect.serviceOption(MossEnterpriseKeyAccount);
+      const serverSettings = yield* Effect.serviceOption(ServerSettingsService);
+      let cachedTier: {
+        readonly key: string;
+        readonly value: MossPayAccountTier;
+        readonly fetchedAt: number;
+      } | null = null;
 
-    const getCatalog = (): Effect.Effect<MossPayCatalog, MossPayError> => {
-      const publicCatalog = () =>
-        Effect.tryPromise({
-          try: fetchPublicAuthorityCatalog,
-          catch: toMossPayError,
+      const recordObservedTier = (key: string, value: MossPayAccountTier): Effect.Effect<void> => {
+        cachedTier = { key, value, fetchedAt: now() };
+        if (Option.isNone(serverSettings)) return Effect.void;
+        return syncSavedMossManagedAccountTier(serverSettings.value, value.isFreeAccount);
+      };
+
+      const isEnterpriseKeyActive = (): Effect.Effect<boolean> =>
+        Option.isSome(enterpriseKeyAccount)
+          ? enterpriseKeyAccount.value.getState().pipe(
+              Effect.map((state) => state.active === true),
+              Effect.orElseSucceed(() => false),
+            )
+          : Effect.succeed(false);
+
+      const withGateway = <A>(
+        fn: (input: {
+          modelGatewayUrl: string;
+          accessToken: string;
+          credential: MossPayAuthorityCredential;
+        }) => Promise<A>,
+      ): Effect.Effect<A, MossPayError> =>
+        Effect.gen(function* () {
+          const credential = yield* resolveMossPayAuthorityCredential({
+            phoneAccount,
+            cloudAccount,
+          }).pipe(Effect.mapError(toMossPayError));
+          if (
+            !isTrustedMossManagedGatewayUrlForAuthority(credential.gatewayBaseUrl, credential.realm)
+          ) {
+            return yield* Effect.fail(
+              new MossPayError({
+                code: "not_configured",
+                message: SAFE_MOSS_PAY_ERROR_MESSAGES.not_configured,
+              }),
+            );
+          }
+          return yield* Effect.tryPromise({
+            try: () =>
+              fn({
+                modelGatewayUrl: credential.gatewayBaseUrl,
+                accessToken: credential.accessToken,
+                credential,
+              }),
+            catch: toMossPayError,
+          });
         });
-      const regionalGatewayCatalog = () =>
+
+      const getCatalog = (): Effect.Effect<MossPayCatalog, MossPayError> => {
+        const publicCatalog = () =>
+          Effect.tryPromise({
+            try: fetchPublicAuthorityCatalog,
+            catch: toMossPayError,
+          });
+        const regionalGatewayCatalog = () =>
+          withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+            const json = await mossPayFetch({
+              realm: credential.realm,
+              modelGatewayUrl,
+              accessToken,
+              method: "GET",
+              path: "/catalog",
+            });
+            return normalizeMossPayCatalogPayload(
+              json,
+              catalogPaymentMethods(json, credential.realm),
+              // Media packages keep their rail even while it is closed; they arrive unavailable.
+              paymentMethodsForRealm(credential.realm)[0]?.id,
+            );
+          });
+        // Authenticated catalogs include the owner's independent media wallet.
+        // Retain public membership discovery when account restore is unavailable.
+        return regionalGatewayCatalog().pipe(
+          Effect.catch((error) =>
+            error.code === "not_configured" && error.realm === "memfire-phone"
+              ? Effect.fail(error)
+              : publicCatalog().pipe(Effect.catch(() => Effect.fail(error))),
+          ),
+        );
+      };
+
+      const getQuota = (): Effect.Effect<MossPayQuota, MossPayError> =>
+        Effect.gen(function* () {
+          const enterpriseActive = yield* isEnterpriseKeyActive();
+          const { quota, cacheKey } = yield* withGateway(async ({ credential }) => {
+            const [authorityQuota, relayQuota] = await Promise.all([
+              fetchAuthorityAccountQuota(credential),
+              fetchRealtimeQuota(credential),
+            ]);
+            const normalized = normalizeMossPayQuota(
+              authorityQuota.account,
+              relayQuota ?? authorityQuota.realtime,
+            );
+            const accountLane: "cn" | "global" | "enterprise" = enterpriseActive
+              ? "enterprise"
+              : credential.realm === "memfire-phone"
+                ? "cn"
+                : "global";
+            return {
+              quota: {
+                ...normalized,
+                accountLane,
+                ...(enterpriseActive ? { isFreeAccount: false } : {}),
+              },
+              cacheKey: enterpriseActive
+                ? "enterprise"
+                : `${credential.realm}:${credential.accessToken}`,
+            };
+          });
+          if (typeof quota.isFreeAccount === "boolean") {
+            yield* recordObservedTier(cacheKey, {
+              isFreeAccount: quota.isFreeAccount,
+              accountLane: quota.accountLane ?? (enterpriseActive ? "enterprise" : "cn"),
+            });
+          }
+          return quota;
+        });
+
+      const getAccountTier = (): Effect.Effect<MossPayAccountTier, MossPayError> =>
+        Effect.gen(function* () {
+          const enterpriseActive = yield* isEnterpriseKeyActive();
+          if (enterpriseActive) {
+            const value: MossPayAccountTier = {
+              isFreeAccount: false,
+              accountLane: "enterprise",
+            };
+            yield* recordObservedTier("enterprise", value);
+            return value;
+          }
+          const credential = yield* resolveMossPayAuthorityCredential({
+            phoneAccount,
+            cloudAccount,
+          }).pipe(Effect.mapError(toMossPayError));
+          const cacheKey = `${credential.realm}:${credential.accessToken}`;
+          if (
+            cachedTier !== null &&
+            cachedTier.key === cacheKey &&
+            now() - cachedTier.fetchedAt < tierCacheTtlMs
+          ) {
+            return cachedTier.value;
+          }
+          const resolved = yield* Effect.tryPromise({
+            try: async () => {
+              const authority = configuredAuthorityRest({ credential });
+              return fetchAuthorityAccountTier({
+                baseUrl: authority.baseUrl,
+                publishableKey: authority.publishableKey,
+                accessToken: credential.accessToken,
+              });
+            },
+            catch: toMossPayError,
+          });
+          if (!resolved) {
+            return yield* Effect.fail(
+              new MossPayError({
+                code: "gateway_unavailable",
+                message: SAFE_MOSS_PAY_ERROR_MESSAGES.gateway_unavailable,
+              }),
+            );
+          }
+          const value: MossPayAccountTier = {
+            isFreeAccount: resolved.isFreeAccount,
+            accountLane: credential.realm === "memfire-phone" ? "cn" : "global",
+          };
+          yield* recordObservedTier(cacheKey, value);
+          return value;
+        });
+
+      const createOrder = (
+        input: MossPayCreateOrderInput,
+      ): Effect.Effect<MossPayOrder, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          const json = await mossPayFetch({
+            realm: credential.realm,
+            modelGatewayUrl,
+            accessToken,
+            method: "POST",
+            path: "/orders",
+            body: {
+              order_type: input.orderType,
+              item_code: input.itemCode,
+              ...(input.idempotencyKey === undefined
+                ? {}
+                : { idempotency_key: input.idempotencyKey }),
+            },
+          });
+          return parseMossPayOrder(json, input, credential.realm);
+        });
+
+      const getOrder = (input: MossPayGetOrderInput): Effect.Effect<MossPayOrder, MossPayError> =>
         withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
           const json = await mossPayFetch({
             realm: credential.realm,
             modelGatewayUrl,
             accessToken,
             method: "GET",
-            path: "/catalog",
+            path: `/orders/${encodeURIComponent(input.outTradeNo)}`,
           });
-          return normalizeMossPayCatalogPayload(
+          return parseMossPayOrder(
             json,
-            catalogPaymentMethods(json, credential.realm),
-            // Media packages keep their rail even while it is closed; they arrive unavailable.
-            paymentMethodsForRealm(credential.realm)[0]?.id,
+            { orderType: "points", itemCode: "", outTradeNo: input.outTradeNo },
+            credential.realm,
           );
         });
-      // Authenticated catalogs include the owner's independent media wallet.
-      // Retain public membership discovery when account restore is unavailable.
-      return regionalGatewayCatalog().pipe(
-        Effect.catch((error) =>
-          error.code === "not_configured" && error.realm === "memfire-phone"
-            ? Effect.fail(error)
-            : publicCatalog().pipe(Effect.catch(() => Effect.fail(error))),
-        ),
-      );
-    };
 
-    const getQuota = (): Effect.Effect<MossPayQuota, MossPayError> =>
-      withGateway(async ({ credential }) => {
-        const [authorityQuota, relayQuota] = await Promise.all([
-          fetchAuthorityAccountQuota(credential),
-          fetchRealtimeQuota(credential),
-        ]);
-        return normalizeMossPayQuota(authorityQuota.account, relayQuota ?? authorityQuota.realtime);
-      });
+      const service: MossPayServiceShape = {
+        getCatalog,
+        getQuota,
+        getAccountTier,
+        createOrder,
+        getOrder,
+      };
+      options?.onReady?.(service);
+      return service;
+    }),
+  );
+}
 
-    const createOrder = (
-      input: MossPayCreateOrderInput,
-    ): Effect.Effect<MossPayOrder, MossPayError> =>
-      withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
-        const json = await mossPayFetch({
-          realm: credential.realm,
-          modelGatewayUrl,
-          accessToken,
-          method: "POST",
-          path: "/orders",
-          body: {
-            order_type: input.orderType,
-            item_code: input.itemCode,
-            ...(input.idempotencyKey === undefined
-              ? {}
-              : { idempotency_key: input.idempotencyKey }),
-          },
-        });
-        return parseMossPayOrder(json, input, credential.realm);
-      });
-
-    const getOrder = (input: MossPayGetOrderInput): Effect.Effect<MossPayOrder, MossPayError> =>
-      withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
-        const json = await mossPayFetch({
-          realm: credential.realm,
-          modelGatewayUrl,
-          accessToken,
-          method: "GET",
-          path: `/orders/${encodeURIComponent(input.outTradeNo)}`,
-        });
-        return parseMossPayOrder(
-          json,
-          { orderType: "points", itemCode: "", outTradeNo: input.outTradeNo },
-          credential.realm,
-        );
-      });
-
-    return { getCatalog, getQuota, createOrder, getOrder };
-  }),
-);
+export const MossPayServiceLive = makeMossPayServiceLive();

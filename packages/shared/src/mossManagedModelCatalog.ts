@@ -2,6 +2,8 @@ import {
   isMossModelEnabledOnUpstream,
   MOSS_MANAGED_MODEL_DEFINITIONS,
   MOSS_UPSTREAM_PROVIDERS,
+  type MossManagedModelDefinition,
+  mossLaneEngineDefaultModel,
 } from "./mossRealmCatalog";
 
 export const MANAGED_GATEWAY_TEXT_ENDPOINTS = [
@@ -44,303 +46,45 @@ export interface ManagedGatewayAudioEntitlement {
   readonly source: "openrouter-whisper-doc";
 }
 
+function gatewayRecordFamily(
+  definition: MossManagedModelDefinition,
+): ManagedGatewayModelRecord["family"] {
+  if (definition.family === "openai") return "codex";
+  if (definition.family === "claude") return "claude";
+  if (definition.family === "deepseek") return "deepseek";
+  if (definition.family === "kimi") return "kimi";
+  return "other";
+}
+
+function gatewayRecordEndpoints(
+  definition: MossManagedModelDefinition,
+): ReadonlyArray<ManagedGatewayTextPath> {
+  const endpoints = new Set<ManagedGatewayTextPath>();
+  for (const provider of MOSS_UPSTREAM_PROVIDERS) {
+    const binding = definition.upstream[provider];
+    if (!binding) continue;
+    for (const endpoint of binding.endpoints) {
+      endpoints.add(endpoint);
+    }
+  }
+  return [...endpoints];
+}
+
 /**
- * Canonical managed-gateway capability catalog.
- *
- * Documentation/protocol evidence and live validation are independent. Only a
- * `live_passed` record is production-enabled; discovery/UI or documentation
- * without a sanitized successful probe stays `needs_probe`. An intentionally
- * unsupported modality stays `blocked`.
- * The deployable Edge Function keeps a checked mirror because its deployment
- * bundle cannot depend on workspace packages. The adjacent contract test makes
- * any mirror drift a release-gate failure.
+ * Canonical managed-gateway capability catalog derived from `MOSS_MANAGED_MODEL_DEFINITIONS`.
+ * Setting `enabled: false` on a row marks its record `needs_probe` and switches it off
+ * everywhere. The deployable Edge Function keeps a checked mirror at
+ * `supabase/functions/moss-model-gateway/modelCatalog.ts`.
  */
-const MANAGED_GATEWAY_MODEL_RECORD_DEFINITIONS = [
-  {
-    id: "gpt-5",
-    family: "openai-chat",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-chat-completions-doc",
-  },
-  {
-    id: "gpt-5.1",
-    family: "codex",
-    validationStatus: "live_passed",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "gpt-5.1-2025-11-13",
-    family: "codex",
-    validationStatus: "live_passed",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "gpt-5-chat-latest",
-    family: "openai-chat",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "gpt-5-mini",
-    family: "openai-chat",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "gpt-5.5",
-    family: "codex",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-responses-doc",
-  },
-  {
-    id: "gpt-5.4",
-    family: "codex",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-responses-doc",
-  },
-  {
-    id: "gpt-5.4-mini",
-    family: "codex",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-responses-doc",
-  },
-  {
-    id: "gpt-5.3-codex",
-    family: "codex",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-responses-doc",
-  },
-  {
-    id: "gpt-5.2",
-    family: "codex",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-responses-doc",
-  },
-  ...[
-    "gpt-5-codex",
-    "gpt-5-pro",
-    "gpt-5.1-codex",
-    "gpt-5.1-codex-max",
-    "gpt-5.1-codex-mini",
-    "gpt-5.2-codex",
-    "gpt-5.2-pro",
-    "gpt-5.4-nano",
-    "gpt-5.4-pro",
-    "gpt-5.6-luna",
-    "gpt-5.6-sol",
-    "gpt-5.6-terra",
-  ].map((id) => ({
-    id,
-    family: "codex" as const,
-    validationStatus: "needs_probe" as const,
-    endpoints: ["/v1/responses" as const],
-    source: "openrouter-live-catalog" as const,
-  })),
-  {
-    id: "claude-opus-4-6",
-    family: "claude",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/messages"],
-    source: "openrouter-messages-doc",
-  },
-  {
-    id: "claude-sonnet-4-6",
-    family: "claude",
-    validationStatus: "live_passed",
-    endpoints: ["/v1/messages"],
-    source: "openrouter-messages-doc",
-  },
-  ...[
-    "claude-fable-5",
-    "claude-haiku-4-5-20251001",
-    "claude-haiku-4-5-20251001-thinking",
-    "claude-opus-4-5-20251101",
-    "claude-opus-4-5-20251101-thinking",
-    "claude-opus-4-6-thinking",
-    "claude-opus-4-7",
-    "claude-opus-4-8",
-    "claude-opus-5",
-    "claude-sonnet-4-5-20250929",
-    "claude-sonnet-4-5-20250929-thinking",
-    "claude-sonnet-4-6-thinking",
-    "claude-sonnet-5",
-  ].map((id) => ({
-    id,
-    family: "claude" as const,
-    validationStatus: "needs_probe" as const,
-    endpoints: ["/v1/messages" as const],
-    source: "openrouter-live-catalog" as const,
-  })),
-  {
-    id: "deepseek-v4-pro",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "deepseek-v4-flash",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "deepseek-v3.2",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "deepseek-v3.2-exp",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "deepseek-r1-250528",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-chat-completions-doc",
-  },
-  {
-    id: "deepseek-v3-0324",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-chat-completions-doc",
-  },
-  {
-    id: "deepseek-r1",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/chat/completions"],
-    source: "openrouter-live-catalog",
-  },
-  {
-    id: "deepseek-r1-0528",
-    family: "deepseek",
-    validationStatus: "needs_probe",
-    endpoints: ["/v1/responses"],
-    source: "openrouter-live-catalog",
-  },
-  ...["deepseek-v3", "deepseek-v3.1", "deepseek-v3.1-terminus", "deepseek-v3.2-think"].map(
-    (id) => ({
-      id,
-      family: "deepseek" as const,
-      validationStatus: "needs_probe" as const,
-      endpoints: ["/v1/chat/completions" as const],
-      source: "openrouter-live-catalog" as const,
-    }),
-  ),
-  {
-    id: "deepseek-ocr",
-    family: "other",
-    validationStatus: "blocked",
-    endpoints: [],
-    source: "openrouter-live-catalog",
-  },
-  ...["kimi-k2-instruct", "kimi-k2-thinking"].map((id) => ({
-    id,
-    family: "kimi" as const,
-    validationStatus: "needs_probe" as const,
-    endpoints: ["/v1/responses" as const],
-    source: "openrouter-live-catalog" as const,
-  })),
-  ...["kimi-k2.5", "kimi-k2.6", "kimi-k2.7-code", "kimi-k2.7-code-highspeed", "kimi-k3"].map(
-    (id) => ({
-      id,
-      family: "kimi" as const,
-      validationStatus: "needs_probe" as const,
-      endpoints: ["/v1/chat/completions" as const],
-      source: "openrouter-live-catalog" as const,
-    }),
-  ),
-] as const;
-
-// Sanitized live probes require HTTP 2xx, a protocol-valid output, a usage
-// object, and no typed error. Models omitted here stay fail-closed even when
-// they appear in upstream discovery catalogs or vendor documentation.
-const LIVE_PASSED_TEXT_MODEL_IDS: ReadonlySet<string> = new Set([
-  "gpt-5.1",
-  "gpt-5.1-2025-11-13",
-  "gpt-5.2",
-  "gpt-5.2-pro",
-  "gpt-5.3-codex",
-  "gpt-5.4",
-  "gpt-5.4-mini",
-  "gpt-5.4-nano",
-  "gpt-5.4-pro",
-  "gpt-5-pro",
-  "gpt-5.5",
-  "gpt-5.6-sol",
-  "gpt-5.6-terra",
-  "gpt-5.6-luna",
-  "claude-fable-5",
-  "claude-haiku-4-5-20251001",
-  "claude-haiku-4-5-20251001-thinking",
-  "claude-opus-4-5-20251101",
-  "claude-opus-4-5-20251101-thinking",
-  "claude-opus-4-6",
-  "claude-opus-4-6-thinking",
-  "claude-opus-4-7",
-  "claude-opus-4-8",
-  "claude-opus-5",
-  "claude-sonnet-4-5-20250929",
-  "claude-sonnet-4-5-20250929-thinking",
-  "claude-sonnet-4-6",
-  "claude-sonnet-4-6-thinking",
-  "claude-sonnet-5",
-  "deepseek-r1",
-  "deepseek-r1-0528",
-  "deepseek-v3",
-  "deepseek-v3.1-terminus",
-  "deepseek-v3.2",
-  "deepseek-v3.2-exp",
-  "deepseek-v3.2-think",
-  "deepseek-v4-flash",
-  "deepseek-v4-pro",
-  "kimi-k2-instruct",
-  "kimi-k2-thinking",
-  "kimi-k2.5",
-  "kimi-k2.6",
-  "kimi-k2.7-code",
-  "kimi-k2.7-code-highspeed",
-  "kimi-k3",
-]);
-
 export const MANAGED_GATEWAY_MODEL_RECORDS: ReadonlyArray<ManagedGatewayModelRecord> =
-  MANAGED_GATEWAY_MODEL_RECORD_DEFINITIONS.map((record) => {
-    const validationStatus: ManagedGatewayValidationStatus =
-      record.validationStatus === "blocked"
-        ? "blocked"
-        : LIVE_PASSED_TEXT_MODEL_IDS.has(record.id)
-          ? "live_passed"
-          : "needs_probe";
-    return {
-      ...record,
-      validationStatus,
-      documentationSupport:
-        validationStatus === "blocked"
-          ? "unsupported_modality"
-          : record.source === "openrouter-live-catalog"
-            ? "catalog_only"
-            : "protocol_documented",
-    };
-  });
+  MOSS_MANAGED_MODEL_DEFINITIONS.map((definition) => ({
+    id: definition.id,
+    family: gatewayRecordFamily(definition),
+    documentationSupport: "catalog_only",
+    validationStatus: definition.enabled ? "live_passed" : "needs_probe",
+    endpoints: gatewayRecordEndpoints(definition),
+    source: "openrouter-live-catalog",
+  }));
 
 export const MANAGED_GATEWAY_AUDIO_ENTITLEMENT: ManagedGatewayAudioEntitlement = {
   id: "whisper-1",
@@ -367,21 +111,11 @@ export function isManagedGatewayModelEnabledForPath(
     return getManagedGatewayModelRecord(model)?.validationStatus === "live_passed";
   }
   const record = getManagedGatewayModelRecord(model);
-  return record?.validationStatus === "live_passed" && record.endpoints.includes(path)
-    ? true
-    : false;
+  return Boolean(record?.validationStatus === "live_passed" && record.endpoints.includes(path));
 }
 
-/**
- * The Moss source directory is intentionally finite even while the historical
- * legacy gateway record mirror retains older rows for decoding and
- * auditability. The realm catalog (`mossRealmCatalog.ts`) is the source of
- * truth for which model each realm's upstream serves on which protocol; the
- * lists below are the cross-realm union that coarse consumers (web filters,
- * discovery) use before the realm-specific runtime narrows them further.
- */
 export const MOSS_SOURCE_MODEL_IDS: ReadonlyArray<string> = MOSS_MANAGED_MODEL_DEFINITIONS.filter(
-  (definition) => definition.family !== "claude",
+  (definition) => definition.enabled && definition.family !== "claude",
 ).map((definition) => definition.id);
 
 export const MOSS_CODEX_RESPONSES_MODEL_IDS: ReadonlyArray<string> = MOSS_SOURCE_MODEL_IDS.filter(
@@ -407,7 +141,6 @@ export function filterManagedGatewayModelsForPath(
   return (models ?? []).filter((model) => isManagedGatewayModelEnabledForPath(model, path));
 }
 
-/** Managed Codex provisioning is Responses-only; Kimi K3 remains chat-only. */
 export const MANAGED_GATEWAY_CODEX_ENABLED_MODELS = MOSS_CODEX_RESPONSES_MODEL_IDS;
 
 export const MANAGED_GATEWAY_CLAUDE_ENABLED_MODELS = MANAGED_GATEWAY_MODEL_RECORDS.filter(
@@ -417,12 +150,12 @@ export const MANAGED_GATEWAY_CLAUDE_ENABLED_MODELS = MANAGED_GATEWAY_MODEL_RECOR
     record.endpoints.includes("/v1/messages"),
 ).map((record) => record.id);
 
-/** Chat-capable Moss models of one family across every realm upstream. */
 function enabledChatModelIdsForFamily(
   family: "deepseek" | "kimi" | "glm" | "qwen" | "minimax",
 ): ReadonlyArray<string> {
   return MOSS_MANAGED_MODEL_DEFINITIONS.filter(
     (definition) =>
+      definition.enabled &&
       definition.family === family &&
       MOSS_UPSTREAM_PROVIDERS.some((provider) =>
         isMossModelEnabledOnUpstream(definition.id, provider, "/v1/chat/completions"),
@@ -435,32 +168,26 @@ export const MANAGED_GATEWAY_DEEPSEEK_CHAT_ENABLED_MODEL_IDS =
 
 export const MANAGED_GATEWAY_KIMI_CHAT_ENABLED_MODEL_IDS = enabledChatModelIdsForFamily("kimi");
 
-/**
- * OpenCode custom-provider slugs keep one stable `moss` provider namespace and
- * present every chat-capable non-Claude model; the regional gateway rejects the
- * few a realm cannot serve.
- */
-export const MANAGED_GATEWAY_OPENCODE_ENABLED_MODELS = MOSS_SOURCE_MODEL_IDS.filter((model) =>
-  MOSS_UPSTREAM_PROVIDERS.some((provider) =>
-    isMossModelEnabledOnUpstream(model, provider, "/v1/chat/completions"),
-  ),
-).map((model) => `moss/${model}`);
-
-function productionDefault(candidate: string, enabledModels: ReadonlyArray<string>): string | null {
-  return enabledModels.includes(candidate) ? candidate : null;
-}
-
-export const MANAGED_GATEWAY_CODEX_DEFAULT_MODEL = productionDefault(
-  "gpt-5.6-terra",
-  MANAGED_GATEWAY_CODEX_ENABLED_MODELS,
+const MANAGED_GATEWAY_OPENCODE_CHAT_MODEL_IDS: ReadonlyArray<string> = MOSS_SOURCE_MODEL_IDS.filter(
+  (model) =>
+    MOSS_UPSTREAM_PROVIDERS.some((provider) =>
+      isMossModelEnabledOnUpstream(model, provider, "/v1/chat/completions"),
+    ),
 );
 
-export const MANAGED_GATEWAY_CLAUDE_DEFAULT_MODEL = productionDefault(
-  "claude-sonnet-5",
-  MANAGED_GATEWAY_CLAUDE_ENABLED_MODELS,
+export const MANAGED_GATEWAY_OPENCODE_ENABLED_MODELS = MANAGED_GATEWAY_OPENCODE_CHAT_MODEL_IDS.map(
+  (model) => `moss/${model}`,
 );
 
-export const MANAGED_GATEWAY_OPENCODE_DEFAULT_MODEL = productionDefault(
-  "moss/kimi-k3",
-  MANAGED_GATEWAY_OPENCODE_ENABLED_MODELS,
+export const MANAGED_GATEWAY_CODEX_DEFAULT_MODEL = mossLaneEngineDefaultModel("global", "codex");
+
+export const MANAGED_GATEWAY_CLAUDE_DEFAULT_MODEL = mossLaneEngineDefaultModel(
+  "global",
+  "claude-code",
 );
+
+const MANAGED_GATEWAY_OPENCODE_DEFAULT_BARE = mossLaneEngineDefaultModel("global", "opencode");
+
+export const MANAGED_GATEWAY_OPENCODE_DEFAULT_MODEL = MANAGED_GATEWAY_OPENCODE_DEFAULT_BARE
+  ? `moss/${MANAGED_GATEWAY_OPENCODE_DEFAULT_BARE}`
+  : null;

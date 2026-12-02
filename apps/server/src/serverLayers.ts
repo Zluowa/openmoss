@@ -97,7 +97,8 @@ import { ProjectionTurnRepositoryLive } from "./persistence/Layers/ProjectionTur
 import { MossEnterpriseKeyAccountLive } from "./account/Layers/MossEnterpriseKeyAccount";
 import { MossCloudAccountServiceLive } from "./account/Layers/MossCloudAccountService";
 import { MossManagedProviderLive } from "./account/Layers/MossManagedProvider";
-import { MossPayServiceLive } from "./account/Layers/MossPayService";
+import { makeMossPayServiceLive, MossPayServiceLive } from "./account/Layers/MossPayService";
+import type { MossPayServiceShape } from "./account/Services/MossPayService";
 import { MossDeveloperKeyServiceLive } from "./account/Layers/MossDeveloperKeyService";
 import { MossManagedTurnPreflightLive } from "./account/Layers/MossManagedTurnPreflight";
 import { MossPhoneAccountServiceLive } from "./account/Layers/MossPhoneAccountService";
@@ -137,6 +138,7 @@ export function provideThreadDeletionReactorDeviceService<
 export function makeServerRuntimeServicesLayer(
   options: {
     readonly agentGatewayCredentialsLayer?: typeof AgentGatewayCredentialsWithSecretsLive;
+    readonly onMossPayReady?: (service: MossPayServiceShape) => void;
     /** Test-harness-only services supplied by an alternate process entry point. */
     readonly additionalRuntimeServicesLayer?: Layer.Layer<any, never, never>;
     /** Hosted authority wiring. Omit to keep the recovery authority route unavailable. */
@@ -188,11 +190,17 @@ export function makeServerRuntimeServicesLayer(
     Layer.provide(MossManagedProviderLive),
     Layer.provide(ServerSecretStoreLive),
   );
-  const mossManagedTurnPreflightLayer = MossManagedTurnPreflightLive.pipe(
+  const mossPayLayer = (
+    options.onMossPayReady
+      ? makeMossPayServiceLive({ onReady: options.onMossPayReady })
+      : MossPayServiceLive
+  ).pipe(
     Layer.provide(mossCloudAccountLayer),
     Layer.provide(mossPhoneAccountLayer),
+    Layer.provide(mossEnterpriseKeyLayer),
   );
-  const mossPayLayer = MossPayServiceLive.pipe(
+  const textGenerationLayer = TextGenerationLayerLive.pipe(Layer.provide(mossPayLayer));
+  const mossManagedTurnPreflightLayer = MossManagedTurnPreflightLive.pipe(
     Layer.provide(mossCloudAccountLayer),
     Layer.provide(mossPhoneAccountLayer),
   );
@@ -208,7 +216,7 @@ export function makeServerRuntimeServicesLayer(
     Layer.provideMerge(AutomationRepositoryLive),
     Layer.provideMerge(ProjectionTurnRepositoryLive),
     Layer.provideMerge(GitCoreLive),
-    Layer.provideMerge(TextGenerationLayerLive),
+    Layer.provideMerge(textGenerationLayer),
     Layer.provideMerge(serverSettingsLayer),
     Layer.provideMerge(runtimeServicesLayer),
   );
@@ -216,7 +224,7 @@ export function makeServerRuntimeServicesLayer(
     Layer.provideMerge(HubWorkRepositoryLive),
     Layer.provideMerge(ProjectAgentRepositoryLive),
     Layer.provideMerge(automationServiceLayer),
-    Layer.provideMerge(TextGenerationLayerLive),
+    Layer.provideMerge(textGenerationLayer),
     Layer.provideMerge(GitCoreLive),
     Layer.provideMerge(runtimeServicesLayer),
     Layer.provideMerge(serverSettingsLayer),
@@ -228,7 +236,7 @@ export function makeServerRuntimeServicesLayer(
     Layer.provideMerge(OrchestrationEventDeliveryRepositoryLive),
     Layer.provideMerge(hubOutputReactorLayer),
     Layer.provideMerge(GitCoreLive),
-    Layer.provideMerge(TextGenerationLayerLive),
+    Layer.provideMerge(textGenerationLayer),
     Layer.provideMerge(serverSettingsLayer),
     Layer.provideMerge(AgentGatewayOperationRepositoryLive),
     Layer.provideMerge(mossPayLayer),
@@ -441,7 +449,7 @@ export function makeServerRuntimeServicesLayer(
   );
   const composerPredictionLayer = ComposerPredictionServiceLive.pipe(
     Layer.provideMerge(runtimeServicesLayer),
-    Layer.provideMerge(TextGenerationLayerLive),
+    Layer.provideMerge(textGenerationLayer),
     Layer.provideMerge(serverSettingsLayer),
   );
   const keepAwakeLayer = KeepAwakeLive.pipe(
@@ -549,7 +557,7 @@ export function makeServerRuntimeServicesLayer(
     DeviceServiceLive,
     ComputerServiceLive,
     GitLayerLive,
-    TextGenerationLayerLive,
+    textGenerationLayer,
     TerminalLayerLive,
     KeybindingsLive,
     keepAwakeLayer,
@@ -587,8 +595,12 @@ export function makeServerApplicationLayers(
   } = {},
 ) {
   const agentGatewayCredentialsLayer = AgentGatewayCredentialsWithSecretsLive;
+  let liveMossPay: MossPayServiceShape | undefined;
   const runtimeServicesLayer = makeServerRuntimeServicesLayer({
     agentGatewayCredentialsLayer,
+    onMossPayReady: (service) => {
+      liveMossPay = service;
+    },
     ...(options.additionalRuntimeServicesLayer === undefined
       ? {}
       : { additionalRuntimeServicesLayer: options.additionalRuntimeServicesLayer }),
@@ -599,9 +611,10 @@ export function makeServerApplicationLayers(
   // Provider start/discovery gates must observe the same settings instance as
   // the RPC layer. Reusing this layer in the final graph lets Effect memoize a
   // single ServerSettings service instead of capturing private defaults.
-  const providerLayer = makeServerProviderLayer({ agentGatewayCredentialsLayer }).pipe(
-    Layer.provideMerge(ServerSettingsLive),
-  );
+  const providerLayer = makeServerProviderLayer({
+    agentGatewayCredentialsLayer,
+    getLiveMossPay: () => liveMossPay,
+  }).pipe(Layer.provideMerge(ServerSettingsLive));
   return {
     runtimeServicesLayer,
     providerLayer,

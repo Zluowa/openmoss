@@ -786,7 +786,7 @@ describe("MossCloudAccountService", () => {
     },
   );
 
-  it("provisions the Google canonical lineup immediately without blocking on /v1/models", async () => {
+  it("provisions the Google gateway-enabled lineup from /v1/models", async () => {
     const now = 1_800_000_000_000;
     const client = makeGoogleClient({
       createAuthorizeUrl: async ({ flowId, pkce }) =>
@@ -802,7 +802,14 @@ describe("MossCloudAccountService", () => {
     const auth = availableGoogleAuth(client);
     const secrets = makeSecretStore();
     const managed = makeManagedProvider();
-    const fetchGatewayModels = vi.fn(() => Effect.never);
+    const fetchGatewayModels = vi.fn(() =>
+      Effect.succeed({
+        status: "ready" as const,
+        models: mossManagedCodexModelsForLane("global"),
+        accountTier: "paid" as const,
+        isFreeAccount: false,
+      }),
+    );
 
     const state = await Effect.gen(function* () {
       const service = yield* makeMossCloudAccountService({
@@ -818,16 +825,68 @@ describe("MossCloudAccountService", () => {
     }).pipe(Effect.provide(makeLayer(secrets.service, managed.service)), Effect.runPromise);
 
     expect(state).toMatchObject({ authenticated: true, modelGatewayStatus: "ready" });
-    expect(fetchGatewayModels).not.toHaveBeenCalled();
+    expect(fetchGatewayModels).toHaveBeenCalledTimes(1);
     expect(managed.provision).toHaveBeenCalledWith(
       expect.objectContaining({
         authority: "supabase-google",
         accessToken: "google-access-ready",
         models: [...mossManagedCodexModelsForLane("global")],
+        accountTier: "paid",
+        isFreeAccount: false,
       }),
     );
     expect([...secrets.values.keys()].some((key) => key.startsWith("moss.cloud.session."))).toBe(
       true,
+    );
+  });
+
+  it("provisions overseas Codex without GPT-6 Luna when the gateway disables it by data", async () => {
+    const now = 1_800_000_000_000;
+    const client = makeGoogleClient({
+      createAuthorizeUrl: async ({ flowId, pkce }) =>
+        `https://moss-test.supabase.co/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(`moss://auth/callback?flow_id=${flowId}`)}&code_challenge=${pkce.codeChallenge}&code_challenge_method=s256`,
+      exchangeCode: async () =>
+        googleSession({
+          accessToken: "google-access-disabled-luna",
+          refreshToken: "google-refresh-disabled-luna",
+          expiresAt: now + 3_600_000,
+        }),
+      getUser: async () => googleUser,
+    });
+    const secrets = makeSecretStore();
+    const managed = makeManagedProvider();
+    const enabledWithoutLuna = mossManagedCodexModelsForLane("global").filter(
+      (id) => id !== "gpt-6-luna",
+    );
+    const fetchGatewayModels = vi.fn(() =>
+      Effect.succeed({
+        status: "ready" as const,
+        models: enabledWithoutLuna,
+        accountTier: "free" as const,
+        isFreeAccount: true,
+      }),
+    );
+
+    await Effect.gen(function* () {
+      const service = yield* makeMossCloudAccountService({
+        auth: availableGoogleAuth(client),
+        now: () => now,
+        fetchGatewayModels,
+      });
+      const started = yield* service.startGoogleOAuth();
+      return yield* service.exchangeGoogleOAuthCode({
+        code: "disabled-luna-code",
+        flowId: started.flowId,
+      });
+    }).pipe(Effect.provide(makeLayer(secrets.service, managed.service)), Effect.runPromise);
+
+    expect(managed.provision).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authority: "supabase-google",
+        models: enabledWithoutLuna,
+        accountTier: "free",
+        isFreeAccount: true,
+      }),
     );
   });
 
@@ -1265,7 +1324,12 @@ describe("MossCloudAccountService", () => {
         }),
         user: secondUser,
       });
-    const fetchGatewayModels = vi.fn(() => Effect.never);
+    const fetchGatewayModels = vi.fn(() =>
+      Effect.succeed({
+        status: "ready" as const,
+        models: mossManagedCodexModelsForLane("global"),
+      }),
+    );
     const secrets = makeSecretStore();
     const managed = makeManagedProvider();
 
@@ -1278,9 +1342,10 @@ describe("MossCloudAccountService", () => {
       yield* service.signIn({ email: "person@example.com", password: "password-123" });
       yield* service.signIn({ email: "other@example.com", password: "password-123" });
       managed.provision.mockClear();
+      fetchGatewayModels.mockClear();
       const state = yield* service.selectAccount({ accountId: "account-1" });
       expect(state).toMatchObject({ authenticated: true, modelGatewayStatus: "ready" });
-      expect(fetchGatewayModels).not.toHaveBeenCalled();
+      expect(fetchGatewayModels).toHaveBeenCalledTimes(1);
       expect(managed.provision).toHaveBeenLastCalledWith(
         expect.objectContaining({
           accessToken: "access-a",

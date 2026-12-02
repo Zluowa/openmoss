@@ -4,6 +4,7 @@
 // Exports: useThreadErrorToast, buildThreadErrorToastOptions, threadErrorToastId, decideThreadErrorToastAction, collectThreadErrorMap
 
 import type { ThreadId } from "@moss/contracts";
+import { isMossFlagshipModelRequiredError } from "@moss/shared/mossRealmCatalog";
 import { isProviderDeliveryBlockDetail } from "@moss/shared/providerDeliveryBlock";
 import { useEffect, useRef, type RefObject } from "react";
 
@@ -81,7 +82,11 @@ export function decideThreadErrorToastAction(input: {
   readonly liveToastOpen: boolean;
   readonly threadVisible: boolean;
 }): ThreadErrorToastAction {
-  if (input.threadVisible || isQuotaOwnedThreadError(input.error)) {
+  if (
+    input.threadVisible ||
+    isQuotaOwnedThreadError(input.error) ||
+    isMossFlagshipModelRequiredError(input.error)
+  ) {
     return "none";
   }
   if (input.previous !== undefined && input.previous !== input.error) {

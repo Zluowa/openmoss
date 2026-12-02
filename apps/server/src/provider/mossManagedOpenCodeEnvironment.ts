@@ -3,7 +3,10 @@ import {
   MANAGED_GATEWAY_OPENCODE_DEFAULT_MODEL,
   MANAGED_GATEWAY_OPENCODE_ENABLED_MODELS,
 } from "@moss/shared/mossManagedModelCatalog";
-import { getMossManagedModelDefinition } from "@moss/shared/mossRealmCatalog";
+import {
+  getMossManagedModelDefinition,
+  mossOpenCodeModelLimits,
+} from "@moss/shared/mossRealmCatalog";
 
 import { isTrustedMossManagedGatewayUrl } from "./mossManagedGatewayTrust.ts";
 
@@ -15,10 +18,6 @@ export const MOSS_MANAGED_OPENCODE_DISPLAY_NAME = "Moss";
 // it until the next provisioning writes the current name; it still proves the instance.
 const MOSS_MANAGED_OPENCODE_LEGACY_DISPLAY_NAME = "Moss DeepSeek & Kimi";
 export const MOSS_MANAGED_OPENCODE_LOOPBACK_NO_PROXY = "127.0.0.1,localhost,::1";
-// Keep a managed chat turn within the gateway's bounded streaming budget. A
-// 128k OpenCode output reservation makes reasoning models spend minutes before
-// emitting user-visible text and can exhaust the relay's 120s request window.
-const MOSS_MANAGED_OPENCODE_OUTPUT_LIMIT = 32_768;
 
 function requireManagedOpenCodeDefaultModel(): string {
   const model = MANAGED_GATEWAY_OPENCODE_DEFAULT_MODEL;
@@ -92,10 +91,9 @@ function normalizedManagedOpenCodeGateway(value: unknown): string | undefined {
 function isCompatibleManagedOpenCodeConfig(actual: string, expected: string): boolean {
   type ModelConfig = { limit?: { context: number; output: number } };
   const legacyContextLimits: Readonly<Record<string, number>> = {
-    "deepseek-v4-flash": 1_048_576,
     "glm-5.3": 1_048_576,
     "glm-5.3-flash": 1_048_576,
-    "minimax-m3": 1_000_000,
+    "minimax-m3": 524_288,
   };
   try {
     const current = JSON.parse(actual) as Record<string, any>;
@@ -162,21 +160,20 @@ export function buildMossManagedOpenCodeConfig(input: {
   if (models.length === 0) {
     throw new Error("Managed OpenCode requires at least one live-passed chat model.");
   }
-  // Context/output limits let OpenCode compact before the window fills and cap
-  // generations at what each vendor accepts.
   const configuredModels = Object.fromEntries(
     models.map((slug) => {
       const id = slug.replace(/^moss\//, "");
       const definition = getMossManagedModelDefinition(id);
+      const limits = mossOpenCodeModelLimits(id);
       return [
         id,
         {
           name: definition?.displayName ?? managedOpenCodeModelDisplayName(slug),
-          ...(definition
+          ...(definition && limits
             ? {
                 limit: {
-                  context: definition.contextWindow,
-                  output: Math.min(definition.maxOutputTokens, MOSS_MANAGED_OPENCODE_OUTPUT_LIMIT),
+                  context: limits.context,
+                  output: limits.output,
                 },
                 ...(definition.inputModalities.includes("image")
                   ? { modalities: { input: ["text", "image"], output: ["text"] } }

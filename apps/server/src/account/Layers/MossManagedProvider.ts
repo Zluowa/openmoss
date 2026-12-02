@@ -48,8 +48,13 @@ import {
   buildMossCodexModelCatalogEntry,
   getMossManagedModelDefinition,
   type MossAccessLane,
+  type MossAccountTier,
   mossAccessLaneForAuthority,
+  mossLaneEngineFreeDefaultModel,
   mossLaneEngineLineup,
+  mossLaneEngineModelIds,
+  resolveMossEffectiveModel,
+  resolveMossModelReplacement,
 } from "@moss/shared/mossRealmCatalog";
 import { Cause, Duration, Effect, Exit, Fiber, FileSystem, Layer, Option, Path } from "effect";
 
@@ -153,10 +158,6 @@ export const MOSS_MANAGED_GATEWAY_API_KEY_ENV_KEY = "MOSS_MODEL_GATEWAY_API_KEY"
 export const MOSS_MANAGED_GATEWAY_MODEL_ENV_KEY = "MOSS_MODEL_GATEWAY_MODEL";
 export const MOSS_MANAGED_CLAUDE_MODEL_ENV_KEY = "MOSS_MODEL_GATEWAY_CLAUDE_MODEL";
 
-// Recognize the APIMart-era automatic Luna pin for pre-start migration.
-// Luna remains explicitly selectable in realms whose current catalog serves it.
-const MOSS_MANAGED_QUARANTINED_CODEX_MODEL = "gpt-5.6-luna";
-
 // Historical cleanup only; these are deliberately not launch-trust aliases. Lanes an older build
 // left on one of them are proved ours (home marker, nonce, generation) and moved to the entry in
 // use. An entry is historical only while the release does not list it as a CN entry.
@@ -224,13 +225,37 @@ export function resolveManagedModelBaseUrlForAuthority(input: {
 }
 
 /** Codex models the lane's gateway serves, default first. */
-export function mossManagedCodexModelsForLane(lane: MossAccessLane): ReadonlyArray<string> {
-  return mossLaneEngineLineup(lane, "codex");
+export function mossManagedCodexModelsForLane(
+  lane: MossAccessLane,
+  options?: {
+    readonly freeAccount?: boolean;
+    readonly enabledModelIds?: ReadonlyArray<string>;
+  },
+): ReadonlyArray<string> {
+  const filterOptions = options?.enabledModelIds
+    ? { enabledModelIds: options.enabledModelIds }
+    : undefined;
+  const lineup = mossLaneEngineLineup(lane, "codex", filterOptions);
+  if (!options?.freeAccount) return lineup;
+  const freeDefault = mossLaneEngineFreeDefaultModel(lane, "codex", filterOptions);
+  return freeDefault ? [freeDefault, ...lineup.filter((model) => model !== freeDefault)] : lineup;
 }
 
 /** Claude Code models the lane's gateway serves on Messages, default first. */
-export function mossManagedClaudeModelsForLane(lane: MossAccessLane): ReadonlyArray<string> {
-  return mossLaneEngineLineup(lane, "claude-code");
+export function mossManagedClaudeModelsForLane(
+  lane: MossAccessLane,
+  options?: {
+    readonly freeAccount?: boolean;
+    readonly enabledModelIds?: ReadonlyArray<string>;
+  },
+): ReadonlyArray<string> {
+  const filterOptions = options?.enabledModelIds
+    ? { enabledModelIds: options.enabledModelIds }
+    : undefined;
+  const lineup = mossLaneEngineLineup(lane, "claude-code", filterOptions);
+  if (!options?.freeAccount) return lineup;
+  const freeDefault = mossLaneEngineFreeDefaultModel(lane, "claude-code", filterOptions);
+  return freeDefault ? [freeDefault, ...lineup.filter((model) => model !== freeDefault)] : lineup;
 }
 
 export const MOSS_MANAGED_CODEX_MODEL_CATALOG_FILE_NAME = "models.json";
@@ -724,14 +749,10 @@ export function buildMossManagedClaudeInstance(input: {
   readonly gatewayBaseUrl: string;
   readonly runtimeGeneration: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
-  /** Realm of the account; narrows the Messages lineup to what its gateway serves. */
   readonly realm?: MossAccessLane;
-  /**
-   * The account's database entitlement as reported by the gateway. The realm
-   * lineup is narrowed to it; an empty intersection keeps the realm lineup so
-   * an offline provision still yields a usable surface.
-   */
   readonly accountModels?: ReadonlyArray<string>;
+  readonly accountTier?: MossAccountTier;
+  readonly isFreeAccount?: boolean;
 }): ProviderInstanceConfig {
   if (!input.accessToken.trim()) {
     throw new Error("Managed Claude requires a non-empty Moss access token.");
@@ -743,13 +764,31 @@ export function buildMossManagedClaudeInstance(input: {
     throw new Error("Managed Claude must authenticate through the trusted Moss Edge gateway.");
   }
   const gatewayBaseUrl = normalizeMossClaudeGatewayBaseUrl(input.gatewayBaseUrl);
+  const isFreeAccount = input.isFreeAccount ?? input.accountTier === "free";
+  const replacedAccountModels = (input.accountModels ?? []).map(resolveMossModelReplacement);
   const realmClaudeModels = input.realm
-    ? mossManagedClaudeModelsForLane(input.realm)
+    ? mossManagedClaudeModelsForLane(input.realm, { freeAccount: isFreeAccount })
     : MOSS_MANAGED_CLAUDE_MODELS;
-  const entitled = new Set(input.accountModels ?? []);
+  const entitled = new Set(replacedAccountModels);
   const entitledClaudeModels = realmClaudeModels.filter((model) => entitled.has(model));
-  const claudeModels = entitledClaudeModels.length > 0 ? entitledClaudeModels : realmClaudeModels;
-  const claudeDefaultModel = claudeModels[0] ?? MOSS_MANAGED_CLAUDE_DEFAULT_MODEL;
+  const enabledModels = entitledClaudeModels.length > 0 ? entitledClaudeModels : realmClaudeModels;
+  const resolvedDefault = input.realm
+    ? resolveMossEffectiveModel({
+        requestedModel: null,
+        lane: input.realm,
+        engine: "claude-code",
+        isFreeAccount,
+        enabledModelIds: enabledModels,
+      })
+    : undefined;
+  const claudeDefaultModel =
+    resolvedDefault && enabledModels.includes(resolvedDefault)
+      ? resolvedDefault
+      : (enabledModels[0] ?? MOSS_MANAGED_CLAUDE_DEFAULT_MODEL);
+  const claudeModels = [
+    claudeDefaultModel,
+    ...enabledModels.filter((model) => model !== claudeDefaultModel),
+  ];
   return {
     driver: "claudeAgent",
     displayName: "Moss Claude",
@@ -771,6 +810,10 @@ export function buildMossManagedClaudeInstance(input: {
       modelAllowlist: [...claudeModels],
       defaultModel: claudeDefaultModel,
       managed: true,
+      ...(input.realm ? { realm: input.realm } : {}),
+      ...(input.isFreeAccount !== undefined || input.accountTier !== undefined
+        ? { isFreeAccount }
+        : {}),
       gatewayBaseUrl,
       credentialEnvKey: "ANTHROPIC_AUTH_TOKEN",
       runtimeGeneration: input.runtimeGeneration,
@@ -1260,46 +1303,54 @@ function readConfiguredModelList(value: unknown): ReadonlyArray<string> | undefi
 export function resolveMossManagedModels(input: {
   readonly accountModels: ReadonlyArray<string> | undefined;
   readonly processGatewayModel: string | undefined;
-  /** Realm of the signed-in account; without it the cross-realm union applies. */
   readonly realm?: MossAccessLane;
+  readonly accountTier?: MossAccountTier;
+  readonly isFreeAccount?: boolean;
 }): ReadonlyArray<string> {
-  const processGatewayModel = input.processGatewayModel?.trim();
-  // Without a realm the cross-realm union applies, default first.
+  const isFreeAccount = input.isFreeAccount ?? input.accountTier === "free";
+  const rawProcessGatewayModel = input.processGatewayModel?.trim();
+  const processGatewayModel = rawProcessGatewayModel
+    ? resolveMossModelReplacement(rawProcessGatewayModel)
+    : undefined;
   const realmModels = input.realm
-    ? mossManagedCodexModelsForLane(input.realm)
+    ? mossLaneEngineModelIds(input.realm, "codex")
     : [
         MOSS_MANAGED_DEFAULT_MODEL,
         ...MOSS_MANAGED_CODEX_MODELS.filter((model) => model !== MOSS_MANAGED_DEFAULT_MODEL),
       ];
-  const realmDefault = realmModels[0] ?? MOSS_MANAGED_DEFAULT_MODEL;
   const allowed = new Set(realmModels);
-  const requestedAccountModels = input.accountModels ?? [];
+  const requestedAccountModels = (input.accountModels ?? []).map(resolveMossModelReplacement);
   const accountModels = filterAllowedModels(requestedAccountModels, allowed);
   const entitledModels = accountModels.length > 0 ? accountModels : realmModels;
-  // A persisted selection the realm no longer serves (a Global-only model after
-  // switching to a phone account) falls back to the realm default. The
-  // APIMart-era Luna pin is always migrated off: Luna stays selectable where
-  // the realm serves it, but a stale automatic selection never restores it.
-  const quarantinedSelectionRequested =
-    processGatewayModel === MOSS_MANAGED_QUARANTINED_CODEX_MODEL;
-  const effectiveEntitledModels =
-    quarantinedSelectionRequested || !entitledModels.includes(realmDefault)
-      ? [realmDefault, ...entitledModels.filter((model) => model !== realmDefault)]
-      : entitledModels;
-  const selectedModel =
-    processGatewayModel &&
-    !quarantinedSelectionRequested &&
-    effectiveEntitledModels.includes(processGatewayModel)
+  const resolvedDefault = input.realm
+    ? resolveMossEffectiveModel({
+        requestedModel: processGatewayModel,
+        lane: input.realm,
+        engine: "codex",
+        isFreeAccount,
+        enabledModelIds: entitledModels,
+      })
+    : undefined;
+  const fallbackDefault =
+    resolvedDefault && entitledModels.includes(resolvedDefault)
+      ? resolvedDefault
+      : entitledModels.includes(MOSS_MANAGED_DEFAULT_MODEL)
+        ? MOSS_MANAGED_DEFAULT_MODEL
+        : (entitledModels[0] ?? MOSS_MANAGED_DEFAULT_MODEL);
+  const selectedModel = input.realm
+    ? fallbackDefault
+    : processGatewayModel && entitledModels.includes(processGatewayModel)
       ? processGatewayModel
-      : realmDefault;
-  return normalizeModels([selectedModel, ...effectiveEntitledModels], realmDefault);
+      : fallbackDefault;
+  return normalizeModels([selectedModel, ...entitledModels], fallbackDefault);
 }
 
 export function resolveMossManagedClaudeModels(
   processGatewayModel: string | undefined,
   realm?: MossAccessLane,
 ): ReadonlyArray<string> {
-  const model = processGatewayModel?.trim();
+  const rawModel = processGatewayModel?.trim();
+  const model = rawModel ? resolveMossModelReplacement(rawModel) : undefined;
   const realmModels = realm ? mossManagedClaudeModelsForLane(realm) : MOSS_MANAGED_CLAUDE_MODELS;
   const realmDefault = realmModels[0] ?? MOSS_MANAGED_CLAUDE_DEFAULT_MODEL;
   const allowed = new Set(realmModels);
@@ -1554,17 +1605,31 @@ export function buildMossManagedSettingsPatch(input: {
       shadowHomePath: "",
     },
   ];
-  const configuredManagedDefaultModel = asConfigRecord(input.instance?.config).defaultModel;
+  const instanceConfig = asConfigRecord(input.instance?.config);
+  const { binaryPath: _legacyBundledCodexPath, ...portableInstanceConfig } = instanceConfig;
+  const isManagedCodexInstance =
+    input.instance?.driver === "codex" && instanceConfig.managed === true;
+  const configuredModelList =
+    readConfiguredModelList(instanceConfig.modelAllowlist) ??
+    readConfiguredModelList(instanceConfig.customModels);
+  const filteredConfiguredModels = filterAllowedModels(
+    configuredModelList,
+    new Set(MOSS_MANAGED_CODEX_MODELS),
+  );
+  const activeManagedCodexModels =
+    filteredConfiguredModels.length > 0 ? filteredConfiguredModels : MOSS_MANAGED_CODEX_MODELS;
+  const configuredManagedDefaultModel = instanceConfig.defaultModel;
   const managedDefaultModel =
-    typeof configuredManagedDefaultModel === "string"
-      ? (MOSS_MANAGED_CODEX_MODELS.find(
-          (model) => model === configuredManagedDefaultModel.trim(),
-        ) ?? MOSS_MANAGED_DEFAULT_MODEL)
-      : MOSS_MANAGED_DEFAULT_MODEL;
+    typeof configuredManagedDefaultModel === "string" &&
+    activeManagedCodexModels.includes(configuredManagedDefaultModel.trim())
+      ? configuredManagedDefaultModel.trim()
+      : activeManagedCodexModels.includes(MOSS_MANAGED_DEFAULT_MODEL)
+        ? MOSS_MANAGED_DEFAULT_MODEL
+        : (activeManagedCodexModels[0] ?? MOSS_MANAGED_DEFAULT_MODEL);
   const currentTextGenerationSelection = input.settings.textGenerationModelSelection;
   const managedCodexSelectionNeedsMigration =
     currentTextGenerationSelection.instanceId === MOSS_MANAGED_PROVIDER_INSTANCE_ID &&
-    !MOSS_MANAGED_CODEX_MODELS.includes(currentTextGenerationSelection.model.trim());
+    !activeManagedCodexModels.includes(currentTextGenerationSelection.model.trim());
   const restoresAccountSelection =
     input.restoreManagedSelectionFromCleanup === true &&
     managedSelectionFallback?.accountFallback === true;
@@ -1592,7 +1657,7 @@ export function buildMossManagedSettingsPatch(input: {
         ? {
             provider: "codex" as const,
             instanceId: MOSS_MANAGED_PROVIDER_INSTANCE_ID,
-            model: MOSS_MANAGED_DEFAULT_MODEL,
+            model: managedDefaultModel,
           }
         : input.selectionPolicy === "fallback-if-selected" &&
             (input.settings.textGenerationModelSelection.instanceId ===
@@ -1608,22 +1673,11 @@ export function buildMossManagedSettingsPatch(input: {
               model: DEFAULT_GIT_TEXT_GENERATION_MODEL,
             }
           : undefined;
-  const instanceConfig = asConfigRecord(input.instance?.config);
-  const { binaryPath: _legacyBundledCodexPath, ...portableInstanceConfig } = instanceConfig;
-  const isManagedCodexInstance =
-    input.instance?.driver === "codex" && instanceConfig.managed === true;
-  const configuredModelList =
-    readConfiguredModelList(instanceConfig.modelAllowlist) ??
-    readConfiguredModelList(instanceConfig.customModels);
   const normalizedManagedModelList = isManagedCodexInstance
-    ? (() => {
-        const filtered = filterAllowedModels(
-          configuredModelList,
-          new Set(MOSS_MANAGED_CODEX_MODELS),
-        );
-        const entitled = filtered.length > 0 ? filtered : [...MOSS_MANAGED_CODEX_MODELS];
-        return [managedDefaultModel, ...entitled.filter((model) => model !== managedDefaultModel)];
-      })()
+    ? [
+        managedDefaultModel,
+        ...activeManagedCodexModels.filter((model) => model !== managedDefaultModel),
+      ]
     : undefined;
   const managedInstanceConfig = isManagedCodexInstance
     ? {
@@ -2926,6 +2980,9 @@ export const MossManagedProviderLive = Layer.effect(
       readonly useProcessGatewayApiKey: boolean;
       readonly bundledCodexPath: string | undefined;
       readonly models: ReadonlyArray<string>;
+      readonly accountModels?: ReadonlyArray<string> | undefined;
+      readonly accountTier?: MossAccountTier | undefined;
+      readonly isFreeAccount?: boolean | undefined;
       readonly realm: MossAccessLane;
       readonly cleanupAccessTokenHash?: string | undefined;
       readonly restoreManagedSelectionFromCleanup?: boolean | undefined;
@@ -2979,6 +3036,11 @@ export const MossManagedProviderLive = Layer.effect(
                 runtimeGeneration,
                 env: process.env,
                 realm: input.realm,
+                ...(input.accountModels ? { accountModels: input.accountModels } : {}),
+                ...(input.accountTier ? { accountTier: input.accountTier } : {}),
+                ...(input.isFreeAccount !== undefined
+                  ? { isFreeAccount: input.isFreeAccount }
+                  : {}),
               })
             : undefined;
         const expectedOpenCodeInstance =
@@ -3095,6 +3157,12 @@ export const MossManagedProviderLive = Layer.effect(
         const refreshedConfig = { ...currentConfig };
         delete refreshedConfig.binaryPath;
         delete refreshedConfig[MOSS_MANAGED_CLEANUP_STATE_CONFIG_KEY];
+        const refreshedIsFreeAccount =
+          input.isFreeAccount ??
+          (input.accountTier !== undefined ? input.accountTier === "free" : undefined);
+        if (refreshedIsFreeAccount === undefined) {
+          delete refreshedConfig.isFreeAccount;
+        }
         yield* updateInstances({
           selectionPolicy: input.selectionPolicy,
           relayInstances: expectedRelayInstances,
@@ -3128,6 +3196,10 @@ export const MossManagedProviderLive = Layer.effect(
               modelAllowlist: [...input.models],
               defaultModel,
               managed: true,
+              realm: input.realm,
+              ...(refreshedIsFreeAccount !== undefined
+                ? { isFreeAccount: refreshedIsFreeAccount }
+                : {}),
               gatewayBaseUrl: input.gatewayBaseUrl,
               credentialEnvKey: input.credentialEnvKey,
               runtimeGeneration,
@@ -3146,6 +3218,8 @@ export const MossManagedProviderLive = Layer.effect(
       readonly accessToken: string;
       readonly gatewayBaseUrl: string;
       readonly models?: ReadonlyArray<string>;
+      readonly accountTier?: MossAccountTier;
+      readonly isFreeAccount?: boolean;
       readonly cleanupAccessTokenHash?: string;
       readonly recoverStalePairedGeneration?: true;
       readonly sameAuthorityRotation?: true;
@@ -3166,6 +3240,8 @@ export const MossManagedProviderLive = Layer.effect(
           accountModels: input.models,
           processGatewayModel: process.env[MOSS_MANAGED_GATEWAY_MODEL_ENV_KEY],
           realm,
+          ...(input.accountTier ? { accountTier: input.accountTier } : {}),
+          ...(input.isFreeAccount !== undefined ? { isFreeAccount: input.isFreeAccount } : {}),
         });
         const gatewayCredential = yield* Effect.try({
           try: () =>
@@ -3212,6 +3288,9 @@ export const MossManagedProviderLive = Layer.effect(
           useProcessGatewayApiKey,
           bundledCodexPath,
           models,
+          accountModels: input.models,
+          accountTier: input.accountTier,
+          isFreeAccount: input.isFreeAccount,
           cleanupAccessTokenHash: input.cleanupAccessTokenHash,
           restoreManagedSelectionFromCleanup,
           selectionPolicy: input.selectionPolicy,
@@ -3464,6 +3543,10 @@ export const MossManagedProviderLive = Layer.effect(
                   env: process.env,
                   realm,
                   ...(input.models ? { accountModels: input.models } : {}),
+                  ...(input.accountTier ? { accountTier: input.accountTier } : {}),
+                  ...(input.isFreeAccount !== undefined
+                    ? { isFreeAccount: input.isFreeAccount }
+                    : {}),
                 }),
                 enableManagedClaudeInstance: true,
               }
@@ -3486,6 +3569,10 @@ export const MossManagedProviderLive = Layer.effect(
               modelAllowlist: [...models],
               defaultModel,
               managed: true,
+              realm,
+              ...(input.isFreeAccount !== undefined || input.accountTier !== undefined
+                ? { isFreeAccount: input.isFreeAccount ?? input.accountTier === "free" }
+                : {}),
               gatewayBaseUrl,
               credentialEnvKey,
               runtimeGeneration,

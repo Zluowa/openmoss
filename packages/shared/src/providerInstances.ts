@@ -20,6 +20,8 @@ import {
 } from "@moss/contracts";
 import { Schema } from "effect";
 
+import { MOSS_MANAGED_CLI_INSTANCE_IDS } from "./mossRealmCatalog";
+
 export const BUILT_IN_PROVIDER_KINDS = [
   "codex",
   "claudeAgent",
@@ -540,17 +542,9 @@ export const MOSS_SERVER_AUTHORIZED_CLI_DRIVERS = [
   "zcode",
 ] as const satisfies ReadonlyArray<ProviderKind>;
 
-export const MOSS_SERVER_AUTHORIZED_INSTANCE_IDS: ReadonlySet<string> = new Set([
-  "codex_moss",
-  "claude_moss",
-  "opencode_moss",
-  "pi_moss",
-  "grok_moss",
-  "hermes_moss",
-  "kimi_moss",
-  "minimax_moss",
-  "zcode_moss",
-]);
+export const MOSS_SERVER_AUTHORIZED_INSTANCE_IDS: ReadonlySet<string> = new Set(
+  MOSS_MANAGED_CLI_INSTANCE_IDS,
+);
 
 /**
  * True for server-provisioned `*_moss` CLI lanes (excluding `codex_byok`, which

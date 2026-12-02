@@ -72,20 +72,20 @@ async function mount() {
   await router.load();
   await render(<RouterProvider router={router} />);
   await expect
-    .element(page.getByRole("navigation").getByRole("button", { name: "All", exact: true }))
+    .element(page.getByRole("navigation").getByRole("button", { name: "全部", exact: true }))
     .toBeVisible();
 }
 
 /** Opens a page from the sidebar's 最近 list. */
 async function openPage(title = "Research page") {
   await page
-    .getByRole("region", { name: "Recent", exact: true })
+    .getByRole("region", { name: "最近", exact: true })
     .getByRole("button", { name: title, exact: true })
     .click();
   await expectPageTitle(title);
-  await expect.element(page.getByTitle("Page rich text editor", { exact: true })).toBeVisible();
+  await expect.element(page.getByTitle("页面富文本编辑器", { exact: true })).toBeVisible();
   await expect
-    .element(page.getByText("Loading page editor…", { exact: true }))
+    .element(page.getByText("正在加载页面编辑器…", { exact: true }))
     .not.toBeInTheDocument();
   await expect
     .element(page.getByText("页面编辑器尚未连接，请重试。已保存内容仍然保留。", { exact: true }))
@@ -95,10 +95,9 @@ async function openPage(title = "Research page") {
 /** Where the document-tool checks save screenshots for a PR, when a folder is given. */
 const SHOTS = import.meta.env.VITE_MOSS_PAGE_EDITOR_SHOTS as string | undefined;
 
-const editorFrame = () =>
-  page.frameLocator(page.getByTitle("Page rich text editor", { exact: true }));
-const hostTitle = () => page.getByRole("textbox", { name: "Page title", exact: true });
-const frameTitle = () => editorFrame().getByRole("textbox", { name: "Page title", exact: true });
+const editorFrame = () => page.frameLocator(page.getByTitle("页面富文本编辑器", { exact: true }));
+const hostTitle = () => page.getByRole("textbox", { name: "页面标题", exact: true });
+const frameTitle = () => editorFrame().getByRole("textbox", { name: "页面标题", exact: true });
 
 const richEditor = () => document.querySelector<HTMLElement>("[data-page-rich-editor]");
 
@@ -118,7 +117,7 @@ async function expectPageTitle(value: string) {
  * the header the editor draws. */
 async function expectPageHeaderLink(name: string) {
   const host = page
-    .getByRole("main", { name: "Space content", exact: true })
+    .getByRole("main", { name: "资料空间内容", exact: true })
     .getByRole("button", { name, exact: true });
   await vi.waitFor(
     () => {
@@ -130,32 +129,32 @@ async function expectPageHeaderLink(name: string) {
 }
 
 const TITLE_MENU_TOP_LEVEL = new Set([
-  "Rename",
-  "Version history",
-  "Copy",
-  "Export",
+  "重命名",
+  "版本历史",
+  "复制",
+  "导出",
   "显示评论",
   "隐藏评论",
-  "Document language",
-  "Delete",
+  "文档语言",
+  "删除",
 ]);
 
 /** Picks an entry from the open page's title menu (or its 更多操作 submenu). */
 async function titleMenu(entry: string | RegExp, title = "Research page") {
-  await page.getByRole("button", { name: "Page menu", exact: true }).click();
+  await page.getByRole("button", { name: "页面菜单", exact: true }).click();
   const isTopLevel = typeof entry === "string" && TITLE_MENU_TOP_LEVEL.has(entry);
   if (!isTopLevel) {
-    await page.getByRole("menuitem", { name: "More actions", exact: true }).hover();
+    await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
   }
   await page.getByRole("menuitem", { name: entry, exact: true }).click();
 }
 
 async function openMarkdownEditor() {
-  await titleMenu("Edit Markdown source");
+  await titleMenu("编辑 Markdown 源码");
   // Pierre's real contenteditable textbox lives inside its shadow root. The main
   // region also holds the title and the page composer, which are textboxes too.
   const textboxes = page
-    .getByRole("main", { name: "Space content", exact: true })
+    .getByRole("main", { name: "资料空间内容", exact: true })
     .getByRole("textbox");
   const editableIndex = () =>
     textboxes.elements().findIndex((element) => element.getAttribute("contenteditable") === "true");
@@ -300,15 +299,15 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
   it("reconciles an unknown create-space result with the original request instead of duplicating it", async () => {
     fixture.state.loseCreateResponse = true;
     await mount();
-    await page.getByRole("button", { name: "New folder", exact: true }).click();
-    await page.getByRole("textbox", { name: "Folder name", exact: true }).fill("Weekly research");
-    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await page.getByRole("button", { name: "新建文件夹", exact: true }).click();
+    await page.getByRole("textbox", { name: "文件夹名称", exact: true }).fill("Weekly research");
+    await page.getByRole("button", { name: "创建", exact: true }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent("Create response lost");
     expect(fixture.mutate).toHaveBeenCalledTimes(1);
     await expect
-      .element(page.getByRole("textbox", { name: "Folder name", exact: true }))
+      .element(page.getByRole("textbox", { name: "文件夹名称", exact: true }))
       .toBeDisabled();
-    await page.getByRole("button", { name: "Check creation result", exact: true }).click();
+    await page.getByRole("button", { name: "核对创建结果", exact: true }).click();
     // A new folder opens as the folder itself.
     await expect
       .element(page.getByRole("heading", { name: "Weekly research", level: 1 }))
@@ -382,10 +381,10 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     await vi.waitFor(() => expect(card()).not.toBeNull());
     await userEvent.hover(card()!);
     await page.getByRole("button", { name: "Research page 的操作", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Move to trash", exact: true }).click();
-    await expect.element(page.getByText("Moved to trash", { exact: true })).toBeVisible();
+    await page.getByRole("menuitem", { name: "移到回收站", exact: true }).click();
+    await expect.element(page.getByText("已移到回收站", { exact: true })).toBeVisible();
     await vi.waitFor(() => expect(card()).toBeNull());
-    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.getByRole("button", { name: "撤销", exact: true }).click();
     // Restored from the revision the trash produced; the card is back in 全部.
     await vi.waitFor(() => expect(card()).not.toBeNull());
     expect(fixture.mutate).toHaveBeenLastCalledWith(
@@ -400,14 +399,14 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     await openPage();
     // 子页面 lives in the bottom bar's 更多操作 menu (D-3: no insert actions in header).
     await page
-      .getByRole("toolbar", { name: "Document bottom toolbar", exact: true })
-      .getByRole("button", { name: "More actions", exact: true })
+      .getByRole("toolbar", { name: "文档底部工具栏", exact: true })
+      .getByRole("button", { name: "更多操作", exact: true })
       .click();
     await page.getByRole("menuitem", { name: /^(新建子页面|子页面|Subpage)/ }).click();
     // It opens at once, untitled: no dialog asks for a name first.
-    await expectPageTitle("Untitled document");
+    await expectPageTitle("未命名文档");
     await expect
-      .element(page.getByRole("textbox", { name: "Page name", exact: true }))
+      .element(page.getByRole("textbox", { name: "页面名称", exact: true }))
       .not.toBeInTheDocument();
     expect(fixture.mutate).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -418,11 +417,11 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       }),
     );
     // The navigation entry's name carries its shortcut.
-    await titleMenu(/^页面导航/, "Untitled document");
+    await titleMenu(/^页面导航/, "未命名文档");
     await expect
       .element(
         page
-          .getByRole("navigation", { name: "Page navigation", exact: true })
+          .getByRole("navigation", { name: "页面导航", exact: true })
           .getByRole("button", { name: "Research page", exact: true }),
       )
       .toBeVisible();
@@ -434,10 +433,10 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     await mount();
     await openPage();
     await page
-      .getByRole("toolbar", { name: "Page toolbar", exact: true })
-      .getByRole("button", { name: "Comments", exact: true })
+      .getByRole("toolbar", { name: "页面工具栏", exact: true })
+      .getByRole("button", { name: "评论", exact: true })
       .click();
-    const comments = page.getByRole("complementary", { name: "Comments", exact: true });
+    const comments = page.getByRole("complementary", { name: "评论", exact: true });
     await comments
       .getByRole("textbox", { name: "添加页面评论", exact: true })
       .fill("Check this evidence");
@@ -456,10 +455,10 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       content: "Check this evidence",
     });
     await page
-      .getByRole("toolbar", { name: "Page toolbar", exact: true })
-      .getByRole("button", { name: "History", exact: true })
+      .getByRole("toolbar", { name: "页面工具栏", exact: true })
+      .getByRole("button", { name: "历史", exact: true })
       .click();
-    const history = page.getByRole("list", { name: "Version history", exact: true });
+    const history = page.getByRole("list", { name: "版本历史", exact: true });
     const oldVersion = history.getByRole("button", { name: /版本 1 ·/ });
     await oldVersion.click();
     await expect.element(page.getByText("Original evidence", { exact: true })).toBeVisible();
@@ -467,7 +466,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     expect(fixture.api.pages.versions).toHaveBeenCalledWith(
       expect.objectContaining({ pageId: first.page.id, summaryOnly: true }),
     );
-    await history.getByRole("button", { name: "Restore this version", exact: true }).click();
+    await history.getByRole("button", { name: "恢复此版本", exact: true }).click();
     await vi.waitFor(() =>
       expect(fixture.mutate.mock.calls.at(-1)?.[0]).toMatchObject({
         op: "restore-version",
@@ -483,7 +482,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     const document = fixture.put(pageDocument());
     await mount();
     await openPage();
-    await titleMenu("File list");
+    await titleMenu("文件列表");
     await page.getByRole("checkbox", { name: "Research.pdf", exact: true }).click();
     await vi.waitFor(() =>
       expect(fixture.documents().get(document.page.id)?.page.assetIds).toEqual(["existing-file"]),
@@ -506,7 +505,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     fixture.state.loseAttachResponse = true;
     await mount();
     await openPage();
-    await titleMenu("Scheduled update…");
+    await titleMenu("定时更新…");
     await expect
       .element(page.getByRole("textbox", { name: "Automation title", exact: true }))
       .toHaveValue("更新 Research page");
@@ -535,7 +534,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       fixture.state.events.indexOf("automation:update:true"),
     );
     // A reconciled attachment must not leave the Page mutation ledger stuck.
-    await titleMenu("Pin");
+    await titleMenu("置顶");
     await vi.waitFor(() =>
       expect(fixture.documents().get(document.page.id)?.page.pinned).toBe(true),
     );
@@ -546,7 +545,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     fixture.state.loseAutomationCreateResponse = true;
     await mount();
     await openPage();
-    await titleMenu("Scheduled update…");
+    await titleMenu("定时更新…");
     await createPageSchedule();
     await expect
       .element(page.getByRole("alert"))
@@ -554,7 +553,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     expect(fixture.createAutomation).toHaveBeenCalledTimes(1);
     expect(fixture.updateAutomation).not.toHaveBeenCalled();
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await titleMenu("Scheduled update…");
+    await titleMenu("定时更新…");
     await page.getByRole("button", { name: "Retry creation", exact: true }).click();
     await vi.waitFor(() =>
       expect(fixture.updateAutomation).toHaveBeenCalledWith(
@@ -581,7 +580,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     try {
       await mount();
       await openPage();
-      await titleMenu("Scheduled update…");
+      await titleMenu("定时更新…");
       await createPageSchedule();
       await vi.waitFor(() => expect(fixture.createAutomation).toHaveBeenCalledTimes(1));
       fixture.state.account = "account-b";
@@ -590,7 +589,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       await expect
         .element(
           page
-            .getByRole("region", { name: "Recent", exact: true })
+            .getByRole("region", { name: "最近", exact: true })
             .getByRole("button", { name: "Research page", exact: true }),
         )
         .not.toBeInTheDocument();
@@ -653,7 +652,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     });
     try {
       await entered;
-      await titleMenu("Scheduled update…");
+      await titleMenu("定时更新…");
       await createPageSchedule();
       await vi.waitFor(async () =>
         expect((await queryLocks()).pending.some((lock) => lock.name === lockName)).toBe(true),
@@ -665,7 +664,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       await expect
         .element(
           page
-            .getByRole("region", { name: "Recent", exact: true })
+            .getByRole("region", { name: "最近", exact: true })
             .getByRole("button", { name: "Research page", exact: true }),
         )
         .not.toBeInTheDocument();
@@ -698,7 +697,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     const hostError = "此编辑器尚不支持页面块 moss-future-review-block；原始内容由 Moss 保留。";
     const openUnsupported = async () => {
       await page
-        .getByRole("region", { name: "Recent", exact: true })
+        .getByRole("region", { name: "最近", exact: true })
         .getByRole("button", { name: "Historical page", exact: true })
         .click();
       await expectPageTitle("Historical page");
@@ -714,7 +713,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     const title = hostTitle();
     await title.fill("Dirty historical title");
     await page
-      .getByRole("region", { name: "Recent", exact: true })
+      .getByRole("region", { name: "最近", exact: true })
       .getByRole("button", { name: "Safe page", exact: true })
       .click();
     await expect.element(title).toHaveValue("Dirty historical title");
@@ -722,7 +721,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     // Undoing the visible edit does not resolve the already submitted CAS write.
     await title.fill("Historical page");
     await page
-      .getByRole("region", { name: "Recent", exact: true })
+      .getByRole("region", { name: "最近", exact: true })
       .getByRole("button", { name: "Safe page", exact: true })
       .click();
     await expect.element(title).toHaveValue("Historical page");
@@ -785,9 +784,9 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       .getByText("Saved page content and more content")
       .click({ position: { x: 4, y: 8 } });
     await userEvent.keyboard("{Control>}h{/Control}");
-    const bar = editorFrame().getByRole("search", { name: "Find and replace", exact: true });
+    const bar = editorFrame().getByRole("search", { name: "查找和替换", exact: true });
     await expect.element(bar).toBeVisible();
-    await bar.getByRole("textbox", { name: "Find in page", exact: true }).fill("content");
+    await bar.getByRole("textbox", { name: "在页面中查找", exact: true }).fill("content");
     await expect.element(bar.getByTestId("page-find-count")).toHaveTextContent("1/2");
     await bar.getByRole("textbox", { name: "替换为", exact: true }).fill("notes");
     await shot("docs-find-replace-light");
@@ -804,7 +803,7 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     await editorFrame().getByText("Saved page content").click({ clickCount: 3 });
     await editorFrame()
       .getByTestId("page-floating-toolbar")
-      .getByRole("button", { name: "Comments", exact: true })
+      .getByRole("button", { name: "评论", exact: true })
       .click();
     const input = editorFrame().getByTestId("page-comment-new").getByRole("textbox");
     await input.fill("这句要写得更具体");
@@ -824,11 +823,11 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     await expect.element(editorFrame().getByTestId("page-comment-thread")).toBeVisible();
     await shot("docs-comment-thread-dark");
     await page
-      .getByRole("toolbar", { name: "Page toolbar", exact: true })
-      .getByRole("button", { name: "Comments", exact: true })
+      .getByRole("toolbar", { name: "页面工具栏", exact: true })
+      .getByRole("button", { name: "评论", exact: true })
       .click();
-    const panel = page.getByRole("region", { name: "Text comments", exact: true });
-    await panel.getByRole("tab", { name: "All", exact: true }).click();
+    const panel = page.getByRole("region", { name: "文字评论", exact: true });
+    await panel.getByRole("tab", { name: "全部", exact: true }).click();
     await expect.element(panel.getByText("这句要写得更具体")).toBeVisible();
     await shot("docs-comments-panel-dark");
   });
@@ -837,10 +836,10 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
     fixture.put(pageDocument("page-one", "Research page", "Saved page content"));
     await mount();
     await openPage();
-    await page.getByRole("button", { name: "Page menu", exact: true }).click();
-    await page.getByRole("menuitem", { name: "More actions", exact: true }).hover();
-    await page.getByRole("menuitem", { name: "Page width", exact: true }).hover();
-    await page.getByRole("menuitemradio", { name: "Wide page", exact: true }).click();
+    await page.getByRole("button", { name: "页面菜单", exact: true }).click();
+    await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
+    await page.getByRole("menuitem", { name: "页面宽度", exact: true }).hover();
+    await page.getByRole("menuitemradio", { name: "宽页面", exact: true }).click();
     await vi.waitFor(() =>
       expect(fixture.mutate.mock.calls.at(-1)?.[0]).toMatchObject({
         op: "page-appearance",
@@ -851,10 +850,10 @@ describe("Data spaces with the real editor and NativeApi boundary", () => {
       width: "wide",
     });
     await shot("docs-wide-page-light");
-    await page.getByRole("button", { name: "Page menu", exact: true }).click();
-    await page.getByRole("menuitem", { name: "More actions", exact: true }).hover();
-    await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
-    await expect.element(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
-    await expect.element(page.getByText("Find and replace", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "页面菜单", exact: true }).click();
+    await page.getByRole("menuitem", { name: "更多操作", exact: true }).hover();
+    await page.getByRole("menuitem", { name: "键盘快捷键", exact: true }).click();
+    await expect.element(page.getByRole("dialog", { name: "键盘快捷键" })).toBeVisible();
+    await expect.element(page.getByText("查找和替换", { exact: true })).toBeVisible();
   });
 });

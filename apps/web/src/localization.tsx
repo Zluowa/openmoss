@@ -12,6 +12,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -5116,7 +5117,7 @@ export function translateMoss(
   catalogs?: Translations,
 ): string {
   const entry: TranslationEntry | undefined = EN_TRANSLATIONS[key];
-  if (entry === undefined) return key;
+  if (entry === undefined) return translateMessage(locale, key, catalogs);
   if (typeof entry === "string") return translateMessage(locale, entry, catalogs);
   return sharedCopy(entry.en, entry.zh, locale, catalogs);
 }
@@ -5219,6 +5220,39 @@ export function useTranslation() {
   return useContext(MossLocalizationContext);
 }
 
+const mountedLocaleScopes: Array<{ readonly id: symbol; locale: MossLocaleCode }> = [];
+let localeBeforeMountedScopes: MossLocaleCode | null = null;
+
+export function enterMossLocaleScope(id: symbol, locale: MossLocaleCode): boolean {
+  const previousActive = activeMossLocale();
+  if (mountedLocaleScopes.length === 0) {
+    localeBeforeMountedScopes = previousActive;
+  }
+  const existing = mountedLocaleScopes.find((entry) => entry.id === id);
+  if (existing) {
+    existing.locale = locale;
+  } else {
+    mountedLocaleScopes.push({ id, locale });
+  }
+  const nextActive = mountedLocaleScopes[mountedLocaleScopes.length - 1]!.locale;
+  setActiveLocale(nextActive);
+  return nextActive !== previousActive;
+}
+
+export function leaveMossLocaleScope(id: symbol): void {
+  const index = mountedLocaleScopes.findIndex((entry) => entry.id === id);
+  if (index === -1) return;
+  mountedLocaleScopes.splice(index, 1);
+  if (mountedLocaleScopes.length > 0) {
+    setActiveLocale(mountedLocaleScopes[mountedLocaleScopes.length - 1]!.locale);
+    return;
+  }
+  if (localeBeforeMountedScopes !== null) {
+    setActiveLocale(localeBeforeMountedScopes);
+    localeBeforeMountedScopes = null;
+  }
+}
+
 /** Renders children in one locale without reading app settings. */
 export function MossLocaleScope({
   locale,
@@ -5228,25 +5262,32 @@ export function MossLocaleScope({
   children: ReactNode;
 }) {
   const catalogs = useSyncExternalStore(subscribeCatalogs, getCatalogs, getCatalogs);
-  const previousLocaleRef = useRef(activeMossLocale());
-  if (activeMossLocale() !== locale) {
-    setActiveLocale(locale);
+  const scopeIdRef = useRef<symbol | null>(null);
+  if (scopeIdRef.current === null) {
+    scopeIdRef.current = Symbol("MossLocaleScope");
   }
+  const [localeRevision, setLocaleRevision] = useState(0);
   useEffect(() => {
-    const previousLocale = previousLocaleRef.current;
-    setActiveLocale(locale);
+    const scopeId = scopeIdRef.current!;
+    if (enterMossLocaleScope(scopeId, locale)) {
+      setLocaleRevision((revision) => revision + 1);
+    }
     void loadCatalog(locale);
-    return () => {
-      setActiveLocale(previousLocale);
-    };
   }, [locale]);
+  useEffect(() => {
+    const scopeId = scopeIdRef.current!;
+    return () => {
+      leaveMossLocaleScope(scopeId);
+    };
+  }, []);
   const value = useMemo<MossLocalizationContextValue>(
     () => ({
       locale,
       t: (key) => translateMoss(locale, key, catalogs),
       format: (key, values) => formatMossTranslation(locale, key, values, catalogs),
     }),
-    [locale, catalogs],
+    // Include localeRevision so children re-render once activeLocale syncs in effect.
+    [locale, catalogs, localeRevision],
   );
   return (
     <GTProvider locale={locale} translations={catalogs}>

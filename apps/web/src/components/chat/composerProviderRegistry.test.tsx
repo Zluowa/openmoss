@@ -385,7 +385,7 @@ describe("getComposerProviderState", () => {
   it("preserves a stored runtime Codex effort for dispatch before discovery resolves", () => {
     const state = getComposerProviderState({
       provider: "codex",
-      model: "gpt-5.6-sol",
+      model: "gpt-6.2-astra",
       prompt: "",
       modelOptions: {
         codex: {

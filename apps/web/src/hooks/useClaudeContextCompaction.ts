@@ -1,6 +1,9 @@
 import { isThreadDetailAwaitingVerification } from "../threadDetailAuthority";
 import type { MessageId, ThreadId } from "@moss/contracts";
+import { isMossFlagshipModelRequiredError } from "@moss/shared/mossRealmCatalog";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { appHistory } from "../appNavigation";
+import { MOSS_PLANS_ROUTE } from "../components/chat/mossFlagshipPlanRedirect";
 import { toastManager, reportToastIssue } from "../components/ui/toast";
 import { diagnosticIssueReason } from "../lib/rendererErrorDiagnostics";
 import { newCommandId, newMessageId } from "../lib/utils";
@@ -146,6 +149,11 @@ export function useClaudeContextCompaction({
         "code" in error &&
         error.code === "ORCHESTRATION_COMMAND_REJECTED";
       if (rejected) useClaudeCompactionRequests.getState().forget(threadId, command.commandId);
+      if (isMossFlagshipModelRequiredError(error)) {
+        if (activeThreadIdRef.current === threadId) onFailure();
+        appHistory.push(MOSS_PLANS_ROUTE);
+        return false;
+      }
       if (activeThreadIdRef.current === threadId) onFailure();
       const toastId = toastManager.add({
         type: "error",

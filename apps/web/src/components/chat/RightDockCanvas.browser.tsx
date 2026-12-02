@@ -268,7 +268,7 @@ async function waitForCanvasReady() {
     .poll(
       () =>
         document
-          .querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')
+          .querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]')
           ?.contentDocument?.querySelector(".tl-canvas") != null &&
         !Array.from(document.querySelectorAll('[role="status"]')).some((element) =>
           element.textContent?.includes("正在加载画布"),
@@ -280,8 +280,7 @@ async function waitForCanvasReady() {
 
 function canvasDocument(): Document | null {
   return (
-    document.querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')?.contentDocument ??
-    null
+    document.querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]')?.contentDocument ?? null
   );
 }
 
@@ -317,7 +316,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
       await mountDock(theme);
       const launcherCanvas = page.getByTestId("right-dock-empty-action-canvas");
       await expect.element(launcherCanvas).toBeVisible();
-      await expect.element(launcherCanvas).toHaveTextContent("Canvas");
+      await expect.element(launcherCanvas).toHaveTextContent("画布");
       await shot(`right-dock-canvas-launcher-${theme}`);
 
       await userEvent.click(launcherCanvas);
@@ -327,7 +326,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
         .querySelector<HTMLElement>("[data-testid='chat-column']")!
         .getBoundingClientRect();
       const frameRect = document
-        .querySelector<HTMLIFrameElement>('iframe[title="Moss Canvas"]')!
+        .querySelector<HTMLIFrameElement>('iframe[title="Moss 画布"]')!
         .getBoundingClientRect();
       expect(chatRect.width).toBeGreaterThan(300);
       expect(frameRect.width).toBeGreaterThan(400);
@@ -345,8 +344,8 @@ describe("右栏 画布: one click, usable, and kept", () => {
       await shot(`right-dock-canvas-note-${theme}`);
 
       // Close the pane from its tab, then open 画布 again from the launcher.
-      await userEvent.click(page.getByRole("button", { name: "Close canvas", exact: true }));
-      await expect.poll(() => document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
+      await userEvent.click(page.getByRole("button", { name: "关闭画布", exact: true }));
+      await expect.poll(() => document.querySelector('iframe[title="Moss 画布"]')).toBeNull();
       await userEvent.click(page.getByTestId("right-dock-empty-action-canvas"));
       await waitForCanvasReady();
       await expect
@@ -371,7 +370,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
     const imageCard = () => frame().getByRole("button", { name: "图片卡", exact: true });
     const frameTool = () => frame().getByRole("button", { name: "画板 / 画框（#）", exact: true });
     const contentKit = () => frame().getByRole("menuitemcheckbox", { name: "内容创作" });
-    const designKit = () => frame().getByRole("menuitemcheckbox", { name: "Design" });
+    const designKit = () => frame().getByRole("menuitemcheckbox", { name: "设计" });
 
     // Removed bloat triggers must not appear in the bar or 更多 menu.
     expect(canvasDocument()?.querySelector('[data-moss-bar-tool="sticker"]')).toBeNull();
@@ -412,7 +411,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
     await userEvent.click(kitsButton());
     await expect.element(contentKit()).toHaveAttribute("aria-checked", "true");
     await expect.element(designKit()).toHaveAttribute("aria-checked", "true");
-    expect(canvasDocument()?.textContent ?? "").not.toContain("Thinking");
+    expect(canvasDocument()?.textContent ?? "").not.toContain("思考");
     await userEvent.click(designKit());
     await expect.element(designKit()).toHaveAttribute("aria-checked", "false");
     await expect
@@ -432,8 +431,8 @@ describe("右栏 画布: one click, usable, and kept", () => {
 
     // Close and reopen the 画布: the choice is kept with the board.
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(page.getByRole("button", { name: "Close canvas", exact: true }));
-    await expect.poll(() => document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
+    await userEvent.click(page.getByRole("button", { name: "关闭画布", exact: true }));
+    await expect.poll(() => document.querySelector('iframe[title="Moss 画布"]')).toBeNull();
     await userEvent.click(page.getByTestId("right-dock-empty-action-canvas"));
     await waitForCanvasReady();
     await expect.element(kitsButton()).toBeVisible();
@@ -458,7 +457,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
     await waitForCanvasReady();
     const board = () =>
       page.frameLocator(page.getByTitle("Moss Canvas", { exact: true })).getByTestId("canvas");
-    const iframeBefore = document.querySelector('iframe[title="Moss Canvas"]');
+    const iframeBefore = document.querySelector('iframe[title="Moss 画布"]');
     const editor = await vi.waitFor(
       () => {
         const ready = getMossCanvasLiveEditor(THREAD_ID);
@@ -480,14 +479,14 @@ describe("右栏 画布: one click, usable, and kept", () => {
     expect(result.ok).toBe(true);
 
     // On the open board, without a reload: the same frame element, both writings visible.
-    expect(document.querySelector('iframe[title="Moss Canvas"]')).toBe(iframeBefore);
+    expect(document.querySelector('iframe[title="Moss 画布"]')).toBe(iframeBefore);
     await expect.element(board().getByText("代理写的便签", { exact: true })).toBeVisible();
     await expect.element(board().getByText("人在同时写字", { exact: true })).toBeVisible();
     await shot("right-dock-canvas-agent-edit-light");
 
     // Saved together: close the 画布 and open it again.
-    await userEvent.click(page.getByRole("button", { name: "Close canvas", exact: true }));
-    await expect.poll(() => document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
+    await userEvent.click(page.getByRole("button", { name: "关闭画布", exact: true }));
+    await expect.poll(() => document.querySelector('iframe[title="Moss 画布"]')).toBeNull();
     await userEvent.click(page.getByTestId("right-dock-empty-action-canvas"));
     await waitForCanvasReady();
     await expect
@@ -519,7 +518,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
     await waitForCanvasReady();
     const board = () =>
       page.frameLocator(page.getByTitle("Moss Canvas", { exact: true })).getByTestId("canvas");
-    const iframeBefore = document.querySelector('iframe[title="Moss Canvas"]');
+    const iframeBefore = document.querySelector('iframe[title="Moss 画布"]');
 
     // The person writes; the editor saves it and holds that revision.
     await placeText(160);
@@ -540,7 +539,7 @@ describe("右栏 画布: one click, usable, and kept", () => {
     await userEvent.keyboard("{Escape}");
 
     // On the open board, without a reload: all three.
-    expect(document.querySelector('iframe[title="Moss Canvas"]')).toBe(iframeBefore);
+    expect(document.querySelector('iframe[title="Moss 画布"]')).toBe(iframeBefore);
     await expect
       .element(board().getByText("写在下面的便签", { exact: true }), { timeout: 15_000 })
       .toBeVisible();
@@ -980,14 +979,14 @@ describe("WALK-7 N7-1: 画布 in a new chat nothing was sent in", () => {
       await expect
         .poll(
           () =>
-            document.body.textContent?.includes("Canvas failed to start") === true ||
+            document.body.textContent?.includes("画布启动失败") === true ||
             canvasDocument()?.querySelector(".tl-canvas") != null,
           { timeout: 20_000 },
         )
         .toBe(true);
-      expect(document.body.textContent).not.toContain("Canvas failed to start");
+      expect(document.body.textContent).not.toContain("画布启动失败");
       await waitForCanvasReady();
-      const frame = document.querySelector('iframe[title="Moss Canvas"]');
+      const frame = document.querySelector('iframe[title="Moss 画布"]');
 
       // Opening 画布 made the chat on the server, marked, and sent nothing.
       expect(server.creates()).toHaveLength(1);
@@ -1017,12 +1016,12 @@ describe("WALK-7 N7-1: 画布 in a new chat nothing was sent in", () => {
       );
       expect(sidebarChatTitles()).toContain(N7_EXISTING_CHAT);
       // The board was never loaded again meanwhile.
-      expect(document.querySelector('iframe[title="Moss Canvas"]')).toBe(frame);
-      expect(document.body.textContent).not.toContain("Loading canvas…");
+      expect(document.querySelector('iframe[title="Moss 画布"]')).toBe(frame);
+      expect(document.body.textContent).not.toContain("正在加载画布…");
 
       // Close the pane from its tab, then open 画布 again: the drawing is there.
-      await userEvent.click(page.getByRole("button", { name: "Close canvas", exact: true }));
-      await expect.poll(() => document.querySelector('iframe[title="Moss Canvas"]')).toBeNull();
+      await userEvent.click(page.getByRole("button", { name: "关闭画布", exact: true }));
+      await expect.poll(() => document.querySelector('iframe[title="Moss 画布"]')).toBeNull();
       // Closing its last pane closes the dock; the person opens the dock again, then 画布.
       await vi.waitFor(() =>
         expect(useRightDockStore.getState().dockStateByThreadId[mounted.threadId]?.open).toBe(
@@ -1031,7 +1030,7 @@ describe("WALK-7 N7-1: 画布 in a new chat nothing was sent in", () => {
       );
       useRightDockStore.getState().setDockOpen(mounted.threadId, true);
       await userEvent.click(page.getByTestId("right-dock-empty-action-canvas"));
-      await expect.poll(() => document.querySelector('iframe[title="Moss Canvas"]')).not.toBeNull();
+      await expect.poll(() => document.querySelector('iframe[title="Moss 画布"]')).not.toBeNull();
       await waitForCanvasReady();
       await expect
         .element(board().getByText("新对话里画的", { exact: true }), { timeout: 15_000 })
@@ -1050,7 +1049,7 @@ describe("WALK-7 N7-1: 画布 in a new chat nothing was sent in", () => {
       await vi.waitFor(() => expect(sidebarChatTitles()).toEqual([N7_EXISTING_CHAT]), {
         timeout: 10_000,
       });
-      await userEvent.click(page.getByRole("button", { name: "Generate", exact: true }));
+      await userEvent.click(page.getByRole("button", { name: "生成", exact: true }));
       await vi.waitFor(() => expect(server.creates()).toHaveLength(1), { timeout: 8_000 });
       const create = server.creates()[0]!;
       expect(create.threadId).toBe(mounted.threadId);

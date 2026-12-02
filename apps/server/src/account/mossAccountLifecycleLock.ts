@@ -362,6 +362,8 @@ function makeCoordinator(
             accessToken: input.accessToken,
             gatewayBaseUrl: input.gatewayBaseUrl,
             ...(input.models ? { models: input.models } : {}),
+            ...(input.accountTier ? { accountTier: input.accountTier } : {}),
+            ...(input.isFreeAccount !== undefined ? { isFreeAccount: input.isFreeAccount } : {}),
             ...(cleanupAccessTokenHash ? { cleanupAccessTokenHash } : {}),
             ...(recoverStalePairedGeneration ? { recoverStalePairedGeneration: true } : {}),
             ...(sameAuthorityRotation ? { sameAuthorityRotation: true } : {}),

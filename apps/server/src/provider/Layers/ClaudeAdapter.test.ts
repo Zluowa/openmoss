@@ -63,6 +63,7 @@ import {
   buildEmbeddedClaudeSystemPromptAppend,
   CLAUDE_EARLY_STEER_NOW_WINDOW_MS,
   claudeAssistantErrorMessage,
+  readClaudeQuotaDiagnostic,
   claudeHomeEnvironment,
   isClaudeActiveSteeringAbortResult,
   resolveClaudeSteerPriority,
@@ -6195,6 +6196,12 @@ await agent("Draft the spec", { label: "delta-agent", phase: "Two" });
     assert.match(
       claudeAssistantErrorMessage("authentication_failed", "claudeAgent"),
       /claude auth login --claudeai/i,
+    );
+    assert.equal(
+      readClaudeQuotaDiagnostic([
+        'API Error: 403 {"error":{"code":"flagship_model_requires_paid_plan"}}',
+      ]),
+      'API Error: 403 {"error":{"code":"flagship_model_requires_paid_plan"}}',
     );
   });
 

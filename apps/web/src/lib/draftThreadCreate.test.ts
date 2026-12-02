@@ -1,4 +1,4 @@
-import { ProjectId, type ThreadId } from "@moss/contracts";
+import { ProjectId, ProviderInstanceId, type ThreadId } from "@moss/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useComposerDraftStore } from "../composerDraftStore";
@@ -6,6 +6,7 @@ import { makeFile, resetComposerDraftStore } from "../composerDraftStoreTestFixt
 import type { SidebarThreadSummary } from "../types";
 import { dispatchDraftThread } from "./draftThreadDispatch";
 import { createAndDispatchDraftThread, createDraftThread } from "./draftThreadCreate";
+import { resolveTerminalThreadCreationState } from "./threadBootstrap";
 
 const nativeApiMocks = vi.hoisted(() => ({
   dispatchCommand: vi.fn(async (_command: unknown) => undefined),
@@ -245,4 +246,61 @@ describe("draft thread creation", () => {
       if (stage === "link") expect(store.getDraftThread(editedId!) !== null).toBe(substantive);
     },
   );
+
+  it("silently resolves a free account flagship model on background draft dispatch", async () => {
+    const projectId = ProjectId.makeUnsafe("project-free-dispatch");
+    const threadId = createDraftThread({
+      projectId,
+      prompt: "Run checks",
+      modelSelection: {
+        provider: "codex",
+        instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+        model: "deepseek-v4-pro",
+      },
+      runtimeMode: "approval-required",
+      interactionMode: "default",
+      envMode: "local",
+      workingDirectory: null,
+    });
+
+    const result = await dispatchDraftThread({
+      threadId,
+      projectId,
+      thread: null,
+      defaultProvider: "codex",
+      assistantDeliveryMode: "buffered",
+      mossAccountFree: true,
+      mossAccessLane: "cn",
+      enabledModelIds: ["deepseek-v4-pro", "deepseek-v4.1-flash"],
+    });
+
+    expect(result).toEqual({ kind: "dispatched" });
+    const turnStart = nativeApiMocks.dispatchCommand.mock.calls
+      .map(([command]) => command as { type: string; modelSelection?: { model?: string } })
+      .find((command) => command.type === "thread.turn.start");
+    expect(turnStart?.modelSelection?.model).toBe("deepseek-v4.1-flash");
+
+    const bootstrap = resolveTerminalThreadCreationState({
+      activeDraftThread: null,
+      activeThread: {
+        projectId,
+        modelSelection: {
+          provider: "codex",
+          instanceId: ProviderInstanceId.makeUnsafe("codex_moss"),
+          model: "kimi-k3",
+        },
+        runtimeMode: "approval-required",
+        interactionMode: "default",
+      },
+      defaultProvider: "codex",
+      draftComposerState: null,
+      draftThread: null,
+      options: undefined,
+      projectId,
+      mossAccountFree: true,
+      mossAccessLane: "cn",
+      enabledModelIds: ["kimi-k3.1-pro", "deepseek-v4.1-flash"],
+    });
+    expect(bootstrap.modelSelection.model).toBe("deepseek-v4.1-flash");
+  });
 });

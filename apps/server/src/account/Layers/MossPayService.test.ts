@@ -6,6 +6,10 @@ import {
   type MossCloudAccountServiceShape,
 } from "../Services/MossCloudAccountService";
 import {
+  MossEnterpriseKeyAccount,
+  type MossEnterpriseKeyAccountShape,
+} from "../Services/MossEnterpriseKeyAccount";
+import {
   MossPhoneAccountService,
   type MossPhoneAccountServiceShape,
 } from "../Services/MossPhoneAccountService";
@@ -14,6 +18,7 @@ import { MossAccountServiceError } from "../mossAccountErrors";
 import { MossPayError } from "../mossPayGateway";
 import {
   catalogPaymentMethods,
+  makeMossPayServiceLive,
   MossPayServiceLive,
   normalizeMossPayQuota,
   normalizeMossPayCatalogPayload,
@@ -22,6 +27,7 @@ import {
   resolveMossPayAuthorityCredential,
   boundRealtimeRelayOrigin,
 } from "./MossPayService";
+import { ServerSettingsService } from "../../serverSettings";
 
 describe("independent media wallet payment contracts", () => {
   it("preserves optional membership refund review and rejects nonboolean flags", () => {
@@ -456,14 +462,30 @@ describe("resolveMossPayAuthorityCredential", () => {
 function makeMossPayLayer(input: {
   readonly phoneAuthority: MossPhoneAccountServiceShape["getAuthorityCredential"];
   readonly cloudAuthority: MossCloudAccountServiceShape["getAuthorityCredential"];
+  readonly enterpriseActive?: boolean;
 }) {
-  const dependencies = Layer.merge(
+  const dependencies = Layer.mergeAll(
     Layer.succeed(MossPhoneAccountService, {
       getAuthorityCredential: input.phoneAuthority,
     } as MossPhoneAccountServiceShape),
     Layer.succeed(MossCloudAccountService, {
       getAuthorityCredential: input.cloudAuthority,
     } as MossCloudAccountServiceShape),
+    ...(input.enterpriseActive !== undefined
+      ? [
+          Layer.succeed(MossEnterpriseKeyAccount, {
+            getState: () =>
+              Effect.succeed({
+                configured: true,
+                authenticated: input.enterpriseActive === true,
+                keyPrefix: input.enterpriseActive ? "moss_sk_test" : null,
+                verifiedAt: null,
+                modelCount: 0,
+                active: input.enterpriseActive === true,
+              }),
+          } as unknown as MossEnterpriseKeyAccountShape),
+        ]
+      : []),
   );
   return MossPayServiceLive.pipe(Layer.provide(dependencies));
 }
@@ -1151,6 +1173,7 @@ describe("MossPayServiceLive authority routing", () => {
         requestsUsed: 42,
         creditBalance: 8,
         realtimeConfigured: true,
+        accountLane: "cn",
       });
       const realtimeCall = fetchMock.mock.calls.find(
         ([url]) => String(url) === "https://cn-realtime.example.test/v1/realtime/quota",
@@ -1793,9 +1816,10 @@ describe("MossPayServiceLive authority routing", () => {
             "/rest/v1/account_entitlements",
             "/rest/v1/credit_wallets",
             "/rest/v1/rpc/moss_get_credit_usage_snapshot",
+            "/rest/v1/rpc/moss_resolve_account_tier",
             "/rest/v1/account_quotas",
           ]);
-          expect(timeoutSpy.mock.calls.filter(([ms]) => ms === 8_000)).toHaveLength(4);
+          expect(timeoutSpy.mock.calls.filter(([ms]) => ms === 8_000)).toHaveLength(5);
           expect("accountNotifications" in quota).toBe(false);
         } finally {
           timeoutSpy.mockRestore();
@@ -1946,5 +1970,158 @@ describe("the realtime relay a pay credential is bound to", () => {
         env,
       ),
     ).toBeNull();
+  });
+
+  it("forwards server-returned isFreeAccount from moss_resolve_account_tier and overrides to false when enterprise key is active", async () => {
+    let rpcAnswer = { tier: "free", is_free_account: true };
+    const fetchMock = vi.fn<TestFetch>(async (input) => {
+      const href = String(input);
+      if (href === "https://moss-test.memfiredb.com/rest/v1/rpc/moss_resolve_account_tier") {
+        return new Response(JSON.stringify(rpcAnswer), { status: 200 });
+      }
+      return quotaRestResponse(href);
+    });
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_URL", "https://moss-test.memfiredb.com");
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_PUBLISHABLE_KEY", "test-publishable-key");
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const runQuota = (enterpriseActive?: boolean) =>
+        Effect.gen(function* () {
+          const service = yield* MossPayService;
+          return yield* service.getQuota();
+        }).pipe(
+          Effect.provide(
+            makeMossPayLayer({
+              phoneAuthority: () => Effect.succeed(phoneCredential),
+              cloudAuthority: () => Effect.succeed(cloudCredential),
+              ...(enterpriseActive !== undefined ? { enterpriseActive } : {}),
+            }),
+          ),
+          Effect.runPromise,
+        );
+
+      const freeQuota = await runQuota(false);
+      expect(freeQuota.isFreeAccount).toBe(true);
+      expect(freeQuota.accountLane).toBe("cn");
+
+      const enterpriseQuota = await runQuota(true);
+      expect(enterpriseQuota.isFreeAccount).toBe(false);
+      expect(enterpriseQuota.accountLane).toBe("enterprise");
+
+      rpcAnswer = { tier: "paid", is_free_account: false };
+      const paidQuota = await runQuota(false);
+      expect(paidQuota.isFreeAccount).toBe(false);
+      expect(paidQuota.accountLane).toBe("cn");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("caches getAccountTier briefly, picks up upgrade and lapse after TTL, and syncs saved isFreeAccount in server settings", async () => {
+    let nowMs = 1_000_000;
+    let rpcAnswer = { tier: "free", is_free_account: true };
+    let tierRpcCalls = 0;
+    const fetchMock = vi.fn<TestFetch>(async (input) => {
+      const href = String(input);
+      if (href === "https://moss-test.memfiredb.com/rest/v1/rpc/moss_resolve_account_tier") {
+        tierRpcCalls += 1;
+        return new Response(JSON.stringify(rpcAnswer), { status: 200 });
+      }
+      return quotaRestResponse(href);
+    });
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_URL", "https://moss-test.memfiredb.com");
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_PUBLISHABLE_KEY", "test-publishable-key");
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const settingsLayer = ServerSettingsService.layerTest({
+        providerInstances: {
+          codex_moss: {
+            driver: "codex",
+            displayName: "Moss",
+            enabled: true,
+            config: {
+              managed: true,
+              realm: "cn",
+              isFreeAccount: true,
+            },
+          },
+          codex: {
+            driver: "codex",
+            displayName: "Local Codex",
+            enabled: true,
+            config: {},
+          },
+        },
+      });
+      const payLayer = makeMossPayServiceLive({
+        now: () => nowMs,
+        tierCacheTtlMs: 30_000,
+      }).pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(MossPhoneAccountService, {
+              getAuthorityCredential: () => Effect.succeed(phoneCredential),
+            } as unknown as MossPhoneAccountServiceShape),
+            Layer.succeed(MossCloudAccountService, {
+              getAuthorityCredential: () => Effect.succeed(cloudCredential),
+            } as unknown as MossCloudAccountServiceShape),
+            settingsLayer,
+          ),
+        ),
+      );
+      const testLayer = Layer.mergeAll(payLayer, settingsLayer);
+
+      await Effect.gen(function* () {
+        const pay = yield* MossPayService;
+        const settings = yield* ServerSettingsService;
+
+        // First call hits RPC and caches for TTL.
+        const first = yield* pay.getAccountTier!();
+        expect(first).toEqual({ isFreeAccount: true, accountLane: "cn" });
+        expect(tierRpcCalls).toBe(1);
+
+        // Within TTL, second call uses cache without hitting RPC again.
+        nowMs += 10_000;
+        rpcAnswer = { tier: "paid", is_free_account: false };
+        const cached = yield* pay.getAccountTier!();
+        expect(cached).toEqual({ isFreeAccount: true, accountLane: "cn" });
+        expect(tierRpcCalls).toBe(1);
+
+        // After TTL expires, upgrade is picked up and saved flag is refreshed (local instance untouched).
+        nowMs += 25_000;
+        const upgraded = yield* pay.getAccountTier!();
+        expect(upgraded).toEqual({ isFreeAccount: false, accountLane: "cn" });
+        expect(tierRpcCalls).toBe(2);
+        const afterUpgrade = yield* settings.getSettings;
+        expect(
+          (afterUpgrade.providerInstances?.codex_moss?.config as Record<string, unknown>)
+            ?.isFreeAccount,
+        ).toBe(false);
+        expect(
+          (afterUpgrade.providerInstances?.codex?.config as Record<string, unknown>)?.isFreeAccount,
+        ).toBeUndefined();
+
+        // Calling getQuota() after a lapse updates both the brief cache and saved settings immediately.
+        rpcAnswer = { tier: "free", is_free_account: true };
+        const lapsedQuota = yield* pay.getQuota();
+        expect(lapsedQuota.isFreeAccount).toBe(true);
+        const cachedAfterQuota = yield* pay.getAccountTier!();
+        expect(cachedAfterQuota).toEqual({ isFreeAccount: true, accountLane: "cn" });
+        expect(tierRpcCalls).toBe(3); // 2 from getAccountTier + 1 from getQuota (no extra call after)
+        const afterLapse = yield* settings.getSettings;
+        expect(
+          (afterLapse.providerInstances?.codex_moss?.config as Record<string, unknown>)
+            ?.isFreeAccount,
+        ).toBe(true);
+      }).pipe(Effect.provide(testLayer), Effect.runPromise);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

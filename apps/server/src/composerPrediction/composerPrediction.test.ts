@@ -514,7 +514,7 @@ describe("resolveComposerPredictionRouting on Moss-managed lanes", () => {
     textGenerationModelSelection: {
       provider: "codex",
       instanceId: "codex_moss",
-      model: "gpt-5.6-sol",
+      model: "gpt-6.2-astra",
     } as ModelSelection,
   });
   const route = (selection: Record<string, unknown>) =>
@@ -527,9 +527,9 @@ describe("resolveComposerPredictionRouting on Moss-managed lanes", () => {
     [
       "codex",
       "codex_moss",
-      "gpt-5.6-sol",
+      "gpt-6.2-astra",
       { reasoningEffort: "high", fastMode: true },
-      "gpt-5.6-luna",
+      "gpt-6-luna",
       { reasoningEffort: "low" },
     ],
     [
@@ -537,24 +537,24 @@ describe("resolveComposerPredictionRouting on Moss-managed lanes", () => {
       "codex_moss",
       "deepseek-v4-pro",
       { reasoningEffort: "max" },
-      "deepseek-v4-flash",
+      "deepseek-v4.1-flash",
       { reasoningEffort: "low" },
     ],
     ["codex", "codex_moss", "glm-5.3", {}, "glm-5.3-flash", { reasoningEffort: "low" }],
     [
       "claudeAgent",
       "claude_moss",
-      "claude-opus-5",
+      "claude-opus-5-5",
       { effort: "max" },
-      "claude-haiku-4-5-20251001",
-      {},
+      "claude-sonnet-5-5",
+      { effort: "low" },
     ],
     [
       "claudeAgent",
       "claude_moss",
       "deepseek-v4-pro",
       { effort: "high" },
-      "deepseek-v4-flash",
+      "deepseek-v4.1-flash",
       { effort: "low" },
     ],
     [
@@ -562,10 +562,10 @@ describe("resolveComposerPredictionRouting on Moss-managed lanes", () => {
       "opencode_moss",
       "moss/deepseek-v4-pro",
       { variant: "high" },
-      "moss/deepseek-v4-flash",
+      "moss/deepseek-v4.1-flash",
       {},
     ],
-    ["opencode", "opencode_moss", "moss/kimi-k3", {}, "moss/kimi-k3", {}],
+    ["opencode", "opencode_moss", "moss/kimi-k3.1-pro", {}, "moss/kimi-k3.1-pro", {}],
   ] as const)(
     "runs a %s chat on %s with %s as %s",
     (provider, instanceId, model, options, expectedModel, expectedOptions) => {
@@ -737,7 +737,7 @@ describe("resolveComposerPredictionRoute", () => {
       instanceId,
       // The person's own account on the model of the observed defect; the managed lane on a
       // Moss gateway model.
-      model: instanceId === "codex_moss" ? "gpt-5.6-sol" : "gpt-6-astra",
+      model: instanceId === "codex_moss" ? "gpt-6.2-astra" : "gpt-6-astra",
       options: { reasoningEffort: "high" },
     } as ModelSelection,
     session: session({ providerName: "codex", providerInstanceId: instanceId }),
@@ -1046,7 +1046,7 @@ describe("route 2: the signed-in Moss account's model for an own-account chat", 
             managed: true,
             modelAllowlist: [...mossLaneEngineModelIds(lane, "codex")],
             customModels: [...mossLaneEngineModelIds(lane, "codex")],
-            defaultModel: lane === "cn" ? "deepseek-v4-pro" : "gpt-5.6-terra",
+            defaultModel: lane === "cn" ? "deepseek-v4-pro" : "gpt-6.2-astra",
           },
         },
       } as ServerSettings["providerInstances"],
@@ -1059,7 +1059,7 @@ describe("route 2: the signed-in Moss account's model for an own-account chat", 
     ["claude-opus-5-5", "claude"],
     ["deepseek-v4-pro", "deepseek"],
     ["moss/glm-5.3", "glm"],
-    ["kimi-k3", "kimi"],
+    ["kimi-k3.1-pro", "kimi"],
     ["some-future-model", null],
   ] as const)("knows the vendor of %s", (model, family) => {
     expect(predictionModelFamily(model)).toBe(family);
@@ -1070,14 +1070,14 @@ describe("route 2: the signed-in Moss account's model for an own-account chat", 
       resolveMossModelForOwnAccountChat({
         chatModel: "gpt-6.1-terra",
         served: mossLaneEngineModelIds("global", "codex"),
-        defaultModel: "gpt-5.6-terra",
+        defaultModel: "gpt-6.2-astra",
       }),
-    ).toBe("gpt-5.6-luna");
+    ).toBe("gpt-6-luna");
   });
 
   it("takes the lane's cheapest model when the chat's vendor is not on the lane", () => {
     const served = mossLaneEngineModelIds("cn", "codex");
-    expect(served).not.toContain("gpt-5.6-luna");
+    expect(served).not.toContain("gpt-6-luna");
     const model = resolveMossModelForOwnAccountChat({
       chatModel: "gpt-6.1-terra",
       served,
@@ -1085,7 +1085,7 @@ describe("route 2: the signed-in Moss account's model for an own-account chat", 
     });
     expect(model).not.toBeNull();
     expect(served).toContain(model);
-    expect(["glm-5.3-flash", "deepseek-v4-flash"]).toContain(model);
+    expect(["qwen3.8-flash", "glm-5.3-flash", "deepseek-v4.1-flash"]).toContain(model);
   });
 
   it("routes an own Codex chat to the Moss instance at its lowest effort, default as fallback", () => {
@@ -1095,8 +1095,8 @@ describe("route 2: the signed-in Moss account's model for an own-account chat", 
     });
     expect(routing).toMatchObject({
       source: "moss-model-for-own-account",
-      modelSelection: { provider: "codex", instanceId: "codex_moss", model: "gpt-5.6-luna" },
-      fallback: { modelSelection: { instanceId: "codex_moss", model: "gpt-5.6-terra" } },
+      modelSelection: { provider: "codex", instanceId: "codex_moss", model: "gpt-6-luna" },
+      fallback: { modelSelection: { instanceId: "codex_moss", model: "gpt-6.2-astra" } },
     });
     // Never the chat's own max effort.
     expect(JSON.stringify(routing?.modelSelection)).not.toContain("max");
@@ -1116,7 +1116,7 @@ describe("route 2: the signed-in Moss account's model for an own-account chat", 
       "a look-alike instance Moss does not manage",
       settings({
         providerInstances: {
-          codex_moss: { driver: "codex", enabled: true, config: { defaultModel: "gpt-5.6-luna" } },
+          codex_moss: { driver: "codex", enabled: true, config: { defaultModel: "gpt-6-luna" } },
         } as ServerSettings["providerInstances"],
       }),
     ],
@@ -1133,7 +1133,7 @@ describe("route 2: the signed-in Moss account's model for an own-account chat", 
           modelSelection: {
             provider: "codex",
             instanceId: "codex_moss",
-            model: "gpt-5.6-terra",
+            model: "gpt-6.2-astra",
           } as ModelSelection,
         },
         settings: signedIn("global"),

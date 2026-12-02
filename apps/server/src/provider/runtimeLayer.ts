@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 
 import { AgentGatewayCredentialsWithSecretsLive } from "../agentGateway/Layers/AgentGatewayCredentials";
+import type { MossPayServiceShape } from "../account/Services/MossPayService";
 import { ServerSecretStoreLive } from "../auth/Layers/ServerSecretStore";
 import { ServerConfig } from "../config";
 import {
@@ -38,6 +39,9 @@ import { ProviderRuntimeEventRepositoryLive } from "../persistence/Layers/Provid
 export function makeServerProviderLayer(
   options: {
     readonly agentGatewayCredentialsLayer?: typeof AgentGatewayCredentialsWithSecretsLive;
+    readonly getLiveMossPay?: () =>
+      | Pick<MossPayServiceShape, "getQuota" | "getAccountTier">
+      | undefined;
   } = {},
 ) {
   return Effect.gen(function* () {
@@ -129,6 +133,7 @@ export function makeServerProviderLayer(
     );
     const providerServiceLayer = makeDurableProviderServiceLive({
       ...(canonicalEventLogger ? { canonicalEventLogger } : {}),
+      ...(options.getLiveMossPay ? { getLiveMossPay: options.getLiveMossPay } : {}),
     }).pipe(
       Layer.provide(OrchestrationProjectionSnapshotQueryLive),
       Layer.provide(adapterRegistryLayer),

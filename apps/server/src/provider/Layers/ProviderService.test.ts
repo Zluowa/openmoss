@@ -101,6 +101,7 @@ import {
   summarizeProviderRuntimeQuarantineCause,
 } from "./ProviderService.ts";
 import { ProviderSessionDirectoryLive } from "./ProviderSessionDirectory.ts";
+import { MossPayService, type MossPayServiceShape } from "../../account/Services/MossPayService.ts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ServerSecretStore } from "../../auth/Services/ServerSecretStore.ts";
 import { ProviderSessionRuntimeRepositoryLive } from "../../persistence/Layers/ProviderSessionRuntime.ts";
@@ -636,6 +637,7 @@ function makeProviderServiceLayer(
     readonly codexDidResumeSession?: NonNullable<
       ProviderAdapterShape<ProviderAdapterError>["didResumeSession"]
     >;
+    readonly mossPay?: MossPayServiceShape;
     readonly providerInstances?: Parameters<
       typeof ServerSettingsService.layerTest
     >[0] extends infer Settings
@@ -702,12 +704,16 @@ function makeProviderServiceLayer(
       : {}),
   });
 
+  const baseProviderServiceLayer = makeProviderServiceLive(options).pipe(
+    Layer.provide(providerAdapterLayer),
+    Layer.provide(directoryLayer),
+    Layer.provide(serverSettingsLayer),
+  );
+  const providerServiceLayer = providers?.mossPay
+    ? baseProviderServiceLayer.pipe(Layer.provide(Layer.succeed(MossPayService, providers.mossPay)))
+    : baseProviderServiceLayer;
   const rawLayer = Layer.mergeAll(
-    makeProviderServiceLive(options).pipe(
-      Layer.provide(providerAdapterLayer),
-      Layer.provide(directoryLayer),
-      Layer.provide(serverSettingsLayer),
-    ),
+    providerServiceLayer,
     directoryLayer,
     runtimeRepositoryLayer,
     serverSettingsLayer,
@@ -12283,6 +12289,318 @@ mossCliAuthEnforcement.layer(
             },
           );
           assert.equal(localCodexSession.providerInstanceId, "codex");
+        }),
+    );
+
+    it.effect(
+      "resolves server-started flagship and alias requests for free Moss accounts on startSession and sendTurn",
+      () =>
+        Effect.gen(function* () {
+          const provider = yield* ProviderService;
+          const settingsService = yield* ServerSettingsService;
+
+          yield* settingsService.updateSettings({
+            providerInstances: {
+              codex_moss: {
+                driver: "codex",
+                displayName: "Moss",
+                enabled: true,
+                config: {
+                  managed: true,
+                  realm: "cn",
+                  isFreeAccount: true,
+                  modelAllowlist: ["deepseek-v4.1-flash", "deepseek-v4-pro"],
+                  accountId: "moss",
+                  ...(defaultCodexFixtureRoot ? { homePath: defaultCodexFixtureRoot } : {}),
+                },
+              },
+              claude_moss: {
+                driver: "claudeAgent",
+                displayName: "Moss Claude",
+                enabled: true,
+                config: {
+                  managed: true,
+                  realm: "global",
+                  isFreeAccount: true,
+                  modelAllowlist: [
+                    "claude-sonnet-5-5",
+                    "claude-opus-5-5",
+                    "glm-5.3",
+                    "glm-5.3-flash",
+                  ],
+                  accountId: "moss",
+                },
+              },
+            },
+            mossCliModelAuthEnabled: true,
+            mossCliModelAuthDisabledProviders: [],
+          });
+
+          const codexThread = asThreadId("thread-server-resolver-codex-free");
+          yield* provider.startSession(codexThread, {
+            provider: "codex",
+            providerInstanceId: asProviderInstanceId("codex_moss"),
+            threadId: codexThread,
+            runtimeMode: "full-access",
+            modelSelection: {
+              provider: "codex",
+              instanceId: asProviderInstanceId("codex_moss"),
+              model: "deepseek-v4-pro",
+            },
+          });
+          assert.equal(
+            mossCliAuthEnforcement.codex.startSession.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "deepseek-v4.1-flash",
+          );
+          yield* provider.sendTurn({
+            threadId: codexThread,
+            input: "automation turn",
+            attachments: [],
+            modelSelection: {
+              provider: "codex",
+              instanceId: asProviderInstanceId("codex_moss"),
+              model: "deepseek-v4-pro",
+            },
+          });
+          assert.equal(
+            mossCliAuthEnforcement.codex.sendTurn.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "deepseek-v4.1-flash",
+          );
+
+          const claudeThread = asThreadId("thread-server-resolver-claude-free");
+          yield* provider.startSession(claudeThread, {
+            provider: "claudeAgent",
+            providerInstanceId: asProviderInstanceId("claude_moss"),
+            threadId: claudeThread,
+            runtimeMode: "full-access",
+            modelSelection: {
+              provider: "claudeAgent",
+              instanceId: asProviderInstanceId("claude_moss"),
+              model: "glm-5.3",
+            },
+          });
+          const claudeStartCall = mossCliAuthEnforcement.claude.startSession.mock.calls.at(-1)?.[0];
+          assert.equal(claudeStartCall?.modelSelection?.model, "glm-5.3-flash");
+          assert.equal(
+            claudeStartCall?.managedClaudeRoleModels?.ANTHROPIC_DEFAULT_OPUS_MODEL,
+            "claude-sonnet-5-5",
+          );
+          assert.equal(
+            claudeStartCall?.managedClaudeRoleModels?.CLAUDE_CODE_SUBAGENT_MODEL,
+            undefined,
+          );
+          yield* provider.sendTurn({
+            threadId: claudeThread,
+            input: "subagent turn",
+            attachments: [],
+            modelSelection: {
+              provider: "claudeAgent",
+              instanceId: asProviderInstanceId("claude_moss"),
+              model: "opus[1m]",
+            },
+          });
+          assert.equal(
+            mossCliAuthEnforcement.claude.sendTurn.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "claude-sonnet-5-5",
+          );
+
+          // Paid and enterprise accounts leave Claude subagents and aliases untouched (same as main).
+          for (const realm of ["global", "enterprise"] as const) {
+            yield* settingsService.updateSettings({
+              providerInstances: {
+                claude_moss: {
+                  driver: "claudeAgent",
+                  displayName: "Moss Claude",
+                  enabled: true,
+                  config: {
+                    managed: true,
+                    realm,
+                    isFreeAccount: false,
+                    modelAllowlist: ["claude-sonnet-5-5", "claude-opus-5-5"],
+                    accountId: "moss",
+                  },
+                },
+              },
+              mossCliModelAuthEnabled: true,
+              mossCliModelAuthDisabledProviders: [],
+            });
+            const paidClaudeThread = asThreadId(`thread-server-resolver-claude-${realm}-paid`);
+            yield* provider.startSession(paidClaudeThread, {
+              provider: "claudeAgent",
+              providerInstanceId: asProviderInstanceId("claude_moss"),
+              threadId: paidClaudeThread,
+              runtimeMode: "full-access",
+              modelSelection: {
+                provider: "claudeAgent",
+                instanceId: asProviderInstanceId("claude_moss"),
+                model: "claude-opus-5-5",
+              },
+            });
+            const paidStartCall = mossCliAuthEnforcement.claude.startSession.mock.calls.at(-1)?.[0];
+            assert.equal(paidStartCall?.modelSelection?.model, "claude-opus-5-5");
+            assert.equal(paidStartCall?.managedClaudeRoleModels, undefined);
+          }
+        }),
+    );
+  },
+);
+
+let liveTierFree = true;
+let liveTierLane: "cn" | "global" | "enterprise" = "global";
+const liveMossPayStub: MossPayServiceShape = {
+  getCatalog: () => Effect.die("unused"),
+  getQuota: () =>
+    Effect.succeed({
+      planCode: liveTierFree ? "free" : "pro",
+      planName: liveTierFree ? "Free" : "Pro",
+      status: liveTierFree ? "inactive" : "active",
+      isFreeAccount: liveTierFree,
+      accountLane: liveTierLane,
+    } as never),
+  createOrder: () => Effect.die("unused"),
+  getOrder: () => Effect.die("unused"),
+};
+const liveTierProviderLayer = makeProviderServiceLayer(undefined, {
+  mossPay: liveMossPayStub,
+});
+liveTierProviderLayer.layer(
+  "ProviderServiceLive live account tier mid-session upgrade and lapse",
+  (it) => {
+    it.effect(
+      "picks up a mid-session upgrade and a mid-session lapse without waiting for account re-setup",
+      () =>
+        Effect.gen(function* () {
+          const provider = yield* ProviderService;
+          const settingsService = yield* ServerSettingsService;
+
+          // Instance settings were originally saved while the account was FREE.
+          liveTierFree = true;
+          liveTierLane = "global";
+          yield* settingsService.updateSettings({
+            providerInstances: {
+              codex_moss: {
+                driver: "codex",
+                displayName: "Moss",
+                enabled: true,
+                config: {
+                  managed: true,
+                  realm: "cn",
+                  isFreeAccount: true,
+                  modelAllowlist: ["deepseek-v4.1-flash", "deepseek-v4-pro"],
+                  accountId: "moss",
+                  ...(defaultCodexFixtureRoot ? { homePath: defaultCodexFixtureRoot } : {}),
+                },
+              },
+              claude_moss: {
+                driver: "claudeAgent",
+                displayName: "Moss Claude",
+                enabled: true,
+                config: {
+                  managed: true,
+                  realm: "global",
+                  isFreeAccount: true,
+                  modelAllowlist: ["claude-sonnet-5-5", "claude-opus-5-5"],
+                  accountId: "moss",
+                },
+              },
+            },
+            mossCliModelAuthEnabled: true,
+            mossCliModelAuthDisabledProviders: [],
+          });
+
+          const codexThread = asThreadId("thread-live-tier-codex");
+          const claudeThread = asThreadId("thread-live-tier-claude");
+          yield* provider.startSession(codexThread, {
+            provider: "codex",
+            providerInstanceId: asProviderInstanceId("codex_moss"),
+            threadId: codexThread,
+            runtimeMode: "full-access",
+            modelSelection: {
+              provider: "codex",
+              instanceId: asProviderInstanceId("codex_moss"),
+              model: "deepseek-v4-pro",
+            },
+          });
+          assert.equal(
+            liveTierProviderLayer.codex.startSession.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "deepseek-v4.1-flash",
+          );
+
+          // Mid-session upgrade: backend flips is_free_account -> false while saved settings still say true.
+          liveTierFree = false;
+          liveTierLane = "global";
+          yield* provider.sendTurn({
+            threadId: codexThread,
+            input: "turn after upgrade",
+            attachments: [],
+            modelSelection: {
+              provider: "codex",
+              instanceId: asProviderInstanceId("codex_moss"),
+              model: "deepseek-v4-pro",
+            },
+          });
+          assert.equal(
+            liveTierProviderLayer.codex.sendTurn.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "deepseek-v4-pro",
+          );
+          yield* provider.startSession(claudeThread, {
+            provider: "claudeAgent",
+            providerInstanceId: asProviderInstanceId("claude_moss"),
+            threadId: claudeThread,
+            runtimeMode: "full-access",
+            modelSelection: {
+              provider: "claudeAgent",
+              instanceId: asProviderInstanceId("claude_moss"),
+              model: "claude-opus-5-5",
+            },
+          });
+          const upgradedClaudeStart =
+            liveTierProviderLayer.claude.startSession.mock.calls.at(-1)?.[0];
+          assert.equal(upgradedClaudeStart?.modelSelection?.model, "claude-opus-5-5");
+          assert.equal(upgradedClaudeStart?.managedClaudeRoleModels, undefined);
+          const afterUpgradeSettings = yield* settingsService.getSettings;
+          assert.equal(
+            (afterUpgradeSettings.providerInstances?.codex_moss?.config as Record<string, unknown>)
+              ?.isFreeAccount,
+            false,
+          );
+
+          // Mid-session lapse: backend flips is_free_account -> true while saved settings say false.
+          liveTierFree = true;
+          yield* provider.sendTurn({
+            threadId: codexThread,
+            input: "turn after lapse",
+            attachments: [],
+            modelSelection: {
+              provider: "codex",
+              instanceId: asProviderInstanceId("codex_moss"),
+              model: "deepseek-v4-pro",
+            },
+          });
+          assert.equal(
+            liveTierProviderLayer.codex.sendTurn.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "deepseek-v4.1-flash",
+          );
+          yield* provider.sendTurn({
+            threadId: claudeThread,
+            input: "claude turn after lapse",
+            attachments: [],
+            modelSelection: {
+              provider: "claudeAgent",
+              instanceId: asProviderInstanceId("claude_moss"),
+              model: "claude-opus-5-5",
+            },
+          });
+          assert.equal(
+            liveTierProviderLayer.claude.sendTurn.mock.calls.at(-1)?.[0].modelSelection?.model,
+            "claude-sonnet-5-5",
+          );
+          const afterLapseSettings = yield* settingsService.getSettings;
+          assert.equal(
+            (afterLapseSettings.providerInstances?.claude_moss?.config as Record<string, unknown>)
+              ?.isFreeAccount,
+            true,
+          );
         }),
     );
   },

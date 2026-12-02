@@ -8,6 +8,7 @@
 // too, as one sentence and its one action (`oneAction`). Threads off screen
 // still toast live session errors via useThreadErrorToast.
 
+import { isMossFlagshipModelRequiredError } from "@moss/shared/mossRealmCatalog";
 import { isProviderDeliveryBlockDetail } from "@moss/shared/providerDeliveryBlock";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -43,7 +44,7 @@ type ThreadErrorBannerProps = {
 };
 
 export function ThreadErrorBanner(props: ThreadErrorBannerProps) {
-  if (!props.error) return null;
+  if (!props.error || isMossFlagshipModelRequiredError(props.error)) return null;
   if (props.oneAction !== undefined) {
     return (
       <Alert
@@ -120,7 +121,6 @@ function ThreadErrorBannerContent({
   const canRetry = onRetry !== undefined && presentation.retryable === true;
   const changeModelFirst = presentation.changeModelFirst === true;
   const requiresReauth = presentation.recoveryAction === "manage-providers" && !canRetry;
-  // Quota too short for the request: continuing fails the same way, so usage is the one action (R-14).
   const quotaShort = presentation.recoveryAction === "open-usage";
   const showContinue = onContinue !== undefined && !requiresReauth && !quotaShort;
   const showChangeModel =

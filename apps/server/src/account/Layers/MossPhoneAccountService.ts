@@ -34,6 +34,7 @@ import {
   type MossPhoneAccountServiceShape,
 } from "../Services/MossPhoneAccountService";
 import { MossManagedProvider } from "../Services/MossManagedProvider";
+import type { MossAccountTier } from "@moss/shared/mossRealmCatalog";
 import { mossManagedCodexModelsForLane } from "./MossManagedProvider";
 import {
   type FetchMossGatewayModelIds,
@@ -530,6 +531,8 @@ export const makeMossPhoneAccountService = Effect.fn(function* (
     readonly accessToken: string;
     readonly gatewayBaseUrl: string;
     readonly models: ReadonlyArray<string>;
+    readonly accountTier?: MossAccountTier;
+    readonly isFreeAccount?: boolean;
     readonly selectionPolicy: "select" | "preserve";
   }) =>
     managedProviderCoordinator
@@ -538,6 +541,8 @@ export const makeMossPhoneAccountService = Effect.fn(function* (
         accessToken: input.accessToken,
         gatewayBaseUrl: input.gatewayBaseUrl,
         models: [...input.models],
+        ...(input.accountTier ? { accountTier: input.accountTier } : {}),
+        ...(input.isFreeAccount !== undefined ? { isFreeAccount: input.isFreeAccount } : {}),
         selectionPolicy: input.selectionPolicy,
       })
       .pipe(
@@ -790,10 +795,19 @@ export const makeMossPhoneAccountService = Effect.fn(function* (
                   ? provisionManagedProvider({
                       accessToken: stored.accessToken,
                       gatewayBaseUrl,
-                      // The managed CN lineup is the product catalog. Account
-                      // plans control spend through quota/credits, so Basic
-                      // accounts must see the same models as paid tiers.
-                      models: [...mossManagedCodexModelsForLane("cn")],
+                      models:
+                        catalog.status === "ready" && catalog.models.length > 0
+                          ? [...catalog.models]
+                          : [
+                              ...mossManagedCodexModelsForLane("cn", {
+                                freeAccount:
+                                  catalog.isFreeAccount ?? catalog.accountTier === "free",
+                              }),
+                            ],
+                      ...(catalog.accountTier ? { accountTier: catalog.accountTier } : {}),
+                      ...(catalog.isFreeAccount !== undefined
+                        ? { isFreeAccount: catalog.isFreeAccount }
+                        : {}),
                       selectionPolicy,
                     }).pipe(Effect.tap(() => Effect.sync(() => (activeRealm = "cn"))))
                   : Effect.sync(() => (activeRealm = null)),

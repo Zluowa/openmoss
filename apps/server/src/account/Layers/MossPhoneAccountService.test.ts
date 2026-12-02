@@ -57,15 +57,16 @@ const syntheticAccessJwt = (payload: Readonly<Record<string, unknown>>): string 
     "test-signature",
   ].join(".");
 
-// Phone accounts provision the complete CN OpenRouter lineup, default first.
 const expectedManagedProvisionModels = [
+  "deepseek-v4.1-flash",
   "deepseek-v4-pro",
-  "deepseek-v4-flash",
   "glm-5.3",
   "glm-5.3-flash",
-  "kimi-k3",
+  "kimi-k3.1-pro",
   "minimax-m3",
-  "qwen3.8-max",
+  "minimax-m3.1-flash",
+  "qwen4-max",
+  "qwen3.8-flash",
 ] as const;
 
 const makeClient = (overrides: Partial<MemFirePhoneAuthClient> = {}): MemFirePhoneAuthClient => ({
@@ -1206,7 +1207,7 @@ describe("MossPhoneAccountService", () => {
     expect(dependencies.disable).toHaveBeenCalledOnce();
   });
 
-  it("provisions the complete managed OpenRouter lineup even when the gateway catalog is stale", async () => {
+  it("provisions the gateway-enabled model list directly when the gateway answers ready", async () => {
     const now = 1_800_000_000_000;
     const sendPhoneOtp = vi.fn(async () => ({ accepted: true as const }));
     const verifyPhoneOtp = vi.fn(async () => phoneSession());
@@ -1241,12 +1242,10 @@ describe("MossPhoneAccountService", () => {
       accessToken: "moss-access-token",
       timeoutMs: 3_000,
     });
-    // The gateway response is only a readiness signal. Basic accounts retain
-    // the full model catalog and are limited by quota/credit admission.
     expect(dependencies.provision).toHaveBeenLastCalledWith(
       expect.objectContaining({
         authority: "memfire-phone",
-        models: expectedManagedProvisionModels,
+        models: ["deepseek-v4-flash", "glm-5.3", "not-in-realm-model"],
       }),
     );
   });

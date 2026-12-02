@@ -11,6 +11,7 @@ import {
   buildProviderTabRows,
   buildStarredModelOptionsPatch,
   buildStarredTabRows,
+  isMossRowLocked,
   modelPickerShortcutRowIndex,
   resolveDefaultRowModel,
 } from "./ComposerModelPicker.logic";
@@ -235,5 +236,145 @@ describe("modelPickerShortcutRowIndex", () => {
     expect(
       modelPickerShortcutRowIndex({ ...base, key: "2", metaKey: true, altKey: true }),
     ).toBeNull();
+  });
+});
+
+describe("free-account flagship model locking in picker", () => {
+  it("shows flagship models on Moss lanes as locked without hiding them or adding explanatory text", () => {
+    const options = [
+      { slug: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
+      { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+      { slug: "glm-5.3", name: "GLM-5.3" },
+      { slug: "glm-5.3-flash", name: "GLM-5.3 Flash" },
+      { slug: "minimax-m3", name: "MiniMax M3" },
+      { slug: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash" },
+      { slug: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+      { slug: "qwen4-max", name: "Qwen4 Max" },
+      { slug: "qwen3.8-flash", name: "Qwen3.8 Flash" },
+    ];
+    const rows = buildProviderTabRows({
+      provider: "codex",
+      instanceId: "codex_moss",
+      options,
+      query: "",
+      selectedModel: "qwen3.8-flash",
+      mossAccountFree: true,
+    });
+    expect(rows.map((row) => row.model)).toEqual([
+      "deepseek-v4-pro",
+      "deepseek-v4.1-flash",
+      "glm-5.3",
+      "glm-5.3-flash",
+      "kimi-k3.1-pro",
+      "minimax-m3",
+      "minimax-m3.1-flash",
+      "qwen4-max",
+      "qwen3.8-flash",
+    ]);
+    expect(rows.every((row) => row.detail === null)).toBe(true);
+    expect(rows.filter((row) => row.locked).map((row) => row.model)).toEqual([
+      "deepseek-v4-pro",
+      "glm-5.3",
+      "kimi-k3.1-pro",
+      "minimax-m3",
+      "qwen4-max",
+    ]);
+    expect(rows.filter((row) => !row.locked).map((row) => row.model)).toEqual([
+      "deepseek-v4.1-flash",
+      "glm-5.3-flash",
+      "minimax-m3.1-flash",
+      "qwen3.8-flash",
+    ]);
+  });
+
+  it("never locks personal accounts or paid/enterprise Moss accounts", () => {
+    expect(
+      isMossRowLocked({ instanceId: "codex", model: "gpt-6.2-astra", mossAccountFree: true }),
+    ).toBe(false);
+    expect(
+      isMossRowLocked({ instanceId: "codex_byok", model: "gpt-6.2-astra", mossAccountFree: true }),
+    ).toBe(false);
+    expect(
+      isMossRowLocked({ instanceId: "codex_moss", model: "gpt-6.2-astra", mossAccountFree: false }),
+    ).toBe(false);
+    expect(
+      isMossRowLocked({
+        instanceId: "claude_moss",
+        model: "claude-sonnet-5-5",
+        mossAccountFree: true,
+      }),
+    ).toBe(false);
+    expect(
+      isMossRowLocked({
+        instanceId: "claude_moss",
+        model: "claude-opus-5-5",
+        mossAccountFree: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("resolves Codex default row to an unlocked light model and replaces dropped defaults", () => {
+    const options = [
+      { slug: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
+      { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+    ];
+    expect(
+      resolveDefaultRowModel({
+        provider: "codex",
+        instanceId: "codex_moss",
+        options,
+        configuredDefault: "deepseek-v4-pro",
+        mossAccountFree: true,
+      }),
+    ).toBe("deepseek-v4.1-flash");
+    expect(
+      resolveDefaultRowModel({
+        provider: "codex",
+        instanceId: "codex_moss",
+        options,
+        configuredDefault: "deepseek-v4-flash",
+        mossAccountFree: true,
+      }),
+    ).toBe("deepseek-v4.1-flash");
+    expect(
+      resolveDefaultRowModel({
+        provider: "codex",
+        instanceId: "codex_moss",
+        options,
+        configuredDefault: "deepseek-v4-pro",
+        mossAccountFree: false,
+      }),
+    ).toBe("deepseek-v4-pro");
+
+    // Disabled global default (gpt-6-luna absent from gateway options) falls back to next enabled light model.
+    expect(
+      resolveDefaultRowModel({
+        provider: "codex",
+        instanceId: "codex_moss",
+        options: [
+          { slug: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
+          { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+        ],
+        configuredDefault: "gpt-6-luna",
+        mossAccountFree: true,
+        mossAccessLane: "global",
+      }),
+    ).toBe("deepseek-v4.1-flash");
+
+    // Free CN user whose configured default is Kimi K3 (no vendor light) falls back to CN default.
+    expect(
+      resolveDefaultRowModel({
+        provider: "codex",
+        instanceId: "codex_moss",
+        options: [
+          { slug: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+          { slug: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+          { slug: "qwen3.8-flash", name: "Qwen3.8 Flash" },
+        ],
+        configuredDefault: "kimi-k3",
+        mossAccountFree: true,
+        mossAccessLane: "cn",
+      }),
+    ).toBe("deepseek-v4.1-flash");
   });
 });

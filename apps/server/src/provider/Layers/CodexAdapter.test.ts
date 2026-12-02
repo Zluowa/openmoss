@@ -2703,6 +2703,35 @@ lifecycleLayer("CodexAdapterLive lifecycle", (it) => {
         assert.equal(tagged.value.payload.errorCode, "httpConnectionFailed");
         assert.equal(tagged.value.payload.message, "Codex error: httpConnectionFailed");
       }
+
+      const paidPlanFiber = yield* Stream.runHead(adapter.streamEvents).pipe(Effect.forkChild);
+      lifecycleManager.emit("event", {
+        id: asEventId("evt-flagship-paid-plan"),
+        kind: "notification",
+        provider: "codex",
+        threadId: asThreadId("thread-1"),
+        turnId: asTurnId("turn-1"),
+        createdAt: new Date().toISOString(),
+        method: "turn/completed",
+        payload: {
+          turn: {
+            id: "turn-1",
+            status: "failed",
+            error: {
+              message:
+                'HTTP 403: {"error":{"code":"flagship_model_requires_paid_plan","message":"Upgrade to use flagship models."}}',
+            },
+          },
+        },
+      } satisfies ProviderEvent);
+      const paidPlan = yield* Fiber.join(paidPlanFiber);
+      assert.equal(paidPlan._tag, "Some");
+      if (paidPlan._tag === "Some" && paidPlan.value.type === "turn.completed") {
+        assert.equal(paidPlan.value.payload.errorCode, "flagship_model_requires_paid_plan");
+        assert.ok(
+          (paidPlan.value.payload.errorMessage ?? "").includes("flagship_model_requires_paid_plan"),
+        );
+      }
     }),
   );
 

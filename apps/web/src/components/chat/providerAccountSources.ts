@@ -4,6 +4,7 @@
 // Depends on: provider instance identifiers only.
 
 import type { ProviderInstanceId, ProviderKind, ServerProviderStatus } from "@moss/contracts";
+import { MOSS_MANAGED_CLI_INSTANCE_IDS } from "@moss/shared/mossRealmCatalog";
 
 import {
   isProviderUsable,
@@ -12,17 +13,9 @@ import {
 } from "~/lib/providerAvailability";
 import { isProviderKind } from "~/providerOrdering";
 
-export const MOSS_MANAGED_SOURCE_INSTANCE_IDS = new Set<ProviderInstanceId>([
-  "codex_moss",
-  "claude_moss",
-  "pi_moss",
-  "opencode_moss",
-  "grok_moss",
-  "hermes_moss",
-  "kimi_moss",
-  "minimax_moss",
-  "zcode_moss",
-]);
+export const MOSS_MANAGED_SOURCE_INSTANCE_IDS = new Set<ProviderInstanceId>(
+  MOSS_MANAGED_CLI_INSTANCE_IDS as ReadonlyArray<ProviderInstanceId>,
+);
 
 /**
  * Historical server-owned ids kept protected until the server cleanup retires

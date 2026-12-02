@@ -10,9 +10,15 @@ import { ServiceMap } from "effect";
 
 import type { MossPayError } from "../mossPayGateway";
 
+export interface MossPayAccountTier {
+  readonly isFreeAccount: boolean;
+  readonly accountLane: "cn" | "global" | "enterprise";
+}
+
 export interface MossPayServiceShape {
   readonly getCatalog: () => Effect.Effect<MossPayCatalog, MossPayError>;
   readonly getQuota: () => Effect.Effect<MossPayQuota, MossPayError>;
+  readonly getAccountTier?: () => Effect.Effect<MossPayAccountTier, MossPayError>;
   readonly createOrder: (
     input: MossPayCreateOrderInput,
   ) => Effect.Effect<MossPayOrder, MossPayError>;

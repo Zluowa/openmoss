@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 
+import { LockIcon } from "~/lib/icons";
 import { cn } from "~/lib/utils";
 import {
   resolveModelGroupDefaultOpen,
@@ -24,6 +25,7 @@ import {
 } from "./composerPickerStyles";
 import { ModelStarButton } from "./ModelStarButton";
 import { useGT } from "gt-react";
+import { isMossRowLocked } from "./ComposerModelPicker.logic";
 
 type FavoriteModelProvider = ProviderKind;
 
@@ -33,6 +35,7 @@ type ProviderModelOptionGroupListProps = {
   activeModel: string;
   isSearching: boolean;
   instanceId: ProviderInstanceId;
+  mossAccountFree?: boolean;
   favoriteProvider: FavoriteModelProvider | null;
   favoriteModelSlugSet: ReadonlySet<string> | undefined;
   onToggleFavorite: (
@@ -48,6 +51,7 @@ function ProviderModelRadioItem(
     provider: ProviderKind;
     modelOption: ProviderModelOption;
     instanceId: ProviderInstanceId;
+    locked: boolean;
     favoriteProvider: FavoriteModelProvider | null;
     isFavorite: boolean;
     showProvenance: boolean;
@@ -65,6 +69,7 @@ function ProviderModelRadioItem(
     provider,
     modelOption,
     instanceId,
+    locked,
     favoriteProvider,
     isFavorite,
     showProvenance,
@@ -73,14 +78,34 @@ function ProviderModelRadioItem(
   } = props;
   const supportsFavorites = favoriteProvider !== null;
   const costMultiplierLabel =
-    provider === "droid" ? providerModelCostMultiplierLabel(modelOption.description) : null;
-  const preserveChildLayout = supportsFavorites || costMultiplierLabel !== null;
+    !locked && provider === "droid"
+      ? providerModelCostMultiplierLabel(modelOption.description)
+      : null;
+  const preserveChildLayout = supportsFavorites || costMultiplierLabel !== null || locked;
   const provenanceLabel = showProvenance
     ? providerModelOptionProvenanceLabel({ provider, option: modelOption })
     : null;
   const accessibleModelName = provenanceLabel
     ? `${modelOption.name} — ${provenanceLabel}`
     : modelOption.name;
+  const lockIcon = locked ? (
+    <LockIcon
+      aria-hidden="true"
+      data-model-locked=""
+      className="size-3.5 shrink-0 text-muted-foreground"
+    />
+  ) : null;
+  const starButton = supportsFavorites ? (
+    <ModelStarButton
+      starred={isFavorite}
+      label={
+        isFavorite
+          ? gt("Remove {accessibleModelName} from favourites", { accessibleModelName })
+          : gt("Add {accessibleModelName} to favourites", { accessibleModelName })
+      }
+      onToggle={() => onToggleFavorite(favoriteProvider, instanceId, modelOption.slug)}
+    />
+  ) : null;
 
   return (
     <MenuRadioItem
@@ -88,18 +113,16 @@ function ProviderModelRadioItem(
       value={modelOption.slug}
       {...(provenanceLabel ? { "aria-label": accessibleModelName } : {})}
       preserveChildLayout={preserveChildLayout}
-      className={costMultiplierLabel ? "grid-cols-[minmax(0,1fr)_auto]" : undefined}
+      className={cn(
+        costMultiplierLabel && "grid-cols-[minmax(0,1fr)_auto]",
+        locked && "text-muted-foreground",
+      )}
       trailing={
-        supportsFavorites ? (
-          <ModelStarButton
-            starred={isFavorite}
-            label={
-              isFavorite
-                ? gt("Remove {accessibleModelName} from favourites", { accessibleModelName })
-                : gt("Add {accessibleModelName} to favourites", { accessibleModelName })
-            }
-            onToggle={() => onToggleFavorite(favoriteProvider, instanceId, modelOption.slug)}
-          />
+        lockIcon || starButton ? (
+          <>
+            {lockIcon}
+            {starButton}
+          </>
         ) : costMultiplierLabel && modelOption.description ? (
           <span
             title={modelOption.description}
@@ -183,6 +206,11 @@ export function ProviderModelOptionGroupList(props: ProviderModelOptionGroupList
             provider={props.provider}
             modelOption={modelOption}
             instanceId={props.instanceId}
+            locked={isMossRowLocked({
+              instanceId: props.instanceId,
+              model: modelOption.slug,
+              mossAccountFree: props.mossAccountFree,
+            })}
             favoriteProvider={props.favoriteProvider}
             isFavorite={props.favoriteModelSlugSet?.has(modelOption.slug) ?? false}
             showProvenance={group.key === "__favorites__"}

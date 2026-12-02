@@ -64,7 +64,7 @@ it("preserves managed identity and environment through startup, events, stopped-
   const modelSelection = {
     provider: "grok" as const,
     instanceId,
-    model: "moss/deepseek-v4-flash",
+    model: "moss/deepseek-v4.1-flash",
   };
   const providerOptions = { grok: { binaryPath: "/instance/grok", environment } };
   const events: ProviderRuntimeEvent[] = [];
@@ -104,11 +104,11 @@ it("preserves managed identity and environment through startup, events, stopped-
         runtimeMode: "approval-required",
       });
       expect(session.providerInstanceId).toBe(instanceId);
-      expect(session.model).toBe("moss/deepseek-v4-flash");
+      expect(session.model).toBe("moss/deepseek-v4.1-flash");
       expect(captured.inputs[0]?.grokSettings).toMatchObject({
         instanceId: String(instanceId),
         environment,
-        model: "moss/deepseek-v4-flash",
+        model: "moss/deepseek-v4.1-flash",
         binaryPath: "/instance/grok",
       });
       const invalidTurn = yield* adapter
@@ -157,7 +157,7 @@ it("preserves managed identity and environment through startup, events, stopped-
       expect(captured.inputs[1]?.grokSettings).toMatchObject({
         instanceId: String(instanceId),
         environment,
-        model: "moss/deepseek-v4-flash",
+        model: "moss/deepseek-v4.1-flash",
       });
       const models = yield* adapter.listModels!({
         provider: "grok",
@@ -166,7 +166,7 @@ it("preserves managed identity and environment through startup, events, stopped-
         binaryPath: "/must/not/spawn",
       });
       expect(models.source).toBe("moss-managed-grok");
-      expect(models.models).toHaveLength(7);
+      expect(models.models).toHaveLength(9);
       expect(models.models.every((model) => model.slug.startsWith("moss/"))).toBe(true);
       expect(captured.inputs).toHaveLength(2);
     }).pipe(

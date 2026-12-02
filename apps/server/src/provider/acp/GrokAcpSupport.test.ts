@@ -382,7 +382,7 @@ describe("managed Grok launch", () => {
       settings: {
         binaryPath: path.join(root, "missing-grok-binary"),
         instanceId: "grok_moss",
-        model: "moss/deepseek-v4-flash",
+        model: "moss/deepseek-v4.1-flash",
         environment: Object.fromEntries(
           instance.environment.map((entry) => [entry.name, entry.value]),
         ),
@@ -441,7 +441,7 @@ describe("managed Grok launch", () => {
 
     const config = await readFile(path.join(home, "config.toml"), "utf8");
     expect(config).toContain('env_key = "MOSS_ACCESS_TOKEN"');
-    expect(config).toContain('[model."moss/deepseek-v4-flash"]');
+    expect(config).toContain('[model."moss/deepseek-v4.1-flash"]');
     expect(config).not.toContain("gateway-bearer");
   });
 });

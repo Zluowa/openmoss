@@ -288,7 +288,7 @@ it("preserves isolated routing, exact identity, queued turn updates, model selec
         binaryPath: "/must/not/spawn",
       });
       expect(models.source).toBe("moss-managed-hermes");
-      expect(models.models).toHaveLength(7);
+      expect(models.models).toHaveLength(9);
       expect(captured.inputs).toHaveLength(2);
     }).pipe(
       Effect.provide(

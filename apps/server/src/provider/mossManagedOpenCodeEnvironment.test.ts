@@ -72,10 +72,10 @@ describe("managed OpenCode model limits", () => {
   it("recognizes the prior context catalog so reconciliation can replace it", () => {
     const instance = fixture();
     const config = JSON.parse(instance.environment![0]!.value!);
-    for (const id of ["deepseek-v4-flash", "glm-5.3", "glm-5.3-flash"]) {
+    for (const id of ["glm-5.3", "glm-5.3-flash"]) {
       config.provider.moss.models[id].limit.context = 1_048_576;
     }
-    config.provider.moss.models["minimax-m3"].limit.context = 1_000_000;
+    config.provider.moss.models["minimax-m3"].limit.context = 524_288;
     const legacy = {
       ...instance,
       environment: instance.environment!.map((entry, index) =>

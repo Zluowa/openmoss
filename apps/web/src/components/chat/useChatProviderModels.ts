@@ -5,6 +5,7 @@ import {
   type ProviderKind,
 } from "@moss/contracts";
 import { normalizeModelSlug } from "@moss/shared/model";
+import { isMossAccessLane } from "@moss/shared/mossRealmCatalog";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { resolveUnsentComposerProvider } from "~/lib/providerAvailability";
@@ -31,6 +32,7 @@ import {
   shouldShowComposerModelBootstrapSkeleton,
   threadHasProviderLockingActivity,
 } from "../ChatView.logic";
+import { useIsMossFreeAccount, useMossAccountLane } from "../auth/useMossPayQuotaQuery";
 import { getComposerProviderState } from "./composerProviderRegistry";
 import { resolveRuntimeModelDescriptor } from "./runtimeModelCapabilities";
 interface ChatProviderModelsInput {
@@ -272,6 +274,15 @@ export function useChatProviderModels({
         : null,
     [configuredDefaultModel, selectedProvider, selectedProviderInstanceId],
   );
+  const isMossFreeAccount = useIsMossFreeAccount();
+  const accountMossLane = useMossAccountLane();
+  const instanceRealm = (() => {
+    const config = settings.providerInstances[selectedProviderInstanceId]?.config;
+    if (!config || typeof config !== "object" || Array.isArray(config)) return null;
+    const realm = (config as Record<string, unknown>).realm;
+    return isMossAccessLane(realm) ? realm : null;
+  })();
+  const mossAccessLane = accountMossLane ?? instanceRealm;
   const { modelOptions: composerModelOptions, selectedModel } = useEffectiveComposerModelState({
     threadId,
     selectedProvider,
@@ -281,6 +292,8 @@ export function useChatProviderModels({
     discoveredDefaultModelSelection,
     customModelsByProvider,
     availableModelOptionsByProvider: selectedInstanceModelOptionsByProvider,
+    mossAccountFree: isMossFreeAccount,
+    mossAccessLane,
   });
   const draftModelSelectionForSelectedProvider =
     composerDraft.modelSelectionByProvider[
@@ -480,5 +493,7 @@ export function useChatProviderModels({
     selectedModelForPickerWithCustomFallback,
     showComposerModelBootstrapSkeleton,
     searchableModelOptions,
+    isMossFreeAccount,
+    mossAccessLane,
   };
 }

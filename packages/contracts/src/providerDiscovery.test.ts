@@ -31,4 +31,20 @@ describe("ProviderListModelsResult", () => {
   it("still rejects an invalid model catalog when legacy roles are present", () => {
     expect(() => decodeModels({ models: "invalid", roles: [] })).toThrow();
   });
+
+  it("retains optional enabled flag on model descriptors and rejects non-booleans", () => {
+    const enabledCatalog = decodeModels({
+      models: [
+        { slug: "gpt-6-luna", name: "GPT-6 Luna", enabled: true },
+        { slug: "gpt-6.2-astra", name: "GPT-6.2 Astra", enabled: false },
+      ],
+    });
+    expect(enabledCatalog.models[0]?.enabled).toBe(true);
+    expect(enabledCatalog.models[1]?.enabled).toBe(false);
+    expect(() =>
+      decodeModels({
+        models: [{ slug: "gpt-6-luna", name: "GPT-6 Luna", enabled: "yes" }],
+      }),
+    ).toThrow();
+  });
 });

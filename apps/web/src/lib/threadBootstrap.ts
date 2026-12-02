@@ -14,6 +14,7 @@ import {
   type ThreadEnvironmentMode,
   type ThreadId,
 } from "@moss/contracts";
+import type { MossAccessLane } from "@moss/shared/mossRealmCatalog";
 import { resolveThreadEnvironmentMode } from "@moss/shared/threadEnvironment";
 import {
   type ComposerThreadDraftState,
@@ -134,6 +135,9 @@ interface ResolveTerminalThreadCreationStateInput {
   ) => ProviderKind | null | undefined;
   /** The instance an agent uses when nothing picked one (Moss while signed in). */
   defaultInstanceIdForProvider?: (provider: ProviderKind) => ProviderInstanceId | undefined;
+  mossAccountFree?: boolean | undefined;
+  mossAccessLane?: MossAccessLane | null | undefined;
+  enabledModelIds?: ReadonlyArray<string> | undefined;
 }
 
 export interface TerminalThreadCreationState {
@@ -349,6 +353,9 @@ export function resolveTerminalThreadCreationState(
       ...(input.defaultInstanceIdForProvider
         ? { defaultInstanceIdForProvider: input.defaultInstanceIdForProvider }
         : {}),
+      ...(input.mossAccountFree !== undefined ? { mossAccountFree: input.mossAccountFree } : {}),
+      ...(input.mossAccessLane !== undefined ? { mossAccessLane: input.mossAccessLane } : {}),
+      ...(input.enabledModelIds !== undefined ? { enabledModelIds: input.enabledModelIds } : {}),
     }),
     runtimeMode:
       input.draftThread?.runtimeMode ??

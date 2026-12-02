@@ -196,6 +196,12 @@ import {
   isMossManagedProviderInstance,
   resolveUnifiedProviderEnvOverlayEffect,
 } from "../unifiedProviderRouting.ts";
+import { MossPayService, type MossPayServiceShape } from "../../account/Services/MossPayService.ts";
+import {
+  resolveClaudeManagedRoleModels,
+  resolveLiveMossManagedAccountContext,
+  resolveServerMossManagedModelSelection,
+} from "../mossManagedModelResolution.ts";
 
 // Devin and Grok report a cursor they cannot reload faithfully (missing native
 // state, or created for other process-start model flags) as resume-state-unavailable.
@@ -243,6 +249,10 @@ export interface ProviderServiceLiveOptions {
   readonly providerIsEnabled?: (
     provider: ProviderKind,
   ) => Effect.Effect<boolean, ProviderValidationError>;
+  /** Late-bound MossPayService lookup from runtimeServicesLayer to avoid a layer cycle with MossManagedProvider. */
+  readonly getLiveMossPay?: () =>
+    | Pick<MossPayServiceShape, "getQuota" | "getAccountTier">
+    | undefined;
   /**
    * Moss plugin approval changes revoke sessions rooted at the plugin cwd when
    * a plugin approval is disabled. The registrar returns an unregister
@@ -1461,6 +1471,8 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
     const registry = yield* ProviderAdapterRegistry;
     const directory = yield* ProviderSessionDirectory;
     const serverSettings = yield* ServerSettingsService;
+    const directMossPay = Option.getOrUndefined(yield* Effect.serviceOption(MossPayService));
+    const currentMossPay = () => directMossPay ?? options?.getLiveMossPay?.();
     // Interactive connectors: binds widget calls on every provider's MCP rows (optional in tests).
     const mcpApps = Option.getOrUndefined(yield* Effect.serviceOption(McpAppService));
     const serverConfig = Option.getOrUndefined(yield* Effect.serviceOption(ServerConfig));
@@ -2098,10 +2110,34 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
             };
           }
         }
+        const managedAccountContext = yield* resolveLiveMossManagedAccountContext({
+          instanceId: instance.instanceId,
+          instanceConfig: instance.config,
+          settings,
+          mossPay: currentMossPay(),
+          serverSettings,
+        });
+        const managedClaudeRoleModels =
+          instance.instanceId === MOSS_MANAGED_CLAUDE_PROVIDER_INSTANCE_ID &&
+          instance.driver === "claudeAgent"
+            ? resolveClaudeManagedRoleModels({
+                realm: managedAccountContext.realm,
+                isFreeAccount: managedAccountContext.isFreeAccount,
+                enabledModelIds: managedAccountContext.enabledModelIds,
+              })
+            : undefined;
         return {
           instance,
-          modelSelection: modelSelectionForInstance(input.modelSelection, instance),
+          modelSelection: resolveServerMossManagedModelSelection({
+            modelSelection: modelSelectionForInstance(input.modelSelection, instance),
+            provider: instance.driver,
+            instanceId: instance.instanceId,
+            instanceConfig: instance.config,
+            settings,
+            accountContext: managedAccountContext,
+          }),
           providerOptions,
+          ...(managedClaudeRoleModels ? { managedClaudeRoleModels } : {}),
         } as const;
       });
 
@@ -5075,6 +5111,9 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
                   ...(expectedCodexContinuationGeneration
                     ? { expectedCodexContinuationGeneration }
                     : {}),
+                  ...(resolved.managedClaudeRoleModels
+                    ? { managedClaudeRoleModels: resolved.managedClaudeRoleModels }
+                    : {}),
                 };
                 // A provider start that never returns holds this thread's
                 // lifecycle lock and the caller's command slot forever. Bound it,
@@ -6034,11 +6073,44 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
             if (routeValidationError) {
               return yield* routeValidationError;
             }
-            const routedModelSelection = modelSelectionForRoute(
+            const rawRoutedModelSelection = modelSelectionForRoute(
               input.modelSelection,
               routed.adapter.provider,
               routed.providerInstanceId,
             );
+            const routedModelSelection = rawRoutedModelSelection
+              ? yield* serverSettings.getSettings.pipe(
+                  Effect.flatMap((settings) => {
+                    const instanceConfig =
+                      settings.providerInstances?.[routed.providerInstanceId]?.config;
+                    return resolveLiveMossManagedAccountContext({
+                      instanceId: routed.providerInstanceId,
+                      instanceConfig,
+                      settings,
+                      mossPay: currentMossPay(),
+                      serverSettings,
+                    }).pipe(
+                      Effect.map((accountContext) =>
+                        resolveServerMossManagedModelSelection({
+                          modelSelection: rawRoutedModelSelection,
+                          provider: routed.adapter.provider,
+                          instanceId: routed.providerInstanceId,
+                          instanceConfig,
+                          settings,
+                          accountContext,
+                        }),
+                      ),
+                    );
+                  }),
+                  Effect.orElseSucceed(() =>
+                    resolveServerMossManagedModelSelection({
+                      modelSelection: rawRoutedModelSelection,
+                      provider: routed.adapter.provider,
+                      instanceId: routed.providerInstanceId,
+                    }),
+                  ),
+                )
+              : undefined;
             // Interactive connectors: a person's message freezes what widgets shared and tells
             // the model how to read it (SPEC §10). Never shown in the transcript.
             const widgetInput = mcpApps
@@ -6156,11 +6228,44 @@ const makeProviderService = (options?: ProviderServiceLiveOptions) =>
             if (routeValidationError) {
               return yield* routeValidationError;
             }
-            const routedModelSelection = modelSelectionForRoute(
+            const rawRoutedModelSelection = modelSelectionForRoute(
               input.modelSelection,
               routed.adapter.provider,
               routed.providerInstanceId,
             );
+            const routedModelSelection = rawRoutedModelSelection
+              ? yield* serverSettings.getSettings.pipe(
+                  Effect.flatMap((settings) => {
+                    const instanceConfig =
+                      settings.providerInstances?.[routed.providerInstanceId]?.config;
+                    return resolveLiveMossManagedAccountContext({
+                      instanceId: routed.providerInstanceId,
+                      instanceConfig,
+                      settings,
+                      mossPay: currentMossPay(),
+                      serverSettings,
+                    }).pipe(
+                      Effect.map((accountContext) =>
+                        resolveServerMossManagedModelSelection({
+                          modelSelection: rawRoutedModelSelection,
+                          provider: routed.adapter.provider,
+                          instanceId: routed.providerInstanceId,
+                          instanceConfig,
+                          settings,
+                          accountContext,
+                        }),
+                      ),
+                    );
+                  }),
+                  Effect.orElseSucceed(() =>
+                    resolveServerMossManagedModelSelection({
+                      modelSelection: rawRoutedModelSelection,
+                      provider: routed.adapter.provider,
+                      instanceId: routed.providerInstanceId,
+                    }),
+                  ),
+                )
+              : undefined;
             const routedInput = {
               ...input,
               ...(routedModelSelection !== undefined

@@ -112,32 +112,32 @@ describe("Codex discovery catalog", () => {
   it("keeps managed Moss Codex discovery closed to Responses-capable source models", () => {
     expect(
       filterMossManagedCodexModels([
-        { slug: "gpt-5.6-luna" },
+        { slug: "gpt-6-luna" },
         { slug: "gpt-5.5" },
         { slug: "gpt-5.1" },
         { slug: "deepseek-v4-pro" },
         { slug: "deepseek-v3.2" },
-        { slug: "kimi-k3" },
+        { slug: "kimi-k3.1-pro" },
       ]),
-    ).toEqual([{ slug: "gpt-5.6-luna" }, { slug: "deepseek-v4-pro" }, { slug: "kimi-k3" }]);
+    ).toEqual([{ slug: "gpt-6-luna" }, { slug: "deepseek-v4-pro" }, { slug: "kimi-k3.1-pro" }]);
   });
 
   it("keeps CN managed discovery inside the OpenRouter Codex lineup", () => {
     expect(
       filterMossManagedCodexModels(
         [
-          { slug: "gpt-5.6-terra" },
+          { slug: "gpt-6.2-astra" },
           { slug: "gpt-5.5" },
-          { slug: "gpt-5.6-luna" },
+          { slug: "gpt-6-luna" },
           { slug: "deepseek-v4-pro" },
           { slug: "glm-5.3" },
-          { slug: "kimi-k3" },
+          { slug: "kimi-k3.1-pro" },
         ],
         { lane: "cn" },
       ),
       // Phone accounts intentionally see only the domestic lineup; foreign
       // vendors need a Google account or an enterprise key.
-    ).toEqual([{ slug: "deepseek-v4-pro" }, { slug: "glm-5.3" }, { slug: "kimi-k3" }]);
+    ).toEqual([{ slug: "deepseek-v4-pro" }, { slug: "glm-5.3" }, { slug: "kimi-k3.1-pro" }]);
   });
 
   it.each([

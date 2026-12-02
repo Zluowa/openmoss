@@ -119,15 +119,45 @@ const savedScroll = new Map<string, { readonly top: number; readonly count: numb
 const PAGE_STEP = 48;
 
 const OWNER_FILTERS: ReadonlyArray<{ id: SpaceOwnerFilter; label: string }> = [
-  { id: "any", label: m(msg("All sources")) },
-  { id: "mine", label: m(msg("Created by me")) },
-  { id: "agent", label: m(msg("Generated in chat")) },
+  {
+    id: "any",
+    get label() {
+      return m(msg("All sources"));
+    },
+  },
+  {
+    id: "mine",
+    get label() {
+      return m(msg("Created by me"));
+    },
+  },
+  {
+    id: "agent",
+    get label() {
+      return m(msg("Generated in chat"));
+    },
+  },
 ];
 
 const SORT_OPTIONS: ReadonlyArray<{ id: SpaceSortOrder; label: string }> = [
-  { id: "updated", label: m(msg("Recently updated")) },
-  { id: "created", label: m(msg("Recently created")) },
-  { id: "title", label: m(msg("Sort by title")) },
+  {
+    id: "updated",
+    get label() {
+      return m(msg("Recently updated"));
+    },
+  },
+  {
+    id: "created",
+    get label() {
+      return m(msg("Recently created"));
+    },
+  },
+  {
+    id: "title",
+    get label() {
+      return m(msg("Sort by title"));
+    },
+  },
 ];
 
 interface CreationTile {
@@ -141,38 +171,50 @@ interface CreationTile {
 const CREATION_TILES: ReadonlyArray<CreationTile> = [
   {
     action: "page",
-    label: m(msg("Document")),
+    get label() {
+      return m(msg("Document"));
+    },
     icon: PageTextIcon,
     hue: "var(--color-accent-blue)",
   },
   {
     action: "slides",
-    label: m(msg("Slides")),
+    get label() {
+      return m(msg("Slides"));
+    },
     icon: SlidesIcon,
     hue: "var(--color-accent-yellow)",
   },
   {
     action: "sheet",
-    label: m(msg("Sheet")),
+    get label() {
+      return m(msg("Sheet"));
+    },
     icon: TableIcon,
     hue: "var(--color-accent-green)",
     beta: true,
   },
   {
     action: "design",
-    label: m(msg("Design")),
+    get label() {
+      return m(msg("Design"));
+    },
     icon: PaletteIcon,
     hue: "var(--color-accent-purple)",
   },
   {
     action: "dashboard",
-    label: m(msg("Dashboard")),
+    get label() {
+      return m(msg("Dashboard"));
+    },
     icon: DataDashboardIcon,
     hue: "var(--color-accent-red)",
   },
   {
     action: "board",
-    label: m(msg("Canvas")),
+    get label() {
+      return m(msg("Canvas"));
+    },
     icon: spaceKindMeta("board").icon,
     hue: "color-mix(in srgb, var(--color-accent-red) 58%, var(--color-accent-yellow))",
     beta: true,

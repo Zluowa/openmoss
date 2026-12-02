@@ -222,6 +222,8 @@ export const MossPayQuota = Schema.Struct({
   realtimeSessionLimit: Schema.NullOr(Schema.Number),
   realtimeSessionsUsed: Schema.Number,
   realtimeEstimatedMinutesRemaining: Schema.NullOr(Schema.Number),
+  isFreeAccount: Schema.optional(Schema.Boolean),
+  accountLane: Schema.optional(Schema.Literals(["cn", "global", "enterprise"])),
   /** Account notifications (e.g., 5-day renewal reminders); absent on older deployments. */
   accountNotifications: Schema.optional(Schema.Array(MossAccountNotification)),
 });

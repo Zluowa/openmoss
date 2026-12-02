@@ -5,12 +5,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  enterMossLocaleScope,
   formatMossNameTranslation,
   formatMossTranslation,
+  leaveMossLocaleScope,
   resolveMossLocale,
   settingsSectionTranslationKeys,
   translateMoss,
 } from "./localization";
+import { activeMossLocale, setActiveLocale } from "./i18n/catalog";
 import { SETTINGS_SECTION_IDS } from "./settingsNavigation";
 import { SETTINGS_SEARCH_ENTRIES, settingsSearchEntryTitle } from "./settingsSearchIndex";
 
@@ -674,5 +677,30 @@ describe("translateMoss", () => {
     expect(formatMossTranslation("zh-CN", "rightDock.closePane", { label: "画布" })).toBe(
       "关闭画布",
     );
+  });
+
+  it("restores the active locale cleanly when overlapping MossLocaleScopes unmount out of order", () => {
+    const initial = activeMossLocale();
+    try {
+      setActiveLocale("en");
+      const first = Symbol("first");
+      const second = Symbol("second");
+
+      enterMossLocaleScope(first, "zh-CN");
+      expect(activeMossLocale()).toBe("zh-CN");
+
+      enterMossLocaleScope(second, "ja");
+      expect(activeMossLocale()).toBe("ja");
+
+      // Unmounting the earlier scope must keep the remaining scope's locale active.
+      leaveMossLocaleScope(first);
+      expect(activeMossLocale()).toBe("ja");
+
+      // Unmounting the last scope restores the pre-scope locale rather than the first scope's locale.
+      leaveMossLocaleScope(second);
+      expect(activeMossLocale()).toBe("en");
+    } finally {
+      setActiveLocale(initial);
+    }
   });
 });

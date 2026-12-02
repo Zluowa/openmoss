@@ -846,3 +846,19 @@ describe("a request the free quota cannot cover (R-14)", () => {
     ).toBe("open-usage");
   });
 });
+
+describe("flagship model requires paid plan", () => {
+  it.each([
+    "flagship_model_requires_paid_plan",
+    'unexpected status 403 Forbidden: {"error":{"code":"flagship_model_requires_paid_plan","message":"Flagship models require a paid Moss plan."}}',
+  ])("never shows explanatory upgrade text for %s", (raw) => {
+    for (const locale of ["zh-CN", "en"] as const) {
+      for (const context of ["thread", "turn-failure", "provider-start-failure"] as const) {
+        const presentation = resolveThreadErrorPresentation(raw, locale, context);
+        expect(presentation.title).not.toBe("Upgrade your plan to use flagship models.");
+        expect(presentation.title).not.toBe("升级套餐以使用旗舰模型。");
+        expect(presentation.recoveryAction).toBeUndefined();
+      }
+    }
+  });
+});

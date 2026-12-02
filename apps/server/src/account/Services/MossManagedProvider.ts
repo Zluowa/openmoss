@@ -1,3 +1,4 @@
+import type { MossAccountTier } from "@moss/shared/mossRealmCatalog";
 import type { Effect } from "effect";
 import { ServiceMap } from "effect";
 
@@ -23,6 +24,8 @@ export interface MossManagedProviderShape {
     readonly accessToken: string;
     readonly gatewayBaseUrl: string;
     readonly models?: ReadonlyArray<string>;
+    readonly accountTier?: MossAccountTier;
+    readonly isFreeAccount?: boolean;
     /** Coordinator-owned proof for retiring a previous credential generation after a crash. */
     readonly cleanupAccessTokenHash?: string;
     /**

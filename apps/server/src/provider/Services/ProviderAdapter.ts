@@ -185,6 +185,7 @@ export interface ProviderGeneratedImageHomePathsInput {
 /** Server-internal launch guard; deliberately not part of the public contracts schema. */
 export interface ProviderContinuationLaunchRequirements {
   readonly expectedCodexContinuationGeneration?: string;
+  readonly managedClaudeRoleModels?: Readonly<Record<string, string>>;
 }
 
 export type ProviderAdapterSessionStartInput = ProviderSessionStartInput &

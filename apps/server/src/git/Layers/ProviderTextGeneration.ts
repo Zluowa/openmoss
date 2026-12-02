@@ -21,6 +21,11 @@ import { makeClaudeStateBindingSelection } from "../../provider/claudeStateBindi
 import { TextGenerationError } from "../Errors.ts";
 import * as TextGen from "../Services/TextGeneration.ts";
 import * as Selection from "../textGenerationSelection.ts";
+import { MossPayService } from "../../account/Services/MossPayService.ts";
+import {
+  resolveLiveMossManagedAccountContext,
+  resolveServerMossManagedModelSelection,
+} from "../../provider/mossManagedModelResolution.ts";
 import { GitCore } from "../Services/GitCore.ts";
 import { GitHubCli } from "../Services/GitHubCli.ts";
 
@@ -37,6 +42,7 @@ const makeProviderTextGeneration = Effect.gen(function* () {
   const cursorTextGeneration = yield* TextGen.CursorTextGeneration;
   const openCodeTextGeneration = yield* TextGen.OpenCodeTextGeneration;
   const serverSettings = yield* ServerSettingsService;
+  const mossPay = Option.getOrUndefined(yield* Effect.serviceOption(MossPayService));
   const serverConfig = Option.getOrUndefined(yield* Effect.serviceOption(ServerConfig));
   const selectCodexState = yield* makeCodexStateBindingSelection({
     ...(serverConfig
@@ -178,13 +184,28 @@ const makeProviderTextGeneration = Effect.gen(function* () {
       }
 
       const implementation = yield* implementationForDriver(operation, instance.driver);
-      const routedSelection = selectedModelSelection
+      const rawRoutedSelection = selectedModelSelection
         ? ({
             ...selectedModelSelection,
             provider: instance.driver,
             instanceId: instance.instanceId,
           } as ModelSelection)
         : undefined;
+      const accountContext = yield* resolveLiveMossManagedAccountContext({
+        instanceId: instance.instanceId,
+        instanceConfig: instance.config,
+        settings,
+        mossPay,
+        serverSettings,
+      });
+      const routedSelection = resolveServerMossManagedModelSelection({
+        modelSelection: rawRoutedSelection,
+        provider: instance.driver,
+        instanceId: instance.instanceId,
+        instanceConfig: instance.config,
+        settings,
+        accountContext,
+      });
       const providerOptions = yield* Effect.tryPromise({
         try: async () =>
           selectClaudeState(

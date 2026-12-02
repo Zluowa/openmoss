@@ -36,6 +36,7 @@ import {
   Scope,
   Stream,
 } from "effect";
+import { resolveMossModelReplacement } from "@moss/shared/mossRealmCatalog";
 import { ChildProcessSpawner } from "effect/unstable/process";
 import type * as Acp from "@agentclientprotocol/sdk";
 
@@ -695,7 +696,7 @@ export function makeHermesAdapter(
             });
           }
 
-          const hermesModelSelection = input.modelSelection;
+          let hermesModelSelection = input.modelSelection;
           const existing = sessions.get(input.threadId);
           if (existing && !existing.stopped) {
             yield* stopSessionInternal(existing);
@@ -734,6 +735,12 @@ export function makeHermesAdapter(
           );
 
           const managedConfig = readMossManagedHermesConfig(effectiveHermesSettings.environment);
+          if (managedConfig && hermesModelSelection) {
+            hermesModelSelection = {
+              ...hermesModelSelection,
+              model: resolveMossModelReplacement(hermesModelSelection.model),
+            };
+          }
           if (
             managedConfig &&
             hermesModelSelection &&
@@ -1210,7 +1217,9 @@ export function makeHermesAdapter(
         }
         const turnId = TurnId.makeUnsafe(crypto.randomUUID());
         const turnModelSelection = input.modelSelection;
-        const model = turnModelSelection?.model ?? ctx.session.model;
+        const rawModel = turnModelSelection?.model ?? ctx.session.model;
+        const model =
+          ctx.managed && rawModel !== undefined ? resolveMossModelReplacement(rawModel) : rawModel;
         if (model !== undefined && ctx.allowedModels && !ctx.allowedModels.includes(model)) {
           return yield* new ProviderAdapterValidationError({
             provider: PROVIDER,

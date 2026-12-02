@@ -58,9 +58,11 @@ describe("Moss phone authentication", () => {
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const rootRoute = createRootRoute({
       component: () => (
-        <QueryClientProvider client={queryClient}>
-          <MossOtherLoginOptions />
-        </QueryClientProvider>
+        <MossLocaleScope locale="zh-CN">
+          <QueryClientProvider client={queryClient}>
+            <MossOtherLoginOptions />
+          </QueryClientProvider>
+        </MossLocaleScope>
       ),
     });
     const router = createRouter({
@@ -82,13 +84,15 @@ describe("Moss phone authentication", () => {
       throw new Error("verification failed");
     });
     await render(
-      <MossPhoneLoginForm
-        pending={false}
-        resendCooldownMs={0}
-        serverError={null}
-        onSendCode={async () => challenge}
-        onVerifyCode={onVerifyCode}
-      />,
+      <MossLocaleScope locale="zh-CN">
+        <MossPhoneLoginForm
+          pending={false}
+          resendCooldownMs={0}
+          serverError={null}
+          onSendCode={async () => challenge}
+          onVerifyCode={onVerifyCode}
+        />
+      </MossLocaleScope>,
     );
     await page.getByLabelText("手机号").fill("13800138000");
     await page.getByRole("button", { name: "获取验证码" }).click();

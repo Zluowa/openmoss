@@ -11,6 +11,10 @@ import { matchClaudeConfiguredModel, readClaudeSettingsModel } from "../claudeCo
  * @module ClaudeAdapterLive
  */
 import { settleAgentStartupPriority } from "@moss/shared/agentStartupPriority";
+import {
+  isMossFlagshipModelRequiredError,
+  MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE,
+} from "@moss/shared/mossRealmCatalog";
 import { execProcessFile } from "@moss/shared/processRuntime";
 import nodePath from "node:path";
 import type {
@@ -901,12 +905,14 @@ function claudeEnvironment(
   environment?: Readonly<Record<string, string>> | undefined,
   providerInstanceId?: string,
   isolationRootDir?: string,
+  managedClaudeRoleModels?: Readonly<Record<string, string>>,
 ): NodeJS.ProcessEnv {
   return withClaudeMcpTimeoutDefault(
     buildClaudeInstanceProcessEnv(homePath, environment, {
       ...(fallbackHomePath ? { homeDir: fallbackHomePath } : {}),
       ...(providerInstanceId ? { providerInstanceId } : {}),
       ...(isolationRootDir ? { isolationRootDir } : {}),
+      ...(managedClaudeRoleModels ? { managedClaudeRoleModels } : {}),
     }),
   );
 }
@@ -2033,13 +2039,13 @@ function normalizeClaudeUserVisibleErrorMessage(
   return sanitized;
 }
 
-function readClaudeQuotaDiagnostic(lines: readonly string[]): string | undefined {
-  // The SDK's broad rate_limit/billing_error categories discard the actual
-  // verdict and reset. Keep the diagnostic on the error channel for the UI.
-  return lines.find((line) =>
-    /\b(?:quota|usage limit|weekly limit|5[- ]hour limit|five[- ]hour limit|hit your limit|insufficient_credits|insufficient_quota|\w+_quota_exhausted)\b/iu.test(
-      line,
-    ),
+export function readClaudeQuotaDiagnostic(lines: readonly string[]): string | undefined {
+  return lines.find(
+    (line) =>
+      isMossFlagshipModelRequiredError(line) ||
+      /\b(?:quota|usage limit|weekly limit|5[- ]hour limit|five[- ]hour limit|hit your limit|insufficient_credits|insufficient_quota|\w+_quota_exhausted)\b/iu.test(
+        line,
+      ),
   );
 }
 
@@ -2760,6 +2766,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
       homePath?: string | null,
       environment?: Readonly<Record<string, string>>,
       providerInstanceId?: string,
+      managedClaudeRoleModels?: Readonly<Record<string, string>>,
     ) =>
       Effect.sync(() =>
         claudeEnvironment(
@@ -2768,6 +2775,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           environment,
           providerInstanceId,
           serverConfig.stateDir,
+          managedClaudeRoleModels,
         ),
       );
 
@@ -3248,6 +3256,9 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           payload: {
             message,
             class: "provider_error",
+            ...(isMossFlagshipModelRequiredError(message)
+              ? { errorCode: MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE }
+              : {}),
             ...(cause !== undefined ? { detail: cause } : {}),
           },
           providerRefs: nativeProviderRefs(context),
@@ -3953,6 +3964,9 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
                 ? { totalCostUsd: turnResultUsage?.totalCostUsd ?? result.total_cost_usd }
                 : {}),
               ...(errorMessage ? { errorMessage } : {}),
+              ...(isMossFlagshipModelRequiredError(errorMessage)
+                ? { errorCode: MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE }
+                : {}),
             },
             providerRefs: {},
           });
@@ -4137,6 +4151,9 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
               ? { totalCostUsd: turnResultUsage?.totalCostUsd ?? result.total_cost_usd }
               : {}),
             ...(errorMessage ? { errorMessage } : {}),
+            ...(isMossFlagshipModelRequiredError(errorMessage)
+              ? { errorCode: MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE }
+              : {}),
           },
           providerRefs: nativeProviderRefs(context),
         });
@@ -6983,6 +7000,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           input.providerOptions?.claudeAgent?.homePath,
           input.providerOptions?.claudeAgent?.environment,
           providerInstanceId,
+          input.managedClaudeRoleModels,
         );
         if (input.runtimeMode !== "auto")
           return { binaryPath, claudeSdkEnv, snapshotSupported: false, stateBindingReference };

@@ -19,6 +19,7 @@ import {
   type TurnId,
 } from "@moss/contracts";
 import { MOSS_ACCOUNT_SERVICE_UNAVAILABLE_MESSAGE } from "@moss/shared/mossManagedSession";
+import { isMossFlagshipModelRequiredError } from "@moss/shared/mossRealmCatalog";
 import { isLocalAbsolutePath } from "@moss/shared/path";
 import { pluralize } from "@moss/shared/text";
 import { parseGuestMessageAttribution } from "@moss/shared/guestShareAttribution";
@@ -2070,6 +2071,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
           if (!entry.sendFailure) return null;
           // The agent this message was sent to, not the one the thread uses now.
           const failedAgent = entry.sendFailure.provider;
+          if (isMossFlagshipModelRequiredError(entry.sendFailure.detail)) return null;
           const presentation = resolveSendFailurePresentation({
             cause: entry.sendFailure.cause,
             detail: entry.sendFailure.detail,
@@ -2106,6 +2108,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
       {row.kind === "work" &&
         row.groupedEntries.map((entry) => {
           if (!entry.turnFailure) return null;
+          if (isMossFlagshipModelRequiredError(entry.turnFailure.cause)) return null;
           const recoverable = Boolean(entry.turnId) && entry.turnId === recoverableTurnId;
           const waitingForAccountService = recoverable && accountServiceUnavailable === true;
           // One sentence in the UI language and the one next step (WALK-H1 H-11): the provider's
@@ -2891,9 +2894,7 @@ export const MessagesTimeline = memo(function MessagesTimeline({
               ? "transcript.chapter.unpin"
               : "transcript.chapter.pin") as TranslationKey,
           );
-          const forkActionLabel = t(
-            "Fork this thread into local or a new worktree" as TranslationKey,
-          );
+          const forkActionLabel = gt("Fork this thread into local or a new worktree");
           const turnSummary = row.assistantTurnDiffSummary;
           const fileDiffStatByPath = fileDiffStatByPathForTurnSummary(turnSummary);
           const inlineEditedFilesFromTurnSummary =

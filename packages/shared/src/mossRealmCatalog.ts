@@ -1,32 +1,14 @@
-// FILE: mossRealmCatalog.ts
-// Purpose: Moss managed model catalog. One Moss model id is stable across every
-// engine (Codex / Claude Code / OpenCode). Two independent axes decide what a
-// signed-in principal can use:
-//   - the realm (cn / global) picks the regional gateway and its upstream relay;
-//   - the model scope (domestic / all) picks which vendors that principal may use.
-// An access lane binds one sign-in method to exactly one realm and one scope.
-// Layer: shared data (no runtime dependencies). The deployable Edge Function
-// keeps a byte-identical mirror at
-// supabase/functions/moss-model-gateway/mossRealmCatalog.ts because Supabase
-// deploys the function directory alone; the shared contract test rejects drift.
-
 export const MOSS_REALMS = ["cn", "global"] as const;
 export type MossRealm = (typeof MOSS_REALMS)[number];
 
-/** Managed text relays. CN serves domestic vendors through OpenRouter, but
- * OpenRouter refuses OpenAI and Anthropic for mainland-origin requests, so CN
- * reaches those two families (enterprise lane only, by scope) through APIMart
- * over the signed egress. Global routes every family through APIMart. */
 export const MOSS_UPSTREAM_PROVIDERS = ["openrouter", "apimart"] as const;
 export type MossUpstreamProvider = (typeof MOSS_UPSTREAM_PROVIDERS)[number];
 
-/** Which upstream serves each realm by default. */
 export const MOSS_REALM_DEFAULT_UPSTREAM: Readonly<Record<MossRealm, MossUpstreamProvider>> = {
   cn: "openrouter",
   global: "apimart",
 };
 
-/** Every upstream a realm gateway may route to, default first. */
 export const MOSS_REALM_UPSTREAMS: Readonly<
   Record<MossRealm, ReadonlyArray<MossUpstreamProvider>>
 > = {
@@ -34,10 +16,8 @@ export const MOSS_REALM_UPSTREAMS: Readonly<
   global: ["apimart"],
 };
 
-/** Model families CN may route to APIMart; every other CN family stays on OpenRouter. */
 export const MOSS_CN_APIMART_FAMILIES: ReadonlyArray<MossModelFamily> = ["openai", "claude"];
 
-/** Default per-family routing override on top of a realm's default upstream. */
 export const MOSS_REALM_FAMILY_UPSTREAM_OVERRIDES: Readonly<
   Record<MossRealm, Partial<Record<MossModelFamily, MossUpstreamProvider>>>
 > = {
@@ -53,31 +33,19 @@ export const MOSS_REALM_FAMILY_UPSTREAM_OVERRIDES: Readonly<
   },
 };
 
-/** Where a model's vendor is based. */
 export type MossModelOrigin = "domestic" | "international";
 
-/** Vendor origins one principal may use. */
 export const MOSS_MODEL_SCOPES = ["domestic", "all"] as const;
 export type MossModelScope = (typeof MOSS_MODEL_SCOPES)[number];
 
-/**
- * How a principal reaches Moss models, chosen by its sign-in method:
- * - `cn`: phone-number account. Mainland gateway, domestic vendors only.
- * - `global`: Google account. Global gateway, every vendor; the user is
- *   expected to reach overseas services on their own network.
- * - `enterprise`: Moss-issued enterprise API key. Mainland gateway, every
- *   vendor, no overseas network required.
- */
 export const MOSS_ACCESS_LANES = ["cn", "global", "enterprise"] as const;
 export type MossAccessLane = (typeof MOSS_ACCESS_LANES)[number];
 
-/** Identity authority behind each lane; also the gateway's identity realm. */
 export type MossAccessAuthority = "memfire-phone" | "supabase-google" | "moss-enterprise-key";
 
 export interface MossAccessLaneSpec {
   readonly lane: MossAccessLane;
   readonly authority: MossAccessAuthority;
-  /** Regional gateway (and therefore upstream relay) the lane's traffic uses. */
   readonly realm: MossRealm;
   readonly modelScope: MossModelScope;
 }
@@ -93,7 +61,39 @@ export const MOSS_ACCESS_LANE_SPECS: Readonly<Record<MossAccessLane, MossAccessL
   },
 };
 
-/** Where the mainland lanes download agent CLIs from, since they promise to work without a VPN. */
+export const MOSS_MANAGED_CLI_INSTANCE_IDS = [
+  "codex_moss",
+  "claude_moss",
+  "opencode_moss",
+  "pi_moss",
+  "grok_moss",
+  "hermes_moss",
+  "kimi_moss",
+  "minimax_moss",
+  "zcode_moss",
+] as const;
+
+export const MOSS_MANAGED_PROVIDER_INSTANCE_IDS = [
+  "codex_moss",
+  "codex_byok",
+  "claude_moss",
+  "opencode_moss",
+  "pi_moss",
+  "grok_moss",
+  "hermes_moss",
+  "kimi_moss",
+  "minimax_moss",
+  "zcode_moss",
+] as const;
+
+const MOSS_MANAGED_CLI_INSTANCE_ID_SET: ReadonlySet<string> = new Set(
+  MOSS_MANAGED_CLI_INSTANCE_IDS,
+);
+
+export function isMossManagedInstanceId(instanceId: string | null | undefined): boolean {
+  return typeof instanceId === "string" && MOSS_MANAGED_CLI_INSTANCE_ID_SET.has(instanceId);
+}
+
 export const MOSS_CN_NPM_MIRROR_REGISTRY = "https://registry.npmmirror.com";
 
 export function isMossAccessLane(value: unknown): value is MossAccessLane {
@@ -108,7 +108,6 @@ export function mossAccessLaneForAuthority(authority: MossAccessAuthority): Moss
       : "enterprise";
 }
 
-/** Enterprise keys are `moss_sk_` followed by 32 random bytes in base64url. */
 export const MOSS_ENTERPRISE_API_KEY_PREFIX = "moss_sk_";
 const MOSS_ENTERPRISE_API_KEY_PATTERN = /^moss_sk_[A-Za-z0-9_-]{43}$/u;
 
@@ -116,12 +115,10 @@ export function isMossEnterpriseApiKey(value: string): boolean {
   return MOSS_ENTERPRISE_API_KEY_PATTERN.test(value);
 }
 
-/** Non-secret prefix stored beside the key digest and shown in the UI. */
 export function mossEnterpriseApiKeyDisplayPrefix(key: string): string {
   return key.slice(0, MOSS_ENTERPRISE_API_KEY_PREFIX.length + 4);
 }
 
-/** Personal developer API keys are `moss_dk_[cn_|gl_]` followed by random base64url bytes. */
 export const MOSS_DEVELOPER_API_KEY_PREFIX = "moss_dk_";
 const MOSS_DEVELOPER_API_KEY_PATTERN = /^moss_dk_(?:cn_|gl_)?[A-Za-z0-9_-]{32,64}$/u;
 
@@ -135,7 +132,6 @@ export function mossDeveloperApiKeyRealmHint(key: string): MossRealm | null {
   return null;
 }
 
-/** Non-secret prefix stored beside the developer key digest and shown in the UI. */
 export function mossDeveloperApiKeyDisplayPrefix(key: string): string {
   const hintPrefix = key.startsWith("moss_dk_cn_")
     ? "moss_dk_cn_"
@@ -145,18 +141,13 @@ export function mossDeveloperApiKeyDisplayPrefix(key: string): string {
   return key.slice(0, hintPrefix.length + 4);
 }
 
-/**
- * Upstream that serves one model for a gateway configured with `providers`
- * (default first) and optional family overrides. Falls back to the first
- * configured provider that binds the model, so a realm never advertises a
- * model it cannot route.
- */
 export function resolveMossUpstreamForModel(
   id: string,
   providers: ReadonlyArray<MossUpstreamProvider>,
   familyOverrides: Partial<Record<MossModelFamily, MossUpstreamProvider>> = {},
+  definitions: ReadonlyArray<MossManagedModelDefinition> = MOSS_MANAGED_MODEL_DEFINITIONS,
 ): MossUpstreamProvider | null {
-  const definition = getMossManagedModelDefinition(id);
+  const definition = getMossManagedModelDefinition(id, definitions);
   if (!definition || providers.length === 0) return null;
   const preferred = familyOverrides[definition.family];
   if (preferred && providers.includes(preferred) && definition.upstream[preferred])
@@ -176,10 +167,6 @@ export const MOSS_REALM_TEXT_ENDPOINTS = [
 ] as const;
 export type MossRealmTextEndpoint = (typeof MOSS_REALM_TEXT_ENDPOINTS)[number];
 
-/**
- * Reasoning effort vocabulary accepted by the Codex model catalog. Vendors
- * expose subsets; the gateway snaps any client value onto the model's ladder.
- */
 export const MOSS_REASONING_EFFORTS = [
   "none",
   "minimal",
@@ -201,6 +188,7 @@ export type MossModelFamily =
   | "minimax";
 
 export type MossEngineId = "codex" | "claude-code" | "opencode";
+export type MossAgentEngine = MossEngineId | "other";
 
 export interface MossModelReasoning {
   readonly levels: ReadonlyArray<MossReasoningEffort>;
@@ -208,42 +196,67 @@ export interface MossModelReasoning {
 }
 
 export interface MossRealmUpstreamBinding {
-  /** Model id sent to the upstream provider. */
   readonly modelId: string;
-  /** Protocols this upstream can serve for the model. */
   readonly endpoints: ReadonlyArray<MossRealmTextEndpoint>;
 }
 
+export const MOSS_MODEL_TIERS = ["light", "flagship"] as const;
+export type MossModelTier = (typeof MOSS_MODEL_TIERS)[number];
+export type MossAccountTier = "free" | "paid" | "enterprise";
+
+export const MOSS_FREE_PLAN_CODES = ["free", "starter", "starter-trial"] as const;
+export const MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE = "flagship_model_requires_paid_plan" as const;
+
+export const MOSS_OPENCODE_MAX_OUTPUT_TOKENS = 32_768;
+
+export interface MossModelCostCard {
+  readonly input: number;
+  readonly cachedInput: number;
+  readonly cacheWrite: number;
+  readonly output: number;
+}
+
+export interface MossGatewayModelEntry {
+  readonly id: string;
+  readonly enabled: boolean;
+  readonly tier: MossModelTier;
+  readonly locked?: boolean | undefined;
+}
+
+export interface MossGatewayModelsResponse {
+  readonly data: ReadonlyArray<MossGatewayModelEntry>;
+  readonly account_tier?: MossAccountTier | undefined;
+  readonly is_free_account?: boolean | undefined;
+}
+
 export interface MossManagedModelDefinition {
-  /** Stable Moss-facing id used by every engine and by quota entitlements. */
   readonly id: string;
   readonly displayName: string;
   readonly family: MossModelFamily;
+  readonly tier: MossModelTier;
+  readonly lanes: ReadonlyArray<MossAccessLane>;
+  readonly enabled: boolean;
+  readonly costCardNanoUsdPerToken: MossModelCostCard;
   readonly contextWindow: number;
   readonly maxOutputTokens: number;
   readonly inputModalities: ReadonlyArray<"text" | "image">;
-  /** `null` when the vendor exposes no reasoning control. */
+  readonly supportsTools: boolean;
+  readonly supportsImageInput: boolean;
+  readonly claude1m: boolean;
+  readonly openCodeContextLimit: number;
+  readonly openCodeMaxOutputTokens: number;
   readonly reasoning: MossModelReasoning | null;
   readonly supportsParallelToolCalls: boolean;
-  /** OpenAI `service_tier: "priority"` (Codex fast mode) is honoured upstream. */
   readonly supportsFastMode: boolean;
-  /** Vendor origin; a `domestic` scope only admits domestic vendors. */
   readonly origin: MossModelOrigin;
-  /** Per-upstream binding; absence means the upstream cannot serve the model. */
   readonly upstream: Partial<Record<MossUpstreamProvider, MossRealmUpstreamBinding>>;
 }
 
-const ALL_TEXT_ENDPOINTS = MOSS_REALM_TEXT_ENDPOINTS;
-const RESPONSES_ONLY = ["/v1/responses"] as const;
+const OPENAI_ENDPOINTS = ["/v1/responses"] as const;
 const MESSAGES_ONLY = ["/v1/messages"] as const;
-// Keep APIMart bindings on the same native engine protocol as the existing
-// OpenRouter catalog. The relay also accepts Chat Completions (verified in
-// deployment probes), but advertising that extra path would silently expand
-// Claude Code/OpenCode model pickers beyond their established contract.
-const APIMART_OPENAI_ENDPOINTS = ["/v1/responses"] as const;
-const APIMART_CLAUDE_ENDPOINTS = ["/v1/messages"] as const;
-/** OpenRouter exposes DeepSeek V4 Pro on its Chat Completions protocol only. */
 const CHAT_COMPLETIONS_ONLY = ["/v1/chat/completions"] as const;
+const DOMESTIC_LANES: ReadonlyArray<MossAccessLane> = ["cn", "global", "enterprise"];
+const INTERNATIONAL_LANES: ReadonlyArray<MossAccessLane> = ["global", "enterprise"];
 
 const GPT_REASONING: MossModelReasoning = {
   levels: ["low", "medium", "high", "xhigh"],
@@ -253,8 +266,6 @@ const DEEPSEEK_REASONING: MossModelReasoning = {
   levels: ["low", "high", "max"],
   default: "high",
 };
-// GLM-5.3-Flash stalls for minutes at `max` on the CN relay; the ladder stops at
-// `high` until the vendor path is proven stable.
 const GLM_REASONING: MossModelReasoning = { levels: ["low", "high", "max"], default: "high" };
 const GLM_FLASH_REASONING: MossModelReasoning = { levels: ["low", "high"], default: "high" };
 const KIMI_REASONING: MossModelReasoning = { levels: ["low", "high", "max"], default: "high" };
@@ -268,231 +279,599 @@ function claudeModel(
   id: string,
   displayName: string,
   openrouterId: string,
-  contextWindow = 200_000,
+  tier: MossModelTier,
+  costCardNanoUsdPerToken: MossModelCostCard,
+  contextWindow = 1_000_000,
   maxOutputTokens = 128_000,
+  enabled = true,
 ): MossManagedModelDefinition {
   return {
     id,
     displayName,
     family: "claude",
+    tier,
+    lanes: INTERNATIONAL_LANES,
+    enabled,
+    costCardNanoUsdPerToken,
     contextWindow,
-    // Keep each Claude entry aligned with the current OpenRouter provider
-    // ceiling; Haiku has a smaller 64K completion limit than the other rows.
     maxOutputTokens,
     inputModalities: ["text", "image"],
+    supportsTools: true,
+    supportsImageInput: true,
+    claude1m: true,
+    openCodeContextLimit: contextWindow,
+    openCodeMaxOutputTokens: Math.min(maxOutputTokens, MOSS_OPENCODE_MAX_OUTPUT_TOKENS),
     reasoning: null,
     supportsParallelToolCalls: true,
     supportsFastMode: false,
     origin: "international",
     upstream: {
       openrouter: { modelId: openrouterId, endpoints: MESSAGES_ONLY },
-      apimart: { modelId: id, endpoints: APIMART_CLAUDE_ENDPOINTS },
+      apimart: { modelId: id, endpoints: MESSAGES_ONLY },
     },
   };
 }
 
-function gptModel(id: string, displayName: string): MossManagedModelDefinition {
+function gptModel(
+  id: string,
+  displayName: string,
+  tier: MossModelTier,
+  costCardNanoUsdPerToken: MossModelCostCard,
+  enabled = true,
+): MossManagedModelDefinition {
+  const contextWindow = 1_048_576;
+  const maxOutputTokens = 128_000;
   return {
     id,
     displayName,
     family: "openai",
-    // OpenRouter reports 1,050,000 for this family; use the binary 1 Mi token
-    // boundary in the client catalog so compaction never overshoots a vendor
-    // implementation that advertises 1,048,576.
-    contextWindow: 1_048_576,
-    maxOutputTokens: 128_000,
+    tier,
+    lanes: INTERNATIONAL_LANES,
+    enabled,
+    costCardNanoUsdPerToken,
+    contextWindow,
+    maxOutputTokens,
     inputModalities: ["text", "image"],
+    supportsTools: true,
+    supportsImageInput: true,
+    claude1m: false,
+    openCodeContextLimit: contextWindow,
+    openCodeMaxOutputTokens: Math.min(maxOutputTokens, MOSS_OPENCODE_MAX_OUTPUT_TOKENS),
     reasoning: GPT_REASONING,
     supportsParallelToolCalls: true,
     supportsFastMode: true,
     origin: "international",
     upstream: {
-      openrouter: { modelId: `openai/${id}`, endpoints: RESPONSES_ONLY },
-      apimart: { modelId: id, endpoints: APIMART_OPENAI_ENDPOINTS },
+      openrouter: { modelId: `openai/${id}`, endpoints: OPENAI_ENDPOINTS },
+      apimart: { modelId: id, endpoints: OPENAI_ENDPOINTS },
     },
   };
 }
 
-/**
- * Every model Moss can present in any lane. Order is the display order.
- * A model is available in a lane only when the lane's realm upstream binds it
- * and the lane's model scope admits its vendor origin: phone accounts see the
- * domestic lineup, Google accounts and enterprise keys see every model.
- */
+function domesticChatModel(input: {
+  readonly id: string;
+  readonly displayName: string;
+  readonly family: Exclude<MossModelFamily, "openai" | "claude">;
+  readonly tier: MossModelTier;
+  readonly costCardNanoUsdPerToken: MossModelCostCard;
+  readonly contextWindow: number;
+  readonly maxOutputTokens: number;
+  readonly inputModalities: ReadonlyArray<"text" | "image">;
+  readonly reasoning: MossModelReasoning;
+  readonly openrouterModelId: string;
+  readonly enabled?: boolean;
+}): MossManagedModelDefinition {
+  return {
+    id: input.id,
+    displayName: input.displayName,
+    family: input.family,
+    tier: input.tier,
+    lanes: DOMESTIC_LANES,
+    enabled: input.enabled ?? true,
+    costCardNanoUsdPerToken: input.costCardNanoUsdPerToken,
+    contextWindow: input.contextWindow,
+    maxOutputTokens: input.maxOutputTokens,
+    inputModalities: input.inputModalities,
+    supportsTools: true,
+    supportsImageInput: input.inputModalities.includes("image"),
+    claude1m: false,
+    openCodeContextLimit: input.contextWindow,
+    openCodeMaxOutputTokens: Math.min(input.maxOutputTokens, MOSS_OPENCODE_MAX_OUTPUT_TOKENS),
+    reasoning: input.reasoning,
+    supportsParallelToolCalls: true,
+    supportsFastMode: false,
+    origin: "domestic",
+    upstream: {
+      openrouter: { modelId: input.openrouterModelId, endpoints: CHAT_COMPLETIONS_ONLY },
+      apimart: { modelId: input.id, endpoints: CHAT_COMPLETIONS_ONLY },
+    },
+  };
+}
+
 export const MOSS_MANAGED_MODEL_DEFINITIONS: ReadonlyArray<MossManagedModelDefinition> = [
-  gptModel("gpt-5.6-sol", "GPT-5.6 Sol"),
-  gptModel("gpt-5.6-terra", "GPT-5.6 Terra"),
-  gptModel("gpt-5.6-luna", "GPT-5.6 Luna"),
-  {
+  gptModel("gpt-6.2-astra", "GPT-6.2 Astra", "flagship", {
+    input: 8_000,
+    cachedInput: 400,
+    cacheWrite: 10_000,
+    output: 40_000,
+  }),
+  gptModel("gpt-6-luna", "GPT-6 Luna", "light", {
+    input: 100,
+    cachedInput: 10,
+    cacheWrite: 125,
+    output: 500,
+  }),
+  domesticChatModel({
     id: "deepseek-v4-pro",
     displayName: "DeepSeek V4 Pro",
     family: "deepseek",
-    origin: "domestic",
+    tier: "flagship",
+    costCardNanoUsdPerToken: { input: 1_320, cachedInput: 97, cacheWrite: 0, output: 4_300 },
     contextWindow: 1_048_576,
     maxOutputTokens: 393_216,
     inputModalities: ["text"],
     reasoning: DEEPSEEK_REASONING,
-    supportsParallelToolCalls: true,
-    supportsFastMode: false,
-    upstream: {
-      openrouter: {
-        modelId: "deepseek/deepseek-v4-pro-0813",
-        endpoints: CHAT_COMPLETIONS_ONLY,
-      },
-      apimart: { modelId: "deepseek-v4-pro", endpoints: CHAT_COMPLETIONS_ONLY },
-    },
-  },
-  {
-    id: "deepseek-v4-flash",
-    displayName: "DeepSeek V4 Flash",
+    openrouterModelId: "deepseek/deepseek-v4-pro-0813",
+  }),
+  domesticChatModel({
+    id: "deepseek-v4.1-flash",
+    displayName: "DeepSeek V4.1 Flash",
     family: "deepseek",
-    origin: "domestic",
+    tier: "light",
+    costCardNanoUsdPerToken: { input: 300, cachedInput: 6, cacheWrite: 0, output: 1_200 },
     contextWindow: 1_048_576,
     maxOutputTokens: 943_718,
     inputModalities: ["text"],
     reasoning: DEEPSEEK_REASONING,
-    supportsParallelToolCalls: true,
-    supportsFastMode: false,
-    upstream: {
-      openrouter: { modelId: "deepseek/deepseek-v4-flash-0731", endpoints: CHAT_COMPLETIONS_ONLY },
-      apimart: { modelId: "deepseek-v4-flash", endpoints: CHAT_COMPLETIONS_ONLY },
-    },
-  },
-  {
+    openrouterModelId: "deepseek/deepseek-v4.1-flash-1017",
+  }),
+  domesticChatModel({
     id: "glm-5.3",
     displayName: "GLM-5.3",
     family: "glm",
-    origin: "domestic",
+    tier: "flagship",
+    costCardNanoUsdPerToken: { input: 1_400, cachedInput: 260, cacheWrite: 0, output: 4_400 },
     contextWindow: 1_048_576,
     maxOutputTokens: 131_072,
     inputModalities: ["text"],
     reasoning: GLM_REASONING,
-    supportsParallelToolCalls: true,
-    supportsFastMode: false,
-    upstream: {
-      openrouter: { modelId: "z-ai/glm-5.3", endpoints: CHAT_COMPLETIONS_ONLY },
-      apimart: { modelId: "glm-5.3", endpoints: CHAT_COMPLETIONS_ONLY },
-    },
-  },
-  {
+    openrouterModelId: "z-ai/glm-5.3",
+  }),
+  domesticChatModel({
     id: "glm-5.3-flash",
     displayName: "GLM-5.3 Flash",
     family: "glm",
-    origin: "domestic",
+    tier: "light",
+    costCardNanoUsdPerToken: { input: 150, cachedInput: 30, cacheWrite: 0, output: 500 },
     contextWindow: 1_048_576,
     maxOutputTokens: 131_072,
     inputModalities: ["text", "image"],
     reasoning: GLM_FLASH_REASONING,
-    supportsParallelToolCalls: true,
-    supportsFastMode: false,
-    upstream: {
-      openrouter: { modelId: "z-ai/glm-5.3-flash", endpoints: CHAT_COMPLETIONS_ONLY },
-      apimart: { modelId: "glm-5.3-flash", endpoints: CHAT_COMPLETIONS_ONLY },
-    },
-  },
-  {
-    id: "kimi-k3",
-    displayName: "Kimi K3",
+    openrouterModelId: "z-ai/glm-5.3-flash",
+  }),
+  domesticChatModel({
+    id: "kimi-k3.1-pro",
+    displayName: "Kimi K3.1 Pro",
     family: "kimi",
-    origin: "domestic",
+    tier: "flagship",
+    costCardNanoUsdPerToken: { input: 3_000, cachedInput: 300, cacheWrite: 0, output: 20_000 },
     contextWindow: 1_048_576,
     maxOutputTokens: 943_718,
     inputModalities: ["text", "image"],
     reasoning: KIMI_REASONING,
-    supportsParallelToolCalls: true,
-    supportsFastMode: false,
-    upstream: {
-      // Legacy chat relays expose Chat Completions; the gateway converts
-      // Messages/Responses when required.
-      openrouter: { modelId: "moonshotai/kimi-k3", endpoints: CHAT_COMPLETIONS_ONLY },
-      apimart: { modelId: "kimi-k3", endpoints: CHAT_COMPLETIONS_ONLY },
-    },
-  },
-  {
+    openrouterModelId: "moonshotai/kimi-k3.1-pro",
+  }),
+  domesticChatModel({
     id: "minimax-m3",
     displayName: "MiniMax M3",
     family: "minimax",
-    origin: "domestic",
-    contextWindow: 524_288,
+    tier: "flagship",
+    costCardNanoUsdPerToken: { input: 300, cachedInput: 60, cacheWrite: 0, output: 1_200 },
+    contextWindow: 1_048_576,
     maxOutputTokens: 512_000,
     inputModalities: ["text", "image"],
     reasoning: MINIMAX_REASONING,
-    supportsParallelToolCalls: true,
-    supportsFastMode: false,
-    upstream: {
-      openrouter: { modelId: "minimax/minimax-m3", endpoints: CHAT_COMPLETIONS_ONLY },
-      apimart: { modelId: "minimax-m3", endpoints: CHAT_COMPLETIONS_ONLY },
-    },
-  },
-  {
-    id: "qwen3.8-max",
-    displayName: "Qwen3.8 Max",
+    openrouterModelId: "minimax/minimax-m3",
+  }),
+  domesticChatModel({
+    id: "minimax-m3.1-flash",
+    displayName: "MiniMax M3.1 Flash",
+    family: "minimax",
+    tier: "light",
+    costCardNanoUsdPerToken: { input: 300, cachedInput: 60, cacheWrite: 0, output: 1_200 },
+    contextWindow: 1_048_576,
+    maxOutputTokens: 524_288,
+    inputModalities: ["text", "image"],
+    reasoning: MINIMAX_REASONING,
+    openrouterModelId: "minimax/minimax-m3.1-flash",
+  }),
+  domesticChatModel({
+    id: "qwen4-max",
+    displayName: "Qwen4 Max",
     family: "qwen",
-    origin: "domestic",
+    tier: "flagship",
+    costCardNanoUsdPerToken: { input: 2_000, cachedInput: 250, cacheWrite: 2_500, output: 6_000 },
     contextWindow: 1_000_000,
     maxOutputTokens: 131_072,
     inputModalities: ["text"],
     reasoning: QWEN_REASONING,
-    supportsParallelToolCalls: true,
-    supportsFastMode: false,
-    upstream: {
-      openrouter: { modelId: "qwen/qwen3.8-max-0902", endpoints: CHAT_COMPLETIONS_ONLY },
-      apimart: { modelId: "qwen3.8-max", endpoints: CHAT_COMPLETIONS_ONLY },
-    },
-  },
-  claudeModel("claude-sonnet-5", "Claude Sonnet 5", "anthropic/claude-sonnet-5", 1_000_000),
-  claudeModel("claude-opus-5", "Claude Opus 5", "anthropic/claude-opus-5", 1_000_000),
-  claudeModel("claude-fable-5", "Claude Fable 5", "anthropic/claude-fable-5", 1_000_000),
-  claudeModel("claude-opus-4-8", "Claude Opus 4.8", "anthropic/claude-opus-4.8", 1_000_000),
-  claudeModel("claude-opus-4-7", "Claude Opus 4.7", "anthropic/claude-opus-4.7", 1_000_000),
-  claudeModel("claude-opus-4-6", "Claude Opus 4.6", "anthropic/claude-opus-4.6", 1_000_000),
-  claudeModel("claude-sonnet-4-6", "Claude Sonnet 4.6", "anthropic/claude-sonnet-4.6", 1_000_000),
-  claudeModel(
-    "claude-haiku-4-5-20251001",
-    "Claude Haiku 4.5",
-    "anthropic/claude-haiku-4.5",
-    200_000,
-    64_000,
-  ),
+    openrouterModelId: "qwen/qwen4-max",
+  }),
+  domesticChatModel({
+    id: "qwen3.8-flash",
+    displayName: "Qwen3.8 Flash",
+    family: "qwen",
+    tier: "light",
+    costCardNanoUsdPerToken: { input: 150, cachedInput: 16, cacheWrite: 188, output: 470 },
+    contextWindow: 1_000_000,
+    maxOutputTokens: 131_072,
+    inputModalities: ["text"],
+    reasoning: QWEN_REASONING,
+    openrouterModelId: "qwen/qwen3.8-flash",
+  }),
+  claudeModel("claude-sonnet-5-5", "Claude Sonnet 5.5", "anthropic/claude-sonnet-5.5", "light", {
+    input: 2_000,
+    cachedInput: 200,
+    cacheWrite: 2_500,
+    output: 10_000,
+  }),
+  claudeModel("claude-opus-5-5", "Claude Opus 5.5", "anthropic/claude-opus-5.5", "flagship", {
+    input: 4_000,
+    cachedInput: 400,
+    cacheWrite: 5_000,
+    output: 20_000,
+  }),
+  claudeModel("claude-fable-5-2", "Claude Fable 5.2", "anthropic/claude-fable-5.2", "flagship", {
+    input: 8_000,
+    cachedInput: 800,
+    cacheWrite: 10_000,
+    output: 40_000,
+  }),
 ];
 
+export const MOSS_LANE_ENGINE_DEFAULTS: Readonly<
+  Record<MossAccessLane, Readonly<Record<MossEngineId, string>>>
+> = {
+  cn: {
+    codex: "deepseek-v4.1-flash",
+    "claude-code": "deepseek-v4.1-flash",
+    opencode: "deepseek-v4.1-flash",
+  },
+  global: {
+    codex: "gpt-6-luna",
+    "claude-code": "claude-sonnet-5-5",
+    opencode: "deepseek-v4.1-flash",
+  },
+  enterprise: {
+    codex: "gpt-6-luna",
+    "claude-code": "claude-sonnet-5-5",
+    opencode: "deepseek-v4.1-flash",
+  },
+};
+
+export const MOSS_DROPPED_MODEL_REPLACEMENTS: Readonly<Record<string, string>> = {
+  "deepseek-v4-flash": "deepseek-v4.1-flash",
+  "deepseek-v4-flash-0731": "deepseek-v4.1-flash",
+  "deepseek-ocr": "deepseek-v4.1-flash",
+  "deepseek-v3.2": "deepseek-v4-pro",
+  "deepseek-v3.2-exp": "deepseek-v4-pro",
+  "deepseek-v3.2-think": "deepseek-v4-pro",
+  "deepseek-v3.1": "deepseek-v4-pro",
+  "deepseek-v3.1-terminus": "deepseek-v4-pro",
+  "deepseek-v3": "deepseek-v4-pro",
+  "deepseek-v3-0324": "deepseek-v4-pro",
+  "deepseek-r1": "deepseek-v4-pro",
+  "deepseek-r1-0528": "deepseek-v4-pro",
+  "deepseek-r1-250528": "deepseek-v4-pro",
+  "kimi-k3": "kimi-k3.1-pro",
+  "kimi-k2.7-code": "kimi-k3.1-pro",
+  "kimi-k2.7-code-highspeed": "kimi-k3.1-pro",
+  "kimi-k2.6": "kimi-k3.1-pro",
+  "kimi-k2.5": "kimi-k3.1-pro",
+  "kimi-k2-thinking": "kimi-k3.1-pro",
+  "kimi-k2-instruct": "kimi-k3.1-pro",
+  "qwen3.8-max": "qwen4-max",
+  "qwen3.8-max-0902": "qwen4-max",
+  "qwen3.7-flash": "qwen3.8-flash",
+  "claude-sonnet-5": "claude-sonnet-5-5",
+  "claude-sonnet-4-6": "claude-sonnet-5-5",
+  "claude-sonnet-4-6-thinking": "claude-sonnet-5-5",
+  "claude-sonnet-4-5-20250929": "claude-sonnet-5-5",
+  "claude-sonnet-4-5-20250929-thinking": "claude-sonnet-5-5",
+  "claude-sonnet-4-5": "claude-sonnet-5-5",
+  "claude-haiku-4-5-20251001": "claude-sonnet-5-5",
+  "claude-haiku-4-5-20251001-thinking": "claude-sonnet-5-5",
+  "claude-haiku-4-5": "claude-sonnet-5-5",
+  "claude-opus-5": "claude-opus-5-5",
+  "claude-opus-4-8": "claude-opus-5-5",
+  "claude-opus-4-7": "claude-opus-5-5",
+  "claude-opus-4-6": "claude-opus-5-5",
+  "claude-opus-4-6-thinking": "claude-opus-5-5",
+  "claude-opus-4-5-20251101": "claude-opus-5-5",
+  "claude-opus-4-5-20251101-thinking": "claude-opus-5-5",
+  "claude-opus-4-5": "claude-opus-5-5",
+  "claude-fable-5": "claude-fable-5-2",
+  "claude-fable-5-1": "claude-fable-5-2",
+  "gpt-5.6-sol": "gpt-6.2-astra",
+  "gpt-5.6-sol-max": "gpt-6.2-astra",
+  "gpt-5.6-sol-ultra": "gpt-6.2-astra",
+  "gpt-5.6-terra": "gpt-6-luna",
+  "gpt-5.6-terra-max": "gpt-6-luna",
+  "gpt-5.6-terra-ultra": "gpt-6-luna",
+  "gpt-5.6-luna": "gpt-6-luna",
+  "gpt-5.6-luna-max": "gpt-6-luna",
+  "gpt-5.5": "gpt-6.2-astra",
+  "gpt-5.4": "gpt-6.2-astra",
+  "gpt-5.4-pro": "gpt-6.2-astra",
+  "gpt-5.4-mini": "gpt-6-luna",
+  "gpt-5.4-nano": "gpt-6-luna",
+  "gpt-5.3-codex": "gpt-6.2-astra",
+  "gpt-5.2": "gpt-6.2-astra",
+  "gpt-5.2-codex": "gpt-6.2-astra",
+  "gpt-5.2-pro": "gpt-6.2-astra",
+  "gpt-5.1": "gpt-6.2-astra",
+  "gpt-5.1-2025-11-13": "gpt-6.2-astra",
+  "gpt-5.1-codex": "gpt-6.2-astra",
+  "gpt-5.1-codex-max": "gpt-6.2-astra",
+  "gpt-5.1-codex-mini": "gpt-6-luna",
+  "gpt-5": "gpt-6.2-astra",
+  "gpt-5-codex": "gpt-6.2-astra",
+  "gpt-5-pro": "gpt-6.2-astra",
+  "gpt-5-chat-latest": "gpt-6.2-astra",
+  "gpt-5-mini": "gpt-6-luna",
+};
+
+function splitModelPrefix(modelId: string): { readonly prefix: string; readonly bare: string } {
+  const trimmed = modelId.trim();
+  const slashIndex = trimmed.lastIndexOf("/");
+  return {
+    prefix: slashIndex >= 0 ? trimmed.slice(0, slashIndex + 1) : "",
+    bare: (slashIndex >= 0 ? trimmed.slice(slashIndex + 1) : trimmed).toLowerCase(),
+  };
+}
+
+export function resolveMossModelReplacement(modelId: string): string {
+  const trimmed = modelId.trim();
+  if (!trimmed) return modelId;
+  const { prefix, bare } = splitModelPrefix(trimmed);
+  const replacement = MOSS_DROPPED_MODEL_REPLACEMENTS[bare];
+  return replacement ? `${prefix}${replacement}` : modelId;
+}
+
+const ENABLED_DEFINITIONS: ReadonlyArray<MossManagedModelDefinition> =
+  MOSS_MANAGED_MODEL_DEFINITIONS.filter((definition) => definition.enabled);
+
 const DEFINITION_BY_ID: ReadonlyMap<string, MossManagedModelDefinition> = new Map(
+  ENABLED_DEFINITIONS.map((definition) => [definition.id, definition] as const),
+);
+
+const ALL_DEFINITION_BY_ID: ReadonlyMap<string, MossManagedModelDefinition> = new Map(
   MOSS_MANAGED_MODEL_DEFINITIONS.map((definition) => [definition.id, definition] as const),
 );
 
-export function getMossManagedModelDefinition(id: string): MossManagedModelDefinition | null {
-  return DEFINITION_BY_ID.get(id) ?? null;
+export const MOSS_MODEL_TIER_BY_ID: Readonly<Record<string, MossModelTier>> = Object.fromEntries(
+  ENABLED_DEFINITIONS.map((definition) => [definition.id, definition.tier] as const),
+);
+
+export const MOSS_CLAUDE_1M_MODEL_IDS: ReadonlyArray<string> = ENABLED_DEFINITIONS.filter(
+  (definition) => definition.claude1m,
+).map((definition) => definition.id);
+
+const CLAUDE_1M_MODEL_ID_SET: ReadonlySet<string> = new Set(MOSS_CLAUDE_1M_MODEL_IDS);
+
+export function isMossClaude1mModel(modelId: string): boolean {
+  const { bare } = splitModelPrefix(modelId);
+  return CLAUDE_1M_MODEL_ID_SET.has(bare);
 }
 
-/**
- * The one name a Moss catalog model goes by in every CLI's picker. CLIs spell the same model
- * differently (Codex "GLM-5.3", Grok "moss/glm-5.3", a humanized "GLM 5.3"); any slug whose
- * last path segment is a Moss model id reads as the catalog's display name.
- */
+export function mossOpenCodeModelLimits(
+  modelId: string,
+): { readonly context: number; readonly output: number } | null {
+  const { bare } = splitModelPrefix(modelId);
+  const definition = getMossManagedModelDefinition(resolveMossModelReplacement(bare));
+  if (!definition) return null;
+  return {
+    context: definition.openCodeContextLimit,
+    output: definition.openCodeMaxOutputTokens,
+  };
+}
+
+export function mossModelTier(modelId: string): MossModelTier {
+  const trimmed = modelId.trim();
+  if (!trimmed) return "flagship";
+  const resolved = resolveMossModelReplacement(trimmed);
+  const { bare } = splitModelPrefix(resolved);
+  return ALL_DEFINITION_BY_ID.get(bare)?.tier ?? "flagship";
+}
+
+export function isMossModelAllowedForFreeAccount(modelId: string): boolean {
+  return mossModelTier(modelId) === "light";
+}
+
+export function isMossFreePlanCode(planCode: string | null | undefined): boolean {
+  const normalized = planCode?.trim().toLowerCase() ?? "";
+  return normalized === "free" || normalized === "starter" || normalized === "starter-trial";
+}
+
+export function isMossModelLockedForAccount(
+  modelId: string,
+  accountTier: MossAccountTier,
+): boolean {
+  return accountTier === "free" && !isMossModelAllowedForFreeAccount(modelId);
+}
+
+export function isMossFlagshipModelRequiredError(
+  value: unknown,
+  seen: Set<object> = new Set(),
+): boolean {
+  if (typeof value === "string") {
+    return value.includes(MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE);
+  }
+  if (typeof value !== "object" || value === null) return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  const record = value as {
+    readonly code?: unknown;
+    readonly message?: unknown;
+    readonly error?: unknown;
+    readonly cause?: unknown;
+  };
+  if (record.code === MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE) return true;
+  if (
+    typeof record.message === "string" &&
+    record.message.includes(MOSS_FLAGSHIP_MODEL_REQUIRED_ERROR_CODE)
+  ) {
+    return true;
+  }
+  if (record.error !== undefined && isMossFlagshipModelRequiredError(record.error, seen)) {
+    return true;
+  }
+  if (record.cause !== undefined && isMossFlagshipModelRequiredError(record.cause, seen)) {
+    return true;
+  }
+  return false;
+}
+
+export function getMossManagedModelDefinition(
+  id: string,
+  definitions: ReadonlyArray<MossManagedModelDefinition> = MOSS_MANAGED_MODEL_DEFINITIONS,
+): MossManagedModelDefinition | null {
+  if (definitions === MOSS_MANAGED_MODEL_DEFINITIONS) {
+    return DEFINITION_BY_ID.get(id) ?? null;
+  }
+  return definitions.find((definition) => definition.enabled && definition.id === id) ?? null;
+}
+
+export function mossModelCardReferenceCost(definition: MossManagedModelDefinition): number {
+  return definition.costCardNanoUsdPerToken.input + definition.costCardNanoUsdPerToken.output;
+}
+
+export interface MossCatalogFilterOptions {
+  readonly enabledModelIds?: ReadonlyArray<string> | ReadonlySet<string> | undefined;
+  readonly definitions?: ReadonlyArray<MossManagedModelDefinition> | undefined;
+}
+
+type MossDefinitionsOrOptions =
+  | ReadonlyArray<MossManagedModelDefinition>
+  | MossCatalogFilterOptions;
+
+function normalizeEnabledModelSet(
+  enabledModelIds: ReadonlyArray<string> | ReadonlySet<string> | undefined,
+): ReadonlySet<string> | null {
+  if (enabledModelIds === undefined) return null;
+  const set = new Set<string>();
+  for (const raw of enabledModelIds) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const { bare } = splitModelPrefix(trimmed);
+    if (bare) set.add(bare);
+  }
+  return set;
+}
+
+function unpackCatalogOptions(input?: MossDefinitionsOrOptions): {
+  readonly definitions: ReadonlyArray<MossManagedModelDefinition>;
+  readonly enabledSet: ReadonlySet<string> | null;
+} {
+  if (input === undefined) {
+    return { definitions: MOSS_MANAGED_MODEL_DEFINITIONS, enabledSet: null };
+  }
+  if (Array.isArray(input)) {
+    return { definitions: input, enabledSet: null };
+  }
+  const options = input as MossCatalogFilterOptions;
+  return {
+    definitions: options.definitions ?? MOSS_MANAGED_MODEL_DEFINITIONS,
+    enabledSet: normalizeEnabledModelSet(options.enabledModelIds),
+  };
+}
+
+function isDefinitionEnabled(
+  definition: MossManagedModelDefinition,
+  enabledSet: ReadonlySet<string> | null,
+): boolean {
+  return enabledSet ? enabledSet.has(definition.id) : definition.enabled;
+}
+
+export function mossVendorLightModel(
+  family: MossModelFamily,
+  options?: MossDefinitionsOrOptions,
+): string | null {
+  const { definitions, enabledSet } = unpackCatalogOptions(options);
+  return (
+    definitions.find(
+      (definition) =>
+        isDefinitionEnabled(definition, enabledSet) &&
+        definition.family === family &&
+        definition.tier === "light",
+    )?.id ?? null
+  );
+}
+
+function derivePredictionModels(): {
+  readonly byFamily: Readonly<Record<MossModelFamily, string>>;
+  readonly byCost: ReadonlyArray<string>;
+} {
+  const families: ReadonlyArray<MossModelFamily> = [
+    "openai",
+    "claude",
+    "deepseek",
+    "glm",
+    "kimi",
+    "qwen",
+    "minimax",
+  ];
+  const entries = families.map((family) => {
+    const candidates = ENABLED_DEFINITIONS.filter((definition) => definition.family === family);
+    const preferred =
+      candidates
+        .filter((definition) => definition.tier === "light")
+        .toSorted(
+          (left, right) => mossModelCardReferenceCost(left) - mossModelCardReferenceCost(right),
+        )[0] ??
+      candidates.toSorted(
+        (left, right) => mossModelCardReferenceCost(left) - mossModelCardReferenceCost(right),
+      )[0];
+    return [family, preferred!] as const;
+  });
+  const byFamily = Object.fromEntries(
+    entries.map(([family, definition]) => [family, definition.id] as const),
+  ) as Record<MossModelFamily, string>;
+  const byCost = entries
+    .map(([, definition]) => definition)
+    .toSorted((left, right) => {
+      const costDiff = mossModelCardReferenceCost(left) - mossModelCardReferenceCost(right);
+      if (costDiff !== 0) return costDiff;
+      if (left.tier !== right.tier) return left.tier === "light" ? -1 : 1;
+      return ENABLED_DEFINITIONS.indexOf(left) - ENABLED_DEFINITIONS.indexOf(right);
+    })
+    .map((definition) => definition.id);
+  return { byFamily, byCost };
+}
+
+const DERIVED_PREDICTION_MODELS = derivePredictionModels();
+
+export const MOSS_PREDICTION_MODEL_BY_FAMILY: Readonly<Record<MossModelFamily, string>> =
+  DERIVED_PREDICTION_MODELS.byFamily;
+
+export const MOSS_PREDICTION_MODELS_BY_COST: ReadonlyArray<string> =
+  DERIVED_PREDICTION_MODELS.byCost;
+
 export function mossCatalogModelDisplayName(slug: string | null | undefined): string | null {
   const trimmed = slug?.trim();
   if (!trimmed) return null;
-  const id = trimmed.slice(trimmed.lastIndexOf("/") + 1).toLowerCase();
-  return DEFINITION_BY_ID.get(id)?.displayName ?? null;
+  const { bare } = splitModelPrefix(trimmed);
+  return DEFINITION_BY_ID.get(bare)?.displayName ?? null;
 }
 
 const CATALOG_INDEX_BY_ID: ReadonlyMap<string, number> = new Map(
-  MOSS_MANAGED_MODEL_DEFINITIONS.map((definition, index) => [definition.id, index] as const),
+  ENABLED_DEFINITIONS.map((definition, index) => [definition.id, index] as const),
 );
 
-/**
- * Orders a Moss lane's models the one way every CLI's picker shows them: catalog order, so the
- * same position (and the same Ctrl shortcut) is the same model in Codex, Claude, Grok, Pi... .
- * Rows that are not catalog models keep their relative order after the catalog ones. Each
- * lane's default model is chosen separately; it no longer moves to the top of the list.
- */
 export function sortByMossCatalogOrder<T extends { readonly slug: string }>(
   options: ReadonlyArray<T>,
 ): T[] {
-  const indexOf = (slug: string) => {
-    const trimmed = slug.trim();
-    return CATALOG_INDEX_BY_ID.get(trimmed.slice(trimmed.lastIndexOf("/") + 1).toLowerCase());
-  };
+  const indexOf = (slug: string) => CATALOG_INDEX_BY_ID.get(splitModelPrefix(slug).bare);
   return options
     .map((option, position) => ({ option, position, index: indexOf(option.slug) }))
     .toSorted((left, right) => {
@@ -503,72 +882,83 @@ export function sortByMossCatalogOrder<T extends { readonly slug: string }>(
     .map((entry) => entry.option);
 }
 
-/** Binding of one Moss model on one upstream provider, or `null` when absent. */
 export function mossUpstreamBinding(
   id: string,
   provider: MossUpstreamProvider,
+  definitions: ReadonlyArray<MossManagedModelDefinition> = MOSS_MANAGED_MODEL_DEFINITIONS,
 ): MossRealmUpstreamBinding | null {
-  return getMossManagedModelDefinition(id)?.upstream[provider] ?? null;
+  return getMossManagedModelDefinition(id, definitions)?.upstream[provider] ?? null;
 }
 
 export function isMossModelEnabledOnUpstream(
   id: string,
   provider: MossUpstreamProvider,
   endpoint: MossRealmTextEndpoint,
+  definitions: ReadonlyArray<MossManagedModelDefinition> = MOSS_MANAGED_MODEL_DEFINITIONS,
 ): boolean {
-  return mossUpstreamBinding(id, provider)?.endpoints.includes(endpoint) ?? false;
+  return mossUpstreamBinding(id, provider, definitions)?.endpoints.includes(endpoint) ?? false;
 }
 
 export function mossUpstreamModelIds(
   provider: MossUpstreamProvider,
   endpoint?: MossRealmTextEndpoint,
+  definitions: ReadonlyArray<MossManagedModelDefinition> = MOSS_MANAGED_MODEL_DEFINITIONS,
 ): ReadonlyArray<string> {
-  return MOSS_MANAGED_MODEL_DEFINITIONS.filter((definition) => {
-    const binding = definition.upstream[provider];
-    if (!binding) return false;
-    return endpoint === undefined || binding.endpoints.includes(endpoint);
-  }).map((definition) => definition.id);
+  return definitions
+    .filter((definition) => {
+      if (!definition.enabled) return false;
+      const binding = definition.upstream[provider];
+      if (!binding) return false;
+      return endpoint === undefined || binding.endpoints.includes(endpoint);
+    })
+    .map((definition) => definition.id);
 }
 
-/** Whether a principal limited to `scope` may use a model of this origin. */
 export function isMossModelOriginInScope(origin: MossModelOrigin, scope: MossModelScope): boolean {
   return scope === "all" || origin === "domestic";
 }
 
-/**
- * Scope gate for one model id. Unknown ids are left to the gateway's
- * provider admission gates; this only rejects a known out-of-scope vendor.
- */
-export function isMossModelInScope(id: string, scope: MossModelScope): boolean {
-  const definition = getMossManagedModelDefinition(id);
+export function isMossModelInScope(
+  id: string,
+  scope: MossModelScope,
+  definitions: ReadonlyArray<MossManagedModelDefinition> = MOSS_MANAGED_MODEL_DEFINITIONS,
+): boolean {
+  const definition = getMossManagedModelDefinition(id, definitions);
   return definition === null || isMossModelOriginInScope(definition.origin, scope);
 }
 
 function laneUpstreamBinding(
   definition: MossManagedModelDefinition,
   lane: MossAccessLane,
+  enabledSet: ReadonlySet<string> | null = null,
 ): MossRealmUpstreamBinding | undefined {
+  if (!isDefinitionEnabled(definition, enabledSet)) return undefined;
+  if (!definition.lanes.includes(lane)) return undefined;
   const spec = MOSS_ACCESS_LANE_SPECS[lane];
   if (!isMossModelOriginInScope(definition.origin, spec.modelScope)) return undefined;
-  const provider = resolveMossUpstreamForModel(
-    definition.id,
-    MOSS_REALM_UPSTREAMS[spec.realm],
-    MOSS_REALM_FAMILY_UPSTREAM_OVERRIDES[spec.realm],
-  );
+  const providers = MOSS_REALM_UPSTREAMS[spec.realm];
+  const preferred = MOSS_REALM_FAMILY_UPSTREAM_OVERRIDES[spec.realm][definition.family];
+  const provider =
+    preferred && providers.includes(preferred) && definition.upstream[preferred]
+      ? preferred
+      : (providers.find((candidate) => definition.upstream[candidate] !== undefined) ?? null);
   return provider ? definition.upstream[provider] : undefined;
 }
 
-/** Moss model ids a lane can present on a protocol, via whichever upstream serves them. */
 export function mossLaneModelIds(
   lane: MossAccessLane,
   endpoint?: MossRealmTextEndpoint,
+  options?: MossDefinitionsOrOptions,
 ): ReadonlyArray<string> {
-  return MOSS_MANAGED_MODEL_DEFINITIONS.filter((definition) => {
-    const binding = laneUpstreamBinding(definition, lane);
-    return (
-      binding !== undefined && (endpoint === undefined || binding.endpoints.includes(endpoint))
-    );
-  }).map((definition) => definition.id);
+  const { definitions, enabledSet } = unpackCatalogOptions(options);
+  return definitions
+    .filter((definition) => {
+      const binding = laneUpstreamBinding(definition, lane, enabledSet);
+      return (
+        binding !== undefined && (endpoint === undefined || binding.endpoints.includes(endpoint))
+      );
+    })
+    .map((definition) => definition.id);
 }
 
 const ENGINE_ENDPOINT: Readonly<Record<MossEngineId, MossRealmTextEndpoint>> = {
@@ -581,60 +971,162 @@ export function mossEngineEndpoint(engine: MossEngineId): MossRealmTextEndpoint 
   return ENGINE_ENDPOINT[engine];
 }
 
-/** Model ids one engine may present in one lane. */
+function normalizeAgentEngine(engine: MossAgentEngine | undefined): MossEngineId {
+  return engine === "codex" || engine === "claude-code" || engine === "opencode"
+    ? engine
+    : "opencode";
+}
+
 export function mossLaneEngineModelIds(
   lane: MossAccessLane,
   engine: MossEngineId,
+  options?: MossDefinitionsOrOptions,
 ): ReadonlyArray<string> {
-  if (engine === "opencode") return mossLaneModelIds(lane, ENGINE_ENDPOINT[engine]);
-  // Endpoint capability is the engine gate after lane availability has been
-  // applied. The gateway may convert non-Claude families through a chat relay;
-  // Claude remains Messages-only for the Codex engine.
-  return MOSS_MANAGED_MODEL_DEFINITIONS.filter((definition) => {
-    const binding = laneUpstreamBinding(definition, lane);
-    return (
-      binding?.endpoints.includes(ENGINE_ENDPOINT[engine]) === true ||
-      (definition.family !== "claude" &&
-        binding?.endpoints.includes("/v1/chat/completions") === true)
-    );
-  }).map((definition) => definition.id);
+  const { definitions, enabledSet } = unpackCatalogOptions(options);
+  if (engine === "opencode") {
+    return definitions
+      .filter((definition) => {
+        const binding = laneUpstreamBinding(definition, lane, enabledSet);
+        return binding?.endpoints.includes("/v1/chat/completions") === true;
+      })
+      .map((definition) => definition.id);
+  }
+  return definitions
+    .filter((definition) => {
+      const binding = laneUpstreamBinding(definition, lane, enabledSet);
+      if (!binding) return false;
+      if (binding.endpoints.includes(ENGINE_ENDPOINT[engine])) return true;
+      return (
+        definition.family !== "claude" &&
+        (engine !== "claude-code" || definition.family !== "openai") &&
+        binding.endpoints.includes("/v1/chat/completions")
+      );
+    })
+    .map((definition) => definition.id);
 }
 
-const ALL_VENDOR_ENGINE_DEFAULT_PREFERENCE: Readonly<Record<MossEngineId, ReadonlyArray<string>>> =
-  {
-    codex: ["gpt-5.6-terra", "gpt-5.6-luna", "deepseek-v4-pro"],
-    "claude-code": ["claude-sonnet-5", "claude-opus-4-8"],
-    opencode: ["kimi-k3", "deepseek-v4-pro"],
-  };
+export interface ResolveMossEffectiveModelInput {
+  readonly requestedModel: string | null | undefined;
+  readonly lane: MossAccessLane | null | undefined;
+  readonly engine?: MossAgentEngine | undefined;
+  readonly isFreeAccount: boolean;
+  readonly enabledModelIds?: ReadonlyArray<string> | ReadonlySet<string> | undefined;
+  readonly definitions?: ReadonlyArray<MossManagedModelDefinition> | undefined;
+}
 
-const LANE_ENGINE_DEFAULT_PREFERENCE: Readonly<
-  Record<MossAccessLane, Readonly<Record<MossEngineId, ReadonlyArray<string>>>>
-> = {
-  cn: {
-    codex: ["deepseek-v4-pro", "glm-5.3", "deepseek-v4-flash"],
-    "claude-code": ["deepseek-v4-pro", "glm-5.3", "kimi-k3"],
-    opencode: ["kimi-k3", "deepseek-v4-pro"],
-  },
-  global: ALL_VENDOR_ENGINE_DEFAULT_PREFERENCE,
-  enterprise: ALL_VENDOR_ENGINE_DEFAULT_PREFERENCE,
-};
+export function resolveMossEffectiveModel(input: ResolveMossEffectiveModelInput): string | null {
+  const definitions = input.definitions ?? MOSS_MANAGED_MODEL_DEFINITIONS;
+  const enabledSet = normalizeEnabledModelSet(input.enabledModelIds);
+  const lane: MossAccessLane = input.lane ?? "cn";
+  const engine = input.engine === undefined ? null : normalizeAgentEngine(input.engine);
+  const laneModelIds =
+    engine === null
+      ? mossLaneModelIds(lane, undefined, {
+          definitions,
+          enabledModelIds: input.enabledModelIds,
+        })
+      : mossLaneEngineModelIds(lane, engine, {
+          definitions,
+          enabledModelIds: input.enabledModelIds,
+        });
+  if (laneModelIds.length === 0) return null;
 
-/** First preferred default that the lane actually serves for the engine. */
+  const laneModelSet = new Set(laneModelIds);
+  const defById = new Map(definitions.map((definition) => [definition.id, definition] as const));
+  const explicitDefault = MOSS_LANE_ENGINE_DEFAULTS[lane][engine ?? "codex"];
+  const enabledLightModels = laneModelIds.filter((id) => defById.get(id)?.tier === "light");
+  const fallback =
+    (laneModelSet.has(explicitDefault) &&
+    (!input.isFreeAccount || defById.get(explicitDefault)?.tier === "light")
+      ? explicitDefault
+      : null) ??
+    enabledLightModels[0] ??
+    (input.isFreeAccount ? null : (laneModelIds[0] ?? null));
+
+  const trimmed = input.requestedModel?.trim();
+  if (!trimmed) return fallback;
+
+  const { prefix, bare } = splitModelPrefix(trimmed);
+  const preservedPrefix = prefix.toLowerCase() === "moss/" ? "moss/" : "";
+  const withPrefix = (id: string | null): string | null => (id ? `${preservedPrefix}${id}` : null);
+  const replaced = resolveMossModelReplacement(bare);
+  const definition = defById.get(replaced);
+
+  if (input.isFreeAccount) {
+    if (!definition) return withPrefix(fallback);
+    if (definition.tier === "flagship") {
+      const vendorLight = enabledLightModels.find(
+        (id) => defById.get(id)?.family === definition.family,
+      );
+      return withPrefix(vendorLight ?? fallback);
+    }
+    return withPrefix(laneModelSet.has(definition.id) ? definition.id : fallback);
+  }
+
+  if (
+    definition &&
+    laneModelSet.has(definition.id) &&
+    isDefinitionEnabled(definition, enabledSet)
+  ) {
+    return withPrefix(definition.id);
+  }
+  return withPrefix(fallback);
+}
+
+export function mossLaneDefaultModel(
+  lane: MossAccessLane,
+  options?: MossDefinitionsOrOptions,
+): string | null {
+  const { definitions, enabledSet } = unpackCatalogOptions(options);
+  return resolveMossEffectiveModel({
+    requestedModel: null,
+    lane,
+    engine: "codex",
+    isFreeAccount: false,
+    definitions,
+    ...(enabledSet ? { enabledModelIds: enabledSet } : {}),
+  });
+}
+
 export function mossLaneEngineDefaultModel(
   lane: MossAccessLane,
   engine: MossEngineId,
+  options?: MossDefinitionsOrOptions,
 ): string | null {
-  const enabled = new Set(mossLaneEngineModelIds(lane, engine));
-  return LANE_ENGINE_DEFAULT_PREFERENCE[lane][engine].find((id) => enabled.has(id)) ?? null;
+  const { definitions, enabledSet } = unpackCatalogOptions(options);
+  return resolveMossEffectiveModel({
+    requestedModel: null,
+    lane,
+    engine,
+    isFreeAccount: false,
+    definitions,
+    ...(enabledSet ? { enabledModelIds: enabledSet } : {}),
+  });
 }
 
-/** The engine's lane lineup with the lane default first: what a picker presents. */
+export function mossLaneEngineFreeDefaultModel(
+  lane: MossAccessLane,
+  engine: MossEngineId,
+  options?: MossDefinitionsOrOptions,
+): string | null {
+  const { definitions, enabledSet } = unpackCatalogOptions(options);
+  return resolveMossEffectiveModel({
+    requestedModel: null,
+    lane,
+    engine,
+    isFreeAccount: true,
+    definitions,
+    ...(enabledSet ? { enabledModelIds: enabledSet } : {}),
+  });
+}
+
 export function mossLaneEngineLineup(
   lane: MossAccessLane,
   engine: MossEngineId,
+  options?: MossDefinitionsOrOptions,
 ): ReadonlyArray<string> {
-  const models = mossLaneEngineModelIds(lane, engine);
-  const preferred = mossLaneEngineDefaultModel(lane, engine);
+  const models = mossLaneEngineModelIds(lane, engine, options);
+  const preferred = mossLaneEngineDefaultModel(lane, engine, options);
   return preferred ? [preferred, ...models.filter((model) => model !== preferred)] : models;
 }
 
@@ -652,12 +1144,6 @@ export function isMossReasoningEffort(value: unknown): value is MossReasoningEff
   return typeof value === "string" && Object.hasOwn(EFFORT_ORDINAL, value);
 }
 
-/**
- * Snap a requested effort onto the model's ladder: exact match wins, then the
- * nearest rung. A tie prefers the model's own default (the vendor-tuned
- * quality point) and otherwise resolves downward so a request never gets more
- * expensive than asked. Returns `null` when the model has no reasoning control.
- */
 export function normalizeMossReasoningEffort(
   id: string,
   requested: unknown,
@@ -695,28 +1181,16 @@ const REASONING_LEVEL_DESCRIPTION: Readonly<Record<MossReasoningEffort, string>>
   max: "Maximum reasoning depth for the hardest problems",
 };
 
-/**
- * Compact well before the window fills: long prompts on 1M-token models are
- * slow and expensive, and every upstream here is stateless.
- */
 export function mossAutoCompactTokenLimit(
   contextWindow: number,
   maxOutputTokens = 128_000,
 ): number {
-  // OpenRouter validates prompt + completion against the provider context.
-  // Reserve the advertised completion budget plus a small framing margin so
-  // compaction happens before a request can cross that boundary.
   const framingMargin = Math.max(8_192, Math.floor(contextWindow * 0.01));
   const outputReservation = Math.min(maxOutputTokens, Math.max(0, contextWindow - framingMargin));
   const safeInputBudget = Math.max(1, contextWindow - framingMargin - outputReservation);
   return Math.min(Math.floor(contextWindow * 0.65), safeInputBudget, 680_000);
 }
 
-/**
- * Codex `models.json` entry for a Moss model. Codex reads the ladder, context
- * window and compaction threshold from here, so every engine-visible model
- * gets a healthy default without per-user configuration.
- */
 export function buildMossCodexModelCatalogEntry(
   definition: MossManagedModelDefinition,
   priority: number,
@@ -739,11 +1213,7 @@ export function buildMossCodexModelCatalogEntry(
     supports_reasoning_summaries: reasoning !== null,
     default_reasoning_summary: "none",
     support_verbosity: definition.family === "openai",
-    // Codex's file-edit path is freeform apply_patch. OpenRouter accepts the
-    // native custom tool type; legacy relay compatibility still rewrites it.
     apply_patch_tool_type: "freeform",
-    // Codex 0.151 fails to parse the whole catalog when this is absent, which
-    // silently collapses the picker to the config.toml default model.
     experimental_supported_tools: [],
     truncation_policy: { mode: "tokens", limit: 10_000 },
     supports_parallel_tool_calls: definition.supportsParallelToolCalls,

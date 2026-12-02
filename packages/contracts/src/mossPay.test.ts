@@ -119,6 +119,42 @@ describe("MossPayQuota", () => {
     });
   });
 
+  it("retains the server-returned isFreeAccount boolean and rejects non-booleans", () => {
+    const base = {
+      planCode: "starter",
+      billingModel: "cost_budget_v1",
+      usageLimits: [],
+      quotaPolicyMode: "metered",
+      periodStart: null,
+      periodEnd: null,
+      windowId: null,
+      windowSource: null,
+      windowDurationSeconds: null,
+      tokenLimit: null,
+      tokensUsed: 0,
+      requestLimit: null,
+      requestsUsed: 0,
+      creditBalance: 0,
+      realtimeConfigured: false,
+      realtimeModelAllowlist: [],
+      realtimeCostLimitNanoUsd: null,
+      realtimeCostUsedNanoUsd: 0,
+      realtimeCostReservedNanoUsd: 0,
+      realtimeSessionLimit: null,
+      realtimeSessionsUsed: 0,
+      realtimeEstimatedMinutesRemaining: null,
+    };
+
+    expect(decodeQuota(base).isFreeAccount).toBeUndefined();
+    expect(decodeQuota({ ...base, isFreeAccount: true }).isFreeAccount).toBe(true);
+    expect(decodeQuota({ ...base, isFreeAccount: false }).isFreeAccount).toBe(false);
+    expect(() => decodeQuota({ ...base, isFreeAccount: "true" })).toThrow();
+    expect(decodeQuota({ ...base, accountLane: "cn" }).accountLane).toBe("cn");
+    expect(decodeQuota({ ...base, accountLane: "global" }).accountLane).toBe("global");
+    expect(decodeQuota({ ...base, accountLane: "enterprise" }).accountLane).toBe("enterprise");
+    expect(() => decodeQuota({ ...base, accountLane: "invalid" })).toThrow();
+  });
+
   it("represents unavailable provider window metadata explicitly", () => {
     const quota = decodeQuota({
       planCode: null,

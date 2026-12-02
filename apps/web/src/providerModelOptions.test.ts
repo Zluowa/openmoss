@@ -125,8 +125,8 @@ describe("formatProviderModelOptionName", () => {
     expect(formatProviderModelOptionName({ provider: "grok", slug: "moss/glm-5.3-flash" })).toBe(
       "GLM-5.3 Flash",
     );
-    expect(formatProviderModelOptionName({ provider: "grok", slug: "moss/kimi-k3" })).toBe(
-      "Kimi K3",
+    expect(formatProviderModelOptionName({ provider: "grok", slug: "moss/kimi-k3.1-pro" })).toBe(
+      "Kimi K3.1 Pro",
     );
   });
 

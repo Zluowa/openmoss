@@ -1,4 +1,6 @@
+import { msg } from "gt-react";
 import { MODEL_SCREEN_IMAGE_MAX_DIMENSION } from "@moss/shared/modelImageBudget";
+import { m } from "~/i18n/catalog";
 // FILE: composerImagePreparation.ts
 // Purpose: Normalize oversized composer images without decoding unbounded pixels on the UI thread.
 // Layer: Web composer utility
@@ -349,7 +351,9 @@ function optimizeInWorker(
           return;
         }
         reject(
-          new ComposerImagePreparationError(event.data.message ?? "Image optimization failed."),
+          new ComposerImagePreparationError(
+            event.data.message ?? m(msg("Image optimization failed.")),
+          ),
         );
       },
       { once: true },
@@ -358,7 +362,9 @@ function optimizeInWorker(
       "error",
       (event) => {
         finish();
-        reject(new ComposerImagePreparationError(event.message || "Image optimization failed."));
+        reject(
+          new ComposerImagePreparationError(event.message || m(msg("Image optimization failed."))),
+        );
       },
       { once: true },
     );

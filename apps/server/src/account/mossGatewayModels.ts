@@ -9,6 +9,7 @@
 // usable static realm lineup.
 
 import { Effect } from "effect";
+import type { MossAccountTier } from "@moss/shared/mossRealmCatalog";
 
 import { isMossConnectionLevelFailure, type MossServiceEntryRouter } from "./mossServiceEntries";
 
@@ -28,6 +29,8 @@ export type MossGatewayModelCatalogStatus =
 export type MossGatewayModelCatalog = {
   readonly status: MossGatewayModelCatalogStatus;
   readonly models: ReadonlyArray<string>;
+  readonly accountTier?: MossAccountTier;
+  readonly isFreeAccount?: boolean;
   /**
    * Set with "transport-degraded" when no HTTP response arrived at all (a reset, refused or
    * timed-out connection, a TLS or DNS failure), so the caller may try another entry. An HTTP
@@ -75,16 +78,28 @@ export function mossGatewayModelsUrl(gatewayBaseUrl: string): string {
   return url.toString();
 }
 
+export function parseMossGatewayAccountTier(payload: unknown): MossAccountTier | undefined {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return undefined;
+  const tier = (payload as { account_tier?: unknown }).account_tier;
+  return tier === "free" || tier === "paid" || tier === "enterprise" ? tier : undefined;
+}
+
+export function parseMossGatewayIsFreeAccount(payload: unknown): boolean | undefined {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return undefined;
+  const isFree = (payload as { is_free_account?: unknown }).is_free_account;
+  return typeof isFree === "boolean" ? isFree : undefined;
+}
+
 export function parseMossGatewayModelIds(payload: unknown): ReadonlyArray<string> | null {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return null;
   const data = (payload as { data?: unknown }).data;
   if (!Array.isArray(data)) return null;
   const ids: string[] = [];
   for (const entry of data) {
-    const id =
-      typeof entry === "object" && entry !== null && !Array.isArray(entry)
-        ? (entry as { id?: unknown }).id
-        : undefined;
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
+    const record = entry as { id?: unknown; enabled?: unknown };
+    if (record.enabled === false) continue;
+    const id = record.id;
     if (typeof id !== "string") continue;
     const trimmed = id.trim();
     if (trimmed.length === 0 || trimmed.length > 200 || ids.includes(trimmed)) continue;
@@ -159,8 +174,15 @@ export const fetchMossGatewayModelIds: FetchMossGatewayModelIds = (input) =>
               degraded: null,
             };
           }
+          const accountTier = parseMossGatewayAccountTier(payload);
+          const isFreeAccount = parseMossGatewayIsFreeAccount(payload);
           return {
-            catalog: { status: "ready", models },
+            catalog: {
+              status: "ready",
+              models,
+              ...(accountTier ? { accountTier } : {}),
+              ...(isFreeAccount !== undefined ? { isFreeAccount } : {}),
+            },
             degraded: null,
           };
         } finally {

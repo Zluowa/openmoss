@@ -4,6 +4,7 @@
  * @module GrokAcpSupport
  */
 import { type GrokModelOptions, type RuntimeMode } from "@moss/contracts";
+import { resolveMossModelReplacement } from "@moss/shared/mossRealmCatalog";
 import { Effect, Layer, Scope, ServiceMap } from "effect";
 import * as AcpErrors from "./AcpErrors.ts";
 import type * as Acp from "@agentclientprotocol/sdk";
@@ -44,7 +45,8 @@ export function resolveGrokManagedConfig(settings: GrokAcpRuntimeSettings | null
   }
   const config = readMossManagedGrokConfig(settings.environment);
   if (!config) throw new Error("Managed Grok requires its account-owned configuration.");
-  if (settings.model && !config.models.includes(settings.model))
+  const normalizedModel = settings.model ? resolveMossModelReplacement(settings.model) : undefined;
+  if (normalizedModel && !config.models.includes(normalizedModel))
     throw new Error("Managed Grok model is outside its realm catalog.");
   return config;
 }
@@ -161,7 +163,9 @@ export function buildGrokAcpSpawnInput(
   if (runtimeMode === "full-access") {
     args.push("--always-approve");
   }
-  const model = grokSettings?.model?.trim();
+  const managed = resolveGrokManagedConfig(grokSettings);
+  const rawModel = grokSettings?.model?.trim();
+  const model = rawModel ? (managed ? resolveMossModelReplacement(rawModel) : rawModel) : undefined;
   if (model) {
     args.push("-m", model);
   }
@@ -175,7 +179,7 @@ export function buildGrokAcpSpawnInput(
     command: grokSettings?.binaryPath || "grok",
     args,
     cwd,
-    ...(resolveGrokManagedConfig(grokSettings)
+    ...(managed
       ? {
           // Campaign overlays can replace arbitrary model endpoint/auth fields.
           env: { GROK_CAMPAIGNS: "0" },
