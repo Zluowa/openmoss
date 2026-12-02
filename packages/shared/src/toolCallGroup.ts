@@ -183,7 +183,7 @@ const TOOL_GROUP_MESSAGES_ZH: Record<ToolGroupMessageKey, string> = {
   "chat.toolGroup.create.many": "创建了 {count} 个文件",
   "chat.toolGroup.fetch.one": "抓取了 1 个页面",
   "chat.toolGroup.fetch.many": "抓取了 {count} 个页面",
-  "chat.toolGroup.failed": "{count} 个失败",
+  "chat.toolGroup.failed": "{count} 次失败",
   "chat.toolGroup.viewChanges": "查看更改",
 };
 

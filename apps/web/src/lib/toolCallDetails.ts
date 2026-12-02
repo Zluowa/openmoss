@@ -14,6 +14,7 @@ import {
   type ToolLifecycleItemType,
 } from "@moss/contracts";
 import { Option, Schema } from "effect";
+import { isNotFoundToolFailureText } from "@moss/shared/commandDisplay";
 import { stripTrailingToolExitCode as stripTrailingExitCode } from "@moss/shared/toolOutputSummary";
 
 type WorkLogRequestKind = "command" | "file-read" | "file-change" | "permissions" | "tool";
@@ -761,15 +762,9 @@ function firstExplanatoryLine(value: string | undefined): string | null {
 // The exit code and one-line reason a failed tool row shows under its command.
 // Claude prefixes failed Bash output with "Exit code N" instead of reporting a
 // structured code, so that line supplies the code and is never the excerpt.
-/** A failed call whose output says the thing it looked for is not there (any shell or OS). */
-const NOT_FOUND_FAILURE_PATTERN =
-  /no such file|not found|cannot find|could not find|does not exist|ENOENT|PathNotFound|ObjectNotFound|找不到|不存在/iu;
-
 export function isNotFoundToolFailure(details: WorkLogToolDetails | undefined): boolean {
   const output = details?.output;
-  return [output?.stderr, output?.output, output?.stdout].some(
-    (text) => typeof text === "string" && NOT_FOUND_FAILURE_PATTERN.test(text),
-  );
+  return isNotFoundToolFailureText(output?.stderr, output?.output, output?.stdout);
 }
 
 export function deriveToolFailureSummary(
