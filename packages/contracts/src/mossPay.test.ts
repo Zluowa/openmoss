@@ -2,11 +2,22 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
+  MossPayCancelSubscriptionResult,
   MossPayCatalog,
+  MossPayCloseOrderInput,
+  MossPayCloseOrderResult,
   MossPayCreateOrderInput,
+  MossPayCreateSubscriptionInput,
+  MossPayCurrentSubscription,
+  MossPayDismissNotificationResult,
+  MossPayDowngradeSubscriptionInput,
+  MossPayDowngradeSubscriptionResult,
   MossPayMediaWallet,
-  MossPayQuota,
   MossPayOrder,
+  MossPayPaymentHistory,
+  MossPayQuota,
+  MossPaySubscriptionCheckout,
+  MossPayUpgradeSubscriptionInput,
   isMossPayOrderSettled,
 } from "./mossPay";
 
@@ -303,5 +314,250 @@ describe("MossPayQuota", () => {
     });
     expect(catalog.accountNotifications).toHaveLength(1);
     expect(catalog.accountNotifications?.[0]?.id).toBe("notif-cat-1");
+  });
+
+  it("decodes subscriptions_v1 catalog, checkout, subscription, cancel, and payment history contracts", () => {
+    const catalog = Schema.decodeUnknownSync(MossPayCatalog)({
+      releaseMode: "subscriptions",
+      market: "cn",
+      currency: "CNY",
+      plans: [],
+      subscriptionPlans: [
+        {
+          code: "go_cn",
+          market: "cn",
+          tier: "go",
+          displayName: "Go",
+          displayMultiple: null,
+          currency: "CNY",
+          monthlyPriceMinor: 4900,
+          annualPriceMinor: null,
+          taxExclusive: false,
+          sortOrder: 10,
+        },
+        {
+          code: "pro_cn",
+          market: "cn",
+          tier: "pro",
+          displayName: "Pro",
+          displayMultiple: 1,
+          currency: "CNY",
+          monthlyPriceMinor: 12900,
+          annualPriceMinor: 129000,
+          taxExclusive: false,
+          sortOrder: 20,
+        },
+      ],
+      addonPacks: [
+        {
+          code: "pack_cn_10",
+          market: "cn",
+          displayName: "¥10",
+          currency: "CNY",
+          priceMinor: 1000,
+          expires: false,
+          taxExclusive: false,
+          sortOrder: 10,
+        },
+      ],
+      pointPackages: [],
+      paymentMethods: [
+        { id: "wechat_pay", displayName: "微信支付", kind: "qr" },
+        { id: "alipay", displayName: "支付宝", kind: "qr" },
+      ],
+      plansPurchasable: true,
+    });
+    expect(catalog.releaseMode).toBe("subscriptions");
+    expect(catalog.subscriptionPlans).toHaveLength(2);
+    expect(catalog.addonPacks).toHaveLength(1);
+
+    expect(
+      Schema.decodeUnknownSync(MossPayCreateOrderInput)({
+        orderType: "pack",
+        itemCode: "pack_cn_10",
+        billingCycle: "once",
+        rail: "alipay",
+      }),
+    ).toMatchObject({ orderType: "pack", rail: "alipay" });
+
+    expect(
+      Schema.decodeUnknownSync(MossPayCreateSubscriptionInput)({
+        planCode: "pro_cn",
+        billingCycle: "monthly",
+        rail: "wechat_papay",
+      }),
+    ).toMatchObject({ planCode: "pro_cn", rail: "wechat_papay" });
+
+    const checkout = Schema.decodeUnknownSync(MossPaySubscriptionCheckout)({
+      subscriptionId: "sub-1",
+      outTradeNo: "MOSSUB12345678",
+      planCode: "pro_cn",
+      billingCycle: "monthly",
+      rail: "alipay_cycle",
+      amountMinor: 12900,
+      monthlyAmountMinor: 12900,
+      currency: "CNY",
+      status: "signing",
+      codeUrl: "https://qr.alipay.com/test",
+    });
+    expect(checkout.codeUrl).toBe("https://qr.alipay.com/test");
+
+    const current = Schema.decodeUnknownSync(MossPayCurrentSubscription)({
+      subscription: {
+        id: "sub-1",
+        planCode: "pro_cn",
+        billingCycle: "monthly",
+        rail: "wechat_papay",
+        status: "active",
+        contractId: "wx-contract-1",
+        amountMinor: 12900,
+        monthlyAmountMinor: 12900,
+        currency: "CNY",
+        periodIndex: 1,
+        currentPeriodStart: "2026-12-01T00:00:00.000Z",
+        currentPeriodEnd: "2027-01-01T00:00:00.000Z",
+        quotaPeriodStart: "2026-12-01T00:00:00.000Z",
+        quotaPeriodEnd: "2027-01-01T00:00:00.000Z",
+        graceUntil: null,
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+      accountNotifications: [],
+    });
+    expect(current.subscription?.status).toBe("active");
+
+    const cancel = Schema.decodeUnknownSync(MossPayCancelSubscriptionResult)({
+      applied: true,
+      alreadyApplied: false,
+      status: "cancelled",
+      currentPeriodEnd: "2027-01-01T00:00:00.000Z",
+    });
+    expect(cancel.currentPeriodEnd).toBe("2027-01-01T00:00:00.000Z");
+
+    const history = Schema.decodeUnknownSync(MossPayPaymentHistory)({
+      records: [
+        {
+          id: "MOSS1",
+          paidAt: "2026-12-01T00:00:00.000Z",
+          itemCode: "pro_cn",
+          orderType: "subscription",
+          billingCycle: "monthly",
+          amountMinor: 12900,
+          currency: "CNY",
+          rail: "wechat_papay",
+          status: "paid",
+        },
+      ],
+    });
+    expect(history.records).toHaveLength(1);
+  });
+
+  it("decodes plan_upgrade, downgrade nextPlanCode, closeOrder, pack displayMultiple, and dismiss readAt contracts", () => {
+    expect(
+      Schema.decodeUnknownSync(MossPayUpgradeSubscriptionInput)({
+        planCode: "max_cn",
+        billingCycle: "monthly",
+        autoRenew: true,
+        rail: "wechat_pay",
+        closeOutTradeNo: "MOSSOLD1",
+      }),
+    ).toMatchObject({ planCode: "max_cn", autoRenew: true, closeOutTradeNo: "MOSSOLD1" });
+
+    const upgradeOrder = Schema.decodeUnknownSync(MossPayOrder)({
+      outTradeNo: "MOSSUP1",
+      orderType: "plan_upgrade",
+      orderKind: "plan_upgrade",
+      itemCode: "max_cn",
+      billingCycle: "monthly",
+      autoRenew: false,
+      amountCny: 64900,
+      amountMinor: 64900,
+      currency: "CNY",
+      status: "refunded",
+      applied: false,
+      refundStatus: "refunded",
+      errorCode: "payment_refused",
+      reason: "target_plan_not_higher",
+      rail: "alipay",
+      codeUrl: null,
+      checkoutUrl: null,
+    });
+    expect(upgradeOrder.orderKind).toBe("plan_upgrade");
+    expect(upgradeOrder.refundStatus).toBe("refunded");
+    expect(isMossPayOrderSettled(upgradeOrder.status, false)).toBe(false);
+
+    const downgradeInput = Schema.decodeUnknownSync(MossPayDowngradeSubscriptionInput)({
+      subscriptionId: "sub-1",
+      nextPlanCode: "pro_cn",
+    });
+    expect(downgradeInput.nextPlanCode).toBe("pro_cn");
+
+    const downgradeResult = Schema.decodeUnknownSync(MossPayDowngradeSubscriptionResult)({
+      applied: true,
+      subscriptionId: "sub-1",
+      planCode: "max_cn",
+      nextPlanCode: "pro_cn",
+      nextPlanDisplayName: "Pro",
+      effectiveAt: "2027-01-01T00:00:00.000Z",
+      requiresResign: true,
+    });
+    expect(downgradeResult.requiresResign).toBe(true);
+
+    expect(
+      Schema.decodeUnknownSync(MossPayCloseOrderInput)({ outTradeNo: "MOSS1" }).outTradeNo,
+    ).toBe("MOSS1");
+    expect(
+      Schema.decodeUnknownSync(MossPayCloseOrderResult)({
+        closed: false,
+        alreadyClosed: false,
+        alreadyPaid: true,
+        outTradeNo: "MOSS1",
+        status: "fulfilled",
+      }).alreadyPaid,
+    ).toBe(true);
+
+    expect(
+      Schema.decodeUnknownSync(MossPayDismissNotificationResult)({
+        dismissed: true,
+        readAt: "2026-12-28T00:00:00.000Z",
+      }).readAt,
+    ).toBe("2026-12-28T00:00:00.000Z");
+
+    const current = Schema.decodeUnknownSync(MossPayCurrentSubscription)({
+      subscription: {
+        id: "sub-1",
+        planCode: "max_cn",
+        nextPlanCode: "pro_cn",
+        requiresResign: true,
+        billingCycle: "monthly",
+        rail: "alipay_cycle",
+        status: "active",
+        contractId: "ali-1",
+        amountMinor: 64900,
+        monthlyAmountMinor: 64900,
+        currency: "CNY",
+        periodIndex: 1,
+        currentPeriodStart: "2026-12-01T00:00:00.000Z",
+        currentPeriodEnd: "2027-01-01T00:00:00.000Z",
+        quotaPeriodStart: "2026-12-01T00:00:00.000Z",
+        quotaPeriodEnd: "2027-01-01T00:00:00.000Z",
+        graceUntil: null,
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+      accountNotifications: [
+        {
+          id: "notif-resign-1",
+          subscriptionId: "sub-1",
+          noticeType: "downgrade_resign_required",
+          title: "Resign",
+          body: "Resign required",
+          payload: { next_plan_code: "pro_cn" },
+          readAt: null,
+          createdAt: "2026-12-27T00:00:00.000Z",
+        },
+      ],
+    });
+    expect(current.subscription?.nextPlanCode).toBe("pro_cn");
+    expect(current.subscription?.requiresResign).toBe(true);
+    expect(current.accountNotifications[0]?.noticeType).toBe("downgrade_resign_required");
   });
 });

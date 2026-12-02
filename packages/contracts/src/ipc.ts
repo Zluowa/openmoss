@@ -604,11 +604,24 @@ import type {
 } from "./mossDeveloperKeys";
 import type { MossEnterpriseKeySignInInput, MossEnterpriseKeyState } from "./mossEnterpriseKey";
 import type {
+  MossPayCancelSubscriptionInput,
+  MossPayCancelSubscriptionResult,
   MossPayCatalog,
+  MossPayCloseOrderInput,
+  MossPayCloseOrderResult,
   MossPayCreateOrderInput,
+  MossPayCreateSubscriptionInput,
+  MossPayCurrentSubscription,
+  MossPayDismissNotificationInput,
+  MossPayDismissNotificationResult,
+  MossPayDowngradeSubscriptionInput,
+  MossPayDowngradeSubscriptionResult,
   MossPayGetOrderInput,
   MossPayOrder,
+  MossPayPaymentHistory,
   MossPayQuota,
+  MossPaySubscriptionCheckout,
+  MossPayUpgradeSubscriptionInput,
 } from "./mossPay";
 import type { EditorId } from "./editor";
 import type { ThreadId } from "./baseSchemas";
@@ -2337,6 +2350,22 @@ export interface NativeApi {
     getMossPayQuota: () => Promise<MossPayQuota>;
     createMossPayOrder: (input: MossPayCreateOrderInput) => Promise<MossPayOrder>;
     getMossPayOrder: (input: MossPayGetOrderInput) => Promise<MossPayOrder>;
+    closeMossPayOrder?: (input: MossPayCloseOrderInput) => Promise<MossPayCloseOrderResult>;
+    getMossPaySubscription?: () => Promise<MossPayCurrentSubscription>;
+    createMossPaySubscription?: (
+      input: MossPayCreateSubscriptionInput,
+    ) => Promise<MossPaySubscriptionCheckout>;
+    upgradeMossPaySubscription?: (input: MossPayUpgradeSubscriptionInput) => Promise<MossPayOrder>;
+    downgradeMossPaySubscription?: (
+      input: MossPayDowngradeSubscriptionInput,
+    ) => Promise<MossPayDowngradeSubscriptionResult>;
+    cancelMossPaySubscription?: (
+      input: MossPayCancelSubscriptionInput,
+    ) => Promise<MossPayCancelSubscriptionResult>;
+    getMossPayPaymentHistory?: () => Promise<MossPayPaymentHistory>;
+    dismissMossPayNotification?: (
+      input: MossPayDismissNotificationInput,
+    ) => Promise<MossPayDismissNotificationResult>;
   };
   realtimeVoice: {
     listVoices: () => Promise<RealtimeVoiceListVoicesResult>;

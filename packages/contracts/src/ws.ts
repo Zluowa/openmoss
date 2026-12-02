@@ -204,7 +204,16 @@ import {
   MossDeveloperRevokeApiKeyInput,
 } from "./mossDeveloperKeys";
 import { MossEnterpriseKeySignInInput } from "./mossEnterpriseKey";
-import { MossPayCreateOrderInput, MossPayGetOrderInput } from "./mossPay";
+import {
+  MossPayCancelSubscriptionInput,
+  MossPayCloseOrderInput,
+  MossPayCreateOrderInput,
+  MossPayCreateSubscriptionInput,
+  MossPayDismissNotificationInput,
+  MossPayDowngradeSubscriptionInput,
+  MossPayGetOrderInput,
+  MossPayUpgradeSubscriptionInput,
+} from "./mossPay";
 import {
   RealtimeVoiceAppendSpeechInput,
   RealtimeVoiceAppendTextInput,
@@ -593,6 +602,14 @@ export const WS_METHODS = {
   serverMossPayQuota: "server.mossPay.quota",
   serverMossPayCreateOrder: "server.mossPay.createOrder",
   serverMossPayGetOrder: "server.mossPay.getOrder",
+  serverMossPayCloseOrder: "server.mossPay.closeOrder",
+  serverMossPaySubscription: "server.mossPay.subscription",
+  serverMossPayCreateSubscription: "server.mossPay.createSubscription",
+  serverMossPayUpgradeSubscription: "server.mossPay.upgradeSubscription",
+  serverMossPayDowngradeSubscription: "server.mossPay.downgradeSubscription",
+  serverMossPayCancelSubscription: "server.mossPay.cancelSubscription",
+  serverMossPayPaymentHistory: "server.mossPay.paymentHistory",
+  serverMossPayDismissNotification: "server.mossPay.dismissNotification",
   serverEditKeybindings: "server.editKeybindings",
   subscribeServerLifecycle: "server.subscribeLifecycle",
   subscribeServerConfig: "server.subscribeConfig",
@@ -1115,6 +1132,14 @@ const WebSocketRequestBody = Schema.Union([
   tagRequestBody(WS_METHODS.serverMossPayQuota, Schema.Struct({})),
   tagRequestBody(WS_METHODS.serverMossPayCreateOrder, MossPayCreateOrderInput),
   tagRequestBody(WS_METHODS.serverMossPayGetOrder, MossPayGetOrderInput),
+  tagRequestBody(WS_METHODS.serverMossPayCloseOrder, MossPayCloseOrderInput),
+  tagRequestBody(WS_METHODS.serverMossPaySubscription, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.serverMossPayCreateSubscription, MossPayCreateSubscriptionInput),
+  tagRequestBody(WS_METHODS.serverMossPayUpgradeSubscription, MossPayUpgradeSubscriptionInput),
+  tagRequestBody(WS_METHODS.serverMossPayDowngradeSubscription, MossPayDowngradeSubscriptionInput),
+  tagRequestBody(WS_METHODS.serverMossPayCancelSubscription, MossPayCancelSubscriptionInput),
+  tagRequestBody(WS_METHODS.serverMossPayPaymentHistory, Schema.Struct({})),
+  tagRequestBody(WS_METHODS.serverMossPayDismissNotification, MossPayDismissNotificationInput),
 
   // Realtime Voice
   tagRequestBody(WS_METHODS.realtimeVoiceListVoices, RealtimeVoiceListVoicesInput),

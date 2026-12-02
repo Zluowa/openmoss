@@ -1071,6 +1071,19 @@ export function createWsNativeApi(): WsNativeApi {
       getMossPayQuota: () => transport.request(WS_METHODS.serverMossPayQuota),
       createMossPayOrder: (input) => transport.request(WS_METHODS.serverMossPayCreateOrder, input),
       getMossPayOrder: (input) => transport.request(WS_METHODS.serverMossPayGetOrder, input),
+      closeMossPayOrder: (input) => transport.request(WS_METHODS.serverMossPayCloseOrder, input),
+      getMossPaySubscription: () => transport.request(WS_METHODS.serverMossPaySubscription, {}),
+      createMossPaySubscription: (input) =>
+        transport.request(WS_METHODS.serverMossPayCreateSubscription, input),
+      upgradeMossPaySubscription: (input) =>
+        transport.request(WS_METHODS.serverMossPayUpgradeSubscription, input),
+      downgradeMossPaySubscription: (input) =>
+        transport.request(WS_METHODS.serverMossPayDowngradeSubscription, input),
+      cancelMossPaySubscription: (input) =>
+        transport.request(WS_METHODS.serverMossPayCancelSubscription, input),
+      getMossPayPaymentHistory: () => transport.request(WS_METHODS.serverMossPayPaymentHistory, {}),
+      dismissMossPayNotification: (input) =>
+        transport.request(WS_METHODS.serverMossPayDismissNotification, input),
     },
     stats: {
       getProfileStats: (input) => transport.request(WS_METHODS.statsGetProfileStats, input),

@@ -20,6 +20,7 @@ import {
   catalogPaymentMethods,
   makeMossPayServiceLive,
   MossPayServiceLive,
+  normalizeMossPayPaymentHistory,
   normalizeMossPayQuota,
   normalizeMossPayCatalogPayload,
   parseMossPayOrder,
@@ -28,6 +29,7 @@ import {
   boundRealtimeRelayOrigin,
 } from "./MossPayService";
 import { ServerSettingsService } from "../../serverSettings";
+import { makeMossPayRpcHandlers } from "../../wsRpc";
 
 describe("independent media wallet payment contracts", () => {
   it("preserves optional membership refund review and rejects nonboolean flags", () => {
@@ -2119,6 +2121,532 @@ describe("the realtime relay a pay credential is bound to", () => {
             ?.isFreeAccount,
         ).toBe(true);
       }).pipe(Effect.provide(testLayer), Effect.runPromise);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+describe("subscriptions release catalog, checkout, cancel, payment history, and notification dismissal", () => {
+  it("normalizes subscriptions_v1 catalog with WeChat + Alipay rails while preserving legacy catalogs untouched", () => {
+    const subCatalog = normalizeMossPayCatalogPayload(
+      {
+        catalog_version: "subscriptions_v1",
+        market: "cn",
+        currency: "CNY",
+        plans: [
+          {
+            code: "go_cn",
+            market: "cn",
+            tier: "go",
+            display_name: "Go",
+            display_multiple: null,
+            currency: "CNY",
+            monthly_price_minor: 4900,
+            annual_price_minor: null,
+            tax_exclusive: false,
+            sort_order: 10,
+          },
+          {
+            code: "pro_cn",
+            market: "cn",
+            tier: "pro",
+            display_name: "Pro",
+            display_multiple: 1,
+            currency: "CNY",
+            monthly_price_minor: 12900,
+            annual_price_minor: 129000,
+            tax_exclusive: false,
+            sort_order: 20,
+          },
+        ],
+        addon_packs: [
+          {
+            code: "pack_cn_10",
+            market: "cn",
+            display_name: "Pack S",
+            display_multiple: 1,
+            currency: "CNY",
+            price_minor: 1000,
+            expires: false,
+            tax_exclusive: false,
+            sort_order: 10,
+          },
+        ],
+        plans_purchasable: true,
+      },
+      paymentMethodsForRealm("memfire-phone"),
+    );
+    expect(subCatalog.releaseMode).toBe("subscriptions");
+    expect(subCatalog.plans).toEqual([]);
+    expect(subCatalog.subscriptionPlans).toHaveLength(2);
+    expect(subCatalog.addonPacks).toHaveLength(1);
+    expect(subCatalog.addonPacks?.[0]).toMatchObject({
+      displayName: "Pack S",
+      displayMultiple: 1,
+    });
+    expect(subCatalog.paymentMethods.map((m) => m.id)).toEqual(["wechat_pay", "alipay"]);
+
+    const legacyCatalog = normalizeMossPayCatalogPayload(
+      {
+        plans: [{ code: "basic", display_name: "Basic", monthly_price_cny: 4900, sort_order: 1 }],
+        plans_purchasable: true,
+      },
+      paymentMethodsForRealm("memfire-phone"),
+    );
+    expect(legacyCatalog.releaseMode).toBeUndefined();
+    expect(legacyCatalog.plans).toHaveLength(1);
+    expect(legacyCatalog.subscriptionPlans).toBeUndefined();
+  });
+
+  it("preserves Alipay codeUrl and billingCycle on parseMossPayOrder", () => {
+    const order = parseMossPayOrder(
+      {
+        out_trade_no: "MOSS12345678",
+        order_type: "plan",
+        item_code: "pro_cn",
+        billing_cycle: "yearly",
+        amount_cny: 129000,
+        amount_minor: 129000,
+        currency: "CNY",
+        status: "pending",
+        rail: "alipay",
+        code_url: "https://qr.alipay.com/bax123",
+      },
+      { orderType: "plan", itemCode: "pro_cn" },
+      "memfire-phone",
+    );
+    expect(order.rail).toBe("alipay");
+    expect(order.codeUrl).toBe("https://qr.alipay.com/bax123");
+    expect(order.billingCycle).toBe("yearly");
+  });
+
+  it("deduplicates one-off orders against subscription charges in payment history", () => {
+    const history = normalizeMossPayPaymentHistory({
+      orders: [
+        {
+          out_trade_no: "MOSS_ONEOFF_1",
+          order_type: "plan",
+          item_code: "pro_cn",
+          billing_cycle: "yearly",
+          amount_fen: 129000,
+          currency: "CNY",
+          status: "fulfilled",
+          rail: "alipay",
+          paid_at: "2026-12-01T00:00:00.000Z",
+        },
+        {
+          out_trade_no: "MOSS_PACK_1",
+          order_type: "points",
+          item_code: "pack_cn_50",
+          billing_cycle: "monthly",
+          amount_fen: 5000,
+          currency: "CNY",
+          status: "fulfilled",
+          rail: "wechat_pay",
+          paid_at: "2026-12-02T00:00:00.000Z",
+        },
+      ],
+      charges: [
+        {
+          id: "chg-dup",
+          subscription_id: "sub-1",
+          amount_minor: 129000,
+          paid_amount_minor: 129000,
+          currency: "CNY",
+          status: "paid",
+          paid_out_trade_no: "MOSS_ONEOFF_1",
+          paid_at: "2026-12-01T00:00:00.000Z",
+        },
+        {
+          id: "chg-renew",
+          subscription_id: "sub-2",
+          amount_minor: 12900,
+          paid_amount_minor: 12900,
+          currency: "CNY",
+          status: "paid",
+          paid_out_trade_no: "MOSSUB_RENEW_2",
+          paid_at: "2026-12-03T00:00:00.000Z",
+        },
+      ],
+      subscriptions: [
+        { id: "sub-1", plan_code: "pro_cn", billing_cycle: "yearly", rail: "alipay_cycle" },
+        { id: "sub-2", plan_code: "pro_cn", billing_cycle: "monthly", rail: "wechat_papay" },
+      ],
+    });
+    expect(history.records.map((r) => [r.id, r.orderType, r.amountMinor, r.rail])).toEqual([
+      ["MOSSUB_RENEW_2", "subscription", 12900, "wechat_papay"],
+      ["MOSS_PACK_1", "pack", 5000, "wechat_pay"],
+      ["MOSS_ONEOFF_1", "plan", 129000, "alipay"],
+    ]);
+  });
+
+  it("wires getSubscription, createSubscription, cancelSubscription, and dismissNotification", async () => {
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+    vi.stubEnv(
+      "MOSS_MEMFIRE_PHONE_PAY_BASE_URL",
+      "https://pay-cn.example.test/functions/v1/moss-pay",
+    );
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_URL", "https://moss-test.memfiredb.com");
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_PUBLISHABLE_KEY", "test-pub-key");
+
+    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith("/subscriptions") && init?.method === "POST") {
+        return Response.json({
+          subscription_id: "sub-uuid-1",
+          out_trade_no: "MOSSUB12345678",
+          plan_code: "pro_cn",
+          billing_cycle: "monthly",
+          rail: "wechat_papay",
+          amount_minor: 12900,
+          monthly_amount_minor: 12900,
+          currency: "CNY",
+          status: "signing",
+          code_url: "weixin://wxpay/papay-test",
+        });
+      }
+      if (url.endsWith("/subscriptions/sub-uuid-1/cancel") && init?.method === "POST") {
+        return Response.json({ applied: true, already_applied: false, status: "cancelled" });
+      }
+      if (url.endsWith("/subscriptions/current")) {
+        return Response.json({
+          subscription: {
+            id: "sub-uuid-1",
+            plan_code: "pro_cn",
+            billing_cycle: "monthly",
+            rail: "wechat_papay",
+            status: "cancelled",
+            contract_id: null,
+            amount_minor: 12900,
+            monthly_amount_minor: 12900,
+            currency: "CNY",
+            period_index: 1,
+            current_period_start: "2026-12-01T00:00:00.000Z",
+            current_period_end: "2027-01-01T00:00:00.000Z",
+            quota_period_start: "2026-12-01T00:00:00.000Z",
+            quota_period_end: "2027-01-01T00:00:00.000Z",
+            grace_until: null,
+            created_at: "2026-12-01T00:00:00.000Z",
+          },
+          account_notifications: [
+            {
+              id: "notif-1",
+              subscription_id: "sub-uuid-1",
+              notice_type: "renewal_reminder_5d",
+              title: "自动续费提醒",
+              body: "您的 Moss 订阅将于 2027-01-01 自动续费 ¥129.00",
+              payload: { renewal_date_cst: "2027-01-01", amount_minor: 12900, currency: "CNY" },
+              read_at: null,
+              created_at: "2026-12-27T02:00:00.000Z",
+            },
+          ],
+        });
+      }
+      if (url.endsWith("/notifications/notif-1/read") && init?.method === "POST") {
+        return Response.json({
+          updated: true,
+          id: "notif-1",
+          read_at: "2026-12-28T00:00:00.000Z",
+        });
+      }
+      if (url.endsWith("/subscriptions/upgrade") && init?.method === "POST") {
+        return Response.json({
+          out_trade_no: "MOSSUP_1",
+          order_type: "plan_upgrade",
+          order_kind: "plan_upgrade",
+          item_code: "max_cn",
+          plan_code: "max_cn",
+          billing_cycle: "monthly",
+          auto_renew: false,
+          amount_cny: 64900,
+          amount_minor: 64900,
+          currency: "CNY",
+          status: "pending",
+          rail: "alipay",
+          code_url: "https://qr.alipay.com/upgrade-1",
+          checkout_url: null,
+        });
+      }
+      if (url.endsWith("/subscriptions/sub-uuid-1/downgrade") && init?.method === "POST") {
+        return Response.json({
+          applied: true,
+          subscription_id: "sub-uuid-1",
+          plan_code: "max_cn",
+          next_plan_code: "pro_cn",
+          next_plan_display_name: "Pro",
+          effective_at: "2027-01-01T00:00:00.000Z",
+          requires_resign: true,
+        });
+      }
+      if (url.endsWith("/orders/MOSS_OLD_1/close") && init?.method === "POST") {
+        return Response.json({
+          closed: true,
+          already_closed: false,
+          out_trade_no: "MOSS_OLD_1",
+          status: "closed",
+        });
+      }
+      if (url.endsWith("/orders/MOSS_PAID_1/close") && init?.method === "POST") {
+        return Response.json(
+          {
+            closed: false,
+            already_paid: true,
+            out_trade_no: "MOSS_PAID_1",
+            status: "fulfilled",
+            error: "order_already_paid",
+          },
+          { status: 409 },
+        );
+      }
+      if (url.includes("/orders?limit=50") && (!init?.method || init.method === "GET")) {
+        return Response.json({
+          orders: [
+            {
+              out_trade_no: "MOSSMD_1",
+              order_type: "media_topup",
+              order_kind: "media_topup",
+              item_code: "cn-cny-10",
+              display_name: "Media Top-up",
+              billing_cycle: "once",
+              amount_minor: 1000,
+              currency: "CNY",
+              rail: "wechat_pay",
+              status: "fulfilled",
+              paid_at: "2026-12-03T00:00:00.000Z",
+            },
+            {
+              out_trade_no: "MOSSUP_1",
+              order_type: "plan_upgrade",
+              order_kind: "plan_upgrade",
+              item_code: "max_cn",
+              plan_code: "max_cn",
+              display_name: "Max",
+              billing_cycle: "monthly",
+              amount_minor: 64900,
+              currency: "CNY",
+              rail: "alipay",
+              status: "refunded",
+              paid_at: "2026-12-02T00:00:00.000Z",
+            },
+          ],
+        });
+      }
+      return Response.json({ error: "unexpected" }, { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const layer = makeMossPayServiceLive().pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(MossPhoneAccountService, {
+              getAuthorityCredential: () => Effect.succeed(phoneCredential),
+            } as unknown as MossPhoneAccountServiceShape),
+            Layer.succeed(MossCloudAccountService, {
+              getAuthorityCredential: () =>
+                Effect.fail(
+                  new MossAccountServiceError({ code: "authentication_required", message: "none" }),
+                ),
+            } as unknown as MossCloudAccountServiceShape),
+          ),
+        ),
+      );
+
+      await Effect.gen(function* () {
+        const pay = yield* MossPayService;
+        const checkout = yield* pay.createSubscription!({
+          planCode: "pro_cn",
+          billingCycle: "monthly",
+          rail: "wechat_papay",
+        });
+        expect(checkout.subscriptionId).toBe("sub-uuid-1");
+        expect(checkout.codeUrl).toBe("weixin://wxpay/papay-test");
+
+        const upgrade = yield* pay.upgradeSubscription!({
+          planCode: "max_cn",
+          billingCycle: "monthly",
+          autoRenew: false,
+          rail: "alipay",
+          closeOutTradeNo: "MOSS_OLD_1",
+        });
+        expect(upgrade.outTradeNo).toBe("MOSSUP_1");
+        expect(upgrade.orderType).toBe("plan_upgrade");
+        expect(upgrade.orderKind).toBe("plan_upgrade");
+
+        const downgrade = yield* pay.downgradeSubscription!({
+          subscriptionId: "sub-uuid-1",
+          nextPlanCode: "pro_cn",
+        });
+        expect(downgrade.applied).toBe(true);
+        expect(downgrade.nextPlanCode).toBe("pro_cn");
+        expect(downgrade.requiresResign).toBe(true);
+
+        const closed = yield* pay.closeOrder!({ outTradeNo: "MOSS_OLD_1" });
+        expect(closed).toEqual({
+          closed: true,
+          alreadyClosed: false,
+          alreadyPaid: false,
+          outTradeNo: "MOSS_OLD_1",
+          status: "closed",
+        });
+
+        const alreadyPaid = yield* pay.closeOrder!({ outTradeNo: "MOSS_PAID_1" });
+        expect(alreadyPaid).toEqual({
+          closed: false,
+          alreadyClosed: false,
+          alreadyPaid: true,
+          outTradeNo: "MOSS_PAID_1",
+          status: "fulfilled",
+        });
+
+        const history = yield* pay.getPaymentHistory!();
+        expect(history.records.map((r) => [r.id, r.orderType, r.status, r.displayName])).toEqual([
+          ["MOSSUP_1", "plan_upgrade", "refunded", "Max"],
+        ]);
+
+        const cancelled = yield* pay.cancelSubscription!({ subscriptionId: "sub-uuid-1" });
+        expect(cancelled.applied).toBe(true);
+        expect(cancelled.status).toBe("cancelled");
+        expect(cancelled.currentPeriodEnd).toBe("2027-01-01T00:00:00.000Z");
+
+        const dismissed = yield* pay.dismissNotification!({ notificationId: "notif-1" });
+        expect(dismissed).toEqual({ dismissed: true, readAt: "2026-12-28T00:00:00.000Z" });
+      }).pipe(Effect.provide(layer), Effect.runPromise);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("propagates payment history failures instead of hiding them as empty records and excludes media_topup", async () => {
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+    vi.stubEnv(
+      "MOSS_MEMFIRE_PHONE_PAY_BASE_URL",
+      "https://pay-cn.example.test/functions/v1/moss-pay",
+    );
+    const fetchMock = vi.fn(async () => Response.json({ error: "db_down" }, { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const layer = makeMossPayServiceLive().pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(MossPhoneAccountService, {
+              getAuthorityCredential: () => Effect.succeed(phoneCredential),
+            } as unknown as MossPhoneAccountServiceShape),
+            Layer.succeed(MossCloudAccountService, {
+              getAuthorityCredential: () =>
+                Effect.fail(
+                  new MossAccountServiceError({ code: "authentication_required", message: "none" }),
+                ),
+            } as unknown as MossCloudAccountServiceShape),
+          ),
+        ),
+      );
+      const failure = await Effect.gen(function* () {
+        const pay = yield* MossPayService;
+        return yield* pay.getPaymentHistory!();
+      }).pipe(Effect.provide(layer), Effect.flip, Effect.runPromise);
+      expect(failure.code).toBe("gateway_error");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+
+    const legacyHistory = normalizeMossPayPaymentHistory({
+      orders: [
+        {
+          out_trade_no: "MOSSMD_9",
+          order_type: "media_topup",
+          item_code: "cn-cny-10",
+          amount_fen: 1000,
+          currency: "CNY",
+          status: "fulfilled",
+          rail: "wechat_pay",
+          paid_at: "2026-12-03T00:00:00.000Z",
+        },
+      ],
+      charges: [],
+      subscriptions: [],
+    });
+    expect(legacyHistory.records).toEqual([]);
+  });
+
+  it("preserves machine-readable payment_refused reason and retryable flag on WsRpcError", async () => {
+    const handlers = makeMossPayRpcHandlers({
+      getCatalog: () => Effect.die("unused"),
+      getQuota: () => Effect.die("unused"),
+      createOrder: () => Effect.die("unused"),
+      getOrder: () =>
+        Effect.fail(
+          new MossPayError({
+            code: "gateway_unavailable",
+            message: "The Moss payment service is unreachable right now.",
+          }),
+        ),
+      upgradeSubscription: () =>
+        Effect.fail(
+          new MossPayError({
+            code: "payment_refused",
+            reason: "target_plan_not_higher",
+            message: "Payment request refused.",
+          }),
+        ),
+    });
+
+    const refused = await Effect.runPromise(
+      Effect.flip(
+        handlers["server.mossPay.upgradeSubscription"]({
+          planCode: "go_cn",
+          billingCycle: "monthly",
+          autoRenew: false,
+          rail: "wechat_pay",
+        }),
+      ),
+    );
+    expect(refused.code).toBe("payment_refused:target_plan_not_higher");
+    expect(refused.retryable).toBe(false);
+
+    const transient = await Effect.runPromise(
+      Effect.flip(handlers["server.mossPay.getOrder"]({ outTradeNo: "MOSS1" })),
+    );
+    expect(transient.code).toBe("gateway_unavailable");
+    expect(transient.retryable).toBe(true);
+  });
+
+  it("degrades payment history quietly to empty records when server returns 404 unsupported_endpoint", async () => {
+    vi.stubEnv("MOSS_MEMFIRE_PHONE_MODEL_GATEWAY_URL", phoneCredential.gatewayBaseUrl);
+    vi.stubEnv(
+      "MOSS_MEMFIRE_PHONE_PAY_BASE_URL",
+      "https://pay-cn.example.test/functions/v1/moss-pay",
+    );
+    const fetchMock = vi.fn(async () =>
+      Response.json({ error: "unsupported_endpoint" }, { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const layer = makeMossPayServiceLive().pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(MossPhoneAccountService, {
+              getAuthorityCredential: () => Effect.succeed(phoneCredential),
+            } as unknown as MossPhoneAccountServiceShape),
+            Layer.succeed(MossCloudAccountService, {
+              getAuthorityCredential: () =>
+                Effect.fail(
+                  new MossAccountServiceError({ code: "authentication_required", message: "none" }),
+                ),
+            } as unknown as MossCloudAccountServiceShape),
+          ),
+        ),
+      );
+      const history = await Effect.gen(function* () {
+        const pay = yield* MossPayService;
+        return yield* pay.getPaymentHistory!();
+      }).pipe(Effect.provide(layer), Effect.runPromise);
+      expect(history).toEqual({ records: [] });
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();

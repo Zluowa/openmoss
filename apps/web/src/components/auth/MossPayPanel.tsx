@@ -4,6 +4,7 @@
 
 import type { MossPayOrder, MossPayQuota } from "@moss/contracts";
 import { isMossPayOrderSettled } from "@moss/contracts";
+import { isSubscriptionsRelease } from "@moss/shared/mossSubscriptionPlans";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QrCode as SharedQrCode } from "~/components/ui/qr-code";
 import { useEffect, useState } from "react";
@@ -264,12 +265,17 @@ export function MossPayPanel({ showCatalog = false }: { showCatalog?: boolean } 
       ? t("mossPay.quota.weekly")
       : t("mossPay.quota.current");
   const visiblePlans = visibleMossMembershipPlans(catalog?.plans ?? []);
+  const currentSubscriptionPlan =
+    quota?.planCode && isSubscriptionsRelease({ releaseMode: catalog?.releaseMode ?? null })
+      ? catalog?.subscriptionPlans?.find((plan) => plan.code === quota.planCode)
+      : undefined;
   const currentCatalogPlan = quota?.planCode
     ? catalog?.plans.find((plan) => plan.code === quota.planCode)
     : undefined;
   const currentPlanName =
     (quota?.planCode
-      ? ((currentCatalogPlan ? mossMembershipPlanName(currentCatalogPlan, visiblePlans) : null) ??
+      ? (currentSubscriptionPlan?.displayName ??
+        (currentCatalogPlan ? mossMembershipPlanName(currentCatalogPlan, visiblePlans) : null) ??
         (isBuiltInFreeMossPlanCode(quota.planCode)
           ? t("mossPay.settings.freePlan")
           : quota.planCode))

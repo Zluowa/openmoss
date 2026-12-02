@@ -16,12 +16,45 @@ export type MossPayErrorCode =
   | "unauthorized"
   | "gateway_unavailable"
   | "gateway_error"
+  | "payment_refused"
+  | "unsupported_endpoint"
+  | "order_expired"
   | "checkout_retry_expired"
   | "invalid_response";
+
+const PAYMENT_REFUSED_ERRORS = new Set([
+  "payment_refused",
+  "subscription_exists",
+  "no_active_subscription",
+  "target_plan_not_higher",
+  "target_plan_not_lower",
+  "auto_renew_not_enabled",
+  "auto_renew_monthly_only",
+  "payment_unavailable",
+  "alipay_single_amount_cap_exceeded",
+  "plan_retired",
+  "plan_not_released",
+  "packs_not_released",
+  "subscriptions_not_released",
+  "annual_not_available",
+  "yearly_margin_exceeded",
+  "invalid_rail",
+  "invalid_item",
+  "invalid_plan",
+  "plan_market_mismatch",
+  "pack_market_mismatch",
+]);
+
+const SAFE_REASON_PATTERN = /^[a-z0-9_]{1,64}$/u;
+
+function safeMachineReason(value: unknown): string | undefined {
+  return typeof value === "string" && SAFE_REASON_PATTERN.test(value) ? value : undefined;
+}
 
 export class MossPayError extends Data.TaggedError("MossPayError")<{
   readonly code: MossPayErrorCode;
   readonly message: string;
+  readonly reason?: string;
   readonly realm?: MossManagedGatewayAuthority;
   readonly cause?: unknown;
 }> {}
@@ -90,6 +123,7 @@ export async function mossPayFetch(input: {
   readonly method: "GET" | "POST";
   readonly path: string;
   readonly body?: Record<string, unknown>;
+  readonly allowConflictErrors?: ReadonlyArray<string>;
   /** The CN payment entries; tests pass their own. */
   readonly phonePayEntries?: MossServiceEntryRouter | null;
 }): Promise<Record<string, unknown>> {
@@ -141,10 +175,44 @@ export async function mossPayFetch(input: {
     });
   }
   if (!resp.ok) {
+    if (
+      resp.status === 409 &&
+      typeof json.error === "string" &&
+      input.allowConflictErrors?.includes(json.error)
+    ) {
+      return json;
+    }
     if (resp.status === 409 && json.error === "media_checkout_retry_expired") {
       throw new MossPayError({
         code: "checkout_retry_expired",
         message: "This checkout request expired. Close it and start a new top-up to continue.",
+      });
+    }
+    if (
+      (resp.status === 400 || resp.status === 409 || resp.status === 410) &&
+      (json.error === "order_expired" || json.code === "order_expired")
+    ) {
+      throw new MossPayError({
+        code: "order_expired",
+        message: "This payment order has expired. Please start a new payment.",
+      });
+    }
+    if (resp.status === 404 && json.error === "unsupported_endpoint") {
+      throw new MossPayError({
+        code: "unsupported_endpoint",
+        message: "The requested Moss payment endpoint is unavailable.",
+      });
+    }
+    if (
+      (resp.status === 400 || resp.status === 409) &&
+      (json.code === "payment_refused" ||
+        (typeof json.error === "string" && PAYMENT_REFUSED_ERRORS.has(json.error)))
+    ) {
+      const reason = safeMachineReason(json.reason) ?? safeMachineReason(json.error);
+      throw new MossPayError({
+        code: "payment_refused",
+        ...(reason !== undefined ? { reason } : {}),
+        message: "Payment request refused.",
       });
     }
     throw new MossPayError({

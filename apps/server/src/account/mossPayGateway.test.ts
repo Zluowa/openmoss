@@ -142,4 +142,47 @@ describe("credential-realm payment routing", () => {
     ).rejects.toMatchObject({ code: "checkout_retry_expired" });
     expect(fetchMock).toHaveBeenCalledOnce();
   });
+
+  it("maps structured payment_refused responses with machine-readable code and reason without hardcoded Chinese", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json(
+        {
+          error: "target_plan_not_higher",
+          code: "payment_refused",
+          reason: "target_plan_not_higher",
+        },
+        { status: 400 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      mossPayFetch({
+        realm: "supabase-google",
+        modelGatewayUrl,
+        accessToken: "fixture-token",
+        method: "POST",
+        path: "/subscriptions/upgrade",
+        body: { plan_code: "go_global" },
+      }),
+    ).rejects.toMatchObject({
+      code: "payment_refused",
+      reason: "target_plan_not_higher",
+    });
+  });
+
+  it("maps exact order_expired server error code to MossPayError code order_expired", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ error: "order_expired" }, { status: 409 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      mossPayFetch({
+        realm: "supabase-google",
+        modelGatewayUrl,
+        accessToken: "fixture-token",
+        method: "GET",
+        path: "/orders/MOSS_EXP_1",
+      }),
+    ).rejects.toMatchObject({
+      code: "order_expired",
+    });
+  });
 });

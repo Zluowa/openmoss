@@ -441,11 +441,24 @@ import {
 } from "./mossDeveloperKeys";
 import { MossEnterpriseKeySignInInput, MossEnterpriseKeyState } from "./mossEnterpriseKey";
 import {
+  MossPayCancelSubscriptionInput,
+  MossPayCancelSubscriptionResult,
   MossPayCatalog,
+  MossPayCloseOrderInput,
+  MossPayCloseOrderResult,
   MossPayCreateOrderInput,
+  MossPayCreateSubscriptionInput,
+  MossPayCurrentSubscription,
+  MossPayDismissNotificationInput,
+  MossPayDismissNotificationResult,
+  MossPayDowngradeSubscriptionInput,
+  MossPayDowngradeSubscriptionResult,
   MossPayGetOrderInput,
   MossPayOrder,
+  MossPayPaymentHistory,
   MossPayQuota,
+  MossPaySubscriptionCheckout,
+  MossPayUpgradeSubscriptionInput,
 } from "./mossPay";
 import {
   RealtimeVoiceAppendSpeechInput,
@@ -2460,6 +2473,69 @@ export const WsServerMossPayGetOrderRpc = Rpc.make(WS_METHODS.serverMossPayGetOr
   error: WsRpcError,
 });
 
+export const WsServerMossPayCloseOrderRpc = Rpc.make(WS_METHODS.serverMossPayCloseOrder, {
+  payload: MossPayCloseOrderInput,
+  success: MossPayCloseOrderResult,
+  error: WsRpcError,
+});
+
+export const WsServerMossPaySubscriptionRpc = Rpc.make(WS_METHODS.serverMossPaySubscription, {
+  payload: Schema.Struct({}),
+  success: MossPayCurrentSubscription,
+  error: WsRpcError,
+});
+
+export const WsServerMossPayCreateSubscriptionRpc = Rpc.make(
+  WS_METHODS.serverMossPayCreateSubscription,
+  {
+    payload: MossPayCreateSubscriptionInput,
+    success: MossPaySubscriptionCheckout,
+    error: WsRpcError,
+  },
+);
+
+export const WsServerMossPayUpgradeSubscriptionRpc = Rpc.make(
+  WS_METHODS.serverMossPayUpgradeSubscription,
+  {
+    payload: MossPayUpgradeSubscriptionInput,
+    success: MossPayOrder,
+    error: WsRpcError,
+  },
+);
+
+export const WsServerMossPayDowngradeSubscriptionRpc = Rpc.make(
+  WS_METHODS.serverMossPayDowngradeSubscription,
+  {
+    payload: MossPayDowngradeSubscriptionInput,
+    success: MossPayDowngradeSubscriptionResult,
+    error: WsRpcError,
+  },
+);
+
+export const WsServerMossPayCancelSubscriptionRpc = Rpc.make(
+  WS_METHODS.serverMossPayCancelSubscription,
+  {
+    payload: MossPayCancelSubscriptionInput,
+    success: MossPayCancelSubscriptionResult,
+    error: WsRpcError,
+  },
+);
+
+export const WsServerMossPayPaymentHistoryRpc = Rpc.make(WS_METHODS.serverMossPayPaymentHistory, {
+  payload: Schema.Struct({}),
+  success: MossPayPaymentHistory,
+  error: WsRpcError,
+});
+
+export const WsServerMossPayDismissNotificationRpc = Rpc.make(
+  WS_METHODS.serverMossPayDismissNotification,
+  {
+    payload: MossPayDismissNotificationInput,
+    success: MossPayDismissNotificationResult,
+    error: WsRpcError,
+  },
+);
+
 export const WsRealtimeVoiceListVoicesRpc = Rpc.make(WS_METHODS.realtimeVoiceListVoices, {
   payload: RealtimeVoiceListVoicesInput,
   success: RealtimeVoiceListVoicesResult,
@@ -3700,6 +3776,14 @@ export const WsFeatureRpcGroup: RpcGroup.RpcGroup<WsFeatureRpc> = RpcGroup.make(
   WsServerMossPayQuotaRpc,
   WsServerMossPayCreateOrderRpc,
   WsServerMossPayGetOrderRpc,
+  WsServerMossPayCloseOrderRpc,
+  WsServerMossPaySubscriptionRpc,
+  WsServerMossPayCreateSubscriptionRpc,
+  WsServerMossPayUpgradeSubscriptionRpc,
+  WsServerMossPayDowngradeSubscriptionRpc,
+  WsServerMossPayCancelSubscriptionRpc,
+  WsServerMossPayPaymentHistoryRpc,
+  WsServerMossPayDismissNotificationRpc,
   WsRealtimeVoiceListVoicesRpc,
   WsRealtimeVoiceClaimRpc,
   WsRealtimeVoiceReleaseClaimRpc,

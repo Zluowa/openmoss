@@ -1053,6 +1053,10 @@
       "types": "./src/mossUsage.ts",
       "import": "./src/mossUsage.ts"
     },
+    "./mossSubscriptionPlans": {
+      "types": "./src/mossSubscriptionPlans.ts",
+      "import": "./src/mossSubscriptionPlans.ts"
+    },
     "./approvalWords": {
       "types": "./src/approvalWords.ts",
       "import": "./src/approvalWords.ts"

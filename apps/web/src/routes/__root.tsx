@@ -44,6 +44,7 @@ import {
   UnreadableThreadsNotice,
   publishUnreadableThreads,
 } from "../components/UnreadableThreadsNotice";
+import { MossRenewalReminderNotice } from "../components/auth/MossRenewalReminderNotice";
 import { AppSnapCoordinator } from "../components/AppSnapCoordinator";
 import { ErrorReportsPreferenceSync } from "../components/ErrorReportsPreferenceSync";
 import { AgentThemeSync } from "../components/AgentThemeSync";
@@ -379,6 +380,7 @@ function RootRouteView() {
           <ErrorReportsPreferenceSync />
           <AgentThemeSync />
           <UnreadableThreadsNotice />
+          <MossRenewalReminderNotice />
           <TaskCompletionNotifications />
           <QueuedComposerDrainCoordinator />
           {/* Nothing pops up by itself on sign-in, first launch or an update (WALK-6 H-1): the

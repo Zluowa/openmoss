@@ -4,6 +4,7 @@
 
 import type { MossPayPlan } from "@moss/contracts";
 import { isMossPayOrderSettled } from "@moss/contracts";
+import { isSubscriptionsRelease } from "@moss/shared/mossSubscriptionPlans";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -51,6 +52,7 @@ import { useTranslation } from "~/localization";
 import { isElectron } from "~/env";
 import { DESKTOP_TOP_BAR_TRAFFIC_LIGHT_GUTTER_CLASS } from "~/hooks/useDesktopTopBarGutter";
 import { MossBackToAppButton } from "./MossAuthShell";
+import { MossSubscriptionPlansView } from "./MossSubscriptionPlansView";
 
 export type MossMembershipFocus = "plans" | "credits";
 
@@ -309,6 +311,13 @@ export function MossMembershipPage({
     setActiveOrderNo(null);
     createOrder.reset();
   };
+
+  if (catalog && isSubscriptionsRelease({ releaseMode: catalog.releaseMode ?? null })) {
+    return (
+      <MossSubscriptionPlansView catalog={catalog} initialFocus={initialFocus} onBack={onBack} />
+    );
+  }
+
   return (
     <main
       className="flex h-dvh min-h-0 w-full flex-col overflow-hidden bg-background text-foreground"

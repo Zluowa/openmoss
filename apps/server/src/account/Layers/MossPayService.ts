@@ -1,11 +1,35 @@
 import type {
   MossAccountNotification,
   MossAccountNotificationType,
+  MossPayAddonPack,
+  MossPayBillingCycle,
+  MossPayCancelSubscriptionInput,
+  MossPayCancelSubscriptionResult,
   MossPayCatalog,
+  MossPayCloseOrderInput,
+  MossPayCloseOrderResult,
   MossPayCreateOrderInput,
+  MossPayCreateSubscriptionInput,
+  MossPayCurrentSubscription,
+  MossPayDismissNotificationInput,
+  MossPayDismissNotificationResult,
+  MossPayDowngradeSubscriptionInput,
+  MossPayDowngradeSubscriptionResult,
   MossPayGetOrderInput,
   MossPayOrder,
+  MossPayOrderKind,
+  MossPayOrderRefundStatus,
+  MossPayPaymentHistory,
+  MossPayPaymentRecord,
+  MossPayPaymentRecordRail,
   MossPayQuota,
+  MossPaySubscription,
+  MossPaySubscriptionCheckout,
+  MossPaySubscriptionPlan,
+  MossPaySubscriptionRailId,
+  MossPaySubscriptionStatus,
+  MossPaySubscriptionTier,
+  MossPayUpgradeSubscriptionInput,
 } from "@moss/contracts";
 import { MossPayMediaTopupPackage, MossPayMediaWallet, MossMediaNanoCny } from "@moss/contracts";
 import { MOSS_CLOUD_REGION_HEADER } from "@moss/shared/mossProductionPublicConfig";
@@ -45,6 +69,9 @@ const SAFE_MOSS_PAY_ERROR_MESSAGES = {
   unauthorized: "A valid Moss account session is required to use payments.",
   gateway_unavailable: "The Moss payment service is unreachable right now.",
   gateway_error: "The Moss payment request failed.",
+  payment_refused: "Payment request refused.",
+  unsupported_endpoint: "The requested Moss payment endpoint is unavailable.",
+  order_expired: "This payment order has expired. Please start a new payment.",
   checkout_retry_expired:
     "This checkout request expired. Close it and start a new top-up to continue.",
   invalid_response: "The Moss payment service returned an invalid response.",
@@ -54,6 +81,7 @@ export const sanitizeMossPayError = (cause: unknown): MossPayError => {
   if (cause instanceof MossPayError) {
     return new MossPayError({
       code: cause.code,
+      ...(cause.reason === undefined ? {} : { reason: cause.reason }),
       ...(cause.realm === undefined ? {} : { realm: cause.realm }),
       message:
         cause.code === "not_configured" && cause.realm === "memfire-phone"
@@ -356,11 +384,407 @@ export function catalogPaymentMethods(
   return rails.filter((rail) => offered.includes(rail.id));
 }
 
+const VALID_SUBSCRIPTION_TIERS = new Set<MossPaySubscriptionTier>(["go", "pro", "max", "ultra"]);
+const VALID_SUBSCRIPTION_RAILS = new Set<MossPaySubscriptionRailId>([
+  "wechat_papay",
+  "alipay_cycle",
+  "stripe",
+]);
+const VALID_SUBSCRIPTION_STATUSES = new Set<MossPaySubscriptionStatus>([
+  "signing",
+  "active",
+  "renewal_due",
+  "past_due",
+  "cancelled",
+  "expired",
+]);
+const VALID_PAYMENT_RECORD_RAILS = new Set<MossPayPaymentRecordRail>([
+  "wechat_pay",
+  "alipay",
+  "wechat_papay",
+  "alipay_cycle",
+  "stripe_checkout",
+  "stripe",
+]);
+
+function normalizeSubscriptionPlans(raw: unknown): ReadonlyArray<MossPaySubscriptionPlan> {
+  return asArray(raw).flatMap((row) => {
+    const code = asSafeString(row.code, 64);
+    const market = row.market === "cn" || row.market === "global" ? row.market : null;
+    const tier =
+      typeof row.tier === "string" &&
+      VALID_SUBSCRIPTION_TIERS.has(row.tier as MossPaySubscriptionTier)
+        ? (row.tier as MossPaySubscriptionTier)
+        : null;
+    const displayName = asSafeString(firstDefined(row.display_name, row.displayName), 64);
+    const currency = row.currency === "CNY" || row.currency === "USD" ? row.currency : null;
+    const monthlyPriceMinor = asPositiveInteger(
+      firstDefined(row.monthly_price_minor, row.monthlyPriceMinor),
+    );
+    const rawAnnual = firstDefined(row.annual_price_minor, row.annualPriceMinor);
+    const annualPriceMinor =
+      rawAnnual === null || rawAnnual === undefined ? null : asPositiveInteger(rawAnnual);
+    const rawMultiple = firstDefined(row.display_multiple, row.displayMultiple);
+    const displayMultiple =
+      rawMultiple === null || rawMultiple === undefined ? null : asPositiveInteger(rawMultiple);
+    if (!code || !market || !tier || !displayName || !currency || monthlyPriceMinor === null) {
+      return [];
+    }
+    return [
+      {
+        code,
+        market,
+        tier,
+        displayName,
+        displayMultiple,
+        currency,
+        monthlyPriceMinor,
+        annualPriceMinor,
+        taxExclusive: Boolean(firstDefined(row.tax_exclusive, row.taxExclusive, false)),
+        sortOrder: Number(firstDefined(row.sort_order, row.sortOrder, 0)),
+      },
+    ];
+  });
+}
+
+function normalizeAddonPacks(raw: unknown): ReadonlyArray<MossPayAddonPack> {
+  return asArray(raw).flatMap((row) => {
+    const code = asSafeString(row.code, 64);
+    const market = row.market === "cn" || row.market === "global" ? row.market : null;
+    const displayName = asSafeString(firstDefined(row.display_name, row.displayName), 64);
+    const rawMultiple = firstDefined(row.display_multiple, row.displayMultiple);
+    const displayMultiple =
+      rawMultiple === null || rawMultiple === undefined ? null : asPositiveInteger(rawMultiple);
+    const currency = row.currency === "CNY" || row.currency === "USD" ? row.currency : null;
+    const priceMinor = asPositiveInteger(firstDefined(row.price_minor, row.priceMinor));
+    if (!code || !market || !displayName || !currency || priceMinor === null) {
+      return [];
+    }
+    return [
+      {
+        code,
+        market,
+        displayName,
+        displayMultiple,
+        currency,
+        priceMinor,
+        expires: false as const,
+        taxExclusive: Boolean(firstDefined(row.tax_exclusive, row.taxExclusive, false)),
+        sortOrder: Number(firstDefined(row.sort_order, row.sortOrder, 0)),
+      },
+    ];
+  });
+}
+
+export function normalizeMossPaySubscription(raw: unknown): MossPaySubscription | null {
+  if (raw === null || raw === undefined) return null;
+  const row = asRecord(raw);
+  const id = asSafeString(row.id, 128);
+  const planCode = asSafeString(firstDefined(row.plan_code, row.planCode), 64);
+  const rawNextPlanCode = firstDefined(row.next_plan_code, row.nextPlanCode);
+  const nextPlanCode =
+    rawNextPlanCode === null || rawNextPlanCode === undefined
+      ? null
+      : asSafeString(rawNextPlanCode, 64);
+  const requiresResign = firstDefined(row.requires_resign, row.requiresResign);
+  const billingCycle = firstDefined(row.billing_cycle, row.billingCycle);
+  const rail = row.rail;
+  const status = row.status;
+  const amountMinor = asPositiveInteger(firstDefined(row.amount_minor, row.amountMinor));
+  const monthlyAmountMinor = asPositiveInteger(
+    firstDefined(row.monthly_amount_minor, row.monthlyAmountMinor),
+  );
+  const currency = row.currency === "USD" ? "USD" : row.currency === "CNY" ? "CNY" : null;
+  const createdAt = asIsoDateTime(firstDefined(row.created_at, row.createdAt));
+  if (
+    !id ||
+    !planCode ||
+    (billingCycle !== "monthly" && billingCycle !== "yearly") ||
+    typeof rail !== "string" ||
+    !VALID_SUBSCRIPTION_RAILS.has(rail as MossPaySubscriptionRailId) ||
+    typeof status !== "string" ||
+    !VALID_SUBSCRIPTION_STATUSES.has(status as MossPaySubscriptionStatus) ||
+    amountMinor === null ||
+    monthlyAmountMinor === null ||
+    !currency ||
+    !createdAt
+  ) {
+    return null;
+  }
+  const rawContractId = firstDefined(row.contract_id, row.contractId);
+  return {
+    id,
+    planCode,
+    ...(rawNextPlanCode !== undefined ? { nextPlanCode } : {}),
+    ...(typeof requiresResign === "boolean" ? { requiresResign } : {}),
+    billingCycle,
+    rail: rail as MossPaySubscriptionRailId,
+    status: status as MossPaySubscriptionStatus,
+    contractId:
+      rawContractId === null || rawContractId === undefined
+        ? null
+        : asSafeString(rawContractId, 200),
+    amountMinor,
+    monthlyAmountMinor,
+    currency,
+    periodIndex: asNonNegativeInteger(firstDefined(row.period_index, row.periodIndex), 0),
+    currentPeriodStart: asIsoDateTime(
+      firstDefined(row.current_period_start, row.currentPeriodStart),
+    ),
+    currentPeriodEnd: asIsoDateTime(firstDefined(row.current_period_end, row.currentPeriodEnd)),
+    quotaPeriodStart: asIsoDateTime(firstDefined(row.quota_period_start, row.quotaPeriodStart)),
+    quotaPeriodEnd: asIsoDateTime(firstDefined(row.quota_period_end, row.quotaPeriodEnd)),
+    graceUntil: asIsoDateTime(firstDefined(row.grace_until, row.graceUntil)),
+    createdAt,
+  };
+}
+
+export function normalizeMossPaySubscriptionCheckout(
+  json: Record<string, unknown>,
+): MossPaySubscriptionCheckout {
+  const subscriptionId = asSafeString(firstDefined(json.subscription_id, json.subscriptionId), 128);
+  const outTradeNo = asSafeString(firstDefined(json.out_trade_no, json.outTradeNo), 64);
+  const planCode = asSafeString(firstDefined(json.plan_code, json.planCode), 64);
+  const billingCycle = firstDefined(json.billing_cycle, json.billingCycle);
+  const rail = json.rail;
+  const amountMinor = asPositiveInteger(firstDefined(json.amount_minor, json.amountMinor));
+  const monthlyAmountMinor = asPositiveInteger(
+    firstDefined(json.monthly_amount_minor, json.monthlyAmountMinor, amountMinor),
+  );
+  const currency = json.currency === "USD" ? "USD" : json.currency === "CNY" ? "CNY" : null;
+  const status = json.status;
+  if (
+    !subscriptionId ||
+    !outTradeNo ||
+    !planCode ||
+    (billingCycle !== "monthly" && billingCycle !== "yearly") ||
+    (rail !== "wechat_papay" && rail !== "alipay_cycle") ||
+    amountMinor === null ||
+    monthlyAmountMinor === null ||
+    !currency ||
+    typeof status !== "string" ||
+    !VALID_SUBSCRIPTION_STATUSES.has(status as MossPaySubscriptionStatus)
+  ) {
+    throw invalidAuthorityResponse();
+  }
+  const rawCodeUrl = firstDefined(json.code_url, json.codeUrl);
+  return {
+    subscriptionId,
+    outTradeNo,
+    planCode,
+    billingCycle,
+    rail,
+    amountMinor,
+    monthlyAmountMinor,
+    currency,
+    status: status as MossPaySubscriptionStatus,
+    codeUrl: typeof rawCodeUrl === "string" && rawCodeUrl.trim().length > 0 ? rawCodeUrl : null,
+  };
+}
+
+function asBillingCycle(value: unknown): MossPayBillingCycle | null {
+  return value === "monthly" || value === "yearly" || value === "once" ? value : null;
+}
+
+function asPaymentRecordRail(value: unknown): MossPayPaymentRecordRail | null {
+  return typeof value === "string" &&
+    VALID_PAYMENT_RECORD_RAILS.has(value as MossPayPaymentRecordRail)
+    ? (value as MossPayPaymentRecordRail)
+    : null;
+}
+
+function asPaymentHistoryOrderType(
+  rawOrderKind: unknown,
+  rawOrderType: unknown,
+): MossPayPaymentRecord["orderType"] | null {
+  const value = rawOrderKind ?? rawOrderType;
+  if (value === "media_topup") return null;
+  if (value === "plan_upgrade") return "plan_upgrade";
+  if (value === "subscription") return "subscription";
+  if (value === "points" || value === "pack") return "pack";
+  if (value === "plan") return "plan";
+  return null;
+}
+
+function asPaymentHistoryStatus(value: unknown): MossPayPaymentRecord["status"] | null {
+  return value === "paid" || value === "fulfilled" || value === "refunding" || value === "refunded"
+    ? value
+    : null;
+}
+
+export function normalizeMossPayGatewayOrdersHistory(raw: unknown): MossPayPaymentHistory {
+  const records: MossPayPaymentRecord[] = [];
+  for (const order of asArray(raw)) {
+    const status = asPaymentHistoryStatus(order.status);
+    if (!status) continue;
+    const orderType = asPaymentHistoryOrderType(
+      firstDefined(order.order_kind, order.orderKind),
+      firstDefined(order.order_type, order.orderType),
+    );
+    if (!orderType) continue;
+    const outTradeNo = asSafeString(firstDefined(order.out_trade_no, order.outTradeNo), 64);
+    const itemCode = asSafeString(
+      firstDefined(order.item_code, order.itemCode, order.plan_code, order.planCode),
+      64,
+    );
+    const displayName = asSafeString(firstDefined(order.display_name, order.displayName), 80);
+    const amountMinor = asPositiveInteger(
+      firstDefined(order.amount_minor, order.amountMinor, order.amount_fen),
+    );
+    const paidAt = asIsoDateTime(
+      firstDefined(order.paid_at, order.paidAt, order.fulfilled_at, order.created_at),
+    );
+    if (!outTradeNo || !itemCode || amountMinor === null || !paidAt) continue;
+    records.push({
+      id: outTradeNo,
+      paidAt,
+      itemCode,
+      ...(displayName !== null ? { displayName } : {}),
+      orderType,
+      billingCycle:
+        orderType === "pack"
+          ? "once"
+          : asBillingCycle(firstDefined(order.billing_cycle, order.billingCycle)),
+      amountMinor,
+      currency: order.currency === "USD" ? "USD" : "CNY",
+      rail: asPaymentRecordRail(order.rail),
+      status,
+    });
+  }
+  records.sort((a, b) => Date.parse(b.paidAt) - Date.parse(a.paidAt));
+  return { records };
+}
+
+export function normalizeMossPayPaymentHistory(input: {
+  readonly orders: ReadonlyArray<Record<string, unknown>>;
+  readonly charges: ReadonlyArray<Record<string, unknown>>;
+  readonly subscriptions: ReadonlyArray<Record<string, unknown>>;
+}): MossPayPaymentHistory {
+  const subsById = new Map<string, Record<string, unknown>>();
+  for (const sub of input.subscriptions) {
+    const id = asSafeString(sub.id, 128);
+    if (id) subsById.set(id, sub);
+  }
+
+  const seenTradeNos = new Set<string>();
+  const records: MossPayPaymentRecord[] = [];
+
+  for (const order of input.orders) {
+    const status = asPaymentHistoryStatus(order.status);
+    if (!status) continue;
+    const orderType = asPaymentHistoryOrderType(
+      firstDefined(order.order_kind, order.orderKind),
+      firstDefined(order.order_type, order.orderType),
+    );
+    if (!orderType) continue;
+    const outTradeNo = asSafeString(firstDefined(order.out_trade_no, order.outTradeNo), 64);
+    const itemCode = asSafeString(firstDefined(order.item_code, order.itemCode), 64);
+    const displayName = asSafeString(firstDefined(order.display_name, order.displayName), 80);
+    const amountMinor = asPositiveInteger(
+      firstDefined(order.amount_fen, order.amount_minor, order.amountMinor),
+    );
+    const paidAt = asIsoDateTime(
+      firstDefined(order.paid_at, order.paidAt, order.fulfilled_at, order.created_at),
+    );
+    if (!outTradeNo || !itemCode || amountMinor === null || !paidAt) continue;
+    seenTradeNos.add(outTradeNo);
+    records.push({
+      id: outTradeNo,
+      paidAt,
+      itemCode,
+      ...(displayName !== null ? { displayName } : {}),
+      orderType,
+      billingCycle:
+        orderType === "pack"
+          ? "once"
+          : asBillingCycle(firstDefined(order.billing_cycle, order.billingCycle)),
+      amountMinor,
+      currency: order.currency === "USD" ? "USD" : "CNY",
+      rail: asPaymentRecordRail(order.rail),
+      status,
+    });
+  }
+
+  for (const charge of input.charges) {
+    const status = asPaymentHistoryStatus(charge.status);
+    if (!status) continue;
+    const paidTradeNo = asSafeString(
+      firstDefined(charge.paid_out_trade_no, charge.paidOutTradeNo),
+      64,
+    );
+    if (paidTradeNo && seenTradeNos.has(paidTradeNo)) continue;
+    const id = paidTradeNo ?? asSafeString(charge.id, 128);
+    const subscriptionId = asSafeString(
+      firstDefined(charge.subscription_id, charge.subscriptionId),
+      128,
+    );
+    const sub = subscriptionId ? subsById.get(subscriptionId) : undefined;
+    const itemCode = asSafeString(firstDefined(sub?.plan_code, sub?.planCode), 64);
+    const amountMinor = asPositiveInteger(
+      firstDefined(
+        charge.paid_amount_minor,
+        charge.paidAmountMinor,
+        charge.amount_minor,
+        charge.amountMinor,
+      ),
+    );
+    const paidAt = asIsoDateTime(
+      firstDefined(charge.paid_at, charge.paidAt, charge.created_at, charge.createdAt),
+    );
+    if (!id || !itemCode || amountMinor === null || !paidAt) continue;
+    records.push({
+      id,
+      paidAt,
+      itemCode,
+      orderType: "subscription",
+      billingCycle: asBillingCycle(firstDefined(sub?.billing_cycle, sub?.billingCycle)),
+      amountMinor,
+      currency: charge.currency === "USD" ? "USD" : "CNY",
+      rail: asPaymentRecordRail(sub?.rail),
+      status,
+    });
+  }
+
+  records.sort((a, b) => Date.parse(b.paidAt) - Date.parse(a.paidAt));
+  return { records };
+}
+
 export function normalizeMossPayCatalogPayload(
   json: Record<string, unknown>,
   paymentMethods: MossPayCatalog["paymentMethods"],
   mediaRail: string | undefined = paymentMethods[0]?.id,
 ): MossPayCatalog {
+  const accountNotifications = normalizeAccountNotifications(
+    firstDefined(json.account_notifications, json.accountNotifications),
+  );
+  if (json.catalog_version === "subscriptions_v1") {
+    const market = json.market === "global" ? "global" : "cn";
+    const currency = json.currency === "USD" ? "USD" : "CNY";
+    const subscriptionPlans = normalizeSubscriptionPlans(json.plans);
+    const addonPacks = normalizeAddonPacks(firstDefined(json.addon_packs, json.addonPacks));
+    const plansPurchasable =
+      typeof json.plans_purchasable === "boolean" ? json.plans_purchasable : undefined;
+    const resolvedPaymentMethods: MossPayCatalog["paymentMethods"] =
+      market === "cn" && plansPurchasable === true
+        ? [
+            { id: "wechat_pay", displayName: "微信支付", kind: "qr" },
+            { id: "alipay", displayName: "支付宝", kind: "qr" },
+          ]
+        : paymentMethods;
+    return {
+      releaseMode: "subscriptions",
+      market,
+      currency,
+      plans: [],
+      subscriptionPlans,
+      addonPacks,
+      pointPackages: [],
+      paymentMethods: resolvedPaymentMethods,
+      ...(plansPurchasable !== undefined ? { plansPurchasable } : {}),
+      ...normalizeMediaCatalog(json, mediaRail),
+      ...(accountNotifications !== undefined ? { accountNotifications } : {}),
+    };
+  }
   return {
     paymentMethods,
     ...(typeof json.plans_purchasable === "boolean"
@@ -404,12 +828,7 @@ export function normalizeMossPayCatalogPayload(
     // while one regional catalog is waiting for the database migration.
     pointPackages: [],
     ...normalizeMediaCatalog(json, mediaRail),
-    ...(() => {
-      const accountNotifications = normalizeAccountNotifications(
-        firstDefined(json.account_notifications, json.accountNotifications),
-      );
-      return accountNotifications !== undefined ? { accountNotifications } : {};
-    })(),
+    ...(accountNotifications !== undefined ? { accountNotifications } : {}),
   };
 }
 
@@ -453,6 +872,20 @@ function normalizeMediaCatalog(
   }
 }
 
+const VALID_ORDER_KINDS = new Set<MossPayOrderKind>([
+  "plan",
+  "plan_upgrade",
+  "pack",
+  "subscription",
+  "media_topup",
+]);
+
+const VALID_REFUND_STATUSES = new Set<MossPayOrderRefundStatus>([
+  "pending",
+  "refunded",
+  "review_required",
+]);
+
 export function parseMossPayOrder(
   json: Record<string, unknown>,
   fallback: {
@@ -462,9 +895,10 @@ export function parseMossPayOrder(
   },
   realm: MossPayAuthorityCredential["realm"],
 ): MossPayOrder {
-  const rail =
-    json.rail === "stripe_checkout" || json.rail === "wechat_pay"
-      ? json.rail
+  const rail: MossPayPaymentRecordRail =
+    typeof json.rail === "string" &&
+    VALID_PAYMENT_RECORD_RAILS.has(json.rail as MossPayPaymentRecordRail)
+      ? (json.rail as MossPayPaymentRecordRail)
       : realm === "supabase-google"
         ? "stripe_checkout"
         : "wechat_pay";
@@ -481,6 +915,28 @@ export function parseMossPayOrder(
         ? json.codeUrl
         : null;
   const orderType = json.order_type ?? json.orderType ?? fallback.orderType;
+  const rawOrderKind = firstDefined(json.order_kind, json.orderKind);
+  const orderKind =
+    typeof rawOrderKind === "string" && VALID_ORDER_KINDS.has(rawOrderKind as MossPayOrderKind)
+      ? (rawOrderKind as MossPayOrderKind)
+      : undefined;
+  const billingCycle = asBillingCycle(firstDefined(json.billing_cycle, json.billingCycle));
+  const rawAutoRenew = firstDefined(json.auto_renew, json.autoRenew);
+  const applied = typeof json.applied === "boolean" ? json.applied : undefined;
+  const subscriptionId = asSafeString(
+    firstDefined(json.subscription_id, json.subscriptionId, json.target_subscription_id),
+    128,
+  );
+  const errorCode = asSafeString(firstDefined(json.error_code, json.errorCode), 64);
+  const reason = asSafeString(json.reason, 64);
+  const rawRefundStatus = firstDefined(json.refund_status, json.refundStatus);
+  const refundStatus =
+    typeof rawRefundStatus === "string" &&
+    VALID_REFUND_STATUSES.has(rawRefundStatus as MossPayOrderRefundStatus)
+      ? (rawRefundStatus as MossPayOrderRefundStatus)
+      : rawRefundStatus === null
+        ? null
+        : undefined;
   const refundReviewRequired =
     json.refund_review_required !== undefined
       ? json.refund_review_required
@@ -509,10 +965,27 @@ export function parseMossPayOrder(
       throw invalidAuthorityResponse(cause);
     }
   }
+  const hasQrRail =
+    rail === "wechat_pay" ||
+    rail === "alipay" ||
+    rail === "wechat_papay" ||
+    rail === "alipay_cycle";
   return {
     outTradeNo: String(json.out_trade_no ?? json.outTradeNo ?? fallback.outTradeNo ?? ""),
-    orderType: orderType === "plan" || orderType === "media_topup" ? orderType : fallback.orderType,
-    itemCode: String(json.item_code ?? json.itemCode ?? fallback.itemCode),
+    orderType:
+      orderType === "plan" ||
+      orderType === "plan_upgrade" ||
+      orderType === "points" ||
+      orderType === "pack" ||
+      orderType === "media_topup"
+        ? orderType
+        : fallback.orderType,
+    ...(orderKind !== undefined ? { orderKind } : {}),
+    itemCode: String(
+      json.item_code ?? json.itemCode ?? json.plan_code ?? json.planCode ?? fallback.itemCode,
+    ),
+    ...(billingCycle !== null ? { billingCycle } : {}),
+    ...(typeof rawAutoRenew === "boolean" ? { autoRenew: rawAutoRenew } : {}),
     amountCny: Number(json.amount_cny ?? json.amountCny ?? 0),
     amountMinor: Number(
       json.amount_minor ?? json.amountMinor ?? json.amount_cny ?? json.amountCny ?? 0,
@@ -520,8 +993,13 @@ export function parseMossPayOrder(
     currency: json.currency === "USD" ? "USD" : "CNY",
     status: String(json.status ?? "pending"),
     rail,
-    codeUrl: rail === "wechat_pay" ? codeUrl : null,
-    checkoutUrl: rail === "stripe_checkout" ? checkoutUrl : null,
+    codeUrl: hasQrRail ? codeUrl : null,
+    checkoutUrl: rail === "stripe_checkout" || rail === "stripe" ? checkoutUrl : null,
+    ...(applied !== undefined ? { applied } : {}),
+    ...(subscriptionId !== null ? { subscriptionId } : {}),
+    ...(errorCode !== null ? { errorCode } : {}),
+    ...(reason !== null ? { reason } : {}),
+    ...(refundStatus !== undefined ? { refundStatus } : {}),
     ...(refundReviewRequired !== undefined ? { refundReviewRequired } : {}),
     ...(orderType === "media_topup"
       ? {
@@ -1262,6 +1740,7 @@ const VALID_ACCOUNT_NOTIFICATION_TYPES = new Set<MossAccountNotificationType>([
   "annual_heads_up_15d",
   "renewal_reminder_5d",
   "wechat_pre_debit",
+  "downgrade_resign_required",
 ]);
 
 function normalizeAccountNotifications(
@@ -1631,6 +2110,7 @@ export function makeMossPayServiceLive(options?: {
         readonly value: MossPayAccountTier;
         readonly fetchedAt: number;
       } | null = null;
+      let lastCatalogReleaseMode: "legacy" | "subscriptions" | null = null;
 
       const recordObservedTier = (key: string, value: MossPayAccountTier): Effect.Effect<void> => {
         cachedTier = { key, value, fetchedAt: now() };
@@ -1697,13 +2177,18 @@ export function makeMossPayServiceLive(options?: {
             return normalizeMossPayCatalogPayload(
               json,
               catalogPaymentMethods(json, credential.realm),
-              // Media packages keep their rail even while it is closed; they arrive unavailable.
               paymentMethodsForRealm(credential.realm)[0]?.id,
             );
           });
         // Authenticated catalogs include the owner's independent media wallet.
         // Retain public membership discovery when account restore is unavailable.
         return regionalGatewayCatalog().pipe(
+          Effect.tap((catalog) =>
+            Effect.sync(() => {
+              lastCatalogReleaseMode =
+                catalog.releaseMode === "subscriptions" ? "subscriptions" : "legacy";
+            }),
+          ),
           Effect.catch((error) =>
             error.code === "not_configured" && error.realm === "memfire-phone"
               ? Effect.fail(error)
@@ -1733,6 +2218,7 @@ export function makeMossPayServiceLive(options?: {
               quota: {
                 ...normalized,
                 accountLane,
+                ...(lastCatalogReleaseMode !== null ? { releaseMode: lastCatalogReleaseMode } : {}),
                 ...(enterpriseActive ? { isFreeAccount: false } : {}),
               },
               cacheKey: enterpriseActive
@@ -1812,6 +2298,11 @@ export function makeMossPayServiceLive(options?: {
             body: {
               order_type: input.orderType,
               item_code: input.itemCode,
+              ...(input.billingCycle === undefined ? {} : { billing_cycle: input.billingCycle }),
+              ...(input.rail === undefined ? {} : { rail: input.rail }),
+              ...(input.closeOutTradeNo === undefined
+                ? {}
+                : { close_out_trade_no: input.closeOutTradeNo }),
               ...(input.idempotencyKey === undefined
                 ? {}
                 : { idempotency_key: input.idempotencyKey }),
@@ -1836,12 +2327,246 @@ export function makeMossPayServiceLive(options?: {
           );
         });
 
+      const closeOrder = (
+        input: MossPayCloseOrderInput,
+      ): Effect.Effect<MossPayCloseOrderResult, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          const json = await mossPayFetch({
+            realm: credential.realm,
+            modelGatewayUrl,
+            accessToken,
+            method: "POST",
+            path: `/orders/${encodeURIComponent(input.outTradeNo)}/close`,
+            body: {},
+            allowConflictErrors: ["order_already_paid"],
+          });
+          return {
+            closed: json.closed === true,
+            alreadyClosed: Boolean(firstDefined(json.already_closed, json.alreadyClosed, false)),
+            alreadyPaid: Boolean(firstDefined(json.already_paid, json.alreadyPaid, false)),
+            outTradeNo:
+              asSafeString(firstDefined(json.out_trade_no, json.outTradeNo), 64) ??
+              input.outTradeNo,
+            status: typeof json.status === "string" ? json.status : null,
+          };
+        });
+
+      const getSubscription = (): Effect.Effect<MossPayCurrentSubscription, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          try {
+            const json = await mossPayFetch({
+              realm: credential.realm,
+              modelGatewayUrl,
+              accessToken,
+              method: "GET",
+              path: "/subscriptions/current",
+            });
+            const subscription = normalizeMossPaySubscription(json.subscription);
+            const accountNotifications =
+              normalizeAccountNotifications(
+                firstDefined(json.account_notifications, json.accountNotifications),
+              ) ?? [];
+            return {
+              subscription,
+              accountNotifications,
+            };
+          } catch (error) {
+            if (error instanceof MossPayError && error.code === "unsupported_endpoint") {
+              return { subscription: null, accountNotifications: [] };
+            }
+            throw error;
+          }
+        });
+
+      const createSubscription = (
+        input: MossPayCreateSubscriptionInput,
+      ): Effect.Effect<MossPaySubscriptionCheckout, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          const json = await mossPayFetch({
+            realm: credential.realm,
+            modelGatewayUrl,
+            accessToken,
+            method: "POST",
+            path: "/subscriptions",
+            body: {
+              plan_code: input.planCode,
+              billing_cycle: input.billingCycle,
+              rail: input.rail,
+              ...(input.closeOutTradeNo === undefined
+                ? {}
+                : { close_out_trade_no: input.closeOutTradeNo }),
+            },
+          });
+          return normalizeMossPaySubscriptionCheckout(json);
+        });
+
+      const upgradeSubscription = (
+        input: MossPayUpgradeSubscriptionInput,
+      ): Effect.Effect<MossPayOrder, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          const json = await mossPayFetch({
+            realm: credential.realm,
+            modelGatewayUrl,
+            accessToken,
+            method: "POST",
+            path: "/subscriptions/upgrade",
+            body: {
+              plan_code: input.planCode,
+              billing_cycle: input.billingCycle,
+              auto_renew: input.autoRenew === true,
+              rail: input.rail,
+              ...(input.closeOutTradeNo === undefined
+                ? {}
+                : { close_out_trade_no: input.closeOutTradeNo }),
+            },
+          });
+          return parseMossPayOrder(
+            json,
+            { orderType: "plan_upgrade", itemCode: input.planCode },
+            credential.realm,
+          );
+        });
+
+      const downgradeSubscription = (
+        input: MossPayDowngradeSubscriptionInput,
+      ): Effect.Effect<MossPayDowngradeSubscriptionResult, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          const json = await mossPayFetch({
+            realm: credential.realm,
+            modelGatewayUrl,
+            accessToken,
+            method: "POST",
+            path: `/subscriptions/${encodeURIComponent(input.subscriptionId)}/downgrade`,
+            body: {
+              next_plan_code: input.nextPlanCode,
+            },
+          });
+          const subscriptionId =
+            asSafeString(firstDefined(json.subscription_id, json.subscriptionId), 128) ??
+            input.subscriptionId;
+          const planCode = asSafeString(firstDefined(json.plan_code, json.planCode), 64);
+          if (!planCode) {
+            throw invalidAuthorityResponse();
+          }
+          const rawNextPlanCode = firstDefined(json.next_plan_code, json.nextPlanCode);
+          const nextPlanCode =
+            rawNextPlanCode === null || rawNextPlanCode === undefined
+              ? null
+              : asSafeString(rawNextPlanCode, 64);
+          const rawNextPlanDisplayName = firstDefined(
+            json.next_plan_display_name,
+            json.nextPlanDisplayName,
+          );
+          const nextPlanDisplayName =
+            typeof rawNextPlanDisplayName === "string" && rawNextPlanDisplayName.trim().length > 0
+              ? rawNextPlanDisplayName.trim()
+              : null;
+          const reason = typeof json.reason === "string" ? json.reason : undefined;
+          return {
+            applied: json.applied === true,
+            subscriptionId,
+            planCode,
+            nextPlanCode,
+            nextPlanDisplayName,
+            effectiveAt: asIsoDateTime(firstDefined(json.effective_at, json.effectiveAt)),
+            requiresResign: Boolean(firstDefined(json.requires_resign, json.requiresResign, false)),
+            ...(reason !== undefined ? { reason } : {}),
+          };
+        });
+
+      const cancelSubscription = (
+        input: MossPayCancelSubscriptionInput,
+      ): Effect.Effect<MossPayCancelSubscriptionResult, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          const json = await mossPayFetch({
+            realm: credential.realm,
+            modelGatewayUrl,
+            accessToken,
+            method: "POST",
+            path: `/subscriptions/${encodeURIComponent(input.subscriptionId)}/cancel`,
+            body: {},
+          });
+          let currentPeriodEnd = asIsoDateTime(
+            firstDefined(json.current_period_end, json.currentPeriodEnd),
+          );
+          if (currentPeriodEnd === null) {
+            const currentJson = await mossPayFetch({
+              realm: credential.realm,
+              modelGatewayUrl,
+              accessToken,
+              method: "GET",
+              path: "/subscriptions/current",
+            }).catch(() => null);
+            const sub = currentJson ? normalizeMossPaySubscription(currentJson.subscription) : null;
+            if (sub && sub.id === input.subscriptionId) {
+              currentPeriodEnd = sub.currentPeriodEnd;
+            }
+          }
+          const reason = typeof json.reason === "string" ? json.reason : undefined;
+          return {
+            applied: json.applied === true,
+            alreadyApplied: Boolean(firstDefined(json.already_applied, json.alreadyApplied, false)),
+            status: typeof json.status === "string" ? json.status : null,
+            currentPeriodEnd,
+            ...(reason !== undefined ? { reason } : {}),
+          };
+        });
+
+      const getPaymentHistory = (): Effect.Effect<MossPayPaymentHistory, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          try {
+            const json = await mossPayFetch({
+              realm: credential.realm,
+              modelGatewayUrl,
+              accessToken,
+              method: "GET",
+              path: "/orders?limit=50",
+            });
+            if (!Array.isArray(json.orders)) {
+              throw invalidAuthorityResponse();
+            }
+            return normalizeMossPayGatewayOrdersHistory(json.orders);
+          } catch (error) {
+            if (error instanceof MossPayError && error.code === "unsupported_endpoint") {
+              return { records: [] };
+            }
+            throw error;
+          }
+        });
+
+      const dismissNotification = (
+        input: MossPayDismissNotificationInput,
+      ): Effect.Effect<MossPayDismissNotificationResult, MossPayError> =>
+        withGateway(async ({ modelGatewayUrl, accessToken, credential }) => {
+          const json = await mossPayFetch({
+            realm: credential.realm,
+            modelGatewayUrl,
+            accessToken,
+            method: "POST",
+            path: `/notifications/${encodeURIComponent(input.notificationId)}/read`,
+            body: {},
+          });
+          const readAt = asIsoDateTime(firstDefined(json.read_at, json.readAt));
+          return {
+            dismissed: json.updated === true || readAt !== null,
+            ...(readAt !== null ? { readAt } : {}),
+          };
+        });
+
       const service: MossPayServiceShape = {
         getCatalog,
         getQuota,
         getAccountTier,
         createOrder,
         getOrder,
+        closeOrder,
+        getSubscription,
+        createSubscription,
+        upgradeSubscription,
+        downgradeSubscription,
+        cancelSubscription,
+        getPaymentHistory,
+        dismissNotification,
       };
       options?.onReady?.(service);
       return service;

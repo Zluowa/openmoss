@@ -26,9 +26,16 @@ import type {
   MossCloudUpdatePasswordInput,
   MossDeveloperCreateApiKeyInput,
   MossDeveloperRevokeApiKeyInput,
+  MossPayCancelSubscriptionInput,
+  MossPayCloseOrderInput,
   MossPayCreateOrderInput,
+  MossPayCreateSubscriptionInput,
+  MossPayDismissNotificationInput,
+  MossPayDowngradeSubscriptionInput,
+  MossPayUpgradeSubscriptionInput,
 } from "@moss/contracts";
 import { isMossPayOrderSettled } from "@moss/contracts";
+import { isUnsupportedEndpointError } from "@moss/shared/mossSubscriptionPlans";
 import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { providerDiscoveryQueryKeys } from "~/lib/providerDiscoveryReactQuery";
@@ -47,6 +54,10 @@ export const mossServerQueryKeys = {
     ["server", "mossPay", "quota", accountIdentity ?? null] as const,
   mossPayOrder: (outTradeNo: string | null) =>
     ["server", "mossPay", "order", outTradeNo ?? null] as const,
+  mossPaySubscription: (accountIdentity?: string | null) =>
+    ["server", "mossPay", "subscription", accountIdentity ?? null] as const,
+  mossPayPaymentHistory: (accountIdentity?: string | null) =>
+    ["server", "mossPay", "paymentHistory", accountIdentity ?? null] as const,
   mossDeveloperKeysState: (accountIdentity?: string | null) =>
     ["server", "mossDeveloper", "keys", accountIdentity ?? null] as const,
 };
@@ -74,6 +85,15 @@ export const mossServerMutationKeys = {
   mossEnterpriseKeyActivate: () => ["server", "mutation", "mossEnterpriseKey", "activate"] as const,
   mossEnterpriseKeySignOut: () => ["server", "mutation", "mossEnterpriseKey", "signOut"] as const,
   mossPayCreateOrder: () => ["server", "mutation", "mossPay", "createOrder"] as const,
+  mossPayCloseOrder: () => ["server", "mutation", "mossPay", "closeOrder"] as const,
+  mossPayCreateSubscription: () => ["server", "mutation", "mossPay", "createSubscription"] as const,
+  mossPayUpgradeSubscription: () =>
+    ["server", "mutation", "mossPay", "upgradeSubscription"] as const,
+  mossPayDowngradeSubscription: () =>
+    ["server", "mutation", "mossPay", "downgradeSubscription"] as const,
+  mossPayCancelSubscription: () => ["server", "mutation", "mossPay", "cancelSubscription"] as const,
+  mossPayDismissNotification: () =>
+    ["server", "mutation", "mossPay", "dismissNotification"] as const,
   mossDeveloperKeyCreate: () => ["server", "mutation", "mossDeveloper", "createKey"] as const,
   mossDeveloperKeyRevoke: () => ["server", "mutation", "mossDeveloper", "revokeKey"] as const,
 };
@@ -262,20 +282,225 @@ export function serverMossPayCreateOrderMutationOptions(input: { queryClient: Qu
   });
 }
 
-export function serverMossPayOrderQueryOptions(outTradeNo: string | null) {
+export function serverMossPayOrderQueryOptions(
+  outTradeNo: string | null,
+  input: { enabled?: boolean | undefined } = {},
+) {
   return queryOptions({
     queryKey: mossServerQueryKeys.mossPayOrder(outTradeNo),
-    enabled: outTradeNo !== null,
-    refetchInterval: (query) =>
-      query.state.data?.refundReviewRequired ||
-      (query.state.data?.status && isMossPayOrderSettled(query.state.data.status))
-        ? false
-        : 3_000,
+    enabled: (input.enabled ?? true) && outTradeNo !== null,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      const status = data?.status;
+      if (
+        data?.refundReviewRequired ||
+        data?.refundStatus === "refunded" ||
+        data?.refundStatus === "pending" ||
+        data?.refundStatus === "review_required" ||
+        (status &&
+          (isMossPayOrderSettled(status) ||
+            (status === "paid" && data.applied === true) ||
+            status === "expired" ||
+            status === "failed" ||
+            status === "refused" ||
+            status === "closed" ||
+            status === "refunding" ||
+            status === "refunded"))
+      ) {
+        return false;
+      }
+      return 3_000;
+    },
+    refetchIntervalInBackground: true,
     queryFn: async () => {
       const api = ensureNativeApi();
       return api.server.getMossPayOrder({ outTradeNo: outTradeNo ?? "" });
     },
     retry: false,
+  });
+}
+
+export function serverMossPayCloseOrderMutationOptions() {
+  return mutationOptions({
+    mutationKey: mossServerMutationKeys.mossPayCloseOrder(),
+    mutationFn: async (payload: MossPayCloseOrderInput) => {
+      const api = ensureNativeApi();
+      if (!api.server.closeMossPayOrder) {
+        return {
+          closed: false,
+          alreadyClosed: false,
+          alreadyPaid: false,
+          outTradeNo: payload.outTradeNo,
+          status: null,
+        };
+      }
+      return api.server.closeMossPayOrder(payload);
+    },
+  });
+}
+
+export function serverMossPayUpgradeSubscriptionMutationOptions(input: {
+  queryClient: QueryClient;
+}) {
+  return mutationOptions({
+    mutationKey: mossServerMutationKeys.mossPayUpgradeSubscription(),
+    mutationFn: async (payload: MossPayUpgradeSubscriptionInput) => {
+      const api = ensureNativeApi();
+      if (!api.server.upgradeMossPaySubscription) {
+        throw new Error("subscriptions_unavailable");
+      }
+      return api.server.upgradeMossPaySubscription(payload);
+    },
+    onSuccess: () => {
+      void input.queryClient.invalidateQueries({
+        queryKey: ["server", "mossPay", "subscription"],
+      });
+    },
+  });
+}
+
+export function serverMossPayDowngradeSubscriptionMutationOptions(input: {
+  queryClient: QueryClient;
+}) {
+  return mutationOptions({
+    mutationKey: mossServerMutationKeys.mossPayDowngradeSubscription(),
+    mutationFn: async (payload: MossPayDowngradeSubscriptionInput) => {
+      const api = ensureNativeApi();
+      if (!api.server.downgradeMossPaySubscription) {
+        throw new Error("subscriptions_unavailable");
+      }
+      return api.server.downgradeMossPaySubscription(payload);
+    },
+    onSuccess: async (result) => {
+      if (!result.applied) return;
+      await Promise.all([
+        input.queryClient.invalidateQueries({
+          queryKey: ["server", "mossPay", "subscription"],
+        }),
+        input.queryClient.invalidateQueries({
+          queryKey: ["server", "mossPay", "quota"],
+        }),
+      ]);
+    },
+  });
+}
+
+export function serverMossPaySubscriptionQueryOptions(
+  input: {
+    enabled?: boolean | undefined;
+    accountIdentity?: string | null | undefined;
+    refetchInterval?: number | false | undefined;
+  } = {},
+) {
+  return queryOptions({
+    queryKey: mossServerQueryKeys.mossPaySubscription(input.accountIdentity),
+    enabled: input.enabled ?? true,
+    refetchInterval: input.refetchInterval ?? false,
+    refetchIntervalInBackground: Boolean(input.refetchInterval),
+    queryFn: async () => {
+      const api = ensureNativeApi();
+      if (!api.server.getMossPaySubscription) {
+        return { subscription: null, accountNotifications: [] };
+      }
+      return api.server.getMossPaySubscription();
+    },
+    staleTime: 10_000,
+    retry: false,
+  });
+}
+
+export function serverMossPayCreateSubscriptionMutationOptions(input: {
+  queryClient: QueryClient;
+}) {
+  return mutationOptions({
+    mutationKey: mossServerMutationKeys.mossPayCreateSubscription(),
+    mutationFn: async (payload: MossPayCreateSubscriptionInput) => {
+      const api = ensureNativeApi();
+      if (!api.server.createMossPaySubscription) {
+        throw new Error("subscriptions_unavailable");
+      }
+      return api.server.createMossPaySubscription(payload);
+    },
+    onSuccess: () => {
+      void input.queryClient.invalidateQueries({
+        queryKey: ["server", "mossPay", "subscription"],
+      });
+    },
+  });
+}
+
+export function serverMossPayCancelSubscriptionMutationOptions(input: {
+  queryClient: QueryClient;
+}) {
+  return mutationOptions({
+    mutationKey: mossServerMutationKeys.mossPayCancelSubscription(),
+    mutationFn: async (payload: MossPayCancelSubscriptionInput) => {
+      const api = ensureNativeApi();
+      if (!api.server.cancelMossPaySubscription) {
+        throw new Error("subscriptions_unavailable");
+      }
+      return api.server.cancelMossPaySubscription(payload);
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        input.queryClient.invalidateQueries({
+          queryKey: ["server", "mossPay", "subscription"],
+        }),
+        input.queryClient.invalidateQueries({
+          queryKey: ["server", "mossPay", "quota"],
+        }),
+      ]);
+    },
+  });
+}
+
+export function serverMossPayPaymentHistoryQueryOptions(
+  input: { enabled?: boolean | undefined; accountIdentity?: string | null | undefined } = {},
+) {
+  return queryOptions({
+    queryKey: mossServerQueryKeys.mossPayPaymentHistory(input.accountIdentity),
+    enabled: input.enabled ?? true,
+    queryFn: async () => {
+      const api = ensureNativeApi();
+      if (!api.server.getMossPayPaymentHistory) {
+        return { records: [] };
+      }
+      try {
+        return await api.server.getMossPayPaymentHistory();
+      } catch (error) {
+        if (isUnsupportedEndpointError(error)) {
+          return { records: [] };
+        }
+        throw error;
+      }
+    },
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+export function serverMossPayDismissNotificationMutationOptions(input: {
+  queryClient: QueryClient;
+}) {
+  return mutationOptions({
+    mutationKey: mossServerMutationKeys.mossPayDismissNotification(),
+    mutationFn: async (payload: MossPayDismissNotificationInput) => {
+      const api = ensureNativeApi();
+      if (!api.server.dismissMossPayNotification) {
+        return { dismissed: false };
+      }
+      return api.server.dismissMossPayNotification(payload);
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        input.queryClient.invalidateQueries({
+          queryKey: mossServerQueryKeys.mossPayCatalog(),
+        }),
+        input.queryClient.invalidateQueries({
+          queryKey: ["server", "mossPay", "subscription"],
+        }),
+      ]);
+    },
   });
 }
 

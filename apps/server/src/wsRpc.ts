@@ -103,7 +103,13 @@ import {
   type MossCloudExchangeCodeInput,
   type MossCloudUpdatePasswordInput,
   type MossEnterpriseKeySignInInput,
+  type MossPayCancelSubscriptionInput,
+  type MossPayCloseOrderInput,
   type MossPayCreateOrderInput,
+  type MossPayCreateSubscriptionInput,
+  type MossPayDismissNotificationInput,
+  type MossPayDowngradeSubscriptionInput,
+  type MossPayUpgradeSubscriptionInput,
   type MossDeveloperCreateApiKeyInput,
   type MossDeveloperRevokeApiKeyInput,
   type MossProfileCheckHandleInput,
@@ -5900,6 +5906,14 @@ const makeWsRpcHandlersLayer = () =>
         WS_METHODS.serverMossPayQuota,
         WS_METHODS.serverMossPayCreateOrder,
         WS_METHODS.serverMossPayGetOrder,
+        WS_METHODS.serverMossPayCloseOrder,
+        WS_METHODS.serverMossPaySubscription,
+        WS_METHODS.serverMossPayCreateSubscription,
+        WS_METHODS.serverMossPayUpgradeSubscription,
+        WS_METHODS.serverMossPayDowngradeSubscription,
+        WS_METHODS.serverMossPayCancelSubscription,
+        WS_METHODS.serverMossPayPaymentHistory,
+        WS_METHODS.serverMossPayDismissNotification,
         WS_METHODS.serverMossDeveloperKeyList,
         WS_METHODS.serverMossDeveloperKeyCreate,
         WS_METHODS.serverMossDeveloperKeyRevoke,
@@ -6644,8 +6658,15 @@ const mossPayRpcEffect = <A, R>(
 ) =>
   effect.pipe(
     Effect.mapError((cause) => {
+      if (cause instanceof MossPayError) {
+        return new WsRpcError({
+          message: cause.message,
+          code: cause.reason ? `${cause.code}:${cause.reason}` : cause.code,
+          retryable: cause.code === "gateway_unavailable",
+        });
+      }
       return new WsRpcError({
-        message: cause instanceof MossPayError ? cause.message : fallbackMessage,
+        message: fallbackMessage,
       });
     }),
   );
@@ -6669,6 +6690,85 @@ export const makeMossPayRpcHandlers = (service: MossPayServiceShape) => ({
     mossPayRpcEffect(service.createOrder(input), "Failed to create the Moss payment order"),
   [WS_METHODS.serverMossPayGetOrder]: (input: MossPayGetOrderInput) =>
     mossPayRpcEffect(service.getOrder(input), "Failed to load the Moss payment order"),
+  [WS_METHODS.serverMossPayCloseOrder]: (input: MossPayCloseOrderInput) =>
+    mossPayRpcEffect(
+      service.closeOrder
+        ? service.closeOrder(input)
+        : Effect.fail(
+            new MossPayError({
+              code: "not_configured",
+              message: "The Moss payment service is not configured on this server.",
+            }),
+          ),
+      "Failed to close the Moss payment order",
+    ),
+  [WS_METHODS.serverMossPaySubscription]: () =>
+    mossPayRpcEffect(
+      service.getSubscription
+        ? service.getSubscription()
+        : Effect.succeed({ subscription: null, accountNotifications: [] }),
+      "Failed to load the Moss subscription",
+    ),
+  [WS_METHODS.serverMossPayCreateSubscription]: (input: MossPayCreateSubscriptionInput) =>
+    mossPayRpcEffect(
+      service.createSubscription
+        ? service.createSubscription(input)
+        : Effect.fail(
+            new MossPayError({
+              code: "not_configured",
+              message: "The Moss payment service is not configured on this server.",
+            }),
+          ),
+      "Failed to create the Moss subscription",
+    ),
+  [WS_METHODS.serverMossPayUpgradeSubscription]: (input: MossPayUpgradeSubscriptionInput) =>
+    mossPayRpcEffect(
+      service.upgradeSubscription
+        ? service.upgradeSubscription(input)
+        : Effect.fail(
+            new MossPayError({
+              code: "not_configured",
+              message: "The Moss payment service is not configured on this server.",
+            }),
+          ),
+      "Failed to upgrade the Moss subscription",
+    ),
+  [WS_METHODS.serverMossPayDowngradeSubscription]: (input: MossPayDowngradeSubscriptionInput) =>
+    mossPayRpcEffect(
+      service.downgradeSubscription
+        ? service.downgradeSubscription(input)
+        : Effect.fail(
+            new MossPayError({
+              code: "not_configured",
+              message: "The Moss payment service is not configured on this server.",
+            }),
+          ),
+      "Failed to schedule the Moss subscription downgrade",
+    ),
+  [WS_METHODS.serverMossPayCancelSubscription]: (input: MossPayCancelSubscriptionInput) =>
+    mossPayRpcEffect(
+      service.cancelSubscription
+        ? service.cancelSubscription(input)
+        : Effect.fail(
+            new MossPayError({
+              code: "not_configured",
+              message: "The Moss payment service is not configured on this server.",
+            }),
+          ),
+      "Failed to cancel the Moss subscription",
+    ),
+  [WS_METHODS.serverMossPayPaymentHistory]: () =>
+    mossPayRpcEffect(
+      service.getPaymentHistory ? service.getPaymentHistory() : Effect.succeed({ records: [] }),
+      "Failed to load the Moss payment history",
+    ),
+  [WS_METHODS.serverMossPayDismissNotification]: (input: MossPayDismissNotificationInput) =>
+    mossPayRpcEffect(
+      service.dismissNotification
+        ? service.dismissNotification(input)
+        : Effect.succeed({ dismissed: true }),
+      "Failed to dismiss the Moss notification",
+    ),
 });
 
 export const makeMossDeveloperKeyRpcHandlers = (service: MossDeveloperKeyServiceShape) => ({

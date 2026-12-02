@@ -6,9 +6,15 @@
 //          isBuiltInFreeMossPlanCode
 
 import type { MossPayBillingModel, MossPayCatalog, MossPayUsageLimit } from "@moss/contracts";
+import {
+  buildSubscriptionSummary,
+  formatPlanMultiple,
+  formatZhDate,
+  isSubscriptionsRelease,
+} from "@moss/shared/mossSubscriptionPlans";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import {
   isBuiltInFreeMossPlanCode,
@@ -23,7 +29,16 @@ import {
   isMossPayQuotaUnlimited,
   safeMossPayErrorMessage,
 } from "~/components/auth/MossPayPanel";
-import { serverMossPayCatalogQueryOptions } from "~/components/auth/mossServerReactQuery";
+import {
+  serverMossPayCatalogQueryOptions,
+  serverMossPayPaymentHistoryQueryOptions,
+  serverMossPaySubscriptionQueryOptions,
+} from "~/components/auth/mossServerReactQuery";
+import {
+  CancelAutoRenewControl,
+  PaymentHistoryDialog,
+} from "~/components/auth/MossSubscriptionManagementControls";
+import { subscriptionCopy, subscriptionText } from "~/components/auth/mossSubscriptionCopy";
 import { useMossPayQuotaQuery } from "~/components/auth/useMossPayQuotaQuery";
 import { MossLogo } from "~/components/MossLogo";
 import { SettingsCard } from "~/components/settings/SettingsPanelPrimitives";
@@ -62,6 +77,21 @@ export function resolveMossPlanPresentation(input: {
   readonly isBuiltInFreePlan: boolean;
 } {
   const planCode = input.planCode?.trim() ?? "";
+  if (
+    planCode.length > 0 &&
+    isSubscriptionsRelease({ releaseMode: input.catalog?.releaseMode ?? null })
+  ) {
+    const subPlan = input.catalog?.subscriptionPlans?.find(
+      (candidate) => candidate.code === planCode,
+    );
+    if (subPlan) {
+      return {
+        name: subPlan.displayName,
+        plan: null,
+        isBuiltInFreePlan: false,
+      };
+    }
+  }
   const plan =
     planCode.length > 0
       ? (input.catalog?.plans.find((candidate) => candidate.code === planCode) ?? null)
@@ -327,10 +357,211 @@ export function MossBillingSettingsPanel() {
     quotaLoading,
   } = useMossPayQuotaQuery();
   const catalogQuery = useQuery(serverMossPayCatalogQueryOptions());
+  const subscriptionsMode = isSubscriptionsRelease({
+    releaseMode: catalogQuery.data?.releaseMode ?? null,
+  });
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [cancelledEndIso, setCancelledEndIso] = useState<string | null>(null);
+  const subscriptionQuery = useQuery(
+    serverMossPaySubscriptionQueryOptions({
+      enabled: accountIdentity !== null && subscriptionsMode,
+      accountIdentity,
+    }),
+  );
+  const historyQuery = useQuery(
+    serverMossPayPaymentHistoryQueryOptions({
+      enabled: accountIdentity !== null && subscriptionsMode && historyOpen,
+      accountIdentity,
+    }),
+  );
   const catalogStatePending = catalogQuery.isPending && !catalogQuery.data;
 
   if (accountLoading || catalogStatePending || quotaLoading) {
     return <MossBillingSkeleton />;
+  }
+
+  if (subscriptionsMode && catalogQuery.data) {
+    const subPlans = catalogQuery.data.subscriptionPlans ?? [];
+    const addonPacks = catalogQuery.data.addonPacks ?? [];
+    const subscription = subscriptionQuery.data?.subscription ?? null;
+    const summary = buildSubscriptionSummary({
+      subscription,
+      quota,
+      plans: subPlans,
+    });
+    const matchedPlan = summary.currentPlanCode
+      ? subPlans.find((candidate) => candidate.code === summary.currentPlanCode)
+      : undefined;
+    const multipleLabel =
+      matchedPlan && matchedPlan.tier !== "go"
+        ? formatPlanMultiple(matchedPlan.displayMultiple)
+        : null;
+    const cancelledDate = formatZhDate(cancelledEndIso);
+    const effectiveDateText = cancelledDate
+      ? { key: "validUntil" as const, date: cancelledDate }
+      : (summary.validUntilText ?? summary.renewalDateText);
+    const effectiveDateLabel = effectiveDateText
+      ? subscriptionText(effectiveDateText, locale)
+      : null;
+    const usagePercentLabel = summary.usagePercentText
+      ? subscriptionText(summary.usagePercentText, locale)
+      : null;
+    const isRefreshingSub =
+      quotaQuery.isFetching || catalogQuery.isFetching || subscriptionQuery.isFetching;
+
+    return (
+      <div className="space-y-6" data-testid="moss-billing-settings-panel">
+        <section aria-labelledby="moss-current-plan-heading" className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <SectionLabel id="moss-current-plan-heading">
+              {t("mossPay.settings.currentPlan")}
+            </SectionLabel>
+            <Button
+              className="shrink-0"
+              data-testid="moss-quota-refresh"
+              disabled={isRefreshingSub}
+              onClick={() => {
+                if (accountIdentity !== null) {
+                  void quotaQuery.refetch();
+                  void subscriptionQuery.refetch();
+                }
+                if (catalogQuery.isError) {
+                  void catalogQuery.refetch();
+                }
+              }}
+              size="xs"
+              variant="ghost"
+            >
+              <RotateCcwIcon className={cn("size-3.5", isRefreshingSub && "animate-spin")} />
+              {t("mossPay.quota.refresh")}
+            </Button>
+          </div>
+          <SettingsCard divided={false}>
+            <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-[color:var(--color-border)] bg-foreground/[0.03]">
+                  <MossLogo className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p
+                      className="truncate text-ui-lg font-medium text-foreground"
+                      data-testid="moss-billing-subscription-plan-name"
+                    >
+                      {summary.currentPlanName ?? t("mossPay.settings.freePlan")}
+                    </p>
+                    {multipleLabel ? (
+                      <span className="shrink-0 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-ui-xs font-medium text-muted-foreground tabular-nums">
+                        {multipleLabel}
+                      </span>
+                    ) : null}
+                    {summary.billingCycleKey ? (
+                      <span className="shrink-0 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-ui-xs font-medium text-muted-foreground">
+                        {subscriptionCopy(summary.billingCycleKey, locale)}
+                      </span>
+                    ) : null}
+                    {summary.nextPlanText ? (
+                      <span
+                        className="shrink-0 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-ui-xs font-medium text-muted-foreground"
+                        data-testid="moss-billing-subscription-next-plan"
+                      >
+                        {subscriptionText(summary.nextPlanText, locale)}
+                      </span>
+                    ) : null}
+                  </div>
+                  {effectiveDateLabel ? (
+                    <p
+                      className="mt-0.5 text-ui-sm text-muted-foreground tabular-nums"
+                      data-testid="moss-billing-subscription-date"
+                    >
+                      {effectiveDateLabel}
+                    </p>
+                  ) : null}
+                  {summary.requiresResign ? (
+                    <p
+                      className="mt-1 text-ui-xs text-muted-foreground"
+                      data-testid="moss-billing-subscription-resign-notice"
+                    >
+                      {subscriptionCopy("downgradeAlipayResignNotice", locale)}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <CancelAutoRenewControl
+                  cancelledEndIso={cancelledEndIso}
+                  onCancelled={(result) => {
+                    setCancelledEndIso(
+                      result.currentPeriodEnd ?? subscription?.currentPeriodEnd ?? null,
+                    );
+                  }}
+                  showValidUntil={false}
+                  subscription={subscription}
+                />
+                {accountIdentity !== null ? (
+                  <Button
+                    data-testid="moss-billing-payment-history"
+                    onClick={() => setHistoryOpen(true)}
+                    size="sm"
+                    type="button"
+                    variant="ghost"
+                  >
+                    {subscriptionCopy("paymentHistoryTitle", locale)}
+                  </Button>
+                ) : null}
+                <Button
+                  aria-label={t("mossPay.settings.viewPlans")}
+                  data-testid="moss-pricing-view-plans"
+                  onClick={() => void navigate({ to: "/membership", search: { focus: "plans" } })}
+                  size="sm"
+                  variant="outline"
+                >
+                  {summary.hasActivePlan
+                    ? t("mossPay.settings.viewPlans")
+                    : t("mossPay.settings.upgradePlan")}
+                </Button>
+              </div>
+            </div>
+          </SettingsCard>
+        </section>
+
+        {summary.usagePercent !== null && usagePercentLabel ? (
+          <section aria-labelledby="moss-general-limits-heading" className="space-y-1.5">
+            <SectionLabel id="moss-general-limits-heading">
+              {t("mossPay.settings.generalLimits")}
+            </SectionLabel>
+            <SettingsCard divided={false}>
+              <div className="space-y-2 px-4 py-3.5" data-testid="moss-billing-subscription-usage">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-ui font-medium text-foreground">
+                    {summary.currentPlanName ?? t("mossPay.settings.freePlan")}
+                  </p>
+                  <span className="text-ui font-medium text-foreground tabular-nums">
+                    {usagePercentLabel}
+                  </span>
+                </div>
+                <QuotaProgressBar
+                  ariaLabel={usagePercentLabel}
+                  remainingPercent={Math.max(0, 100 - summary.usagePercent)}
+                />
+              </div>
+            </SettingsCard>
+          </section>
+        ) : null}
+
+        <PaymentHistoryDialog
+          addonPacks={addonPacks}
+          error={historyQuery.isError}
+          loading={historyQuery.isPending && !historyQuery.data}
+          onOpenChange={setHistoryOpen}
+          onRetry={() => void historyQuery.refetch()}
+          open={historyOpen}
+          plans={subPlans}
+          records={historyQuery.data?.records ?? []}
+          retrying={historyQuery.isFetching}
+        />
+      </div>
+    );
   }
 
   const planPresentation = resolveMossPlanPresentation({

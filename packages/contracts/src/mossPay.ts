@@ -1,12 +1,89 @@
 import { Schema } from "effect";
 
-import { IsoDateTime, PositiveInt, TrimmedNonEmptyString } from "./baseSchemas";
+import { IsoDateTime, NonNegativeInt, PositiveInt, TrimmedNonEmptyString } from "./baseSchemas";
 
 // Moss 会员/积分支付契约。档位与积分包的数字由 memfire `moss_plans` /
-// `moss_point_packages` 表配置（后台可改），前端只读，不写死。
+// `moss_point_packages` / `moss_subscription_plans` / `moss_addon_packs` 表配置，前端只读，不写死。
 
-export const MossPayOrderType = Schema.Literals(["plan", "points", "media_topup"]);
+export const MossPayOrderType = Schema.Literals([
+  "plan",
+  "plan_upgrade",
+  "points",
+  "pack",
+  "media_topup",
+]);
 export type MossPayOrderType = typeof MossPayOrderType.Type;
+
+export const MossPayOrderKind = Schema.Literals([
+  "plan",
+  "plan_upgrade",
+  "pack",
+  "subscription",
+  "media_topup",
+]);
+export type MossPayOrderKind = typeof MossPayOrderKind.Type;
+
+export const MossPayReleaseMode = Schema.Literals(["legacy", "subscriptions"]);
+export type MossPayReleaseMode = typeof MossPayReleaseMode.Type;
+
+export const MossPayMarket = Schema.Literals(["cn", "global"]);
+export type MossPayMarket = typeof MossPayMarket.Type;
+
+export const MossPayCurrency = Schema.Literals(["CNY", "USD"]);
+export type MossPayCurrency = typeof MossPayCurrency.Type;
+
+export const MossPaySubscriptionTier = Schema.Literals(["go", "pro", "max", "ultra"]);
+export type MossPaySubscriptionTier = typeof MossPaySubscriptionTier.Type;
+
+export const MossPayBillingCycle = Schema.Literals(["monthly", "yearly", "once"]);
+export type MossPayBillingCycle = typeof MossPayBillingCycle.Type;
+
+export const MossPaySubscriptionBillingCycle = Schema.Literals(["monthly", "yearly"]);
+export type MossPaySubscriptionBillingCycle = typeof MossPaySubscriptionBillingCycle.Type;
+
+export const MossPaySubscriptionRailId = Schema.Literals([
+  "wechat_papay",
+  "alipay_cycle",
+  "stripe",
+]);
+export type MossPaySubscriptionRailId = typeof MossPaySubscriptionRailId.Type;
+
+export const MossPaySubscriptionStatus = Schema.Literals([
+  "signing",
+  "active",
+  "renewal_due",
+  "past_due",
+  "cancelled",
+  "expired",
+]);
+export type MossPaySubscriptionStatus = typeof MossPaySubscriptionStatus.Type;
+
+export const MossPaySubscriptionPlan = Schema.Struct({
+  code: TrimmedNonEmptyString,
+  market: MossPayMarket,
+  tier: MossPaySubscriptionTier,
+  displayName: Schema.String,
+  displayMultiple: Schema.NullOr(PositiveInt),
+  currency: MossPayCurrency,
+  monthlyPriceMinor: PositiveInt,
+  annualPriceMinor: Schema.NullOr(PositiveInt),
+  taxExclusive: Schema.Boolean,
+  sortOrder: Schema.Number,
+});
+export type MossPaySubscriptionPlan = typeof MossPaySubscriptionPlan.Type;
+
+export const MossPayAddonPack = Schema.Struct({
+  code: TrimmedNonEmptyString,
+  market: MossPayMarket,
+  displayName: Schema.String,
+  displayMultiple: Schema.optional(Schema.NullOr(PositiveInt)),
+  currency: MossPayCurrency,
+  priceMinor: PositiveInt,
+  expires: Schema.Literal(false),
+  taxExclusive: Schema.Boolean,
+  sortOrder: Schema.Number,
+});
+export type MossPayAddonPack = typeof MossPayAddonPack.Type;
 
 export const MossPayPlan = Schema.Struct({
   code: TrimmedNonEmptyString,
@@ -44,7 +121,7 @@ export const MossPayPointPackage = Schema.Struct({
 });
 export type MossPayPointPackage = typeof MossPayPointPackage.Type;
 
-export const MossPayRailId = Schema.Literals(["wechat_pay", "stripe_checkout"]);
+export const MossPayRailId = Schema.Literals(["wechat_pay", "alipay", "stripe_checkout"]);
 export type MossPayRailId = typeof MossPayRailId.Type;
 
 export const MossPayPaymentMethod = Schema.Struct({
@@ -88,6 +165,7 @@ export const MossAccountNotificationType = Schema.Literals([
   "annual_heads_up_15d",
   "renewal_reminder_5d",
   "wechat_pre_debit",
+  "downgrade_resign_required",
 ]);
 export type MossAccountNotificationType = typeof MossAccountNotificationType.Type;
 
@@ -104,9 +182,14 @@ export const MossAccountNotification = Schema.Struct({
 export type MossAccountNotification = typeof MossAccountNotification.Type;
 
 export const MossPayCatalog = Schema.Struct({
+  releaseMode: Schema.optional(MossPayReleaseMode),
+  market: Schema.optional(MossPayMarket),
+  currency: Schema.optional(MossPayCurrency),
   plans: Schema.Array(MossPayPlan),
+  subscriptionPlans: Schema.optional(Schema.Array(MossPaySubscriptionPlan)),
+  addonPacks: Schema.optional(Schema.Array(MossPayAddonPack)),
   pointPackages: Schema.Array(MossPayPointPackage),
-  /** Exactly one rail, chosen by the verified account realm. The client never picks. */
+  /** Available payment rails for the verified account realm. */
   paymentMethods: Schema.Array(MossPayPaymentMethod),
   /** False when this region's payment provider can't sell a plan yet. Absent when unknown. */
   plansPurchasable: Schema.optional(Schema.Boolean),
@@ -118,26 +201,50 @@ export const MossPayCatalog = Schema.Struct({
 });
 export type MossPayCatalog = typeof MossPayCatalog.Type;
 
+export const MossPayPaymentRecordRail = Schema.Literals([
+  "wechat_pay",
+  "alipay",
+  "wechat_papay",
+  "alipay_cycle",
+  "stripe_checkout",
+  "stripe",
+]);
+export type MossPayPaymentRecordRail = typeof MossPayPaymentRecordRail.Type;
+
 export const MossPayCreateOrderInput = Schema.Struct({
   orderType: MossPayOrderType,
   itemCode: TrimmedNonEmptyString,
+  billingCycle: Schema.optional(MossPayBillingCycle),
+  rail: Schema.optional(MossPayRailId),
+  closeOutTradeNo: Schema.optional(TrimmedNonEmptyString),
   /** Required by the server for media_topup; retry an uncertain request with the same key. */
   idempotencyKey: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(128))),
 });
 export type MossPayCreateOrderInput = typeof MossPayCreateOrderInput.Type;
 
+export const MossPayOrderRefundStatus = Schema.Literals(["pending", "refunded", "review_required"]);
+export type MossPayOrderRefundStatus = typeof MossPayOrderRefundStatus.Type;
+
 export const MossPayOrder = Schema.Struct({
   outTradeNo: Schema.String,
   orderType: MossPayOrderType,
+  orderKind: Schema.optional(MossPayOrderKind),
   itemCode: Schema.String,
+  billingCycle: Schema.optional(MossPayBillingCycle),
+  autoRenew: Schema.optional(Schema.Boolean),
   amountCny: Schema.Number,
   /** Exact settled minor units used to derive the revenue-backed cost budget. */
   amountMinor: Schema.Number,
   currency: Schema.Literals(["CNY", "USD"]),
   status: Schema.String,
-  rail: Schema.optional(MossPayRailId),
+  rail: Schema.optional(MossPayPaymentRecordRail),
   codeUrl: Schema.NullOr(Schema.String),
   checkoutUrl: Schema.NullOr(Schema.String),
+  applied: Schema.optional(Schema.Boolean),
+  subscriptionId: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
+  errorCode: Schema.optional(Schema.NullOr(Schema.String)),
+  reason: Schema.optional(Schema.NullOr(Schema.String)),
+  refundStatus: Schema.optional(Schema.NullOr(MossPayOrderRefundStatus)),
   mediaCreditNanoCny: Schema.optional(MossMediaNanoCny),
   fxVersion: Schema.optional(TrimmedNonEmptyString),
   identityRealm: Schema.optional(Schema.Literals(["memfire-phone", "supabase-google"])),
@@ -154,6 +261,141 @@ export const MossPayGetOrderInput = Schema.Struct({
   outTradeNo: TrimmedNonEmptyString,
 });
 export type MossPayGetOrderInput = typeof MossPayGetOrderInput.Type;
+
+export const MossPayCloseOrderInput = Schema.Struct({
+  outTradeNo: TrimmedNonEmptyString,
+});
+export type MossPayCloseOrderInput = typeof MossPayCloseOrderInput.Type;
+
+export const MossPayCloseOrderResult = Schema.Struct({
+  closed: Schema.Boolean,
+  alreadyClosed: Schema.Boolean,
+  alreadyPaid: Schema.Boolean,
+  outTradeNo: TrimmedNonEmptyString,
+  status: Schema.NullOr(Schema.String),
+});
+export type MossPayCloseOrderResult = typeof MossPayCloseOrderResult.Type;
+
+export const MossPaySubscription = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  planCode: TrimmedNonEmptyString,
+  nextPlanCode: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
+  requiresResign: Schema.optional(Schema.Boolean),
+  billingCycle: MossPaySubscriptionBillingCycle,
+  rail: MossPaySubscriptionRailId,
+  status: MossPaySubscriptionStatus,
+  contractId: Schema.NullOr(TrimmedNonEmptyString),
+  amountMinor: PositiveInt,
+  monthlyAmountMinor: PositiveInt,
+  currency: MossPayCurrency,
+  periodIndex: NonNegativeInt,
+  currentPeriodStart: Schema.NullOr(IsoDateTime),
+  currentPeriodEnd: Schema.NullOr(IsoDateTime),
+  quotaPeriodStart: Schema.NullOr(IsoDateTime),
+  quotaPeriodEnd: Schema.NullOr(IsoDateTime),
+  graceUntil: Schema.NullOr(IsoDateTime),
+  createdAt: IsoDateTime,
+});
+export type MossPaySubscription = typeof MossPaySubscription.Type;
+
+export const MossPayCurrentSubscription = Schema.Struct({
+  subscription: Schema.NullOr(MossPaySubscription),
+  accountNotifications: Schema.Array(MossAccountNotification),
+});
+export type MossPayCurrentSubscription = typeof MossPayCurrentSubscription.Type;
+
+export const MossPayCreateSubscriptionInput = Schema.Struct({
+  planCode: TrimmedNonEmptyString,
+  billingCycle: MossPaySubscriptionBillingCycle,
+  rail: Schema.Literals(["wechat_papay", "alipay_cycle"]),
+  closeOutTradeNo: Schema.optional(TrimmedNonEmptyString),
+});
+export type MossPayCreateSubscriptionInput = typeof MossPayCreateSubscriptionInput.Type;
+
+export const MossPayUpgradeSubscriptionInput = Schema.Struct({
+  planCode: TrimmedNonEmptyString,
+  billingCycle: MossPaySubscriptionBillingCycle,
+  autoRenew: Schema.optional(Schema.Boolean),
+  rail: MossPayRailId,
+  closeOutTradeNo: Schema.optional(TrimmedNonEmptyString),
+});
+export type MossPayUpgradeSubscriptionInput = typeof MossPayUpgradeSubscriptionInput.Type;
+
+export const MossPayDowngradeSubscriptionInput = Schema.Struct({
+  subscriptionId: TrimmedNonEmptyString,
+  nextPlanCode: Schema.NullOr(TrimmedNonEmptyString),
+});
+export type MossPayDowngradeSubscriptionInput = typeof MossPayDowngradeSubscriptionInput.Type;
+
+export const MossPayDowngradeSubscriptionResult = Schema.Struct({
+  applied: Schema.Boolean,
+  subscriptionId: TrimmedNonEmptyString,
+  planCode: TrimmedNonEmptyString,
+  nextPlanCode: Schema.NullOr(TrimmedNonEmptyString),
+  nextPlanDisplayName: Schema.NullOr(Schema.String),
+  effectiveAt: Schema.NullOr(IsoDateTime),
+  requiresResign: Schema.Boolean,
+  reason: Schema.optional(Schema.String),
+});
+export type MossPayDowngradeSubscriptionResult = typeof MossPayDowngradeSubscriptionResult.Type;
+
+export const MossPaySubscriptionCheckout = Schema.Struct({
+  subscriptionId: TrimmedNonEmptyString,
+  outTradeNo: TrimmedNonEmptyString,
+  planCode: TrimmedNonEmptyString,
+  billingCycle: MossPaySubscriptionBillingCycle,
+  rail: Schema.Literals(["wechat_papay", "alipay_cycle"]),
+  amountMinor: PositiveInt,
+  monthlyAmountMinor: PositiveInt,
+  currency: MossPayCurrency,
+  status: MossPaySubscriptionStatus,
+  codeUrl: Schema.NullOr(Schema.String),
+});
+export type MossPaySubscriptionCheckout = typeof MossPaySubscriptionCheckout.Type;
+
+export const MossPayCancelSubscriptionInput = Schema.Struct({
+  subscriptionId: TrimmedNonEmptyString,
+});
+export type MossPayCancelSubscriptionInput = typeof MossPayCancelSubscriptionInput.Type;
+
+export const MossPayCancelSubscriptionResult = Schema.Struct({
+  applied: Schema.Boolean,
+  alreadyApplied: Schema.Boolean,
+  status: Schema.NullOr(Schema.String),
+  currentPeriodEnd: Schema.NullOr(IsoDateTime),
+  reason: Schema.optional(Schema.String),
+});
+export type MossPayCancelSubscriptionResult = typeof MossPayCancelSubscriptionResult.Type;
+
+export const MossPayPaymentRecord = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  paidAt: IsoDateTime,
+  itemCode: TrimmedNonEmptyString,
+  displayName: Schema.optional(Schema.NullOr(Schema.String)),
+  orderType: Schema.Literals(["plan", "plan_upgrade", "pack", "subscription"]),
+  billingCycle: Schema.NullOr(MossPayBillingCycle),
+  amountMinor: PositiveInt,
+  currency: MossPayCurrency,
+  rail: Schema.NullOr(MossPayPaymentRecordRail),
+  status: Schema.Literals(["paid", "fulfilled", "refunding", "refunded"]),
+});
+export type MossPayPaymentRecord = typeof MossPayPaymentRecord.Type;
+
+export const MossPayPaymentHistory = Schema.Struct({
+  records: Schema.Array(MossPayPaymentRecord),
+});
+export type MossPayPaymentHistory = typeof MossPayPaymentHistory.Type;
+
+export const MossPayDismissNotificationInput = Schema.Struct({
+  notificationId: TrimmedNonEmptyString,
+});
+export type MossPayDismissNotificationInput = typeof MossPayDismissNotificationInput.Type;
+
+export const MossPayDismissNotificationResult = Schema.Struct({
+  dismissed: Schema.Boolean,
+  readAt: Schema.optional(Schema.NullOr(IsoDateTime)),
+});
+export type MossPayDismissNotificationResult = typeof MossPayDismissNotificationResult.Type;
 
 export const MossPayQuotaPolicyMode = Schema.Literals(["metered", "unlimited", "unavailable"]);
 export type MossPayQuotaPolicyMode = typeof MossPayQuotaPolicyMode.Type;
@@ -224,6 +466,7 @@ export const MossPayQuota = Schema.Struct({
   realtimeEstimatedMinutesRemaining: Schema.NullOr(Schema.Number),
   isFreeAccount: Schema.optional(Schema.Boolean),
   accountLane: Schema.optional(Schema.Literals(["cn", "global", "enterprise"])),
+  releaseMode: Schema.optional(MossPayReleaseMode),
   /** Account notifications (e.g., 5-day renewal reminders); absent on older deployments. */
   accountNotifications: Schema.optional(Schema.Array(MossAccountNotification)),
 });
